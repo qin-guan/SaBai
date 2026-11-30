@@ -19,6 +19,7 @@ const showShortcuts = ref(false)
 const showSearch = ref(false)
 const showFaceSearch = ref(false)
 const route = useRoute()
+useBroadcastStream()
 
 /** The section you are in, named in the app bar on phones (where the search box shrinks to an icon). */
 const sectionName = computed(() =>

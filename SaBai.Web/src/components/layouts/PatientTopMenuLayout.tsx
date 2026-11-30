@@ -3,6 +3,7 @@ import SearchInput from "@/components/interactive/inputs/SearchInput";
 import { usePatients } from "@/lib/context/PatientsContext";
 import PatientSearchResults from "@/components/interactive/PatientSearchResults";
 import useDebounce from "@/hooks/useDebounce";
+import { createPatientSearch } from "@/lib/utils/patient-search";
 
 interface PatientTopMenuLayoutProps {
   children: ReactNode;
@@ -17,26 +18,14 @@ export default function PatientTopMenuLayout({
   const debouncedSearchText = useDebounce(searchText, 300);
   const { patientsById, isLoading, isRefetching } = usePatients();
 
-  const filteredPatients = useMemo(() => {
-    const normalizedSearchText = debouncedSearchText.trim().toLowerCase();
-
-    if (!normalizedSearchText) {
-      return [];
-    }
-
-    return Object.values(patientsById).filter((patient) => {
-      const normalizedId = patient.id.toString();
-      const normalizedName = patient.name.toLowerCase();
-      const normalizedIdentificationNumber =
-        patient.identificationNumber?.toLowerCase() ?? "";
-
-      return (
-        normalizedId.includes(normalizedSearchText) ||
-        normalizedName.includes(normalizedSearchText) ||
-        normalizedIdentificationNumber.includes(normalizedSearchText)
-      );
-    });
-  }, [patientsById, debouncedSearchText]);
+  const search = useMemo(
+    () => createPatientSearch(Object.values(patientsById)),
+    [patientsById],
+  );
+  const filteredPatients = useMemo(
+    () => search(debouncedSearchText),
+    [search, debouncedSearchText],
+  );
 
   return (
     <div className="min-h-screen flex flex-col">

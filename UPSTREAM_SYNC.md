@@ -3,7 +3,7 @@
 SaBai is a port of [NUS-Project-SaBai/project-sabai](https://github.com/NUS-Project-SaBai/project-sabai).
 Merges to upstream `dev` are ported here daily.
 
-Last synced upstream commit: `841e3f4`
+Last synced upstream commit: `a870ed5`
 
 ## Mapping upstream changes
 
@@ -95,7 +95,6 @@ Last synced upstream commit: `841e3f4`
   upstream's is. `SaBai.Web.Nuxt` has the full flow: ordering by ingredient in the consult form,
   change/cancel of pending orders in previous consults, and the pharmacist queue with each order's
   allocations to pick from, dispense, change and cancel.
-- Reviewed through `841e3f4`. Later upstream merges are for the next run.
 - Nuxt gap pass (reviewed through upstream `a233797`): every upstream change since the sync began
   was checked against `SaBai.Web.Nuxt`. Ported there: #367 (remarks wrap; multiline edit field in
   brand and ingredient rows; referral partners wrap; main's reworked stock rows already clamp
@@ -105,3 +104,19 @@ Last synced upstream commit: `841e3f4`
   thumbnails are deliberate, owner to decide) and #285 (toasts inside modals; unverified, Nuxt has
   one global toaster). #338 was dropped: the reworked split dialog no longer shows a remarks field for the parent.
   Everything else was already present.
+- Owner policy (from 2026-11-30): the daily run ports every upstream UI change into `SaBai.Web` on
+  its own and lists it in the sync PR. It stops to ask only when a change alters API behaviour or
+  has no equivalent here (Supabase Realtime, the `users` table).
+- Ported into `SaBai.Web` from #364 to #387: #364 (View button), #376 (128px patient photos), #306
+  (MiniSearch patient search, keyed on the API's `displayId`; GUID ids so no numeric id sort),
+  #299 (details layout only; the owner chose to **keep the existing DOB rules**, so upstream's
+  stricter DOB schema and `lib/utils/date.ts` were not ported), #344 (referral partners settings),
+  #383 (notifications page), #374 and #379 (broadcast toast, collapsing mobile menu). #387 (vitest
+  bump), #354, #246, #356 and #355 (Supabase/CI/`users` router) have nothing to port.
+- Broadcast toasts (#374) use server-sent events instead of Supabase Realtime:
+  `GET /broadcasts/stream` emits a `broadcast` event per broadcast that is published while the
+  client is connected (`Push/BroadcastHub.cs`, in memory, so one API instance only). Both
+  frontends show it as a toast; after a reconnect `SaBai.Web` catches up with
+  `GET /broadcasts?since=`, `SaBai.Web.Nuxt` refetches the history. Upstream's `senderName` is
+  shown as the creator's email (`createdBy`).
+- Reviewed through `a870ed5`. Later upstream merges are for the next run.

@@ -29,6 +29,7 @@ import { saBaiAPIEndpointsBroadcastsCreatePostEndpointHandler } from './saBaiAPI
 import { saBaiAPIEndpointsBroadcastsDeleteDeleteEndpointHandler } from './saBaiAPIEndpointsBroadcastsDeleteDeleteEndpoint'
 import { saBaiAPIEndpointsBroadcastsListGetEndpointHandler } from './saBaiAPIEndpointsBroadcastsListGetEndpoint'
 import { saBaiAPIEndpointsBroadcastsPublishPostEndpointHandler } from './saBaiAPIEndpointsBroadcastsPublishPostEndpoint'
+import { saBaiAPIEndpointsBroadcastsStreamGetEndpointHandler } from './saBaiAPIEndpointsBroadcastsStreamGetEndpoint'
 import { saBaiAPIEndpointsChildVitalsCreatePostEndpointHandler } from './saBaiAPIEndpointsChildVitalsCreatePostEndpoint'
 import { saBaiAPIEndpointsChildVitalsDeleteEndpointHandler } from './saBaiAPIEndpointsChildVitalsDeleteEndpoint'
 import { saBaiAPIEndpointsChildVitalsGetByVitalsGetEndpointHandler } from './saBaiAPIEndpointsChildVitalsGetByVitalsGetEndpoint'
@@ -198,6 +199,7 @@ import { saBaiAPIEndpointsBroadcastsCreatePostEndpointBodySchema, saBaiAPIEndpoi
 import { saBaiAPIEndpointsBroadcastsDeleteDeleteEndpointPathIdSchema, saBaiAPIEndpointsBroadcastsDeleteDeleteEndpointStatus204Schema } from '../zod/saBaiAPIEndpointsBroadcastsDeleteDeleteEndpointSchema'
 import { saBaiAPIEndpointsBroadcastsListGetEndpointQueryLimitSchema, saBaiAPIEndpointsBroadcastsListGetEndpointQuerySinceSchema, saBaiAPIEndpointsBroadcastsListGetEndpointStatus200Schema } from '../zod/saBaiAPIEndpointsBroadcastsListGetEndpointSchema'
 import { saBaiAPIEndpointsBroadcastsPublishPostEndpointPathIdSchema, saBaiAPIEndpointsBroadcastsPublishPostEndpointStatus200Schema } from '../zod/saBaiAPIEndpointsBroadcastsPublishPostEndpointSchema'
+import { saBaiAPIEndpointsBroadcastsStreamGetEndpointStatus204Schema } from '../zod/saBaiAPIEndpointsBroadcastsStreamGetEndpointSchema'
 import { saBaiAPIEndpointsChildVitalsCreatePostEndpointBodySchema, saBaiAPIEndpointsChildVitalsCreatePostEndpointStatus200Schema } from '../zod/saBaiAPIEndpointsChildVitalsCreatePostEndpointSchema'
 import { saBaiAPIEndpointsChildVitalsDeleteEndpointPathIdSchema, saBaiAPIEndpointsChildVitalsDeleteEndpointStatus204Schema } from '../zod/saBaiAPIEndpointsChildVitalsDeleteEndpointSchema'
 import { saBaiAPIEndpointsChildVitalsGetByVitalsGetEndpointPathVitalsIdSchema, saBaiAPIEndpointsChildVitalsGetByVitalsGetEndpointStatus200Schema } from '../zod/saBaiAPIEndpointsChildVitalsGetByVitalsGetEndpointSchema'
@@ -582,6 +584,15 @@ export function getServer() {
     inputSchema: z.object({ body: saBaiAPIEndpointsBroadcastsCreatePostEndpointBodySchema }),
   }, async ({ body }, ctx) => {
     return saBaiAPIEndpointsBroadcastsCreatePostEndpointHandler({ body }, ctx)
+  })
+
+
+  server.registerTool("SaBaiAPIEndpointsBroadcastsStreamGetEndpoint", {
+    title: "Server-sent events: one `broadcast` event per broadcast published while connected",
+    description: "Make a GET request to /broadcasts/stream",
+    outputSchema: z.object({ data: saBaiAPIEndpointsBroadcastsStreamGetEndpointStatus204Schema }),
+  }, async (ctx) => {
+    return saBaiAPIEndpointsBroadcastsStreamGetEndpointHandler(ctx)
   })
 
 

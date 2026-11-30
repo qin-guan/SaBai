@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { calculateAge } from "@/lib/utils/patient";
 import { PatientPhoto } from "@/components/PatientPhoto";
+import { PatientCode } from "@/components/PatientCode";
 import type { SaBaiAPIEndpointsPatientsListGetItem } from "@sabai/sdk/types";
 import { paths } from "@/utils/paths";
 
@@ -30,9 +31,14 @@ export default function PatientSearchResultItem({
       />
       <div className="flex min-w-0 flex-col">
         <span className="font-medium truncate">{patient.name}</span>
-        <span className="text-xs text-neutral-500">
-          ID: {patient.id} • {calculateAge(patient.dateOfBirth)} yrs •{" "}
-          {patient.gender}
+        <span className="flex items-center gap-1 text-xs text-neutral-700">
+          ID:
+          <PatientCode
+            villageCode={patient.villageCode}
+            villageColorHex={null}
+            displayId={patient.displayId}
+          />
+          • {calculateAge(patient.dateOfBirth)} yrs • {patient.gender}
         </span>
       </div>
     </Link>

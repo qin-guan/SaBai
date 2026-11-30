@@ -24,6 +24,7 @@ export { saBaiAPIEndpointsBroadcastsCreatePostEndpointHandler } from './saBaiAPI
 export { saBaiAPIEndpointsBroadcastsDeleteDeleteEndpointHandler } from './saBaiAPIEndpointsBroadcastsDeleteDeleteEndpoint'
 export { saBaiAPIEndpointsBroadcastsListGetEndpointHandler } from './saBaiAPIEndpointsBroadcastsListGetEndpoint'
 export { saBaiAPIEndpointsBroadcastsPublishPostEndpointHandler } from './saBaiAPIEndpointsBroadcastsPublishPostEndpoint'
+export { saBaiAPIEndpointsBroadcastsStreamGetEndpointHandler } from './saBaiAPIEndpointsBroadcastsStreamGetEndpoint'
 export { saBaiAPIEndpointsChildVitalsCreatePostEndpointHandler } from './saBaiAPIEndpointsChildVitalsCreatePostEndpoint'
 export { saBaiAPIEndpointsChildVitalsDeleteEndpointHandler } from './saBaiAPIEndpointsChildVitalsDeleteEndpoint'
 export { saBaiAPIEndpointsChildVitalsGetByVitalsGetEndpointHandler } from './saBaiAPIEndpointsChildVitalsGetByVitalsGetEndpoint'

@@ -69,7 +69,6 @@ export default function VitalsPage() {
                   <PatientPhoto
                     patientId={patient.id}
                     hasPhoto={patient.hasPhoto}
-                    className="rounded-lg border border-slate-200"
                   />
                 </TableCell>
                 <TableCell>

@@ -42,11 +42,7 @@ function PatientCard({
 }) {
   return (
     <div className="flex gap-10 p-4">
-      <PatientPhoto
-        patientId={patient.id}
-        hasPhoto={patient.hasPhoto}
-        className="h-14 w-14 rounded-lg border border-slate-200 object-cover"
-      />
+      <PatientPhoto patientId={patient.id} hasPhoto={patient.hasPhoto} />
       <div className="flex min-w-0 flex-1 flex-col items-start gap-2">
         <PatientCode
           villageCode={patient.villageCode}
@@ -92,7 +88,6 @@ function PatientTable({
                 <PatientPhoto
                   patientId={patient.id}
                   hasPhoto={patient.hasPhoto}
-                  className="h-12 w-12 rounded-lg border border-slate-200 object-cover"
                 />
               </TableCell>
               <TableCell>

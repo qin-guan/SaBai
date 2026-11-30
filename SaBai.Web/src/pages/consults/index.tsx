@@ -64,7 +64,6 @@ function ConsultsPage() {
                   <PatientPhoto
                     patientId={patient.id}
                     hasPhoto={patient.hasPhoto}
-                    className="h-12 w-12 rounded-lg border border-slate-200 object-cover"
                   />
                 </TableCell>
                 <TableCell>

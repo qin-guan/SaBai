@@ -151,13 +151,7 @@ export default function MatchingPatients({
         <ul className="mt-4 divide-y divide-slate-100 overflow-hidden rounded-lg border border-slate-200">
           {matches.map((match) => (
             <li key={match.id} className="flex items-center gap-3 p-3">
-              <PatientPhoto
-                patientId={match.id}
-                hasPhoto={match.hasPhoto}
-                height={48}
-                width={48}
-                className="h-12 w-12 rounded-lg border border-slate-200 object-cover"
-              />
+              <PatientPhoto patientId={match.id} hasPhoto={match.hasPhoto} />
               <div className="min-w-0 flex-1">
                 <Link
                   href={paths.patientDetail(match.id)}

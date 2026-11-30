@@ -9,6 +9,7 @@ namespace SaBai.API.Endpoints.Broadcasts.Publish.Post;
 public sealed class Endpoint(
     AppDbContext db,
     PushNotifier notifier,
+    BroadcastHub hub,
     IOptions<PushSettings> settings
 ) : Endpoint<Request, Response>
 {
@@ -26,7 +27,8 @@ public sealed class Endpoint(
             "Broadcast was not found.",
             ct
         );
-        if (broadcast.PublishedAt is null)
+        var firstPublish = broadcast.PublishedAt is null;
+        if (firstPublish)
         {
             broadcast.PublishedAt = DateTimeOffset.UtcNow;
             await db.SaveChangesAsync(ct);
@@ -45,18 +47,32 @@ public sealed class Endpoint(
             );
         }
 
-        await Send.OkAsync(
-            new Response(
-                broadcast.Id,
-                broadcast.Title,
-                broadcast.Body,
-                broadcast.Severity,
-                broadcast.CreatedBy,
-                broadcast.CreatedAt,
-                broadcast.PublishedAt,
-                broadcast.Attempts
-            ),
-            ct
+        var response = new Response(
+            broadcast.Id,
+            broadcast.Title,
+            broadcast.Body,
+            broadcast.Severity,
+            broadcast.CreatedBy,
+            broadcast.CreatedAt,
+            broadcast.PublishedAt,
+            broadcast.Attempts
         );
+        if (firstPublish)
+        {
+            hub.Publish(
+                new List.Get.Response(
+                    broadcast.Id,
+                    broadcast.Title,
+                    broadcast.Body,
+                    broadcast.Severity,
+                    broadcast.CreatedBy,
+                    broadcast.CreatedAt,
+                    broadcast.PublishedAt,
+                    broadcast.Attempts
+                )
+            );
+        }
+
+        await Send.OkAsync(response, ct);
     }
 }

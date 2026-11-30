@@ -60,6 +60,7 @@ builder
     // The request URL is the device's push address; keep it out of the logs.
     .RemoveAllLoggers();
 builder.Services.AddScoped<PushNotifier>();
+builder.Services.AddSingleton<BroadcastHub>();
 
 builder.Services.AddSingleton(sp => RustFsS3.Read(sp.GetRequiredService<IConfiguration>()));
 builder.Services.AddSingleton<Amazon.S3.IAmazonS3>(sp =>

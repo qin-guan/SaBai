@@ -48,8 +48,8 @@ Deployment uses Docker Compose on any host with Docker installed.
    ```
 
 2. Fill in the secrets in `SaBai.AppHost/aspire-output/.env`. At minimum set
-   `ADMINPASSWORD`, `POSTGRES_PASSWORD`, `QDRANT_KEY`, `RUSTFSACCESSKEY` and
-   `RUSTFSSECRETKEY`. Push notifications stay off unless `PUSHSUBJECT`,
+   `API_PORT=8080`, `ADMINPASSWORD`, `POSTGRES_PASSWORD`, `QDRANT_KEY`,
+   `RUSTFSACCESSKEY` and `RUSTFSSECRETKEY`. Push notifications stay off unless `PUSHSUBJECT`,
    `PUSHPUBLICKEY` and `PUSHPRIVATEKEY` are set (generate keys with
    `npx web-push generate-vapid-keys`).
 

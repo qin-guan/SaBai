@@ -113,6 +113,18 @@ const otherRows = computed(() => {
     .sort((a, b) => Number(isDoneAtStation(b, s)) - Number(isDoneAtStation(a, s)))
 })
 
+/*
+ * Thousands of rows with photos and journey tiles are slow to render, so each
+ * section puts a page of rows in the DOM and adds more as it is scrolled
+ * (counts, filters and wait times above still use every patient).
+ */
+const listResetOn = [station, selectedTags, tagMatchMode, selectedStatuses]
+const primaryList = useIncrementalList(
+  () => (station.value ? waitingRows.value : filteredPatients.value),
+  { resetOn: listResetOn, key: 'patients:primary' },
+)
+const otherList = useIncrementalList(otherRows, { resetOn: listResetOn, key: 'patients:other' })
+
 /** The summary row: all patients, then each station's backlog and wait for someone sent now. */
 const stationCards = computed(() => [
   {
@@ -152,7 +164,10 @@ const sections = computed(() => {
         collapsible: false,
         defaultOpen: true,
         arrivedLabel: 'Last visit',
-        rows: filteredPatients.value,
+        rows: primaryList.visible.value,
+        total: primaryList.total.value,
+        hasMore: primaryList.hasMore.value,
+        showMore: primaryList.showMore,
         emptyMessage: hasActiveFilters.value
           ? 'No patients match the selected filters.'
           : 'No patients found. Register a patient from Scan Face.',
@@ -185,7 +200,10 @@ const sections = computed(() => {
       collapsible: false,
       defaultOpen: true,
       arrivedLabel: 'Arrived',
-      rows: waitingRows.value,
+      rows: primaryList.visible.value,
+      total: primaryList.total.value,
+      hasMore: primaryList.hasMore.value,
+      showMore: primaryList.showMore,
       emptyMessage: hasActiveFilters.value
         ? `No patients waiting for ${label} match the selected filters.`
         : `Nobody is waiting for ${label}.`,
@@ -201,7 +219,10 @@ const sections = computed(() => {
       collapsible: true,
       defaultOpen: waitingCount === 0,
       arrivedLabel: 'Last visit',
-      rows: otherRows.value,
+      rows: otherList.visible.value,
+      total: otherList.total.value,
+      hasMore: otherList.hasMore.value,
+      showMore: otherList.showMore,
       emptyMessage: hasActiveFilters.value
         ? 'No other patients match the selected filters.'
         : 'No other patients.',
@@ -482,6 +503,13 @@ const gridCols = 'md:grid-cols-[2rem_minmax(0,1fr)_minmax(15rem,22rem)_1rem] lg:
             </div>
           </li>
         </ul>
+        <InfiniteListSentinel
+          :has-more="section.hasMore"
+          :shown="section.rows.length"
+          :total="section.total"
+          noun="patients"
+          @more="section.showMore()"
+        />
       </template>
     </AppPanel>
   </div>

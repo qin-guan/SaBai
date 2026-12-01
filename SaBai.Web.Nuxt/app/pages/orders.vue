@@ -145,6 +145,17 @@ const filteredHistory = computed(() => {
 })
 
 const hasFilters = computed(() => !!search.value.trim() || (view.value === 'queue' && (!!villageCode.value || lowStockOnly.value)))
+
+// Both lists render a page at a time and add more as they are scrolled.
+const listResetOn = [view, search, villageCode, lowStockOnly, filterPatient, filterVisit]
+const queueList = useIncrementalList(filteredQueue, { pageSize: 20, resetOn: listResetOn, key: 'orders:queue' })
+const historyList = useIncrementalList(filteredHistory, { resetOn: listResetOn, key: 'orders:history' })
+const visibleQueue = queueList.visible
+const visibleHistory = historyList.visible
+// The actions column shows when any listed order has one, rendered yet or not.
+const historyHasActions = computed(() =>
+  filteredHistory.value.some(o => o.status === 'PENDING' || (o.status === 'CANCELLED' && canDelete.value)),
+)
 const isDeepLinked = computed(() => !!filterPatient.value || !!filterVisit.value)
 
 function clearFilters() {
@@ -370,7 +381,7 @@ async function handleDelete(order: MedicationOrder) {
         </template>
       </div>
       <OrderQueueCard
-        v-for="group in filteredQueue"
+        v-for="group in visibleQueue"
         v-else
         :key="group.patient.displayId"
         :group="group"
@@ -382,6 +393,15 @@ async function handleDelete(order: MedicationOrder) {
         @change="(order, visit) => startChange(order.orderId, visit.visitId, group.patient.name)"
         @cancel="(order, visit) => startCancel(order.orderId, visit.visitId, group.patient.name)"
         @change-batch="(order, visit) => startRebatch(order, visit.visitId, group.patient.name)"
+      />
+      <InfiniteListSentinel
+        v-if="filteredQueue.length > 0"
+        :has-more="queueList.hasMore.value"
+        :shown="visibleQueue.length"
+        :total="filteredQueue.length"
+        noun="patients"
+        class="border border-border bg-card"
+        @more="queueList.showMore()"
       />
     </div>
 
@@ -399,7 +419,8 @@ async function handleDelete(order: MedicationOrder) {
       </div>
       <OrderHistoryTable
         v-else
-        :orders="filteredHistory"
+        :orders="visibleHistory"
+        :has-actions="historyHasActions"
         :can-delete="canDelete"
         :dispensing="dispensing"
         :patient-names="patientNameByOrder"
@@ -409,6 +430,14 @@ async function handleDelete(order: MedicationOrder) {
         @cancel="order => startCancel(order.id, visitByOrder.get(order.id), patientNameByOrder.get(order.id))"
         @change-batch="startRebatchFromHistory"
         @delete="handleDelete"
+      />
+      <InfiniteListSentinel
+        v-if="filteredHistory.length > 0"
+        :has-more="historyList.hasMore.value"
+        :shown="visibleHistory.length"
+        :total="filteredHistory.length"
+        noun="orders"
+        @more="historyList.showMore()"
       />
     </AppPanel>
 

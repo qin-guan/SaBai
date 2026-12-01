@@ -21,6 +21,8 @@ const VIEWS = [
 const unit = computed(() => props.stock.unitOfMeasurement)
 const { data, isPending, isError, error, isFetching, refetch } = useStockChanges(() => props.stock.id, () => view.value === 'dispensed')
 const events = computed(() => groupStockChanges(data.value ?? []))
+// A much-used batch has a long log: render a page at a time, more as it is scrolled.
+const { visible: visibleEvents, hasMore, showMore } = useIncrementalList(events, { resetOn: [view, () => props.stock.id] })
 const dispensedTotal = computed(() => totalDispensed(events.value))
 const expiry = computed(() => batchExpiryFlag(props.stock))
 </script>
@@ -92,7 +94,7 @@ const expiry = computed(() => batchExpiryFlag(props.stock))
         <!-- Dispensed: one line per order handed out. -->
         <ol v-else-if="view === 'dispensed'" class="divide-y divide-border" aria-label="Dispensed from this batch">
           <li
-            v-for="event in events"
+            v-for="event in visibleEvents"
             :key="event.id"
             class="grid grid-cols-[minmax(0,1fr)_auto] gap-x-3 gap-y-0.5 px-4 py-2"
             data-log-entry
@@ -125,7 +127,7 @@ const expiry = computed(() => batchExpiryFlag(props.stock))
         <!-- All changes: what happened, the change and what was left. -->
         <ol v-else class="divide-y divide-border" aria-label="All changes to this batch">
           <li
-            v-for="event in events"
+            v-for="event in visibleEvents"
             :key="event.id"
             class="grid grid-cols-[minmax(0,1fr)_auto] gap-x-3 gap-y-0.5 px-4 py-2"
             data-log-entry
@@ -160,6 +162,14 @@ const expiry = computed(() => batchExpiryFlag(props.stock))
             </p>
           </li>
         </ol>
+        <InfiniteListSentinel
+          v-if="!isPending && events.length > 0"
+          :has-more="hasMore"
+          :shown="visibleEvents.length"
+          :total="events.length"
+          :noun="view === 'dispensed' ? 'entries' : 'changes'"
+          @more="showMore()"
+        />
       </div>
     </SheetContent>
   </Sheet>

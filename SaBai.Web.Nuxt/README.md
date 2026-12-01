@@ -25,7 +25,7 @@ pnpm dev
 | `app/pages` | One page per SaBai.Web route (same URLs). |
 | `app/layouts/default.vue` | App shell: navy app bar, activity sidebar, global keyboard shortcuts. |
 | `app/components/ui` | shadcn-vue components (Lyra). Imported explicitly. |
-| `app/components/app` | Building blocks: `AppPanel`, `PageHeader`, `FormField`, `ChoiceGroup`, `AppDialog`, `SaveBar`… |
+| `app/components/app` | Building blocks: `AppPanel`, `PageHeader`, `FormField`, `ChoiceGroup`, `AppDialog`, `SaveBar`, `InfiniteListSentinel`… |
 | `app/components/patient` | Patient banner, journey tracker, visit selector, station page frame, inline details form and edit dialog. |
 | `app/composables` | Vue Query hooks over `@sabai/sdk`, `useOfflineMutation`, `useSyncState`, village selection, shortcuts. |
 | `app/offline` | Offline core: outbox, replay, connectivity, server time, query-cache persistence, prefetch, the SDK transport. `mutations/` holds each domain's offline writes. |
@@ -33,6 +33,16 @@ pnpm dev
 | `app/components/medication` | The Stock screen: `StockArea` (shared header, tabs and filter bar of the three stock routes), batch rows, the batch dialogs (add, edit, adjust, split) and `StockLogSheet`. |
 | `app/components/orders` | The pharmacist's orders: `OrderQueueCard` (one patient's pending orders), `OrderHistoryTable`, `ChangeBatchDialog`, and the order, cancel and medication-picker pieces shared with the consult form. |
 | `app/utils` | Framework-free logic ported from SaBai.Web (UUIDv7 generator, formatting, vitals, splits, eyesight, dental mapping). |
+
+## Long lists
+
+List pages (patients, referrals, bills and ledger, orders, stock, brands,
+ingredients, a batch's log, notification history) keep every row in memory, so
+counts, filters and offline search see all of them, but render a page at a time
+with `useIncrementalList`; `<InfiniteListSentinel>` at the end of the list adds
+the next page as it nears the viewport (or on its button). Back to a page shows
+as many rows as before. The audit log is paged by the server and loads older
+pages the same way.
 
 ## Offline
 

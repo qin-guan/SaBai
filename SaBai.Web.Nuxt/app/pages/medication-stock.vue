@@ -27,6 +27,13 @@ const counts = computed(() => countStock(groups.value))
 const shown = computed(() => filterStockGroups(groups.value, { query: search.value, status: status.value, flag: flag.value }))
 const shownBatches = computed(() => shown.value.reduce((n, g) => n + g.batches.length, 0))
 const hasFilters = computed(() => !!search.value.trim() || !!status.value || flag.value !== 'all')
+// Ingredients (each with its batches) render a page at a time; more are added as the table is scrolled.
+const {
+  visible: visibleGroups,
+  hasMore,
+  showMore,
+} = useIncrementalList(shown, { pageSize: 20, resetOn: [search, status, flag], key: 'medication-stock' })
+const visibleBatches = computed(() => visibleGroups.value.reduce((n, g) => n + g.batches.length, 0))
 
 const flags = computed<{ key: StockFlag, label: string, count?: number, tone?: string }[]>(() => [
   { key: 'all', label: 'All' },
@@ -143,7 +150,7 @@ const live = (item: MedicationStockRow | null) => (item && stock.value?.find(row
             </TableHead>
           </TableRow>
         </TableHeader>
-        <TableBody v-for="group in shown" :key="group.ingredientId" :data-ingredient-group="group.ingredientName">
+        <TableBody v-for="group in visibleGroups" :key="group.ingredientId" :data-ingredient-group="group.ingredientName">
           <!-- The ingredient: its name, what can be ordered and where the low-stock level is. -->
           <TableRow class="stock-group-row bg-band! hover:bg-band!">
             <TableCell
@@ -216,6 +223,14 @@ const live = (item: MedicationStockRow | null) => (item && stock.value?.find(row
           </TableRow>
         </TableBody>
       </Table>
+      <InfiniteListSentinel
+        v-if="stock && shown.length > 0"
+        :has-more="hasMore"
+        :shown="visibleBatches"
+        :total="shownBatches"
+        noun="batches"
+        @more="showMore()"
+      />
     </section>
 
     <CreateStockDialog v-if="creating" @close="creating = false" />

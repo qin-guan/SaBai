@@ -49,7 +49,7 @@ type VitalsFormValues = {
   diastolic?: string | number | null;
   heartRate?: string | number | null;
   hemocueCount?: string | number | null;
-  diabetesMellitus: string;
+  diabetesMellitus: boolean | null;
   urineTest?: string | null;
   bloodGlucoseNonFasting?: string | number | null;
   bloodGlucoseFasting?: string | number | null;
@@ -301,12 +301,6 @@ function VitalsForm({
     if (vitalData) {
       reset({
         ...vitalData,
-        diabetesMellitus:
-          vitalData.diabetesMellitus === true
-            ? "true"
-            : vitalData.diabetesMellitus === false
-              ? "false"
-              : "",
         visitSelect: visitId.toString(), // Keeps the dropdown populated with the active data
       });
     } else if (!vitalsLoading) {
@@ -318,7 +312,7 @@ function VitalsForm({
         diastolic: "",
         heartRate: "",
         hemocueCount: "",
-        diabetesMellitus: "",
+        diabetesMellitus: null,
         urineTest: "",
         bloodGlucoseNonFasting: "",
         bloodGlucoseFasting: "",
@@ -351,9 +345,7 @@ function VitalsForm({
       diastolic: data.diastolic ? Number(data.diastolic) : null,
       heartRate: data.heartRate ? Number(data.heartRate) : null,
       hemocueCount: data.hemocueCount ? Number(data.hemocueCount) : null,
-      diabetesMellitus: data.diabetesMellitus
-        ? data.diabetesMellitus === "true"
-        : null,
+      diabetesMellitus: data.diabetesMellitus,
       urineTest: data.urineTest || null,
       bloodGlucoseNonFasting: data.bloodGlucoseNonFasting
         ? Number(data.bloodGlucoseNonFasting)
@@ -507,8 +499,8 @@ function VitalsForm({
             name="diabetesMellitus"
             label="Diabetes Mellitus History Status Flag"
             radioOptions={[
-              { label: "Positive", value: "true" },
-              { label: "Negative", value: "false" },
+              { label: "Positive", value: true },
+              { label: "Negative", value: false },
             ]}
           />
         </div>

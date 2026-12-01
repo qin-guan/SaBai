@@ -1,4 +1,11 @@
 export const BROADCAST_SEVERITIES = ["info", "warning", "critical"] as const;
+export type BroadcastSeverity = (typeof BROADCAST_SEVERITIES)[number];
+
+export const BROADCAST_SEVERITY_LABELS: Record<BroadcastSeverity, string> = {
+  info: "Info",
+  warning: "Warning",
+  critical: "Critical",
+};
 
 export const BROADCAST_TITLE_MAX_LENGTH = 255;
 // The API has no cap; this keeps a broadcast readable in a toast and the history.

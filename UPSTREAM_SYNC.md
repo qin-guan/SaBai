@@ -3,7 +3,7 @@
 SaBai is a port of [NUS-Project-SaBai/project-sabai](https://github.com/NUS-Project-SaBai/project-sabai).
 Merges to upstream `dev` are ported here daily.
 
-Last synced upstream commit: `a870ed5`
+Last synced upstream commit: `1d739fe`
 
 ## Mapping upstream changes
 
@@ -119,4 +119,8 @@ Last synced upstream commit: `a870ed5`
   frontends show it as a toast; after a reconnect `SaBai.Web` catches up with
   `GET /broadcasts?since=`, `SaBai.Web.Nuxt` refetches the history. Upstream's `senderName` is
   shown as the creator's email (`createdBy`).
-- Reviewed through `a870ed5`. Later upstream merges are for the next run.
+- #390 (dental history): ported the shared pieces into `SaBai.Web` (RHFRadio generic radio group with
+  boolean values, vitals diabetes radio, severity pill and compose form constants). The dental
+  history section and consultation form were not ported: `DentalForm` already shows the history
+  and saves through `GET`/`PUT /visits/{id}/dental`, which replace upstream's dental router.
+- Reviewed through `1d739fe`. Later upstream merges are for the next run.

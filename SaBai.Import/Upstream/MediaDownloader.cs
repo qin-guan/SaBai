@@ -12,20 +12,21 @@ namespace SaBai.Import.Upstream;
 public sealed class MediaDownloader : IDisposable
 {
     private readonly HttpClient _http;
-    private readonly string _upstreamHost;
+    private readonly string? _upstreamHost;
     private readonly SemaphoreSlim _gate;
     private readonly int _maxAttempts;
     private readonly Func<TimeSpan, CancellationToken, Task> _delay;
 
+    /// <param name="upstreamBaseUrl">The upstream app (refused here), or null when reading upstream's database.</param>
     public MediaDownloader(
-        Uri upstreamBaseUrl,
+        Uri? upstreamBaseUrl,
         int concurrency = 4,
         int maxAttempts = 4,
         HttpMessageHandler? transport = null,
         Func<TimeSpan, CancellationToken, Task>? delay = null
     )
     {
-        _upstreamHost = upstreamBaseUrl.Authority;
+        _upstreamHost = upstreamBaseUrl?.Authority;
         _gate = new SemaphoreSlim(Math.Max(1, concurrency));
         _maxAttempts = Math.Max(1, maxAttempts);
         _delay = delay ?? Task.Delay;
@@ -39,7 +40,7 @@ public sealed class MediaDownloader : IDisposable
             throw new MediaDownloadException($"Refusing to download a non-http(s) URL ({url.Scheme}).");
         }
 
-        if (string.Equals(url.Authority, _upstreamHost, StringComparison.OrdinalIgnoreCase))
+        if (_upstreamHost is not null && string.Equals(url.Authority, _upstreamHost, StringComparison.OrdinalIgnoreCase))
         {
             throw new ReadOnlyViolationException(
                 "Refused to download from the upstream app host: only the upstream client may call it."

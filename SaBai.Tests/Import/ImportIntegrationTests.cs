@@ -150,7 +150,7 @@ public sealed class ImportIntegrationTests(AppFixture fixture)
         var media = new ImportReport();
         await new MediaImporter(
             host.Services,
-            client,
+            new TrpcUpstreamSource(client, downloader),
             downloader,
             new FixedEmbedder(),
             media,

@@ -27,6 +27,7 @@ public sealed class DataImporter(IServiceProvider services, ImportReport report,
     private readonly Dictionary<Guid, Guid> _users = [];
     private Guid _importUser;
     private readonly DateTimeOffset _now = DateTimeOffset.UtcNow;
+    private int _emptyStock;
 
     public async Task RunAsync(UpstreamSnapshot up, CancellationToken ct)
     {
@@ -77,6 +78,19 @@ public sealed class DataImporter(IServiceProvider services, ImportReport report,
             return Track(db, puberty, isNew);
         }, ct);
 
+        if (up.ChildVitals is { } childVitals)
+        {
+            await StageAsync("child vitals", childVitals, x => x.Id.ToString(), x => Ids.ChildVitals(x.Id), async (db, x) =>
+            {
+                Require(Ids.Vitals(x.VitalId), "vitals", x.VitalId);
+                var child = await db.ChildVitals.FindAsync([Ids.ChildVitals(x.Id)], ct);
+                var isNew = child is null;
+                child ??= new ChildVitals { Id = Ids.ChildVitals(x.Id) };
+                UpstreamMapper.Apply(x, child);
+                return Track(db, child, isNew);
+            }, ct);
+        }
+
         await StageAsync("eyesight", up.Eyesight, x => x.Id.ToString(), x => Ids.Eyesight(x.Id), async (db, x) =>
         {
             Require(Ids.Visit(x.VisitId), "visit", x.VisitId);
@@ -110,6 +124,11 @@ public sealed class DataImporter(IServiceProvider services, ImportReport report,
             UpstreamMapper.Apply(x, diagnosis);
             return Track(db, diagnosis, isNew);
         }, ct, countFetched: false);
+
+        if (up.Dental is { } dental)
+        {
+            await DentalAsync(dental, visitDates, ct);
+        }
 
         await StageAsync("referral partners", up.ReferralPartners, x => x.Id.ToString(), x => Ids.ReferralPartner(x.Id), async (db, x) =>
         {
@@ -150,6 +169,10 @@ public sealed class DataImporter(IServiceProvider services, ImportReport report,
         }, ct);
 
         await StageAsync("stock", up.Stock, x => x.Id.ToString(), x => Ids.Stock(x.Id), (db, x) => StockAsync(db, x, ct), ct);
+        if (_emptyStock > 0)
+        {
+            report.Note($"{_emptyStock} upstream stock row(s) with quantity 0 (parents of split batches) not imported");
+        }
 
         var senders = up.Broadcasts.Where(x => x.CreatedBy is not null)
             .GroupBy(x => x.CreatedBy!.Value)
@@ -176,6 +199,14 @@ public sealed class DataImporter(IServiceProvider services, ImportReport report,
         var names = up.Broadcasts.Where(x => x.CreatedBy is not null && x.SenderName is not null)
             .GroupBy(x => x.CreatedBy!.Value)
             .ToDictionary(g => g.Key, g => g.First().SenderName!);
+        // The database source reads upstream's users table: its names take precedence.
+        foreach (var user in up.Users ?? [])
+        {
+            if (!string.IsNullOrWhiteSpace(user.Name))
+            {
+                names[user.Id] = user.Name.Trim();
+            }
+        }
         var ids = up.Consults.Select(x => x.DoctorId)
             .Concat(up.Broadcasts.Where(x => x.CreatedBy is not null).Select(x => x.CreatedBy!.Value))
             .Distinct()
@@ -196,6 +227,51 @@ public sealed class DataImporter(IServiceProvider services, ImportReport report,
             db.Users.Add(ImportActor.Placeholder(Ids.User(x), userName, names.GetValueOrDefault(x) ?? PlaceholderName(x)));
             return Outcome.Created;
         }, ct);
+    }
+
+    /// <summary>
+    /// SaBai keeps one dental consult per visit; upstream's <c>dental.visit_id</c> is neither
+    /// required nor unique. Per visit the latest row (by <c>created_at</c>, then id) is imported
+    /// and the others are skipped and noted. Dental images are not imported (noted).
+    /// </summary>
+    private async Task DentalAsync(IReadOnlyList<UpDental> rows, IReadOnlyDictionary<int, DateTimeOffset> visitDates, CancellationToken ct)
+    {
+        var superseded = rows.Where(x => x.VisitId is not null)
+            .GroupBy(x => x.VisitId!.Value)
+            .SelectMany(g => g.OrderByDescending(x => x.CreatedAt).ThenByDescending(x => x.Id).Skip(1)
+                .Select(x => (Row: x, Kept: g.OrderByDescending(y => y.CreatedAt).ThenByDescending(y => y.Id).First().Id)))
+            .ToDictionary(x => x.Row.Id, x => x.Kept);
+
+        foreach (var (id, kept) in superseded.OrderBy(x => x.Key))
+        {
+            report.Note($"dental {id} not imported: its visit also has dental {kept}, which is later (SaBai keeps one per visit)");
+        }
+
+        await StageAsync("dental", rows, x => x.Id.ToString(), x => Ids.Dental(x.Id), async (db, x) =>
+        {
+            if (x.VisitId is not { } visitId)
+            {
+                throw new MappingException("it has no visit");
+            }
+
+            Require(Ids.Visit(visitId), "visit", visitId);
+            if (superseded.ContainsKey(x.Id))
+            {
+                return Outcome.Skipped;
+            }
+
+            var consult = await db.DentalConsults.FindAsync([Ids.Dental(x.Id)], ct);
+            var isNew = consult is null;
+            consult ??= new DentalConsult { Id = Ids.Dental(x.Id) };
+            UpstreamMapper.Apply(x, consult, visitDates.TryGetValue(visitId, out var date) ? date : (DateTimeOffset?)null);
+            return Track(db, consult, isNew);
+        }, ct);
+
+        var images = rows.Count(x => !string.IsNullOrWhiteSpace(x.Image));
+        if (images > 0)
+        {
+            report.Note($"{images} dental image(s) not imported (dental.image has no SaBai counterpart the import can fill)");
+        }
     }
 
     private static string PlaceholderName(Guid upstreamUserId) => $"Upstream user {upstreamUserId.ToString("N")[..8]}";
@@ -348,6 +424,14 @@ public sealed class DataImporter(IServiceProvider services, ImportReport report,
         if (skip is not null)
         {
             report.Note($"stock {x.Id} not imported: {skip}{(stock is null ? "" : " (the batch imported earlier was left as it is)")}");
+            return Outcome.Skipped;
+        }
+
+        // Only the database source returns rows with quantity 0 (the tRPC list leaves them out):
+        // a batch imported earlier is brought down to 0, an empty one is not created.
+        if (x.Quantity == 0 && stock is null)
+        {
+            Interlocked.Increment(ref _emptyStock);
             return Outcome.Skipped;
         }
 

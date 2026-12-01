@@ -191,6 +191,8 @@ public sealed class FakeMediaHost : IAsyncDisposable
             {
                 "/demo/image/upload/v1700000001/p710001" => (SampleFiles.Png(), "image/png"),
                 "/demo/image/upload/v1700000002/p710002" => (SampleFiles.Jpeg(), "image/jpeg"),
+                // Database-source fixture: <prefix>/<patient_image_public_id>.
+                "/demo/image/upload/v1700000101/p810001" => (SampleFiles.Png(), "image/png"),
                 _ when path.StartsWith("/s3/patients/710001/", StringComparison.Ordinal) => (SampleFiles.Pdf, "application/pdf"),
                 _ => null,
             };

@@ -38,13 +38,14 @@ public sealed record MediaOptions(
 /// Phase 2: for patients the data phase imported, stores the upstream photo (downloaded from
 /// Cloudinary) the way <c>PUT /patients/{id}/photo</c> does, enrols the face the way
 /// <c>POST /patients/{id}/faces</c> does (biometric consent required), and copies the patient's
-/// files from upstream's S3 the way <c>POST /files</c> stores them. Each step is skipped when it
+/// files from upstream's S3 (through the <see cref="IUpstreamSource"/>) the way
+/// <c>POST /files</c> stores them. Each step is skipped when it
 /// is already done, so the phase can be re-run to resume; a failure is reported and the rest
 /// continue.
 /// </summary>
 public sealed class MediaImporter(
     IServiceProvider services,
-    UpstreamClient upstream,
+    IUpstreamSource upstream,
     MediaDownloader downloader,
     IFaceEmbedder embedder,
     ImportReport report,
@@ -70,8 +71,8 @@ public sealed class MediaImporter(
         }
 
         using var actor = ImportActor.Begin("media", _importUser);
-        log("Fetching upstream patients (read-only query)...");
-        var patients = await upstream.QueryAsync<List<UpPatient>>(UpstreamClient.Procedures.PatientsList, null, ct);
+        log("Reading upstream patients (read-only)...");
+        var patients = await upstream.ListPatientsAsync(ct);
         log($"  {patients.Count} patients; downloading photos{(options.IncludeFiles ? " and files" : "")}...");
 
         var done = 0;
@@ -318,16 +319,12 @@ public sealed class MediaImporter(
 
     private async Task FilesAsync(AppDbContext db, IServiceProvider sp, UpPatient up, Patient patient, CancellationToken ct)
     {
-        List<UpFile> files;
+        IReadOnlyList<UpFile> files;
         try
         {
-            files = await upstream.QueryAsync<List<UpFile>?>(
-                UpstreamClient.Procedures.FilesByPatient,
-                new { patientId = up.Id },
-                ct
-            ) ?? [];
+            files = await upstream.ListFilesAsync(up.Id, ct);
         }
-        catch (UpstreamException ex)
+        catch (Exception ex) when (ex is UpstreamException or UpstreamDatabaseException)
         {
             report.Fail(Files, $"list for patient {up.Id}", ex.Message);
             return;
@@ -351,12 +348,7 @@ public sealed class MediaImporter(
                     throw new MediaException("file name is empty or longer than 255 characters");
                 }
 
-                if (!Uri.TryCreate(file.FileUrl, UriKind.Absolute, out var url))
-                {
-                    throw new MediaException("upstream gave no usable download link");
-                }
-
-                var bytes = await downloader.GetAsync(url, StoredFile.MaxBytes, ct);
+                var bytes = await upstream.ReadFileAsync(file, StoredFile.MaxBytes, ct);
                 if (bytes.Length == 0)
                 {
                     throw new MediaException("file is empty");

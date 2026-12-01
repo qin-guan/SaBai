@@ -1,12 +1,21 @@
 # SaBai.Import
 
-`sabai-import` backfills a SaBai database from a running deployment of the reference
-implementation, [NUS-Project-SaBai/project-sabai](https://github.com/NUS-Project-SaBai/project-sabai)
-(Next.js + tRPC + Drizzle/Supabase). It reads upstream **only** through upstream's tRPC *query*
-procedures over HTTP GET, then copies patient photos from Cloudinary, enrols faces in SaBai's
-face search (Qdrant), and copies patient files from upstream's S3 links.
+`sabai-import` backfills a SaBai database from the reference implementation,
+[NUS-Project-SaBai/project-sabai](https://github.com/NUS-Project-SaBai/project-sabai)
+(Next.js + tRPC + Drizzle/Supabase), from one of two sources:
 
-**Nothing is ever changed upstream.** See [Read-only guarantees](#read-only-guarantees).
+- **a running deployment** (`--upstream-url`), read **only** through upstream's tRPC *query*
+  procedures over HTTP GET; or
+- **upstream's Postgres database** (`--upstream-db`), e.g. the Supabase project or a restore of its
+  `pg_dump`, read **only** in read-only transactions. This source also reads what upstream's
+  queries do not expose: staff names, child vitals, dental records. See
+  [Database source](#database-source).
+
+It then copies patient photos from Cloudinary, enrols faces in SaBai's face search (Qdrant), and
+copies patient files from upstream's S3.
+
+**Nothing is ever changed upstream.** See [Read-only guarantees](#read-only-guarantees) and
+[Database source](#database-source).
 
 It writes into SaBai through the API's own code (`SaBai.API` is referenced, not copied): EF Core
 entities and `AppDbContext` (with the API's audit interceptor), the RustFS client, `FaceAnalyzer`
@@ -15,8 +24,13 @@ and `FaceStore`. Imported rows look like rows created through the API.
 ## Usage
 
 ```sh
+# Either the upstream site...
 export SABAI_IMPORT_UPSTREAM_URL=https://sabai.example.org     # the upstream site
 export SABAI_IMPORT_UPSTREAM_COOKIE='sb-abcd-auth-token=base64-...'  # see "Upstream credential"
+# ...or its database (see "Database source")
+export SABAI_IMPORT_UPSTREAM_DB='Host=db.abcd.supabase.co;Database=postgres;Username=postgres;Password=...;SSL Mode=Require'
+export SABAI_IMPORT_UPSTREAM_FILES_S3='Endpoint=https://s3.ap-southeast-1.amazonaws.com;AccessKey=...;SecretKey=...;Bucket=...;Region=ap-southeast-1'
+export SABAI_IMPORT_CLOUDINARY_URL_PREFIX=https://res.cloudinary.com/<cloud-name>
 
 # Target: the same settings the API uses
 export ConnectionStrings__sabai='Host=...;Database=sabai;Username=...;Password=...'
@@ -32,6 +46,8 @@ dotnet run --project SaBai.Import -- all              # both
 | Option | Meaning |
 | --- | --- |
 | `--upstream-url <url>` | Upstream site (or `SABAI_IMPORT_UPSTREAM_URL`). |
+| `--upstream-db <conn>` | Upstream's Postgres database instead of the site (or `SABAI_IMPORT_UPSTREAM_DB`; prefer the variable, arguments are visible to other local users). Give one of `--upstream-url` / `--upstream-db`. |
+| `--upstream-files-s3 <conn>` | With `--upstream-db`, `media`: upstream's files bucket, `Endpoint=...;AccessKey=...;SecretKey=...;Bucket=...[;Region=...]` (or `SABAI_IMPORT_UPSTREAM_FILES_S3`). Without it, files are skipped. |
 | `--cookie-file <path>` | Read the cookie from a file instead of `SABAI_IMPORT_UPSTREAM_COOKIE`. The file is re-read when the session nears expiry, so a long run can be kept going by pasting a fresh cookie into it. |
 | `--min-token-minutes <n>` | Stop once the session has less than *n* minutes left (default 5, minimum 3). |
 | `--concurrency <n>` | Upstream/media requests in flight at once (default 4). |
@@ -39,7 +55,7 @@ dotnet run --project SaBai.Import -- all              # both
 | `--dry-run` | Fetch everything, map and check it against the SaBai database, write nothing. In `media` it downloads and validates photos and files but stores nothing. |
 | `--record-upstream-face-consent` | `media`: see [Faces and consent](#faces-and-consent). |
 | `--skip-files` | `media`: do not copy patient files. |
-| `--cloudinary-url-prefix <p>` | `media`: build photo URLs as `<p>/<patientImagePublicId>` instead of using upstream's `patientImageUrl` (or `SABAI_IMPORT_CLOUDINARY_URL_PREFIX`). Only needed if upstream's `CLOUDINARY_URL_PREFIX` is wrong. |
+| `--cloudinary-url-prefix <p>` | `media`: build photo URLs as `<p>/<patientImagePublicId>` instead of using upstream's `patientImageUrl` (or `SABAI_IMPORT_CLOUDINARY_URL_PREFIX`). With `--upstream-url`, only needed if upstream's `CLOUDINARY_URL_PREFIX` is wrong. With `--upstream-db` it is required for photos and faces: the database has only the public id, so give upstream's `CLOUDINARY_URL_PREFIX` value. |
 | `--ConnectionStrings:sabai=...` etc. | Any .NET configuration key, as for the API. |
 
 The database must already be migrated (start the SaBai API once); the tool does not migrate.
@@ -49,7 +65,7 @@ ideally before the clinic starts using SaBai.
 Each phase prints a table per entity: **fetched / created / updated / skipped / failed**, then
 notes (judgment calls applied, such as renumbered patients) and every failure with its upstream id.
 Exit code: 0 all good, 2 some rows failed (the rest were imported), 1 stopped (credential,
-read-only guard, upstream error), 64 bad arguments.
+read-only guard, upstream or upstream-database error), 64 bad arguments.
 
 ### Re-running
 
@@ -93,6 +109,59 @@ therefore reads `expires_at` from the cookie, or falls back to the access token'
 Supabase access tokens last 1 hour by default. If a run stops for this reason, reload the upstream
 app in the browser (the browser refreshes its own session), copy the cookie again and re-run, or
 paste it into the `--cookie-file` while the run is going.
+
+## Database source
+
+`--upstream-db` reads upstream's Postgres database directly instead of the tRPC API: no browser
+session, no cookie expiry, one consistent snapshot, and the tables upstream's queries leave out.
+The tables and columns are those of upstream's Drizzle schema as `pg_dump`ed from a Supabase
+project (`SaBai.Tests/Import/Fixtures/upstream-database-schema.sql` is that dump, reduced to what
+loads on plain Postgres). Table names are unqualified: if the tables are not in `public` (e.g. a
+dump restored into another schema), add `Search Path=<schema>` to the connection string.
+
+**Connecting.** On Supabase use the project's direct connection or its session pooler, as the
+`postgres` role (the tables' owner), with `SSL Mode=Require`. The login must see every row:
+upstream enables row-level security on `consults` without any policy, so any other role reads
+*zero* consults. The tool checks this before reading and stops with an explanation instead of
+importing silently incomplete data (connect as the owner, or as a role with `BYPASSRLS`). It
+also stops if a table it needs is missing.
+
+**Read-only.** Every query runs in a `REPEATABLE READ` transaction opened with
+`SET TRANSACTION READ ONLY` (and checked with `SHOW transaction_read_only` before anything is
+read), which is rolled back at the end, so Postgres itself refuses any write (a refused write
+stops the run as a read-only violation). The SQL is the constants in
+`Upstream/DatabaseUpstreamSource.cs` (`Sql`): SELECTs only, no string building; the only
+parameters are table names passed to `to_regclass`. Only `id` and `name` of `users` are read.
+Still, prefer a read replica or a restored dump when you can. Files are read with S3
+`GetObject` only; use keys that can only read that bucket. `SaBai.Tests/Import/DatabaseSourceImportTests.cs`
+checks that a write inside the source's transaction is refused.
+
+**Differences from the tRPC source:**
+
+| | Database source |
+| --- | --- |
+| Staff placeholders | Named after upstream's `users.name` (still placeholders that cannot sign in). |
+| `child_vitals` | Imported as `ChildVitals` of the vitals record. |
+| `dental` + `dental_diagnosis` | Imported as `DentalConsult` (see below). |
+| `medication_stock` | All rows, including quantity 0: a batch imported earlier is brought down to 0; an empty row not imported yet (a split parent) is not created (noted). |
+| `referral_partners` | Read if the table exists (it is not in every upstream version). |
+| Timestamps | `timestamp without time zone` columns are taken as UTC, as upstream's Drizzle client does. |
+| Photos | Need `--cloudinary-url-prefix` (only the public id is stored). |
+| Files | Need `--upstream-files-s3`; read by `s3_key`. Deleted files (`is_deleted`) are left out. |
+
+**Dental.** SaBai keeps one dental consult per visit; upstream's `dental.visit_id` is neither
+required nor unique. Per visit the latest row (by `created_at`, then id) is imported and the others
+are skipped and noted; a row without a visit is reported as failed. Enum labels map one to one
+(`'3+ times'` → three or more, `'not assessed'`, `'non-cavitated'`, ...); upstream's yes/no
+findings (facial swelling, calculus, missing/fractured teeth, mucosal lesions) become
+absent/present; `done`/`not done` treatments become done = true/false with the operator and tooth
+numbers. Upstream records no treatment dates and no dental referral, so those stay empty.
+`dental_diagnosis` descriptions become the consult's diagnoses, in id order. `dental.image` is not
+imported (noted).
+
+Still not imported from the database: `orders` / `order_items` (pending orders would have to be
+re-allocated against SaBai's reservation model; see Pharmacy) and `stock_changes` (SaBai writes
+its own creation log rows for imported batches).
 
 ## Read-only guarantees
 
@@ -241,6 +310,10 @@ A photo with no detectable face is reported as a failure; the photo itself is st
 
 ## Known gaps (not importable through upstream's queries)
 
+With `--upstream-db`, staff names, child vitals, dental records and quantity-0 stock rows are
+imported too; see [Database source](#database-source). The rest of this list applies to both sources
+unless it says "no query route" for something the database source reads.
+
 - **Orders and order items** (`orders`, `order_items`): no query route. Pending upstream orders and
   their reservations, and the dispensing history, are not imported (see Pharmacy).
 - **Stock change history** (`stock_changes`): no query route.
@@ -261,7 +334,10 @@ A photo with no detectable face is reported as a failure; the photo itself is st
 `SaBai.Tests/Import/`: guard and credential unit tests, mapping tests from recorded-shape fixtures
 (`Fixtures/`), and `ImportIntegrationTests`, which run both phases twice against a fake tRPC
 server and a fake image/file host into the real test stack (Postgres, RustFS, Qdrant) and check
-the second run changes nothing. The face model finds no face in the generated test images, so that
+the second run changes nothing. `DatabaseSourceImportTests` does the same from an upstream database
+created on the test Postgres server from `upstream-database-schema.sql` and
+`upstream-database-seed.sql`, with the upstream files bucket in the test RustFS, and checks the
+read-only transaction and the row-level-security check. The face model finds no face in the generated test images, so that
 test uses a fixed embedding stored in the real Qdrant.
 
 ```sh

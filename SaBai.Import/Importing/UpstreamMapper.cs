@@ -87,6 +87,153 @@ public static class UpstreamMapper
         target.AdditionalNotes = up.AdditionalNotes;
     }
 
+    public static void Apply(UpChildVitals up, ChildVitals target)
+    {
+        target.VitalsId = DeterministicIds.Vitals(up.VitalId);
+        target.GrossMotor = up.GrossMotor;
+        target.RedReflex = up.RedReflex;
+        target.Scoliosis = up.Scoliosis;
+        target.Pallor = up.Pallor;
+        target.OralCavity = up.OralCavity;
+        target.Heart = up.Heart;
+        target.Abdomen = up.Abdomen;
+        target.Lungs = up.Lungs;
+        target.HernialOrifices = up.HernialOrifices;
+    }
+
+    /// <summary>
+    /// Upstream's dental enums are the same scales as SaBai's, spelled as Postgres enum labels
+    /// (<c>'3+ times'</c>, <c>'non-cavitated'</c>, ...). Yes/no examination findings are
+    /// booleans upstream and absent/present here; "done / not done" treatments become
+    /// <c>true</c>/<c>false</c>. Upstream records no treatment dates and no dental referral.
+    /// </summary>
+    public static void Apply(UpDental up, DentalConsult target, DateTimeOffset? fallbackRecordedAt)
+    {
+        target.VisitId = DeterministicIds.Visit(up.VisitId ?? throw new MappingException("it has no visit"));
+        target.PreviousDentalVisit = YesNo(up.PreviousDentalVisit, "previous_dental_visit");
+        target.PreviousDentalTreatment = YesNo(up.PreviousDentalTreatment, "previous_dental_treatment");
+        target.Toothache = up.Toothache;
+        target.Extraction = up.Extraction;
+        target.DentalTrauma = up.DentalTrauma;
+        target.CurrentToothache = up.CurrentToothache;
+        target.ToothSensitivity = up.ToothSensitivity;
+        target.BleedingGums = up.BleedingGums;
+        target.BrushingFrequency = Label(up.BrushingFrequency, "brushing_frequency", new Dictionary<string, BrushingFrequency>
+        {
+            ["once"] = BrushingFrequency.Once,
+            ["twice"] = BrushingFrequency.Twice,
+            ["3+ times"] = BrushingFrequency.ThreeOrMore,
+            ["occasionally"] = BrushingFrequency.Occasionally,
+            ["never"] = BrushingFrequency.Never,
+        });
+        target.FluorideToothpaste = YesNo(up.FluorideToothpaste, "fluoride_toothpaste");
+        target.SugarConsumption = Label(up.SugarConsumption, "sugar_consumption", new Dictionary<string, SugarConsumption>
+        {
+            ["low"] = SugarConsumption.Low,
+            ["moderate"] = SugarConsumption.Moderate,
+            ["high"] = SugarConsumption.High,
+        });
+        target.OtherDentalHistory = up.OtherDentalHistory;
+        target.ChiefComplaint = up.ChiefComplaint;
+        target.FacialSymmetry = Label(up.FacialSymmetry, "facial_symmetry", new Dictionary<string, FacialSymmetry>
+        {
+            ["normal"] = FacialSymmetry.Normal,
+            ["asymmetrical"] = FacialSymmetry.Asymmetrical,
+        });
+        target.FacialSwelling = Present(up.FacialSwelling);
+        target.Lymphadenopathy = Label(up.Lymphadenopathy, "lymphadenopathy", new Dictionary<string, Lymphadenopathy>
+        {
+            ["absent"] = Lymphadenopathy.Absent,
+            ["present"] = Lymphadenopathy.Present,
+            ["not assessed"] = Lymphadenopathy.NotAssessed,
+        });
+        target.MouthOpening = Label(up.MouthOpening, "mouth_opening", new Dictionary<string, MouthOpening>
+        {
+            ["normal"] = MouthOpening.Normal,
+            ["limited"] = MouthOpening.Limited,
+        });
+        target.OralHygiene = Label(up.OralHygiene, "oral_hygiene", new Dictionary<string, OralHygiene>
+        {
+            ["good"] = OralHygiene.Good,
+            ["fair"] = OralHygiene.Fair,
+            ["poor"] = OralHygiene.Poor,
+        });
+        target.Plaque = Label(up.Plaque, "plaque", new Dictionary<string, PlaqueLevel>
+        {
+            ["none"] = PlaqueLevel.None,
+            ["mild"] = PlaqueLevel.Mild,
+            ["moderate"] = PlaqueLevel.Moderate,
+            ["heavy"] = PlaqueLevel.Heavy,
+        });
+        target.Calculus = Present(up.Calculus);
+        target.GingivalCondition = Label(up.GingivalCondition, "gingival_condition", new Dictionary<string, GingivalCondition>
+        {
+            ["healthy"] = GingivalCondition.Healthy,
+            ["inflamed"] = GingivalCondition.Inflamed,
+            ["bleeding"] = GingivalCondition.Bleeding,
+        });
+        target.Caries = Label(up.Caries, "caries", new Dictionary<string, CariesStatus>
+        {
+            ["absent"] = CariesStatus.Absent,
+            ["non-cavitated"] = CariesStatus.NonCavitated,
+            ["cavitated"] = CariesStatus.Cavitated,
+        });
+        target.MissingTeeth = Present(up.MissingTeeth);
+        target.FracturedTeeth = Present(up.FracturedTeeth);
+        target.MucosalLesions = Present(up.MucosalLesions);
+        target.Malocclusion = Label(up.Malocclusion, "malocclusion", new Dictionary<string, Malocclusion>
+        {
+            ["not suspected"] = Malocclusion.NotSuspected,
+            ["suspected"] = Malocclusion.Suspected,
+        });
+        target.Diagnoses = [.. up.Diagnoses.Where(x => !string.IsNullOrWhiteSpace(x)).Select(x => x.Trim())];
+        target.FluorideDone = Done(up.FluorideStatus, "fluoride_status");
+        target.FluorideOperator = up.FluorideOperator;
+        target.FluorideToothNumbers = up.FluorideToothNumber;
+        target.SealantDone = Done(up.SealantStatus, "sealant_status");
+        target.SealantOperator = up.SealantOperator;
+        target.SealantToothNumbers = up.SealantToothNumber;
+        target.SdfDone = Done(up.SdfStatus, "sdf_status");
+        target.SdfOperator = up.SdfOperator;
+        target.SdfToothNumbers = up.SdfToothNumber;
+        target.ScalingDone = Done(up.ScalingStatus, "scaling_status");
+        target.ScalingOperator = up.ScalingOperator;
+        target.ScalingToothNumbers = up.ScalingToothNumber;
+        target.Remarks = up.Remarks;
+        target.RecordedAt = up.CreatedAt ?? fallbackRecordedAt;
+    }
+
+    private static YesNoUnknown? YesNo(string? value, string field) =>
+        Label(value, field, new Dictionary<string, YesNoUnknown>
+        {
+            ["yes"] = YesNoUnknown.Yes,
+            ["no"] = YesNoUnknown.No,
+            ["unknown"] = YesNoUnknown.Unknown,
+        });
+
+    private static bool? Done(string? value, string field) =>
+        value switch
+        {
+            null => null,
+            "done" => true,
+            "not done" => false,
+            _ => throw new MappingException($"unknown {field} '{value}'"),
+        };
+
+    private static AbsentPresent? Present(bool? value) =>
+        value switch
+        {
+            null => null,
+            true => AbsentPresent.Present,
+            false => AbsentPresent.Absent,
+        };
+
+    private static T? Label<T>(string? value, string field, Dictionary<string, T> labels)
+        where T : struct, Enum =>
+        value is null ? null
+        : labels.TryGetValue(value, out var mapped) ? mapped
+        : throw new MappingException($"unknown {field} '{value}'");
+
     public static void Apply(UpEyesight up, Eyesight target, DateTimeOffset visitDate)
     {
         target.VisitId = DeterministicIds.Visit(up.VisitId);

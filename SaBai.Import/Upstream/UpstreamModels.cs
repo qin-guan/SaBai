@@ -150,3 +150,70 @@ public sealed record UpFile(
     DateTimeOffset CreatedAt,
     string FileUrl
 );
+
+// Rows only the database source can read (upstream has no tRPC query for them).
+
+/// <summary>An upstream <c>users</c> row: only what the placeholder staff accounts need.</summary>
+public sealed record UpUser(Guid Id, string Name);
+
+public sealed record UpChildVitals(
+    int Id,
+    string? GrossMotor,
+    string? RedReflex,
+    string? Scoliosis,
+    bool? Pallor,
+    string? OralCavity,
+    string? Heart,
+    string? Abdomen,
+    string? Lungs,
+    string? HernialOrifices,
+    int VitalId
+);
+
+/// <summary>An upstream <c>dental</c> row with its <c>dental_diagnosis</c> descriptions (by id).</summary>
+public sealed record UpDental(
+    int Id,
+    int? VisitId,
+    string? PreviousDentalVisit,
+    bool? Extraction,
+    string? PreviousDentalTreatment,
+    bool? Toothache,
+    bool? DentalTrauma,
+    bool? CurrentToothache,
+    bool? ToothSensitivity,
+    bool? BleedingGums,
+    string? BrushingFrequency,
+    string? FluorideToothpaste,
+    string? SugarConsumption,
+    string? OtherDentalHistory,
+    string? ChiefComplaint,
+    string? FacialSymmetry,
+    bool? FacialSwelling,
+    string? Lymphadenopathy,
+    string? MouthOpening,
+    string? OralHygiene,
+    string? Plaque,
+    bool? Calculus,
+    string? GingivalCondition,
+    string? Caries,
+    bool? MissingTeeth,
+    bool? FracturedTeeth,
+    bool? MucosalLesions,
+    string? Malocclusion,
+    string? FluorideStatus,
+    string? FluorideOperator,
+    string? FluorideToothNumber,
+    string? SealantStatus,
+    string? SealantOperator,
+    string? SealantToothNumber,
+    string? SdfStatus,
+    string? SdfOperator,
+    string? SdfToothNumber,
+    string? ScalingStatus,
+    string? ScalingOperator,
+    string? ScalingToothNumber,
+    string? Remarks,
+    string? Image,
+    DateTimeOffset? CreatedAt,
+    IReadOnlyList<string> Diagnoses
+);

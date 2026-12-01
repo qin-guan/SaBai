@@ -19,6 +19,7 @@
 
   <ItemGroup>
     <None Include="Import\Fixtures\*.json" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="Import\Fixtures\*.sql" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
   <ItemGroup>

@@ -49,6 +49,8 @@ public static class DeterministicIds
     public static Guid Visit(int id) => For("visits", id);
     public static Guid Vitals(int id) => For("vitals", id);
     public static Guid Puberty(int id) => For("puberty", id);
+    public static Guid ChildVitals(int id) => For("child_vitals", id);
+    public static Guid Dental(int id) => For("dental", id);
     public static Guid Eyesight(int id) => For("eyesight", id);
     public static Guid Consult(int id) => For("consults", id);
     public static Guid Diagnosis(int id) => For("diagnosis", id);

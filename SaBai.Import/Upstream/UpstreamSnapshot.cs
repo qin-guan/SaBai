@@ -19,6 +19,16 @@ public sealed class UpstreamSnapshot
     public required IReadOnlyList<UpStock> Stock { get; init; }
     public required IReadOnlyList<UpBroadcast> Broadcasts { get; init; }
 
+    // Only the database source can read these; null means "not available from this source", and
+    // the data phase then leaves those stages out.
+
+    /// <summary>Upstream <c>users</c> (names for the placeholder staff accounts).</summary>
+    public IReadOnlyList<UpUser>? Users { get; init; }
+
+    public IReadOnlyList<UpChildVitals>? ChildVitals { get; init; }
+
+    public IReadOnlyList<UpDental>? Dental { get; init; }
+
     /// <summary>
     /// Reads all upstream data. Upstream's list queries return every row (no pagination), except
     /// <c>broadcastsRouter.list</c>, which caps at 200 unless <c>since</c> is given: with

@@ -7,14 +7,16 @@ using SaBai.Import.Upstream;
 namespace SaBai.Import;
 
 /// <summary>
-/// <c>sabai-import data|media|all [options]</c>: backfills a SaBai database from a running
-/// project-sabai deployment through its read-only tRPC queries, then copies photos, faces and
-/// files. See README.md.
+/// <c>sabai-import data|media|all [options]</c>: backfills a SaBai database from project-sabai,
+/// either a running deployment through its read-only tRPC queries or its Postgres database in a
+/// read-only transaction, then copies photos, faces and files. See README.md.
 /// </summary>
 public static class ImportCli
 {
     public const string UpstreamUrlVariable = "SABAI_IMPORT_UPSTREAM_URL";
     public const string CloudinaryPrefixVariable = "SABAI_IMPORT_CLOUDINARY_URL_PREFIX";
+    public const string UpstreamDatabaseVariable = "SABAI_IMPORT_UPSTREAM_DB";
+    public const string UpstreamFilesS3Variable = "SABAI_IMPORT_UPSTREAM_FILES_S3";
 
     public static async Task<int> Main(string[] args)
     {
@@ -48,7 +50,8 @@ public static class ImportCli
         {
             return await RunAsync(options, cts.Token);
         }
-        catch (Exception ex) when (ex is UpstreamCredentialException or ReadOnlyViolationException or UpstreamException or ImportSetupException)
+        catch (Exception ex) when (ex is UpstreamCredentialException or ReadOnlyViolationException or UpstreamException
+            or UpstreamDatabaseException or ImportSetupException)
         {
             Console.Error.WriteLine($"Import stopped: {ex.Message}");
             return 1;
@@ -62,24 +65,25 @@ public static class ImportCli
 
     public static async Task<int> RunAsync(ImportOptions options, CancellationToken ct)
     {
-        var credential = options.CookieFile is { } file
-            ? UpstreamCredential.FromFile(file, options.MinimumTokenLifetime)
-            : UpstreamCredential.FromEnvironment(options.MinimumTokenLifetime);
-        Console.WriteLine($"Upstream: {new UriBuilder(options.UpstreamUrl) { UserName = "", Password = "" }.Uri} ({credential})");
+        // Photos (Cloudinary) are downloaded the same way whatever the source.
+        using var downloader = new MediaDownloader(options.UpstreamUrl, options.Concurrency, options.MaxAttempts);
+        using var database = options.UpstreamDatabase is { } connectionString
+            ? new DatabaseUpstreamSource(connectionString, options.UpstreamFilesS3)
+            : null;
+        using var client = database is null ? CreateClient(options) : null;
+        IUpstreamSource source = database ?? (IUpstreamSource)new TrpcUpstreamSource(client!, downloader);
+
+        Console.WriteLine($"Upstream: {source.Description}");
         Console.WriteLine(options.DryRun ? "Dry run: nothing will be written to SaBai." : "Writing to SaBai.");
 
-        // Fail before reading anything when the session is already too close to expiring.
-        credential.CookieHeaderForRequest();
         using var host = ImportServices.Build(options.ConfigurationArgs);
         await EnsureDatabaseReadyAsync(host.Services, ct);
-        using var upstream = new UpstreamClient(options.UpstreamUrl, credential, options.Concurrency, options.MaxAttempts);
-        using var downloader = new MediaDownloader(options.UpstreamUrl, options.Concurrency, options.MaxAttempts);
         var failures = 0;
 
         if (options.Command is "data" or "all")
         {
             var report = new ImportReport();
-            var snapshot = await UpstreamSnapshot.FetchAsync(upstream, Console.WriteLine, ct);
+            var snapshot = await source.FetchSnapshotAsync(Console.WriteLine, ct);
             Console.WriteLine(options.DryRun ? "Checking against SaBai (dry run)..." : "Writing to SaBai...");
             await new DataImporter(host.Services, report, options.DryRun, Console.WriteLine).RunAsync(snapshot, ct);
             Console.WriteLine(report.Render(options.DryRun ? "Data (dry run: would be)" : "Data"));
@@ -88,11 +92,24 @@ public static class ImportCli
 
         if (options.Command is "media" or "all")
         {
+            var includeFiles = !options.SkipFiles && source.CanReadFiles;
+            if (!options.SkipFiles && !source.CanReadFiles)
+            {
+                Console.WriteLine($"Patient files are skipped: give upstream's files bucket with --upstream-files-s3 or {UpstreamFilesS3Variable}.");
+            }
+
+            if (database is not null && options.CloudinaryUrlPrefix is null)
+            {
+                Console.WriteLine(
+                    $"Patient photos and faces are skipped: the database has no photo URLs; give --cloudinary-url-prefix or {CloudinaryPrefixVariable}."
+                );
+            }
+
             var report = new ImportReport();
             var embedder = new AnalyzerFaceEmbedder(host.Services.GetRequiredService<FaceAnalyzer>());
             var media = new MediaImporter(
                 host.Services,
-                upstream,
+                source,
                 downloader,
                 embedder,
                 report,
@@ -100,7 +117,7 @@ public static class ImportCli
                     options.DryRun,
                     options.Concurrency,
                     options.RecordUpstreamFaceConsent,
-                    !options.SkipFiles,
+                    includeFiles,
                     options.CloudinaryUrlPrefix
                 ),
                 Console.WriteLine
@@ -110,8 +127,23 @@ public static class ImportCli
             failures += report.FailureCount;
         }
 
-        Console.WriteLine($"Upstream requests sent: {upstream.RequestCount} (all GET queries).");
+        if (source.Summary is { } summary)
+        {
+            Console.WriteLine(summary);
+        }
+
         return failures == 0 ? 0 : 2;
+    }
+
+    private static UpstreamClient CreateClient(ImportOptions options)
+    {
+        var credential = options.CookieFile is { } file
+            ? UpstreamCredential.FromFile(file, options.MinimumTokenLifetime)
+            : UpstreamCredential.FromEnvironment(options.MinimumTokenLifetime);
+        Console.WriteLine($"Upstream session: {credential}");
+        // Fail before reading anything when the session is already too close to expiring.
+        credential.CookieHeaderForRequest();
+        return new UpstreamClient(options.UpstreamUrl!, credential, options.Concurrency, options.MaxAttempts);
     }
 
     /// <summary>The import writes into an existing, migrated SaBai database; it never migrates it.</summary>
@@ -142,14 +174,23 @@ public sealed record ImportOptions
         """
         Usage: sabai-import <data|media|all> [options] [--Config:Key=Value ...]
 
-          data    Read every upstream record through tRPC queries and upsert it into SaBai.
+          data    Read every upstream record and upsert it into SaBai.
           media   Store upstream patient photos (Cloudinary), enrol faces, copy patient files.
           all     data, then media.
 
+        Upstream (give exactly one):
+          --upstream-url <url>        project-sabai site, read through its tRPC queries, e.g.
+                                      https://sabai.example.org (or SABAI_IMPORT_UPSTREAM_URL)
+          --upstream-db <conn>        project-sabai's Postgres database, read in read-only
+                                      transactions, e.g. 'Host=...;Database=postgres;Username=postgres;
+                                      Password=...;SSL Mode=Require' (or SABAI_IMPORT_UPSTREAM_DB,
+                                      preferred: arguments are visible to other local users)
+          --upstream-files-s3 <conn>  with --upstream-db, media: upstream's files bucket,
+                                      'Endpoint=...;AccessKey=...;SecretKey=...;Bucket=...;Region=...'
+                                      (or SABAI_IMPORT_UPSTREAM_FILES_S3). Without it files are skipped.
+
         Options:
-          --upstream-url <url>        project-sabai site, e.g. https://sabai.example.org
-                                      (or SABAI_IMPORT_UPSTREAM_URL)
-          --cookie-file <path>        read the upstream session cookie from this file instead of
+          --cookie-file <path>        --upstream-url: read the session cookie from this file instead of
                                       SABAI_IMPORT_UPSTREAM_COOKIE (re-read when it nears expiry)
           --min-token-minutes <n>     stop when the session has less than n minutes left (default 5, min 3)
           --concurrency <n>           requests in flight at once (default 4)
@@ -160,7 +201,8 @@ public sealed record ImportOptions
                                       patients upstream had enrolled in face search, then enrol them
           --skip-files                media: do not copy patient files
           --cloudinary-url-prefix <p> media: build photo URLs as <p>/<patientImagePublicId> instead of
-                                      using upstream's patientImageUrl (or SABAI_IMPORT_CLOUDINARY_URL_PREFIX)
+                                      using upstream's patientImageUrl (or SABAI_IMPORT_CLOUDINARY_URL_PREFIX).
+                                      Required for photos with --upstream-db.
           -h, --help
 
         SaBai is configured like the API: ConnectionStrings__sabai, ConnectionStrings__fs-sabai,
@@ -169,7 +211,14 @@ public sealed record ImportOptions
         """;
 
     public string Command { get; init; } = "";
-    public Uri UpstreamUrl { get; init; } = null!;
+    /// <summary>The upstream site (tRPC source); null with <see cref="UpstreamDatabase"/>.</summary>
+    public Uri? UpstreamUrl { get; init; }
+
+    /// <summary>Upstream's Postgres connection string (database source).</summary>
+    public string? UpstreamDatabase { get; init; }
+
+    /// <summary>Upstream's files bucket, for the database source.</summary>
+    public UpstreamFilesBucket? UpstreamFilesS3 { get; init; }
     public string? CookieFile { get; init; }
     public TimeSpan MinimumTokenLifetime { get; init; } = TimeSpan.FromMinutes(5);
     public int Concurrency { get; init; } = 4;
@@ -187,6 +236,9 @@ public sealed record ImportOptions
         string? url = Environment.GetEnvironmentVariable(ImportCli.UpstreamUrlVariable);
         string? cookieFile = null;
         string? prefix = Environment.GetEnvironmentVariable(ImportCli.CloudinaryPrefixVariable);
+        string? database = Environment.GetEnvironmentVariable(ImportCli.UpstreamDatabaseVariable);
+        string? filesS3 = Environment.GetEnvironmentVariable(ImportCli.UpstreamFilesS3Variable);
+        bool urlArgument = false, databaseArgument = false;
         int minutes = 5, concurrency = 4, attempts = 4;
         bool dryRun = false, consent = false, skipFiles = false, help = false;
         var config = new List<string>();
@@ -205,6 +257,14 @@ public sealed record ImportOptions
                     break;
                 case "--upstream-url":
                     url = Next();
+                    urlArgument = true;
+                    break;
+                case "--upstream-db":
+                    database = Next();
+                    databaseArgument = true;
+                    break;
+                case "--upstream-files-s3":
+                    filesS3 = Next();
                     break;
                 case "--cookie-file":
                     cookieFile = Next();
@@ -254,16 +314,61 @@ public sealed record ImportOptions
             throw new ArgumentException("Choose a command: data, media or all.");
         }
 
-        if (string.IsNullOrWhiteSpace(url) || !Uri.TryCreate(url, UriKind.Absolute, out var upstreamUrl)
-            || upstreamUrl.Scheme is not ("https" or "http"))
+        // An argument wins over the other source's environment variable; two arguments, or two
+        // variables and no argument, are ambiguous.
+        var useDatabase = !string.IsNullOrWhiteSpace(database) && (databaseArgument || !urlArgument);
+        var useUrl = !string.IsNullOrWhiteSpace(url) && (urlArgument || !databaseArgument);
+        if (useDatabase && useUrl)
         {
-            throw new ArgumentException($"Give the upstream site with --upstream-url or {ImportCli.UpstreamUrlVariable}.");
+            throw new ArgumentException(
+                $"Give one upstream: --upstream-url ({ImportCli.UpstreamUrlVariable}) or --upstream-db ({ImportCli.UpstreamDatabaseVariable}), not both."
+            );
+        }
+
+        Uri? upstreamUrl = null;
+        if (useUrl)
+        {
+            if (!Uri.TryCreate(url, UriKind.Absolute, out upstreamUrl) || upstreamUrl.Scheme is not ("https" or "http"))
+            {
+                throw new ArgumentException("--upstream-url must be an absolute http(s) URL.");
+            }
+        }
+        else if (!useDatabase)
+        {
+            throw new ArgumentException(
+                $"Give the upstream site with --upstream-url ({ImportCli.UpstreamUrlVariable}) or its database with --upstream-db ({ImportCli.UpstreamDatabaseVariable})."
+            );
+        }
+
+        if (useDatabase)
+        {
+            try
+            {
+                _ = new Npgsql.NpgsqlConnectionStringBuilder(database);
+            }
+            catch (ArgumentException ex)
+            {
+                throw new ArgumentException($"--upstream-db is not a valid Postgres connection string: {ex.Message}");
+            }
+        }
+
+        UpstreamFilesBucket? bucket = null;
+        if (!string.IsNullOrWhiteSpace(filesS3))
+        {
+            if (!useDatabase)
+            {
+                throw new ArgumentException("--upstream-files-s3 is only used with --upstream-db (the tRPC source gets presigned links).");
+            }
+
+            bucket = UpstreamFilesBucket.Parse(filesS3);
         }
 
         return new ImportOptions
         {
             Command = command,
             UpstreamUrl = upstreamUrl,
+            UpstreamDatabase = useDatabase ? database : null,
+            UpstreamFilesS3 = bucket,
             CookieFile = cookieFile,
             MinimumTokenLifetime = TimeSpan.FromMinutes(minutes),
             Concurrency = concurrency,

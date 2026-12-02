@@ -27,6 +27,20 @@ const DB_NAME = 'sabai-query-cache'
 const STORE_NAME = 'cache'
 const KEY = 'vue-query'
 const THROTTLE_MS = 1000
+/** Longest a due save waits for the main thread to be idle. */
+const IDLE_TIMEOUT_MS = 2000
+
+/**
+ * Runs `fn` when the main thread is idle (at most IDLE_TIMEOUT_MS later).
+ * Serializing the cache (megabytes with a few thousand patients) blocks the
+ * page, so it should not land in the middle of rendering a list or a click.
+ */
+function whenIdle(fn: () => void) {
+  if (typeof requestIdleCallback === 'function')
+    requestIdleCallback(fn, { timeout: IDLE_TIMEOUT_MS })
+  else
+    setTimeout(fn, 0)
+}
 
 export function shouldPersistQuery(query: Pick<Query, 'state' | 'meta'>): boolean {
   return query.state.data !== undefined && query.meta?.persist !== false
@@ -67,15 +81,17 @@ export interface QueryPersistence {
 
 export function createQueryPersistence(queryClient: QueryClient, { buster }: { buster: string }): QueryPersistence {
   const store = typeof indexedDB === 'undefined' ? undefined : createStore(DB_NAME, STORE_NAME)
-  // Saves the latest state at most once per THROTTLE_MS (at once when idle,
-  // otherwise at the end of the interval), and when the page is left. Removing
-  // the saved cache also drops a save that is still waiting.
+  // Saves the latest state at most once per THROTTLE_MS (when the main thread
+  // is next idle, from the end of the interval), and when the page is left.
+  // Removing the saved cache also drops a save that is still waiting.
   let pending: PersistedClient | undefined
   let timer: ReturnType<typeof setTimeout> | undefined
+  let scheduled = false
   let lastSavedAt = 0
   function flush() {
     clearTimeout(timer)
     timer = undefined
+    scheduled = false
     const client = pending
     pending = undefined
     if (!client || !store) return
@@ -88,10 +104,13 @@ export function createQueryPersistence(queryClient: QueryClient, { buster }: { b
   const persister: Persister = {
     persistClient(client) {
       pending = client
-      if (timer) return
-      const wait = lastSavedAt + THROTTLE_MS - Date.now()
-      if (wait <= 0) flush()
-      else timer = setTimeout(flush, wait)
+      if (scheduled) return
+      scheduled = true
+      const wait = Math.max(0, lastSavedAt + THROTTLE_MS - Date.now())
+      timer = setTimeout(() => {
+        timer = undefined
+        whenIdle(flush)
+      }, wait)
     },
     async restoreClient() {
       const raw = store ? await get<string>(KEY, store) : undefined
@@ -100,6 +119,8 @@ export function createQueryPersistence(queryClient: QueryClient, { buster }: { b
     async removeClient() {
       clearTimeout(timer)
       timer = undefined
+      scheduled = false
+      // A save already waiting for idle time finds nothing to write.
       pending = undefined
       if (store) await del(KEY, store)
     },

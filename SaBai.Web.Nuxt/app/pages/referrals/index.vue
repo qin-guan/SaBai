@@ -90,6 +90,14 @@ const matching = computed(() => {
   return enrichedReferrals.value.filter(r => matchesReferral(r, options))
 })
 const rows = computed(() => matching.value.filter(r => inReferralStatusGroup(r.referralState, filters.value.status)))
+// Rendered a page at a time; more are added as the list is scrolled.
+const {
+  visible: visibleRows,
+  hasMore,
+  showMore,
+  showAll,
+  reveal,
+} = useIncrementalList(rows, { resetOn: filters, key: 'referrals' })
 
 const statusCells = computed(() => {
   const count = (group: ReferralStatusGroup) => matching.value.filter(r => inReferralStatusGroup(r.referralState, group)).length
@@ -153,21 +161,33 @@ function onSearchDown(event: KeyboardEvent) {
 }
 
 /** ↑/↓ (and Home/End) move between rows; ↑ on the first row goes back to the search box. */
-function onListKeydown(event: KeyboardEvent) {
+async function onListKeydown(event: KeyboardEvent) {
   const target = event.target as HTMLElement
   if (!target.classList.contains('row-link') || event.altKey || event.ctrlKey || event.metaKey)
     return
-  const links = rowLinks()
+  let links = rowLinks()
   const index = links.indexOf(target as HTMLAnchorElement)
   let next: HTMLElement | undefined
-  if (event.key === 'ArrowDown')
+  if (event.key === 'ArrowDown') {
+    event.preventDefault()
+    // Past the rendered rows: render the next page first.
+    if (index === links.length - 1 && hasMore.value) {
+      showMore()
+      await nextTick()
+      links = rowLinks()
+    }
     next = links[index + 1]
+  }
   else if (event.key === 'ArrowUp')
     next = index === 0 ? searchInput.value : links[index - 1]
   else if (event.key === 'Home')
     next = links[0]
-  else if (event.key === 'End')
-    next = links.at(-1)
+  else if (event.key === 'End') {
+    event.preventDefault()
+    showAll()
+    await nextTick()
+    next = rowLinks().at(-1)
+  }
   else
     return
   event.preventDefault()
@@ -185,6 +205,10 @@ onMounted(() => {
 watch(rows, async () => {
   if (lastOpened.value == null)
     return
+  // Its row may be past the rendered pages.
+  const index = rows.value.findIndex(r => r.id === lastOpened.value)
+  if (index >= 0)
+    reveal(index)
   await nextTick()
   const link = list.value?.querySelector<HTMLAnchorElement>(`a.row-link[data-referral-id="${lastOpened.value}"]`)
   if (link) {
@@ -382,7 +406,7 @@ const gridCols = 'md:grid-cols-[2rem_minmax(9rem,1fr)_minmax(0,2fr)_5.5rem_11rem
           aria-keyshortcuts="ArrowDown ArrowUp Home End"
           @keydown="onListKeydown"
         >
-          <li v-for="r in rows" :key="r.id">
+          <li v-for="r in visibleRows" :key="r.id">
             <!-- The whole row opens the referral (the name's link stretches over it); the tags and status sit above and act on their own. -->
             <div
               class="group relative grid grid-cols-[2.5rem_minmax(0,1fr)] items-start gap-x-3 gap-y-1.5 px-3 py-2 hover:bg-accent/60 has-[a.row-link:focus-visible]:bg-accent md:items-center md:py-1.5"
@@ -447,6 +471,13 @@ const gridCols = 'md:grid-cols-[2rem_minmax(9rem,1fr)_minmax(0,2fr)_5.5rem_11rem
             </div>
           </li>
         </ul>
+        <InfiniteListSentinel
+          :has-more="hasMore"
+          :shown="visibleRows.length"
+          :total="rows.length"
+          noun="referrals"
+          @more="showMore()"
+        />
       </template>
     </AppPanel>
   </div>

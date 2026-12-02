@@ -140,6 +140,10 @@ const allBills = computed<ReferralListItem[]>(() =>
 
 const billsSummary = computed(() => summarizeReferralBills(allBills.value))
 
+// Both tables render a page at a time; more rows are added as they are scrolled.
+const ledgerList = useIncrementalList(ledgerEntries, { resetOn: () => filters.value.memberWhoPaidId, key: 'referrals:ledger' })
+const visibleLedgerEntries = ledgerList.visible
+
 const filteredBills = computed(() =>
   allBills.value.filter(item =>
     matchesReferralBill(
@@ -157,6 +161,8 @@ const filteredBills = computed(() =>
     ),
   ),
 )
+const billsList = useIncrementalList(filteredBills, { resetOn: filters, key: 'referrals:bills' })
+const visibleBills = billsList.visible
 
 const hasFilters = computed(
   () =>
@@ -574,7 +580,7 @@ function exportCsv() {
               </TableRow>
             </TableHeader>
             <TableBody>
-              <TableRow v-for="e in ledgerEntries" :key="e.id" :class="e.isReversed ? 'opacity-60' : ''">
+              <TableRow v-for="e in visibleLedgerEntries" :key="e.id" :class="e.isReversed ? 'opacity-60' : ''">
                 <TableCell class="whitespace-nowrap text-xs tabular-nums text-muted-foreground">
                   {{ shortDate(e.createdAt) }}
                 </TableCell>
@@ -624,6 +630,14 @@ function exportCsv() {
             </TableBody>
           </Table>
         </div>
+        <InfiniteListSentinel
+          v-if="ledgerEntries.length > 0"
+          :has-more="ledgerList.hasMore.value"
+          :shown="visibleLedgerEntries.length"
+          :total="ledgerEntries.length"
+          noun="entries"
+          @more="ledgerList.showMore()"
+        />
       </AppPanel>
 
       <!-- Tab 2: Referral bills -->
@@ -686,7 +700,7 @@ function exportCsv() {
               </TableRow>
             </TableHeader>
             <TableBody>
-              <TableRow v-for="item in filteredBills" :key="item.id">
+              <TableRow v-for="item in visibleBills" :key="item.id">
                 <TableCell class="whitespace-nowrap text-xs tabular-nums text-muted-foreground">
                   {{ shortDate(item.createdAt) }}
                 </TableCell>
@@ -727,6 +741,14 @@ function exportCsv() {
             </TableBody>
           </Table>
         </div>
+        <InfiniteListSentinel
+          v-if="filteredBills.length > 0"
+          :has-more="billsList.hasMore.value"
+          :shown="visibleBills.length"
+          :total="filteredBills.length"
+          noun="bills"
+          @more="billsList.showMore()"
+        />
       </AppPanel>
     </template>
 

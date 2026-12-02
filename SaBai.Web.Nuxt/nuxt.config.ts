@@ -15,6 +15,28 @@ export default defineNuxtConfig({
   // browser-only, so it renders on the client like SaBai.Web does.
   ssr: false,
   css: ['~/assets/css/main.css'],
+  // Dev only. A full axe-core audit of the page after every navigation blocks
+  // the main thread for seconds on long lists (the patient list), so it runs
+  // only when asked for: `NUXT_A11Y=1 pnpm dev`, then the DevTools a11y tab.
+  a11y: {
+    enabled: !!process.env.NUXT_A11Y,
+  },
+  // Dev only. The lazy-load hints wrap every component's setup, and hydration
+  // hints do nothing without SSR; both slow down rendering long lists.
+  hints: {
+    features: {
+      hydration: false,
+      lazyLoad: false,
+    },
+  },
+  experimental: {
+    defaults: {
+      // Prefetch a route's code on hover or focus, not whenever a link scrolls
+      // into view: a list has hundreds of links to the same page, and the
+      // service worker already precaches every chunk.
+      nuxtLink: { prefetchOn: { visibility: false, interaction: true } },
+    },
+  },
   // App components are referenced by file name (<PatientBanner>, <AppPanel>…).
   // shadcn components in components/ui are imported explicitly.
   components: [{ path: '~/components', pathPrefix: false, ignore: ['ui/**'] }],

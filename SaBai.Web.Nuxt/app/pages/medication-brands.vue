@@ -47,6 +47,8 @@ const rows = computed(() => {
       || a.name.localeCompare(b.name))
 })
 const hasFilters = computed(() => !!search.value.trim() || !!ingredientId.value)
+// Rendered a page at a time; more are added as the table is scrolled.
+const { visible: visibleRows, hasMore, showMore } = useIncrementalList(rows, { resetOn: [search, ingredientId], key: 'medication-brands' })
 function clearFilters() {
   search.value = ''
   ingredientId.value = ''
@@ -120,7 +122,7 @@ function clearFilters() {
         </TableHeader>
         <TableBody>
           <BrandRow
-            v-for="brand in rows"
+            v-for="brand in visibleRows"
             :key="brand.id"
             :brand="brand"
             :ingredients="ingredients ?? []"
@@ -128,6 +130,14 @@ function clearFilters() {
           />
         </TableBody>
       </Table>
+      <InfiniteListSentinel
+        v-if="rows.length > 0"
+        :has-more="hasMore"
+        :shown="visibleRows.length"
+        :total="rows.length"
+        noun="brands"
+        @more="showMore()"
+      />
     </section>
     <AddBrandDialog v-if="adding" :ingredients="sortedIngredients" @close="adding = false" />
   </StockArea>

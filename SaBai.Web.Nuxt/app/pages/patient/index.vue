@@ -65,7 +65,17 @@ const filteredPatients = computed(() =>
 const waitingCounts = computed(() => {
   const counts = {} as Record<StationKey, number>
   for (const { key } of STATIONS)
-    counts[key] = allPatients.value.filter(p => p.lastVisitJourney && isWaitingFor(p.lastVisitJourney, key)).length
+    counts[key] = 0
+  // One pass over the patients (thousands), not one per station.
+  for (const p of allPatients.value) {
+    const journey = p.lastVisitJourney
+    if (!journey)
+      continue
+    for (const { key } of STATIONS) {
+      if (isWaitingFor(journey, key))
+        counts[key]++
+    }
+  }
   return counts
 })
 
@@ -95,23 +105,44 @@ const waitingRows = computed(() => {
   const s = station.value
   if (!s)
     return []
+  // Each date is parsed once, not on every comparison.
   return filteredPatients.value
     .filter(p => p.lastVisitJourney && isWaitingFor(p.lastVisitJourney, s))
-    .sort((a, b) => new Date(a.lastVisitDate!).getTime() - new Date(b.lastVisitDate!).getTime())
+    .map(p => ({ p, at: new Date(p.lastVisitDate!).getTime() }))
+    .sort((a, b) => a.at - b.at)
+    .map(({ p }) => p)
 })
 
 const isDoneAtStation = (p: Row, s: StationKey) =>
   !!p.lastVisitJourney && stepState(p.lastVisitJourney, s).state === 'done'
 
 /** Everyone not waiting for the selected station (completed this station first, then others). */
-const otherRows = computed(() => {
+const otherSplit = computed(() => {
   const s = station.value
-  if (!s)
-    return []
-  return filteredPatients.value
-    .filter(p => !(p.lastVisitJourney && isWaitingFor(p.lastVisitJourney, s)))
-    .sort((a, b) => Number(isDoneAtStation(b, s)) - Number(isDoneAtStation(a, s)))
+  const done: Row[] = []
+  const rest: Row[] = []
+  if (s) {
+    for (const p of filteredPatients.value) {
+      if (p.lastVisitJourney && isWaitingFor(p.lastVisitJourney, s))
+        continue
+      ;(isDoneAtStation(p, s) ? done : rest).push(p)
+    }
+  }
+  return { rows: [...done, ...rest], doneCount: done.length }
 })
+const otherRows = computed(() => otherSplit.value.rows)
+
+/*
+ * Thousands of rows with photos and journey tiles are slow to render, so each
+ * section puts a page of rows in the DOM and adds more as it is scrolled
+ * (counts, filters and wait times above still use every patient).
+ */
+const listResetOn = [station, selectedTags, tagMatchMode, selectedStatuses]
+const primaryList = useIncrementalList(
+  () => (station.value ? waitingRows.value : filteredPatients.value),
+  { resetOn: listResetOn, key: 'patients:primary' },
+)
+const otherList = useIncrementalList(otherRows, { resetOn: listResetOn, key: 'patients:other' })
 
 /** The summary row: all patients, then each station's backlog and wait for someone sent now. */
 const stationCards = computed(() => [
@@ -152,7 +183,10 @@ const sections = computed(() => {
         collapsible: false,
         defaultOpen: true,
         arrivedLabel: 'Last visit',
-        rows: filteredPatients.value,
+        rows: primaryList.visible.value,
+        total: primaryList.total.value,
+        hasMore: primaryList.hasMore.value,
+        showMore: primaryList.showMore,
         emptyMessage: hasActiveFilters.value
           ? 'No patients match the selected filters.'
           : 'No patients found. Register a patient from Scan Face.',
@@ -172,7 +206,7 @@ const sections = computed(() => {
           ? `${waitingCount} waiting · ${formatWait(minutes)} wait`
           : `${waitingCount} waiting`
 
-  const doneCount = otherRows.value.filter(p => isDoneAtStation(p, s)).length
+  const doneCount = otherSplit.value.doneCount
   const otherDescription = doneCount > 0
     ? `${doneCount} done · ${otherRows.value.length} total`
     : `${otherRows.value.length}`
@@ -185,7 +219,10 @@ const sections = computed(() => {
       collapsible: false,
       defaultOpen: true,
       arrivedLabel: 'Arrived',
-      rows: waitingRows.value,
+      rows: primaryList.visible.value,
+      total: primaryList.total.value,
+      hasMore: primaryList.hasMore.value,
+      showMore: primaryList.showMore,
       emptyMessage: hasActiveFilters.value
         ? `No patients waiting for ${label} match the selected filters.`
         : `Nobody is waiting for ${label}.`,
@@ -201,7 +238,10 @@ const sections = computed(() => {
       collapsible: true,
       defaultOpen: waitingCount === 0,
       arrivedLabel: 'Last visit',
-      rows: otherRows.value,
+      rows: otherList.visible.value,
+      total: otherList.total.value,
+      hasMore: otherList.hasMore.value,
+      showMore: otherList.showMore,
       emptyMessage: hasActiveFilters.value
         ? 'No other patients match the selected filters.'
         : 'No other patients.',
@@ -222,8 +262,11 @@ const rowLink = (p: Row) =>
     ? patientLinkFor(station.value, p.id, p.lastVisitId ?? undefined)
     : paths.patientDetail(p.id)
 
-const timeOf = (date: string) => new Date(date).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' })
-const dateOf = (date: string) => (isRecentVisit(date, now.value) ? timeOf(date) : new Date(date).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: '2-digit' }))
+// Formatters are built once: toLocale*String builds a new one for every row.
+const timeFormat = new Intl.DateTimeFormat(undefined, { hour: '2-digit', minute: '2-digit' })
+const dayFormat = new Intl.DateTimeFormat(undefined, { day: 'numeric', month: 'short', year: '2-digit' })
+const timeOf = (date: string) => timeFormat.format(new Date(date))
+const dateOf = (date: string) => (isRecentVisit(date, now.value) ? timeOf(date) : dayFormat.format(new Date(date)))
 
 /** Time in clinic so far ("42 min", "1 h 05"), for visits within the last 24 hours. */
 function waited(date: string | null) {
@@ -482,6 +525,13 @@ const gridCols = 'md:grid-cols-[2rem_minmax(0,1fr)_minmax(15rem,22rem)_1rem] lg:
             </div>
           </li>
         </ul>
+        <InfiniteListSentinel
+          :has-more="section.hasMore"
+          :shown="section.rows.length"
+          :total="section.total"
+          noun="patients"
+          @more="section.showMore()"
+        />
       </template>
     </AppPanel>
   </div>

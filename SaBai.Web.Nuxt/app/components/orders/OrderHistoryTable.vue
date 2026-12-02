@@ -9,7 +9,7 @@ import type { MedicationOrder } from '~/offline/mutations/medication'
  * can be deleted by the doctor roles) and, in "All orders", pending ones with
  * the same actions as in the queue.
  */
-const props = defineProps<{
+const props = withDefaults(defineProps<{
   orders: readonly MedicationOrder[]
   /** The doctor roles may delete a cancelled order. */
   canDelete: boolean
@@ -18,7 +18,13 @@ const props = defineProps<{
   patientNames?: ReadonlyMap<string, string>
   /** Heading of the batches column ("Dispensed from" when only dispensed orders are listed). */
   batchesLabel?: string
-}>()
+  /**
+   * Whether to show the actions column; by default when one of `orders` has an
+   * action. Set it when `orders` is one page of a longer list, so the column
+   * does not appear only once a later page is shown.
+   */
+  hasActions?: boolean
+}>(), { hasActions: undefined })
 const emit = defineEmits<{
   dispense: [order: MedicationOrder]
   change: [order: MedicationOrder]
@@ -27,7 +33,7 @@ const emit = defineEmits<{
   delete: [order: MedicationOrder]
 }>()
 
-const hasActions = computed(() => props.orders.some(o => o.status === 'PENDING' || (o.status === 'CANCELLED' && props.canDelete)))
+const hasActions = computed(() => props.hasActions ?? props.orders.some(o => o.status === 'PENDING' || (o.status === 'CANCELLED' && props.canDelete)))
 </script>
 
 <template>

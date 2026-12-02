@@ -55,7 +55,7 @@ function clearFilters() {
   toDate.value = ''
 }
 
-const { data, isLoading, isError, error, hasNextPage, fetchNextPage, isFetchingNextPage } = useAuditLog(filters)
+const { data, isLoading, isError, error, hasNextPage, fetchNextPage, isFetchingNextPage, isFetchNextPageError } = useAuditLog(filters)
 const entries = computed(() => data.value?.pages.flatMap(p => p.entries) ?? [])
 const { data: staff } = useStaffUsersList()
 
@@ -396,11 +396,17 @@ function filterByEntity(entry: AuditLogEntry) {
           </template>
         </TableBody>
       </Table>
-      <div v-if="hasNextPage" class="flex justify-center border-t border-border p-3">
-        <Button variant="outline" :disabled="isFetchingNextPage" @click="fetchNextPage()">
-          {{ isFetchingNextPage ? 'Loading…' : 'Load older entries' }}
-        </Button>
-      </div>
+      <!-- Older pages load from the server as the end of the list scrolls into view. -->
+      <InfiniteListSentinel
+        v-if="!isLoading && entries.length > 0"
+        :has-more="!!hasNextPage"
+        :loading="isFetchingNextPage"
+        :auto="!isFetchNextPageError"
+        :shown="entries.length"
+        noun="entries"
+        :label="isFetchNextPageError ? 'Retry loading older entries' : 'Load older entries'"
+        @more="fetchNextPage()"
+      />
     </AppPanel>
   </div>
 </template>

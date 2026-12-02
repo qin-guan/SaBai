@@ -23,6 +23,8 @@ useHead({ title: "Notifications · Sa'Bai" })
 const { config, status } = usePushNotifications()
 const { data: broadcasts, isLoading, isError: queryFailed, error: loadError, refetch } = useBroadcastsList()
 const isError = computed(() => queryFailed.value && !broadcasts.value)
+// Rendered a page at a time; more are added as the history is scrolled.
+const { visible: visibleBroadcasts, hasMore, showMore } = useIncrementalList(broadcasts, { key: 'notifications' })
 const sendMutation = useSendBroadcast()
 const deleteMutation = useDeleteBroadcast()
 
@@ -273,7 +275,7 @@ function formatDateTime(iso: string) {
           </TableRow>
         </TableHeader>
         <TableBody>
-          <TableRow v-for="item in broadcasts" :key="item.id">
+          <TableRow v-for="item in visibleBroadcasts" :key="item.id">
             <TableCell data-label="Severity">
               <Badge
                 v-if="item.severity === 'critical'"
@@ -340,6 +342,14 @@ function formatDateTime(iso: string) {
           </TableRow>
         </TableBody>
       </Table>
+      <InfiniteListSentinel
+        v-if="!isLoading && !isError && broadcasts?.length"
+        :has-more="hasMore"
+        :shown="visibleBroadcasts.length"
+        :total="broadcasts.length"
+        noun="notifications"
+        @more="showMore()"
+      />
     </AppPanel>
 
     <!-- Delete confirmation dialog -->

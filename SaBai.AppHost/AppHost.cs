@@ -4,61 +4,37 @@ using Projects;
 
 var builder = DistributedApplication.CreateBuilder(args);
 
-var qdrant = builder.AddQdrant("qdrant").WithDataVolume();
-var postgres = builder
-    .AddPostgres("postgres")
-    .WithDataVolume()
-    .WithPgAdmin(pgAdmin =>
+// `aspire publish` targets one of two layouts, picked with Publish:Target:
+//   self-hosted (default) Postgres and RustFS run as containers next to the API.
+//   hosted                Postgres and S3-compatible storage are managed services
+//                         (Neon, Supabase, RDS, ...; AWS S3, Cloudflare R2, ...);
+//                         their connection details are deployment parameters.
+// Qdrant, the API and the frontend run in Docker Compose either way. For example:
+//   aspire publish -o aspire-output-hosted -- --Publish:Target=hosted
+//   Publish__Target=hosted aspire publish -o aspire-output-hosted
+var useHostedServices =
+    builder.ExecutionContext.IsPublishMode
+    && (builder.Configuration["Publish:Target"] ?? "self-hosted") switch
     {
-        if (builder.ExecutionContext.IsPublishMode)
-        {
-            // WithPgAdmin excludes this development tool from publishing by default.
-            pgAdmin
-                .PublishAsContainer()
-                .PublishAsDockerComposeService(
-                    (_, service) =>
-                    {
-                        service.Name = "pgadmin";
-                        service.Ports = ["5050:80"];
-                    }
-                );
-        }
-    });
-var db = postgres.AddDatabase("sabai");
+        "self-hosted" => false,
+        "hosted" => true,
+        var target => throw new InvalidOperationException(
+            $"Unknown Publish:Target '{target}'. Use 'self-hosted' or 'hosted'."
+        ),
+    };
 
-var rustFsAccessKey = builder.AddParameter("rustFsAccessKey", "rustfsadmin");
-var rustFsSecretKey = builder.AddParameter("rustFsSecretKey", "rustfsadmin", secret: true);
-var rustFs = builder
-    .AddContainer("fs", "rustfs/rustfs", "latest")
-    .WithHttpEndpoint(targetPort: 9000, name: "s3")
-    .WithHttpEndpoint(targetPort: 9001, name: "console")
-    .WithEnvironment("RUSTFS_VOLUMES", "/data/rustfs0")
-    .WithEnvironment("RUSTFS_ADDRESS", "0.0.0.0:9000")
-    .WithEnvironment("RUSTFS_CONSOLE_ADDRESS", "0.0.0.0:9001")
-    .WithEnvironment("RUSTFS_CONSOLE_ENABLE", "true")
-    .WithEnvironment("RUSTFS_CORS_ALLOWED_ORIGINS", "*")
-    .WithEnvironment("RUSTFS_CONSOLE_CORS_ALLOWED_ORIGINS", "*")
-    .WithEnvironment("RUSTFS_ACCESS_KEY", rustFsAccessKey)
-    .WithEnvironment("RUSTFS_SECRET_KEY", rustFsSecretKey)
-    .WithEnvironment("RUSTFS_OBS_LOGGER_LEVEL", "info")
-    .WithVolume("fs-data", "/data")
-    .WithVolume("fs-logs", "/app/logs");
-var s3 = rustFs.GetEndpoint("s3");
+var qdrant = builder.AddQdrant("qdrant").WithDataVolume();
 
-var api = builder
-    .AddProject<SaBai_API>("api")
-    .WithReference(qdrant)
-    .WithReference(db)
-    .WithReference(s3)
-    .WithEnvironment(
-        "ConnectionStrings__fs-sabai",
-        ReferenceExpression.Create(
-            $"Endpoint={s3};AccessKey={rustFsAccessKey};SecretKey={rustFsSecretKey};Bucket=sabai"
-        )
-    )
-    .WaitFor(db)
-    .WaitFor(rustFs)
-    .WithHttpHealthCheck("/health");
+var api = builder.AddProject<SaBai_API>("api").WithReference(qdrant);
+if (useHostedServices)
+{
+    AddHostedServices(builder, api);
+}
+else
+{
+    AddSelfHostedServices(builder, api);
+}
+api.WithHttpHealthCheck("/health");
 
 if (builder.ExecutionContext.IsPublishMode)
 {
@@ -145,22 +121,6 @@ if (builder.ExecutionContext.IsPublishMode)
         }
     );
 
-    postgres.PublishAsDockerComposeService(
-        (_, service) =>
-        {
-            service.Name = "postgres";
-            service.AddEnvironmentalVariable("POSTGRES_DB", "sabai");
-        }
-    );
-
-    rustFs.PublishAsDockerComposeService(
-        (_, service) =>
-        {
-            service.Name = "fs";
-            service.Ports = ["9001:9001"];
-        }
-    );
-
     api.PublishAsDockerComposeService(
         (_, service) =>
         {
@@ -194,3 +154,117 @@ if (builder.ExecutionContext.IsPublishMode)
 }
 
 builder.Build().Run();
+
+// Postgres (with pgAdmin) and RustFS as containers: local runs, tests, and the
+// default self-hosted publish.
+static void AddSelfHostedServices(
+    IDistributedApplicationBuilder builder,
+    IResourceBuilder<ProjectResource> api
+)
+{
+    var postgres = builder
+        .AddPostgres("postgres")
+        .WithDataVolume()
+        .WithPgAdmin(pgAdmin =>
+        {
+            if (builder.ExecutionContext.IsPublishMode)
+            {
+                // WithPgAdmin excludes this development tool from publishing by default.
+                pgAdmin
+                    .PublishAsContainer()
+                    .PublishAsDockerComposeService(
+                        (_, service) =>
+                        {
+                            service.Name = "pgadmin";
+                            service.Ports = ["5050:80"];
+                        }
+                    );
+            }
+        });
+    var db = postgres.AddDatabase("sabai");
+
+    var rustFsAccessKey = builder.AddParameter("rustFsAccessKey", "rustfsadmin");
+    var rustFsSecretKey = builder.AddParameter("rustFsSecretKey", "rustfsadmin", secret: true);
+    var rustFs = builder
+        .AddContainer("fs", "rustfs/rustfs", "latest")
+        .WithHttpEndpoint(targetPort: 9000, name: "s3")
+        .WithHttpEndpoint(targetPort: 9001, name: "console")
+        .WithEnvironment("RUSTFS_VOLUMES", "/data/rustfs0")
+        .WithEnvironment("RUSTFS_ADDRESS", "0.0.0.0:9000")
+        .WithEnvironment("RUSTFS_CONSOLE_ADDRESS", "0.0.0.0:9001")
+        .WithEnvironment("RUSTFS_CONSOLE_ENABLE", "true")
+        .WithEnvironment("RUSTFS_CORS_ALLOWED_ORIGINS", "*")
+        .WithEnvironment("RUSTFS_CONSOLE_CORS_ALLOWED_ORIGINS", "*")
+        .WithEnvironment("RUSTFS_ACCESS_KEY", rustFsAccessKey)
+        .WithEnvironment("RUSTFS_SECRET_KEY", rustFsSecretKey)
+        .WithEnvironment("RUSTFS_OBS_LOGGER_LEVEL", "info")
+        .WithVolume("fs-data", "/data")
+        .WithVolume("fs-logs", "/app/logs");
+    var s3 = rustFs.GetEndpoint("s3");
+
+    api.WithReference(db)
+        .WithReference(s3)
+        .WithEnvironment(
+            "ConnectionStrings__fs-sabai",
+            ReferenceExpression.Create(
+                $"Endpoint={s3};AccessKey={rustFsAccessKey};SecretKey={rustFsSecretKey};Bucket=sabai"
+            )
+        )
+        .WaitFor(db)
+        .WaitFor(rustFs);
+
+    if (builder.ExecutionContext.IsPublishMode)
+    {
+        postgres.PublishAsDockerComposeService(
+            (_, service) =>
+            {
+                service.Name = "postgres";
+                service.AddEnvironmentalVariable("POSTGRES_DB", "sabai");
+            }
+        );
+
+        rustFs.PublishAsDockerComposeService(
+            (_, service) =>
+            {
+                service.Name = "fs";
+                service.Ports = ["9001:9001"];
+            }
+        );
+    }
+}
+
+// Managed Postgres and S3-compatible storage (Publish:Target=hosted). Nothing is
+// provisioned: the database and the bucket must already exist, and the API only
+// needs read/write access to them (no CREATE DATABASE or CreateBucket rights).
+static void AddHostedServices(
+    IDistributedApplicationBuilder builder,
+    IResourceBuilder<ProjectResource> api
+)
+{
+    // A full Npgsql connection string for an existing database, for example
+    // Host=...;Port=5432;Database=sabai;Username=...;Password=...;SSL Mode=Require
+    // The API applies its EF Core migrations to it on startup.
+    var db = builder.AddConnectionString("sabai");
+
+    var endpoint = builder
+        .AddParameter("storageEndpoint")
+        .WithDescription(
+            "S3 endpoint URL, e.g. https://s3.ap-southeast-1.amazonaws.com or https://<account>.r2.cloudflarestorage.com"
+        );
+    var accessKey = builder.AddParameter("storageAccessKey");
+    var secretKey = builder.AddParameter("storageSecretKey", secret: true);
+    var bucket = builder
+        .AddParameter("storageBucket", "sabai")
+        .WithDescription("An existing bucket the access key can read and write.");
+    var region = builder
+        .AddParameter("storageRegion", "us-east-1")
+        .WithDescription("Signing region: the bucket's AWS region, or 'auto' for Cloudflare R2.");
+
+    api.WithReference(db)
+        .WithEnvironment(
+            "ConnectionStrings__fs-sabai",
+            ReferenceExpression.Create(
+                $"Endpoint={endpoint};AccessKey={accessKey};SecretKey={secretKey};Bucket={bucket};Region={region}"
+            )
+        );
+}

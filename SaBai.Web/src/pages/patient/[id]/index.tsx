@@ -10,12 +10,9 @@ import {
 import { apiConfig } from "@/lib/api/config";
 import { useRouter } from "next/router";
 import withDefaultLayout from "@/components/layouts/withDefaultLayout";
-import { useState } from "react";
-import Modal from "@/components/interactive/Modal";
-import EditPatientForm from "@/components/patient/EditPatientForm";
-import { Button } from "@/components/interactive/Button/Button";
 import Breadcrumbs from "@/components/Breadcrumbs";
 import { paths } from "@/utils/paths";
+import { EditPatientDetailsButton } from "@/components/patient/EditPatientDetailsButton";
 
 function parsePatientId(id: string | string[] | undefined) {
   return typeof id === "string" && id.length > 0 ? id : null;
@@ -24,13 +21,8 @@ function parsePatientId(id: string | string[] | undefined) {
 export default function PatientPage() {
   const router = useRouter();
   const patientId = parsePatientId(router.query.id);
-  const [isEditingPatient, setIsEditingPatient] = useState(false);
 
-  const {
-    data: patient,
-    isLoading,
-    isRefetching,
-  } = useQuery({
+  const { data: patient, isLoading } = useQuery({
     ...saBaiAPIEndpointsPatientsGetEndpointQueryOptions(
       { path: { id: patientId ?? "" } },
       apiConfig,
@@ -47,7 +39,7 @@ export default function PatientPage() {
   });
   const visits = visitsData?.visits ?? [];
 
-  if (!router.isReady || !patientId || isLoading || isRefetching) {
+  if (!router.isReady || !patientId || isLoading) {
     return <PatientDetailSkeleton />;
   }
 
@@ -123,26 +115,8 @@ export default function PatientPage() {
               </h1>
               <p className="text-slate-600">Simple patient profile details</p>
             </div>
-            <Button
-              title="Edit Patient Details"
-              colour="indigo"
-              onClick={() => setIsEditingPatient(true)}
-              className="shrink-0 max-w-min text-center sm:max-w-none"
-            />
+            <EditPatientDetailsButton patient={patient} />
           </div>
-
-          {isEditingPatient && (
-            <Modal
-              title="Edit Patient Details"
-              onClose={() => setIsEditingPatient(false)}
-              maxWidthClassName="max-w-2xl"
-            >
-              <EditPatientForm
-                patient={patient}
-                onSuccess={() => setIsEditingPatient(false)}
-              />
-            </Modal>
-          )}
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             {details.map((detail) => (

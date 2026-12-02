@@ -3,7 +3,7 @@
 SaBai is a port of [NUS-Project-SaBai/project-sabai](https://github.com/NUS-Project-SaBai/project-sabai).
 Merges to upstream `dev` are ported here daily.
 
-Last synced upstream commit: `1d739fe`
+Last synced upstream commit: `b21cb6c`
 
 ## Mapping upstream changes
 
@@ -91,8 +91,8 @@ Last synced upstream commit: `1d739fe`
   summary panel), #358 and #360. #335 and #337 (dental pages) were reviewed and skipped: this repo's
   dental UI already does more.
 - #312 frontends: `SaBai.Web` has upstream's ingredient ordering form (Add Order modal in the
-  consult form) and reserved/available on the stock page; its orders page is a placeholder, as
-  upstream's is. `SaBai.Web.Nuxt` has the full flow: ordering by ingredient in the consult form,
+  consult form) and reserved/available on the stock page; its orders page is the pharmacist queue
+  ported from upstream #369. `SaBai.Web.Nuxt` has the full flow: ordering by ingredient in the consult form,
   change/cancel of pending orders in previous consults, and the pharmacist queue with each order's
   allocations to pick from, dispense, change and cancel.
 - Nuxt gap pass (reviewed through upstream `a233797`): every upstream change since the sync began
@@ -123,4 +123,9 @@ Last synced upstream commit: `1d739fe`
   boolean values, vitals diabetes radio, severity pill and compose form constants). The dental
   history section and consultation form were not ported: `DentalForm` already shows the history
   and saves through `GET`/`PUT /visits/{id}/dental`, which replace upstream's dental router.
-- Reviewed through `1d739fe`. Later upstream merges are for the next run.
+- #369 (pharmacist orders page) and #348 (edit patient details button) are ported into `SaBai.Web`.
+  The orders page reads `GET /pharmacy/orders` and approves/rejects with `PATCH /orders/{id}`
+  (`DISPENSED`/`CANCELLED`; the API moves the reserved stock, so upstream's router and schema
+  change need nothing here). The queue shows no patient photo or village colour dot, because the
+  response has no patient id or photo flag.
+- Reviewed through `b21cb6c`. Later upstream merges are for the next run.

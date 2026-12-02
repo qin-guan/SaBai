@@ -18,6 +18,12 @@ pnpm dev
 
 `pnpm test` runs the unit tests in `test/`; `pnpm typecheck` runs vue-tsc.
 
+The accessibility audit (`@nuxt/a11y`, axe-core) is off by default because it
+re-scans the whole page after every navigation, which freezes long lists for
+seconds. Run `NUXT_A11Y=1 pnpm dev` to turn it on and see the results in the
+Nuxt DevTools a11y tab. Profile performance on `pnpm build && pnpm preview`:
+the dev server adds Vue dev-mode checks and the DevTools modules.
+
 ## Structure
 
 | Path | What |

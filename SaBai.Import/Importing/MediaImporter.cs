@@ -423,6 +423,8 @@ public sealed class MediaImporter(
                 InputStream = stream,
                 ContentType = contentType,
                 AutoCloseStream = false,
+                // Cloudflare R2 rejects the SDK's default chunked (streaming) signing.
+                UseChunkEncoding = false,
             },
             ct
         );

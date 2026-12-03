@@ -47,6 +47,8 @@ public sealed class Endpoint(
                     InputStream = stream,
                     ContentType = contentType,
                     AutoCloseStream = false,
+                    // Cloudflare R2 rejects the SDK's default chunked (streaming) signing.
+                    UseChunkEncoding = false,
                 },
                 ct
             );

@@ -98,6 +98,8 @@ public sealed class Endpoint(AppDbContext db, IAmazonS3 s3, RustFsSettings stora
                         InputStream = stream,
                         ContentType = contentType,
                         AutoCloseStream = false,
+                        // Cloudflare R2 rejects the SDK's default chunked (streaming) signing.
+                        UseChunkEncoding = false,
                     },
                     ct
                 );

@@ -1,16 +1,4 @@
 services:
-  compose-dashboard:
-    image: "mcr.microsoft.com/aspire/nightly/dashboard:17.0"
-    environment:
-      ASPIRE_DASHBOARD_TELEMETRY_OPTOUT: "true"
-    ports:
-      - "18888:18888"
-    expose:
-      - "18889"
-      - "18890"
-    networks:
-      - "aspire"
-    restart: "always"
   qdrant:
     image: "docker.io/qdrant/qdrant:v1.20.0"
     environment:
@@ -48,14 +36,15 @@ services:
       ConnectionStrings__qdrant_http: "Endpoint=http://qdrant:6333;Key=${QDRANT_KEY}"
       ConnectionStrings__sabai: "${SABAI}"
       ConnectionStrings__fs-sabai: "Endpoint=${STORAGEENDPOINT};AccessKey=${STORAGEACCESSKEY};SecretKey=${STORAGESECRETKEY};Bucket=${STORAGEBUCKET};Region=${STORAGEREGION}"
+      OTEL_EXPORTER_OTLP_ENDPOINT: "${OTLPENDPOINT}"
+      OTEL_EXPORTER_OTLP_PROTOCOL: "${OTLPPROTOCOL}"
+      OTEL_EXPORTER_OTLP_HEADERS: "${OTLPHEADERS}"
+      OTEL_SERVICE_NAME: "api"
       Auth__BootstrapAdmin__UserName: "${ADMINUSERNAME}"
       Auth__BootstrapAdmin__Password: "${ADMINPASSWORD}"
       Push__Subject: "${PUSHSUBJECT}"
       Push__PublicKey: "${PUSHPUBLICKEY}"
       Push__PrivateKey: "${PUSHPRIVATEKEY}"
-      OTEL_EXPORTER_OTLP_ENDPOINT: "http://compose-dashboard:18889"
-      OTEL_EXPORTER_OTLP_PROTOCOL: "grpc"
-      OTEL_SERVICE_NAME: "api"
     ports:
       - "8080:8080"
     expose:
@@ -70,9 +59,6 @@ services:
       NUXT_API_URL: "http://api:${API_PORT}"
       PORT: "3000"
       HOSTNAME: "0.0.0.0"
-      OTEL_EXPORTER_OTLP_ENDPOINT: "http://compose-dashboard:18889"
-      OTEL_EXPORTER_OTLP_PROTOCOL: "grpc"
-      OTEL_SERVICE_NAME: "frontend"
     ports:
       - "3000:3000"
     expose:

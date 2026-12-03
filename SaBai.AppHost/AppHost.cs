@@ -9,6 +9,8 @@ var builder = DistributedApplication.CreateBuilder(args);
 //   hosted                Postgres and S3-compatible storage are managed services
 //                         (Neon, Supabase, RDS, ...; AWS S3, Cloudflare R2, ...);
 //                         their connection details are deployment parameters.
+//                         Telemetry goes to your own OTLP endpoint instead of a
+//                         bundled Aspire dashboard.
 // Qdrant, the API and the frontend run in Docker Compose either way. For example:
 //   aspire publish -o aspire-output-hosted -- --Publish:Target=hosted
 //   Publish__Target=hosted aspire publish -o aspire-output-hosted
@@ -105,13 +107,15 @@ if (!builder.ExecutionContext.IsPublishMode)
 
 if (builder.ExecutionContext.IsPublishMode)
 {
-    builder
-        .AddDockerComposeEnvironment("compose")
-        .WithProperties(env =>
-        {
-            env.DashboardEnabled = true;
-        })
-        .WithDashboard(dashboard => dashboard.WithHostPort(18888));
+    var compose = builder.AddDockerComposeEnvironment("compose");
+    if (useHostedServices)
+    {
+        compose.WithDashboard(enabled: false);
+    }
+    else
+    {
+        compose.WithDashboard(dashboard => dashboard.WithHostPort(18888));
+    }
 
     qdrant.PublishAsDockerComposeService(
         (_, service) =>
@@ -138,9 +142,11 @@ if (builder.ExecutionContext.IsPublishMode)
         .WithEnvironment("PORT", "3000")
         .WithEnvironment("HOSTNAME", "0.0.0.0")
         .WithHttpEndpoint(port: 3000, targetPort: 3000)
-        .WithOtlpExporter()
         .WaitFor(api);
-
+    if (!useHostedServices)
+    {
+        frontend.WithOtlpExporter();
+    }
 
     frontend.PublishAsDockerComposeService(
         (_, service) =>
@@ -267,4 +273,26 @@ static void AddHostedServices(
                 $"Endpoint={endpoint};AccessKey={accessKey};SecretKey={secretKey};Bucket={bucket};Region={region}"
             )
         );
+
+    // Telemetry goes to an OTLP endpoint of your choosing (a collector, Grafana
+    // Cloud, Honeycomb, ...) rather than a bundled dashboard. The API exports
+    // nothing while the endpoint is empty.
+    var otlpEndpoint = builder
+        .AddParameter("otlpEndpoint", "")
+        .WithDescription(
+            "OTLP endpoint URL, e.g. http://collector:4317 or https://otlp.example.com. Empty turns telemetry export off."
+        );
+    var otlpProtocol = builder
+        .AddParameter("otlpProtocol", "")
+        .WithDescription("'grpc' (the default when empty) or 'http/protobuf'.");
+    var otlpHeaders = builder
+        .AddParameter("otlpHeaders", "", secret: true)
+        .WithDescription(
+            "Comma-separated key=value request headers, e.g. Authorization=Bearer <token>."
+        );
+
+    api.WithEnvironment("OTEL_EXPORTER_OTLP_ENDPOINT", otlpEndpoint)
+        .WithEnvironment("OTEL_EXPORTER_OTLP_PROTOCOL", otlpProtocol)
+        .WithEnvironment("OTEL_EXPORTER_OTLP_HEADERS", otlpHeaders)
+        .WithEnvironment("OTEL_SERVICE_NAME", "api");
 }

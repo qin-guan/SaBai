@@ -15,6 +15,7 @@ import TableRow from "@/components/TableRow";
 import TableCell from "@/components/TableCell";
 import { ReactNode } from "react";
 import { PatientCode } from "@/components/PatientCode";
+import { PatientCard, PatientCardList } from "@/components/PatientCard";
 
 function DentalButton({ onClick }: { onClick: () => void }) {
   return (
@@ -27,35 +28,6 @@ function DentalButton({ onClick }: { onClick: () => void }) {
       <FaTooth className="h-4 w-4" />
       Dental Consultation
     </button>
-  );
-}
-
-/**
- * Stacked patient card used on small screens (e.g mobile)
- */
-function PatientCard({
-  patient,
-  onOpenDental,
-}: {
-  patient: SaBaiAPIEndpointsPatientsWithLatestVisitGetItem;
-  onOpenDental: (patientId: string) => void;
-}) {
-  return (
-    <div className="flex gap-10 p-4">
-      <PatientPhoto patientId={patient.id} hasPhoto={patient.hasPhoto} />
-      <div className="flex min-w-0 flex-1 flex-col items-start gap-2">
-        <PatientCode
-          villageCode={patient.villageCode}
-          villageColorHex={patient.villageColorHex}
-          displayId={patient.displayId}
-          className="text-xs font-medium text-slate-500"
-        />
-        <div className="break-words text-sm font-medium text-slate-900">
-          {patient.name}
-        </div>
-        <DentalButton onClick={() => onOpenDental(patient.id)} />
-      </div>
-    </div>
   );
 }
 
@@ -156,15 +128,25 @@ function DentalPage() {
     return (
       <>
         {/* Mobile screens: stacked cards */}
-        <div className="divide-y divide-slate-200 md:hidden">
+        <PatientCardList>
           {patients.map((patient) => (
             <PatientCard
               key={patient.id}
-              patient={patient}
-              onOpenDental={handleOpenDental}
-            />
+              patientId={patient.id}
+              hasPhoto={patient.hasPhoto}
+              patientCode={
+                <PatientCode
+                  villageCode={patient.villageCode}
+                  villageColorHex={patient.villageColorHex}
+                  displayId={patient.displayId}
+                />
+              }
+              name={patient.name}
+            >
+              <DentalButton onClick={() => handleOpenDental(patient.id)} />
+            </PatientCard>
           ))}
-        </div>
+        </PatientCardList>
 
         {/* Tablet and desktop screens: full table */}
         <PatientTable patients={patients} onOpenDental={handleOpenDental} />

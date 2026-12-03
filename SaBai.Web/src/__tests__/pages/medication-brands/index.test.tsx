@@ -173,9 +173,7 @@ describe("MedicationBrandsBasePage", () => {
       container.querySelector('textarea[name="remarks"]'),
     ).not.toBeInTheDocument();
     expect(
-      container.querySelector(
-        'button[name="activeIngredientId-dropdown-button"]',
-      ),
+      container.querySelector('select[name="activeIngredientId"]'),
     ).not.toBeInTheDocument();
 
     await user.click(screen.getByRole("button", { name: "Edit" }));
@@ -187,10 +185,8 @@ describe("MedicationBrandsBasePage", () => {
       "test",
     );
     expect(
-      container.querySelector(
-        'button[name="activeIngredientId-dropdown-button"]',
-      ),
-    ).toHaveTextContent("Paracetamol");
+      container.querySelector('select[name="activeIngredientId"]'),
+    ).toHaveDisplayValue("Paracetamol");
 
     expect(screen.getByText("mg")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Save" })).toBeInTheDocument();
@@ -304,14 +300,13 @@ describe("MedicationBrandsBasePage", () => {
 
     await user.click(screen.getByRole("button", { name: "Edit" }));
 
-    const dropdown = container.querySelector(
-      'button[name="activeIngredientId-dropdown-button"]',
+    const dropdown = container.querySelector<HTMLSelectElement>(
+      'select[name="activeIngredientId"]',
     )!;
 
-    expect(dropdown).toHaveTextContent("Paracetamol");
+    expect(dropdown).toHaveDisplayValue("Paracetamol");
 
-    await user.click(dropdown);
-    await user.click(screen.getByRole("button", { name: "Ibuprofen" }));
+    await user.selectOptions(dropdown, "Ibuprofen");
 
     expect(screen.getByText("tablets")).toBeInTheDocument();
 
@@ -426,7 +421,7 @@ describe("MedicationBrandsBasePage", () => {
     expect(dialog.querySelector('input[name="name"]')).toBeInTheDocument();
     expect(dialog.querySelector('input[name="remarks"]')).toBeInTheDocument();
     expect(
-      dialog.querySelector('button[name="activeIngredientId-dropdown-button"]'),
+      dialog.querySelector('select[name="activeIngredientId"]'),
     ).toBeInTheDocument();
   });
 
@@ -491,13 +486,11 @@ describe("MedicationBrandsBasePage", () => {
       );
     }
 
-    await user.click(
-      dialog.querySelector(
-        'button[name="activeIngredientId-dropdown-button"]',
+    await user.selectOptions(
+      dialog.querySelector<HTMLSelectElement>(
+        'select[name="activeIngredientId"]',
       )!,
-    );
-    await user.click(
-      within(dialog).getByRole("button", { name: "Paracetamol" }),
+      "Paracetamol",
     );
     await user.click(within(dialog).getByRole("button", { name: "Save" }));
   }

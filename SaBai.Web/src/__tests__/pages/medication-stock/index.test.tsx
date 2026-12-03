@@ -208,9 +208,7 @@ describe("MedicationStockPage", () => {
     renderPage();
     await user.click(screen.getByRole("button", { name: "Edit" }));
     expect(screen.getByText("active (20 reserved)")).toBeInTheDocument();
-    expect(
-      document.querySelector('button[name="stockStatus-dropdown-button"]'),
-    ).toBeNull();
+    expect(document.querySelector('select[name="stockStatus"]')).toBeNull();
   });
 
   it("highlights low stock rows in red", () => {
@@ -321,31 +319,19 @@ describe("MedicationStockPage", () => {
     expect(quantityInput).toBeInTheDocument();
     expect(expiryInput).toBeInTheDocument();
 
-    // dropdown uses buttons
+    // dropdowns are native selects
     const brandIdButton = dialog.querySelector(
-      'button[name="medicationBrandId-dropdown-button"]',
+      'select[name="medicationBrandId"]',
     );
-    const statusButton = dialog.querySelector(
-      'button[name="stockStatus-dropdown-button"]',
-    );
+    const statusButton = dialog.querySelector('select[name="stockStatus"]');
 
     expect(brandIdButton).toBeInTheDocument();
     expect(statusButton).toBeInTheDocument();
 
     await user.type(locationInput!, "valid location");
     fireEvent.change(expiryInput!, { target: { value: "2026-12-31" } });
-    await user.click(brandIdButton!);
-
-    const brandDropdownButton = dialog.querySelector(
-      'button[name="medicationBrandId-1-dropdown-option"]',
-    );
-    await user.click(brandDropdownButton!);
-
-    await user.click(statusButton!);
-    const stockDropdownOption = dialog.querySelector(
-      'button[name="stockStatus-active-dropdown-option"]',
-    );
-    await user.click(stockDropdownOption!);
+    await user.selectOptions(brandIdButton as HTMLSelectElement, "1");
+    await user.selectOptions(statusButton as HTMLSelectElement, "active");
 
     await user.type(quantityInput!, "-1");
     await user.click(screen.getByRole("button", { name: "Save" }));
@@ -383,13 +369,11 @@ describe("MedicationStockPage", () => {
     expect(quantityInput).toBeInTheDocument();
     expect(expiryInput).toBeInTheDocument();
 
-    // dropdown uses buttons
+    // dropdowns are native selects
     const brandIdButton = dialog.querySelector(
-      'button[name="medicationBrandId-dropdown-button"]',
+      'select[name="medicationBrandId"]',
     );
-    const statusButton = dialog.querySelector(
-      'button[name="stockStatus-dropdown-button"]',
-    );
+    const statusButton = dialog.querySelector('select[name="stockStatus"]');
 
     expect(brandIdButton).toBeInTheDocument();
     expect(statusButton).toBeInTheDocument();
@@ -397,18 +381,8 @@ describe("MedicationStockPage", () => {
     await user.type(locationInput!, "valid location");
     await user.type(quantityInput!, "100");
     fireEvent.change(expiryInput!, { target: { value: "2026-12-31" } });
-    await user.click(brandIdButton!);
-
-    const brandDropdownButton = dialog.querySelector(
-      'button[name="medicationBrandId-1-dropdown-option"]',
-    );
-    await user.click(brandDropdownButton!);
-
-    await user.click(statusButton!);
-    const stockDropdownOption = dialog.querySelector(
-      'button[name="stockStatus-active-dropdown-option"]',
-    );
-    await user.click(stockDropdownOption!);
+    await user.selectOptions(brandIdButton as HTMLSelectElement, "1");
+    await user.selectOptions(statusButton as HTMLSelectElement, "active");
 
     await user.click(screen.getByRole("button", { name: "Save" }));
 
@@ -447,7 +421,7 @@ describe("MedicationStockPage", () => {
 
     // Dropdown field
     expect(
-      document.querySelector('button[name="stockStatus-dropdown-button"]'),
+      document.querySelector('select[name="stockStatus"]'),
     ).toBeInTheDocument();
 
     expect(screen.getByRole("button", { name: "Save" })).toBeInTheDocument();
@@ -510,16 +484,10 @@ describe("MedicationStockPage", () => {
 
     await user.click(screen.getByRole("button", { name: "Edit" }));
 
-    const dropdownButton = document.querySelector(
-      'button[name="stockStatus-dropdown-button"]',
+    await user.selectOptions(
+      document.querySelector('select[name="stockStatus"]') as HTMLSelectElement,
+      "donated",
     );
-
-    await user.click(dropdownButton!);
-
-    const dropdownButtonDonated = document.querySelector(
-      'button[name="stockStatus-donated-dropdown-option"]',
-    );
-    await user.click(dropdownButtonDonated!);
 
     await user.click(screen.getByRole("button", { name: "Save" }));
 

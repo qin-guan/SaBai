@@ -359,6 +359,8 @@ public class AppDbContext(DbContextOptions<AppDbContext> options)
         {
             entity.Property(x => x.Status).HasMaxLength(100);
             entity.HasIndex(x => x.Date);
+            // A patient's visits are listed newest first.
+            entity.HasIndex(x => new { x.PatientId, x.Date });
             entity
                 .HasOne(x => x.Patient)
                 .WithMany(x => x.Visits)

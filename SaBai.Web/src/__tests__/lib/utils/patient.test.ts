@@ -87,3 +87,10 @@ describe("calculateAge", () => {
     expect(calculateAge(new Date(1990, 11, 31))).toBe(33); // December 31, 1990
   });
 });
+
+describe("calculateAge with asOf", () => {
+  it("measures the age at the given date instead of today", () => {
+    expect(calculateAge(new Date(1990, 5, 15), new Date(2020, 5, 14))).toBe(29);
+    expect(calculateAge(new Date(1990, 5, 15), new Date(2020, 5, 15))).toBe(30);
+  });
+});

@@ -141,11 +141,9 @@ async function fillValidRegistrationForm(container: HTMLElement) {
     container.querySelector('input[name="dateOfBirth"]')!,
     "2000-10-10",
   );
-  await user.click(
-    container.querySelector('button[name="gender-dropdown-button"]')!,
-  );
-  await user.click(
-    container.querySelector('button[name="gender-male-dropdown-option"]')!,
+  await user.selectOptions(
+    container.querySelector('select[name="gender"]')!,
+    "male",
   );
 }
 

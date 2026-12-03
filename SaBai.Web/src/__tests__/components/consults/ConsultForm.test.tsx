@@ -1,6 +1,6 @@
 import { ConsultForm } from "@/components/consults/ConsultForm";
 import { Toaster, toast } from "react-hot-toast";
-import { screen, waitFor } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { renderWithQueryClient } from "@/__tests__/utils/renderWithQueryClient";
 
@@ -60,8 +60,10 @@ function renderForm() {
 async function fillValidForm(user: ReturnType<typeof userEvent.setup>) {
   await user.type(screen.getByLabelText(/Past Medical History/), "No history");
   await user.type(screen.getByLabelText(/Consultation/), "Patient is well");
-  await user.click(screen.getByRole("button", { name: "Choose a category" }));
-  await user.click(screen.getByRole("button", { name: "Cardiovascular" }));
+  await user.selectOptions(
+    screen.getByRole("combobox", { name: /Category/ }),
+    "Cardiovascular",
+  );
   await user.type(screen.getByLabelText(/Details/), "Hypertension");
 }
 
@@ -82,10 +84,9 @@ describe("ConsultForm", () => {
     dosage: string,
   ) {
     await user.click(screen.getByRole("button", { name: "Add Order" }));
-    await user.click(
-      await screen.findByRole("button", { name: "Select an option" }),
-    );
-    await user.click(screen.getByRole("button", { name: medicine }));
+    const select = await screen.findByLabelText(/Medicine/);
+    const option = within(select).getByText(medicine);
+    await user.selectOptions(select, option);
     await user.type(screen.getByLabelText(/Quantity to Order/), quantity);
     await user.type(screen.getByLabelText(/Dosage Instructions/), dosage);
     await user.click(screen.getByRole("button", { name: "Save Order" }));
@@ -96,15 +97,17 @@ describe("ConsultForm", () => {
     renderForm();
 
     await user.click(screen.getByRole("button", { name: "Add Order" }));
-    await user.click(
-      await screen.findByRole("button", { name: "Select an option" }),
-    );
+    const select = await screen.findByLabelText(/Medicine/);
 
     expect(
-      screen.getByRole("button", { name: "Paracetamol (tablet) (Qty: 20)" }),
+      within(select).getByRole("option", {
+        name: "Paracetamol (tablet) (Qty: 20)",
+      }),
     ).toBeEnabled();
     expect(
-      screen.getByRole("button", { name: "Salbutamol (puff) — out of stock" }),
+      within(select).getByRole("option", {
+        name: "Salbutamol (puff) — out of stock",
+      }),
     ).toBeDisabled();
   });
 

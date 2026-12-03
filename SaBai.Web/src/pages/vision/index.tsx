@@ -15,6 +15,7 @@ import TableRow from "@/components/TableRow";
 import TableCell from "@/components/TableCell";
 import { ReactNode } from "react";
 import { PatientCode } from "@/components/PatientCode";
+import { PatientCard, PatientCardList } from "@/components/PatientCard";
 
 function UpdateGlassesButton({ onClick }: { onClick: () => void }) {
   return (
@@ -27,35 +28,6 @@ function UpdateGlassesButton({ onClick }: { onClick: () => void }) {
       <HiOutlinePencilSquare className="h-5 w-5" />
       Update Glasses
     </button>
-  );
-}
-
-/**
- * Stacked patient card used on small screens (e.g mobile)
- */
-function PatientCard({
-  patient,
-  onUpdateGlasses,
-}: {
-  patient: SaBaiAPIEndpointsPatientsWithLatestVisitGetItem;
-  onUpdateGlasses: (patientId: string) => void;
-}) {
-  return (
-    <div className="flex gap-10 p-4">
-      <PatientPhoto patientId={patient.id} hasPhoto={patient.hasPhoto} />
-      <div className="flex min-w-0 flex-1 flex-col items-start gap-2">
-        <PatientCode
-          villageCode={patient.villageCode}
-          villageColorHex={patient.villageColorHex}
-          displayId={patient.displayId}
-          className="text-xs font-medium text-slate-500"
-        />
-        <div className="break-words text-sm font-medium text-slate-900">
-          {patient.name}
-        </div>
-        <UpdateGlassesButton onClick={() => onUpdateGlasses(patient.id)} />
-      </div>
-    </div>
   );
 }
 
@@ -162,15 +134,27 @@ function VisionPage() {
     return (
       <>
         {/* Mobile screens: stacked cards */}
-        <div className="divide-y divide-slate-200 md:hidden">
+        <PatientCardList>
           {patients.map((patient) => (
             <PatientCard
               key={patient.id}
-              patient={patient}
-              onUpdateGlasses={handleUpdateGlasses}
-            />
+              patientId={patient.id}
+              hasPhoto={patient.hasPhoto}
+              patientCode={
+                <PatientCode
+                  villageCode={patient.villageCode}
+                  villageColorHex={patient.villageColorHex}
+                  displayId={patient.displayId}
+                />
+              }
+              name={patient.name}
+            >
+              <UpdateGlassesButton
+                onClick={() => handleUpdateGlasses(patient.id)}
+              />
+            </PatientCard>
           ))}
-        </div>
+        </PatientCardList>
 
         {/* Tablet and desktop screens: full table */}
         <PatientTable

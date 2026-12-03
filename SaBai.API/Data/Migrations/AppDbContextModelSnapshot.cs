@@ -1563,7 +1563,7 @@ namespace SaBai.API.Migrations
 
                     b.HasIndex("Date");
 
-                    b.HasIndex("PatientId");
+                    b.HasIndex("PatientId", "Date");
 
                     b.HasIndex("VillageCodeId");
 

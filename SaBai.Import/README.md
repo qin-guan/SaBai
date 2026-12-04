@@ -53,6 +53,7 @@ dotnet run --project SaBai.Import -- all              # both
 | `--concurrency <n>` | Upstream/media requests in flight at once (default 4). |
 | `--retries <n>` | Attempts per GET on network errors, HTTP 5xx or 429, with exponential backoff (default 4). |
 | `--dry-run` | Fetch everything, map and check it against the SaBai database, write nothing. In `media` it downloads and validates photos and files but stores nothing. |
+| `--verbose` | Also log every SQL statement sent to SaBai and how long it took (parameter values are not logged). |
 | `--record-upstream-face-consent` | `media`: see [Faces and consent](#faces-and-consent). |
 | `--skip-files` | `media`: do not copy patient files. |
 | `--cloudinary-url-prefix <p>` | `media`: build photo URLs as `<p>/<patientImagePublicId>` instead of using upstream's `patientImageUrl` (or `SABAI_IMPORT_CLOUDINARY_URL_PREFIX`). With `--upstream-url`, only needed if upstream's `CLOUDINARY_URL_PREFIX` is wrong. With `--upstream-db` it is required for photos and faces: the database has only the public id, so give upstream's `CLOUDINARY_URL_PREFIX` value. |
@@ -66,6 +67,16 @@ Each phase prints a table per entity: **fetched / created / updated / skipped / 
 notes (judgment calls applied, such as renumbered patients) and every failure with its upstream id.
 Exit code: 0 all good, 2 some rows failed (the rest were imported), 1 stopped (credential,
 read-only guard, upstream or upstream-database error), 64 bad arguments.
+
+While it runs, the data phase prints one line per stage when it starts (`patients: 2651`), a
+progress line every few seconds on long stages (`patients: 1000/2651 after 4.0s, about 6.6s
+left`) and what the stage did when it ends. At the start it prints which SaBai database it writes
+to and how long one round trip to it takes.
+
+The data phase is written to stay off the network: per 1000 rows it runs one query for the rows
+already in SaBai and one save (a few batched statements), so a whole clinic's data is a few
+dozen statements rather than one or two per row, which matters against a remote database. When a save fails, the chunk is
+retried in halves until the offending row is on its own; that row is reported and the rest saved.
 
 ### Re-running
 

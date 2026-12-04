@@ -107,8 +107,13 @@ public sealed class MediaImporter(
     {
         await using var scope = services.CreateAsyncScope();
         var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
-        var patient = await db.Patients.FirstOrDefaultAsync(x => x.Id == Ids.Patient(up.Id), ct);
         var url = PhotoUrl(up);
+        if (url is null && !options.IncludeFiles && !options.DryRun)
+        {
+            return; // no photo and no files to copy: nothing to look up
+        }
+
+        var patient = await db.Patients.FirstOrDefaultAsync(x => x.Id == Ids.Patient(up.Id), ct);
         if (url is not null)
         {
             report.Fetched(Photos, 1);

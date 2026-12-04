@@ -34,6 +34,10 @@ public static class ImportServices
             {
                 ["Logging:LogLevel:Default"] = "Warning",
                 ["Logging:LogLevel:Microsoft"] = "Warning",
+                // A save that fails is reported by the import itself (row and reason); EF's own
+                // error entries repeat it with the whole statement and a stack trace.
+                ["Logging:LogLevel:Microsoft.EntityFrameworkCore.Update"] = "None",
+                ["Logging:LogLevel:Microsoft.EntityFrameworkCore.Database.Command"] = "None",
             }
         );
         builder.Configuration.AddEnvironmentVariables();

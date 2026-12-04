@@ -76,7 +76,13 @@ public static class ImportCli
         Console.WriteLine($"Upstream: {source.Description}");
         Console.WriteLine(options.DryRun ? "Dry run: nothing will be written to SaBai." : "Writing to SaBai.");
 
-        using var host = ImportServices.Build(options.ConfigurationArgs);
+        // --verbose: every SQL statement sent to SaBai, with its duration (parameter values are not logged).
+        using var host = ImportServices.Build(
+            options.ConfigurationArgs,
+            options.Verbose
+                ? new Dictionary<string, string?> { ["Logging:LogLevel:Microsoft.EntityFrameworkCore.Database.Command"] = "Information" }
+                : null
+        );
         await EnsureDatabaseReadyAsync(host.Services, ct);
         var failures = 0;
 
@@ -151,6 +157,9 @@ public static class ImportCli
     {
         await using var scope = services.CreateAsyncScope();
         var db = scope.ServiceProvider.GetRequiredService<SaBai.API.Data.AppDbContext>();
+        var target = new Npgsql.NpgsqlConnectionStringBuilder(db.Database.GetConnectionString());
+        Console.WriteLine($"SaBai database: Postgres {target.Host}:{target.Port}/{target.Database}; connecting...");
+        var clock = System.Diagnostics.Stopwatch.StartNew();
         if (!await db.Database.CanConnectAsync(ct))
         {
             throw new ImportSetupException("Cannot connect to the SaBai database (ConnectionStrings:sabai).");
@@ -163,6 +172,12 @@ public static class ImportCli
                 $"The SaBai database is missing {pending.Count} migration(s). Start the SaBai API once (it migrates on start), then re-run."
             );
         }
+
+        // One more query, timed: the data phase costs a few round trips per 1000 rows, so a slow
+        // link shows up here first.
+        var before = clock.Elapsed;
+        await db.Database.CanConnectAsync(ct);
+        Console.WriteLine($"  connected and migrated ({(clock.Elapsed - before).TotalMilliseconds:0} ms per round trip)");
     }
 }
 
@@ -196,6 +211,7 @@ public sealed record ImportOptions
           --concurrency <n>           requests in flight at once (default 4)
           --retries <n>               attempts per GET on network errors / 5xx / 429 (default 4)
           --dry-run                   fetch and map everything, write nothing to SaBai
+          --verbose                   also log every SQL statement sent to SaBai and how long it took
           --record-upstream-face-consent
                                       media: record a biometric consent (labelled as imported) for
                                       patients upstream had enrolled in face search, then enrol them
@@ -224,6 +240,7 @@ public sealed record ImportOptions
     public int Concurrency { get; init; } = 4;
     public int MaxAttempts { get; init; } = 4;
     public bool DryRun { get; init; }
+    public bool Verbose { get; init; }
     public bool RecordUpstreamFaceConsent { get; init; }
     public bool SkipFiles { get; init; }
     public string? CloudinaryUrlPrefix { get; init; }
@@ -240,7 +257,7 @@ public sealed record ImportOptions
         string? filesS3 = Environment.GetEnvironmentVariable(ImportCli.UpstreamFilesS3Variable);
         bool urlArgument = false, databaseArgument = false;
         int minutes = 5, concurrency = 4, attempts = 4;
-        bool dryRun = false, consent = false, skipFiles = false, help = false;
+        bool dryRun = false, consent = false, skipFiles = false, help = false, verbose = false;
         var config = new List<string>();
 
         for (var i = 0; i < args.Length; i++)
@@ -280,6 +297,9 @@ public sealed record ImportOptions
                     break;
                 case "--dry-run":
                     dryRun = true;
+                    break;
+                case "--verbose":
+                    verbose = true;
                     break;
                 case "--record-upstream-face-consent":
                     consent = true;
@@ -374,6 +394,7 @@ public sealed record ImportOptions
             Concurrency = concurrency,
             MaxAttempts = attempts,
             DryRun = dryRun,
+            Verbose = verbose,
             RecordUpstreamFaceConsent = consent,
             SkipFiles = skipFiles,
             CloudinaryUrlPrefix = string.IsNullOrWhiteSpace(prefix) ? null : prefix,

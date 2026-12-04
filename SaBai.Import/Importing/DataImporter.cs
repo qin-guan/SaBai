@@ -17,7 +17,11 @@ namespace SaBai.Import.Importing;
 /// </summary>
 public sealed class DataImporter(IServiceProvider services, ImportReport report, bool dryRun, Action<string> log)
 {
-    private const int ChunkSize = 200;
+    /// <summary>
+    /// Rows per round of "read what is already here, save what changed": two statements' worth
+    /// of round trips however many rows are in it, so large chunks keep the import off the network.
+    /// </summary>
+    private const int ChunkSize = 1000;
 
     /// <summary>Upstream village id → SaBai id (normally the derived id; see village stage).</summary>
     private readonly Dictionary<int, Guid> _villages = [];
@@ -43,7 +47,7 @@ public sealed class DataImporter(IServiceProvider services, ImportReport report,
         await VillagesAsync(up.VillageCodes, ct);
         await PatientsAsync(up.Patients, up.Visits, ct);
 
-        await StageAsync("visits", up.Visits, x => x.Id.ToString(), x => Ids.Visit(x.Id), async (db, x) =>
+        await StageAsync("visits", up.Visits, x => x.Id.ToString(), x => Ids.Visit(x.Id), (AppDbContext db, UpVisit x, Visit? visit) =>
         {
             Require(Ids.Patient(x.PatientId), "patient", x.PatientId);
             if (!_villages.TryGetValue(x.VillageCodeId, out var village))
@@ -51,27 +55,24 @@ public sealed class DataImporter(IServiceProvider services, ImportReport report,
                 throw new MappingException($"village code {x.VillageCodeId} was not imported");
             }
 
-            var visit = await db.Visits.FindAsync([Ids.Visit(x.Id)], ct);
             var isNew = visit is null;
             visit ??= new Visit { Id = Ids.Visit(x.Id), Status = Visit.StartedStatus };
             UpstreamMapper.Apply(x, visit, village);
             return Track(db, visit, isNew);
         }, ct);
 
-        await StageAsync("vitals", up.Vitals, x => x.Id.ToString(), x => Ids.Vitals(x.Id), async (db, x) =>
+        await StageAsync("vitals", up.Vitals, x => x.Id.ToString(), x => Ids.Vitals(x.Id), (AppDbContext db, UpVitals x, Vitals? vitals) =>
         {
             Require(Ids.Visit(x.VisitId), "visit", x.VisitId);
-            var vitals = await db.Vitals.FindAsync([Ids.Vitals(x.Id)], ct);
             var isNew = vitals is null;
             vitals ??= new Vitals { Id = Ids.Vitals(x.Id) };
             UpstreamMapper.Apply(x, vitals, visitDates[x.VisitId]);
             return Track(db, vitals, isNew);
         }, ct);
 
-        await StageAsync("puberty", up.Puberty, x => x.Id.ToString(), x => Ids.Puberty(x.Id), async (db, x) =>
+        await StageAsync("puberty", up.Puberty, x => x.Id.ToString(), x => Ids.Puberty(x.Id), (AppDbContext db, UpPuberty x, PubertyAssessment? puberty) =>
         {
             Require(Ids.Vitals(x.VitalId), "vitals", x.VitalId);
-            var puberty = await db.PubertyAssessments.FindAsync([Ids.Puberty(x.Id)], ct);
             var isNew = puberty is null;
             puberty ??= new PubertyAssessment { Id = Ids.Puberty(x.Id) };
             UpstreamMapper.Apply(x, puberty);
@@ -80,10 +81,9 @@ public sealed class DataImporter(IServiceProvider services, ImportReport report,
 
         if (up.ChildVitals is { } childVitals)
         {
-            await StageAsync("child vitals", childVitals, x => x.Id.ToString(), x => Ids.ChildVitals(x.Id), async (db, x) =>
+            await StageAsync("child vitals", childVitals, x => x.Id.ToString(), x => Ids.ChildVitals(x.Id), (AppDbContext db, UpChildVitals x, ChildVitals? child) =>
             {
                 Require(Ids.Vitals(x.VitalId), "vitals", x.VitalId);
-                var child = await db.ChildVitals.FindAsync([Ids.ChildVitals(x.Id)], ct);
                 var isNew = child is null;
                 child ??= new ChildVitals { Id = Ids.ChildVitals(x.Id) };
                 UpstreamMapper.Apply(x, child);
@@ -91,20 +91,18 @@ public sealed class DataImporter(IServiceProvider services, ImportReport report,
             }, ct);
         }
 
-        await StageAsync("eyesight", up.Eyesight, x => x.Id.ToString(), x => Ids.Eyesight(x.Id), async (db, x) =>
+        await StageAsync("eyesight", up.Eyesight, x => x.Id.ToString(), x => Ids.Eyesight(x.Id), (AppDbContext db, UpEyesight x, Eyesight? eyesight) =>
         {
             Require(Ids.Visit(x.VisitId), "visit", x.VisitId);
-            var eyesight = await db.Eyesights.FindAsync([Ids.Eyesight(x.Id)], ct);
             var isNew = eyesight is null;
             eyesight ??= new Eyesight { Id = Ids.Eyesight(x.Id) };
             UpstreamMapper.Apply(x, eyesight, visitDates[x.VisitId]);
             return Track(db, eyesight, isNew);
         }, ct);
 
-        await StageAsync("consults", up.Consults, x => x.Id.ToString(), x => Ids.Consult(x.Id), async (db, x) =>
+        await StageAsync("consults", up.Consults, x => x.Id.ToString(), x => Ids.Consult(x.Id), (AppDbContext db, UpConsult x, Consult? consult) =>
         {
             Require(Ids.Visit(x.VisitId), "visit", x.VisitId);
-            var consult = await db.Consults.FindAsync([Ids.Consult(x.Id)], ct);
             var isNew = consult is null;
             consult ??= new Consult { Id = Ids.Consult(x.Id) };
             UpstreamMapper.Apply(x, consult, _users.TryGetValue(x.DoctorId, out var doctor)
@@ -115,10 +113,9 @@ public sealed class DataImporter(IServiceProvider services, ImportReport report,
 
         var diagnoses = up.Consults.SelectMany(x => x.Diagnoses ?? []).ToList();
         report.Fetched("diagnoses", diagnoses.Count);
-        await StageAsync("diagnoses", diagnoses, x => x.Id.ToString(), x => Ids.Diagnosis(x.Id), async (db, x) =>
+        await StageAsync("diagnoses", diagnoses, x => x.Id.ToString(), x => Ids.Diagnosis(x.Id), (AppDbContext db, UpDiagnosis x, Diagnosis? diagnosis) =>
         {
             Require(Ids.Consult(x.ConsultId), "consult", x.ConsultId);
-            var diagnosis = await db.Diagnoses.FindAsync([Ids.Diagnosis(x.Id)], ct);
             var isNew = diagnosis is null;
             diagnosis ??= new Diagnosis { Id = Ids.Diagnosis(x.Id), Details = "" };
             UpstreamMapper.Apply(x, diagnosis);
@@ -130,45 +127,41 @@ public sealed class DataImporter(IServiceProvider services, ImportReport report,
             await DentalAsync(dental, visitDates, ct);
         }
 
-        await StageAsync("referral partners", up.ReferralPartners, x => x.Id.ToString(), x => Ids.ReferralPartner(x.Id), async (db, x) =>
+        await StageAsync("referral partners", up.ReferralPartners, x => x.Id.ToString(), x => Ids.ReferralPartner(x.Id), (AppDbContext db, UpReferralPartner x, ReferralPartner? partner) =>
         {
-            var partner = await db.ReferralPartners.FindAsync([Ids.ReferralPartner(x.Id)], ct);
             var isNew = partner is null;
             partner ??= new ReferralPartner { Id = Ids.ReferralPartner(x.Id), Name = "" };
             UpstreamMapper.Apply(x, partner);
             return Track(db, partner, isNew);
         }, ct);
 
-        await StageAsync("referrals", up.Referrals, x => x.Id.ToString(), x => Ids.Referral(x.Id), async (db, x) =>
+        await StageAsync("referrals", up.Referrals, x => x.Id.ToString(), x => Ids.Referral(x.Id), (AppDbContext db, UpReferral x, Referral? referral) =>
         {
             Require(Ids.Consult(x.ConsultId), "consult", x.ConsultId);
-            var referral = await db.Referrals.FindAsync([Ids.Referral(x.Id)], ct);
             var isNew = referral is null;
             referral ??= new Referral { Id = Ids.Referral(x.Id), ReferredFor = "" };
             UpstreamMapper.Apply(x, referral);
             return Track(db, referral, isNew);
         }, ct);
 
-        await StageAsync("ingredients", up.Ingredients, x => x.Id.ToString(), x => Ids.Ingredient(x.Id), async (db, x) =>
+        await StageAsync("ingredients", up.Ingredients, x => x.Id.ToString(), x => Ids.Ingredient(x.Id), (AppDbContext db, UpIngredient x, MedicationActiveIngredient? ingredient) =>
         {
-            var ingredient = await db.MedicationActiveIngredients.FindAsync([Ids.Ingredient(x.Id)], ct);
             var isNew = ingredient is null;
             ingredient ??= new MedicationActiveIngredient { Id = Ids.Ingredient(x.Id), Name = "", UnitOfMeasurement = "" };
             UpstreamMapper.Apply(x, ingredient);
             return Track(db, ingredient, isNew);
         }, ct);
 
-        await StageAsync("brands", up.Brands, x => x.Id.ToString(), x => Ids.Brand(x.Id), async (db, x) =>
+        await StageAsync("brands", up.Brands, x => x.Id.ToString(), x => Ids.Brand(x.Id), (AppDbContext db, UpBrand x, MedicationBrand? brand) =>
         {
             Require(Ids.Ingredient(x.ActiveIngredientId), "ingredient", x.ActiveIngredientId);
-            var brand = await db.MedicationBrands.FindAsync([Ids.Brand(x.Id)], ct);
             var isNew = brand is null;
             brand ??= new MedicationBrand { Id = Ids.Brand(x.Id), Name = "" };
             UpstreamMapper.Apply(x, brand);
             return Track(db, brand, isNew);
         }, ct);
 
-        await StageAsync("stock", up.Stock, x => x.Id.ToString(), x => Ids.Stock(x.Id), (db, x) => StockAsync(db, x, ct), ct);
+        await StageAsync("stock", up.Stock, x => x.Id.ToString(), x => Ids.Stock(x.Id), (AppDbContext db, UpStock x, MedicationStock? stock) => ApplyStock(db, x, stock), ct);
         if (_emptyStock > 0)
         {
             report.Note($"{_emptyStock} upstream stock row(s) with quantity 0 (parents of split batches) not imported");
@@ -177,9 +170,8 @@ public sealed class DataImporter(IServiceProvider services, ImportReport report,
         var senders = up.Broadcasts.Where(x => x.CreatedBy is not null)
             .GroupBy(x => x.CreatedBy!.Value)
             .ToDictionary(g => g.Key, g => g.Select(b => b.SenderName).FirstOrDefault(n => n is not null));
-        await StageAsync("broadcasts", up.Broadcasts, x => x.Id.ToString(), x => Ids.Broadcast(x.Id), async (db, x) =>
+        await StageAsync("broadcasts", up.Broadcasts, x => x.Id.ToString(), x => Ids.Broadcast(x.Id), (AppDbContext db, UpBroadcast x, Broadcast? broadcast) =>
         {
-            var broadcast = await db.Broadcasts.FindAsync([Ids.Broadcast(x.Id)], ct);
             var isNew = broadcast is null;
             broadcast ??= new Broadcast { Id = Ids.Broadcast(x.Id), Title = "", Body = "" };
             var sender = x.SenderName ?? (x.CreatedBy is { } by ? senders.GetValueOrDefault(by) ?? PlaceholderName(by) : null);
@@ -212,20 +204,31 @@ public sealed class DataImporter(IServiceProvider services, ImportReport report,
             .Distinct()
             .ToList();
 
-        await StageAsync("staff users", ids, x => x.ToString(), Ids.User, async (db, x) =>
+        // Accounts already here, by normalized user name (one query for all of them).
+        Dictionary<string, Guid> accounts;
+        await using (var scope = services.CreateAsyncScope())
+        {
+            var wanted = ids.Select(x => $"upstream-{x:N}".ToUpperInvariant()).ToArray();
+            accounts = await scope.ServiceProvider.GetRequiredService<AppDbContext>().Users.AsNoTracking()
+                .Where(u => wanted.Contains(u.NormalizedUserName))
+                .Select(u => new { u.NormalizedUserName, u.Id })
+                .ToDictionaryAsync(u => u.NormalizedUserName!, u => u.Id, ct);
+        }
+
+        await StageAsync("staff users", ids, x => x.ToString(), Ids.User, (db, x) =>
         {
             // An account with this user name may already exist (renamed by an admin, or made by an
             // earlier version of this tool): use it as it is.
             var userName = $"upstream-{x:N}";
-            if (await ImportActor.FindByUserNameAsync(db, userName, ct) is { } existing)
+            if (accounts.TryGetValue(userName.ToUpperInvariant(), out var existing))
             {
                 _users[x] = existing;
-                return Outcome.Skipped;
+                return Task.FromResult(Outcome.Skipped);
             }
 
             _users[x] = Ids.User(x);
             db.Users.Add(ImportActor.Placeholder(Ids.User(x), userName, names.GetValueOrDefault(x) ?? PlaceholderName(x)));
-            return Outcome.Created;
+            return Task.FromResult(Outcome.Created);
         }, ct);
     }
 
@@ -247,7 +250,7 @@ public sealed class DataImporter(IServiceProvider services, ImportReport report,
             report.Note($"dental {id} not imported: its visit also has dental {kept}, which is later (SaBai keeps one per visit)");
         }
 
-        await StageAsync("dental", rows, x => x.Id.ToString(), x => Ids.Dental(x.Id), async (db, x) =>
+        await StageAsync("dental", rows, x => x.Id.ToString(), x => Ids.Dental(x.Id), (AppDbContext db, UpDental x, DentalConsult? consult) =>
         {
             if (x.VisitId is not { } visitId)
             {
@@ -260,7 +263,6 @@ public sealed class DataImporter(IServiceProvider services, ImportReport report,
                 return Outcome.Skipped;
             }
 
-            var consult = await db.DentalConsults.FindAsync([Ids.Dental(x.Id)], ct);
             var isNew = consult is null;
             consult ??= new DentalConsult { Id = Ids.Dental(x.Id) };
             UpstreamMapper.Apply(x, consult, visitDates.TryGetValue(visitId, out var date) ? date : (DateTimeOffset?)null);
@@ -282,17 +284,20 @@ public sealed class DataImporter(IServiceProvider services, ImportReport report,
     /// </summary>
     private async Task VillagesAsync(IReadOnlyList<UpVillageCode> rows, CancellationToken ct)
     {
-        await StageAsync("village codes", rows, x => x.Id.ToString(), x => Ids.VillageCode(x.Id), async (db, x) =>
+        // Villages already here, by code (one query for all of them).
+        Dictionary<string, Guid> byCode;
+        await using (var scope = services.CreateAsyncScope())
+        {
+            byCode = await scope.ServiceProvider.GetRequiredService<AppDbContext>().VillageCodes.AsNoTracking()
+                .ToDictionaryAsync(v => v.Code, v => v.Id, ct);
+        }
+
+        await StageAsync("village codes", rows, x => x.Id.ToString(), x => Ids.VillageCode(x.Id), (AppDbContext db, UpVillageCode x, VillageCode? village) =>
         {
             var id = Ids.VillageCode(x.Id);
-            var village = await db.VillageCodes.FindAsync([id], ct);
             if (village is null)
             {
-                var sameCode = await db.VillageCodes.AsNoTracking()
-                    .Where(v => v.Code == x.Code)
-                    .Select(v => (Guid?)v.Id)
-                    .FirstOrDefaultAsync(ct);
-                if (sameCode is { } existing)
+                if (byCode.TryGetValue(x.Code, out var existing) && existing != id)
                 {
                     _villages[x.Id] = existing;
                     _present.Add(id);
@@ -305,6 +310,7 @@ public sealed class DataImporter(IServiceProvider services, ImportReport report,
             var isNew = village is null;
             village ??= new VillageCode { Id = id, Code = "", Name = "", ColorHex = "" };
             UpstreamMapper.Apply(x, village);
+            byCode.TryAdd(village.Code, id); // a later upstream row with the same code links to this one
             return Track(db, village, isNew);
         }, ct);
     }
@@ -321,7 +327,16 @@ public sealed class DataImporter(IServiceProvider services, ImportReport report,
         var byPatient = visits.GroupBy(x => x.PatientId).ToDictionary(g => g.Key, g => g.OrderBy(v => v.Date).ToList());
         var renumber = new List<UpPatient>();
 
-        async Task<Outcome> Apply(AppDbContext db, UpPatient x, bool keepNumber)
+        // Numbers already in use here, read once: the rows this stage adds keep their upstream id,
+        // which is unique upstream, so they cannot collide with each other.
+        HashSet<int> taken;
+        await using (var scope = services.CreateAsyncScope())
+        {
+            var numbers = await scope.ServiceProvider.GetRequiredService<AppDbContext>().Patients.Select(p => p.Number).ToListAsync(ct);
+            taken = [.. numbers];
+        }
+
+        Outcome Apply(AppDbContext db, UpPatient x, Patient? patient, bool keepNumber)
         {
             var patientVisits = byPatient.GetValueOrDefault(x.Id) ?? [];
             Guid? village = null;
@@ -334,14 +349,13 @@ public sealed class DataImporter(IServiceProvider services, ImportReport report,
             }
 
             var id = Ids.Patient(x.Id);
-            var patient = await db.Patients.FindAsync([id], ct);
             var isNew = patient is null;
             if (patient is null)
             {
                 patient = new Patient { Id = id, Name = "", DrugAllergy = "" };
                 if (keepNumber)
                 {
-                    if (await db.Patients.AnyAsync(p => p.Number == x.Id, ct))
+                    if (taken.Contains(x.Id))
                     {
                         renumber.Add(x);
                         return Outcome.Skipped; // handled in the second pass
@@ -356,26 +370,28 @@ public sealed class DataImporter(IServiceProvider services, ImportReport report,
             return Track(db, patient, isNew);
         }
 
-        await StageAsync("patients", rows, x => x.Id.ToString(), x => Ids.Patient(x.Id), (db, x) => Apply(db, x, true), ct,
+        await StageAsync("patients", rows, x => x.Id.ToString(), x => Ids.Patient(x.Id), (AppDbContext db, UpPatient x, Patient? patient) => Apply(db, x, patient, true), ct,
             skipWhen: x => renumber.Contains(x));
 
         if (!dryRun && rows.Count > 0)
         {
+            log("  moving the patient number sequence past the imported numbers");
             await AdvancePatientNumberSequenceAsync(ct);
         }
 
         if (renumber.Count > 0)
         {
-            await StageAsync("patients", renumber, x => x.Id.ToString(), x => Ids.Patient(x.Id), (db, x) => Apply(db, x, false), ct,
+            await StageAsync("patients", renumber, x => x.Id.ToString(), x => Ids.Patient(x.Id), (AppDbContext db, UpPatient x, Patient? patient) => Apply(db, x, patient, false), ct,
                 countFetched: false);
             if (!dryRun)
             {
                 await using var scope = services.CreateAsyncScope();
                 var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+                var renumbered = renumber.Select(x => Ids.Patient(x.Id)).ToArray();
+                var numbers = await db.Patients.Where(p => renumbered.Contains(p.Id)).ToDictionaryAsync(p => p.Id, p => p.Number, ct);
                 foreach (var x in renumber)
                 {
-                    var number = await db.Patients.Where(p => p.Id == Ids.Patient(x.Id)).Select(p => (int?)p.Number).FirstOrDefaultAsync(ct);
-                    if (number is not null)
+                    if (numbers.TryGetValue(Ids.Patient(x.Id), out var number))
                     {
                         report.Note($"upstream patient {x.Id}: number {x.Id} was already taken here, imported as number {number}");
                     }
@@ -415,12 +431,11 @@ public sealed class DataImporter(IServiceProvider services, ImportReport report,
     /// and <see cref="MedicationStock.ChangeStatus"/> (which refuse to break a reservation), with
     /// the same <see cref="StockChangeLog"/> rows the API writes.
     /// </summary>
-    private async Task<Outcome> StockAsync(AppDbContext db, UpStock x, CancellationToken ct)
+    private Outcome ApplyStock(AppDbContext db, UpStock x, MedicationStock? stock)
     {
         Require(Ids.Brand(x.MedicationBrandId), "brand", x.MedicationBrandId);
         var (status, remarks, skip) = UpstreamMapper.MapStock(x);
         var id = Ids.Stock(x.Id);
-        var stock = await db.MedicationStocks.FindAsync([id], ct);
         if (skip is not null)
         {
             report.Note($"stock {x.Id} not imported: {skip}{(stock is null ? "" : " (the batch imported earlier was left as it is)")}");
@@ -483,8 +498,48 @@ public sealed class DataImporter(IServiceProvider services, ImportReport report,
     }
 
     /// <summary>
-    /// Maps and saves rows in chunks. When a chunk fails to save, its rows are retried one at a
-    /// time so only the offending rows are reported. In a dry run nothing is saved.
+    /// A stage whose rows each map onto one <typeparamref name="TEntity"/> with the row's derived
+    /// id as its key. The entities already here are read one chunk at a time (a single query per
+    /// chunk, not one per row: against a remote database the round trips are what takes the time)
+    /// and handed to <paramref name="apply"/>, null when the row is new.
+    /// </summary>
+    private Task StageAsync<T, TEntity>(
+        string entity,
+        IReadOnlyList<T> rows,
+        Func<T, string> key,
+        Func<T, Guid> id,
+        Func<AppDbContext, T, TEntity?, Outcome> apply,
+        CancellationToken ct,
+        bool countFetched = true,
+        Func<T, bool>? skipWhen = null
+    )
+        where TEntity : class
+    {
+        // What the last load found, by key: looked up per row without touching the database.
+        var existing = new Dictionary<Guid, TEntity>();
+        return StageAsync(
+            entity,
+            rows,
+            key,
+            id,
+            (db, row) => Task.FromResult(apply(db, row, existing.GetValueOrDefault(id(row)))),
+            ct,
+            countFetched,
+            skipWhen,
+            load: async (db, ids) =>
+            {
+                var keyName = db.Model.FindEntityType(typeof(TEntity))!.FindPrimaryKey()!.Properties.Single().Name;
+                var found = await db.Set<TEntity>().Where(e => ids.Contains(EF.Property<Guid>(e, keyName))).ToListAsync(ct);
+                existing = found.ToDictionary(e => db.Entry(e).Property<Guid>(keyName).CurrentValue);
+            }
+        );
+    }
+
+    /// <summary>
+    /// Maps and saves rows in chunks, logging progress as it goes. When a chunk fails to save, it
+    /// is retried in halves so only the offending rows are reported. In a dry run
+    /// nothing is saved. <paramref name="load"/> tracks what <paramref name="apply"/> will look
+    /// up for the given row ids, before a chunk and again before each retry.
     /// </summary>
     private async Task StageAsync<T>(
         string entity,
@@ -494,7 +549,8 @@ public sealed class DataImporter(IServiceProvider services, ImportReport report,
         Func<AppDbContext, T, Task<Outcome>> apply,
         CancellationToken ct,
         bool countFetched = true,
-        Func<T, bool>? skipWhen = null
+        Func<T, bool>? skipWhen = null,
+        Func<AppDbContext, Guid[], Task>? load = null
     )
     {
         if (countFetched)
@@ -503,11 +559,22 @@ public sealed class DataImporter(IServiceProvider services, ImportReport report,
         }
 
         log($"  {entity}: {rows.Count}");
+        if (rows.Count == 0)
+        {
+            return;
+        }
+
+        var progress = new StageProgress(entity, rows.Count, log);
         await using var scope = services.CreateAsyncScope();
         var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
         foreach (var chunk in rows.Chunk(ChunkSize))
         {
             ct.ThrowIfCancellationRequested();
+            if (load is not null)
+            {
+                await load(db, [.. chunk.Select(id)]);
+            }
+
             var staged = new List<(T Row, Outcome Outcome)>();
             foreach (var row in chunk)
             {
@@ -521,56 +588,142 @@ public sealed class DataImporter(IServiceProvider services, ImportReport report,
                 }
                 catch (Exception ex) when (IsRowError(ex))
                 {
-                    report.Fail(entity, key(row), Describe(ex));
+                    Failed(row, ex);
                 }
             }
 
             if (dryRun)
             {
-                Commit(entity, staged, id);
+                Commit(entity, staged, id, progress);
                 db.ChangeTracker.Clear();
+                progress.ChunkDone(chunk.Length);
                 continue;
             }
 
             try
             {
                 await db.SaveChangesAsync(ct);
-                Commit(entity, staged, id);
+                Commit(entity, staged, id, progress);
             }
-            catch (DbUpdateException)
+            catch (DbUpdateException ex)
             {
-                // Find the offending rows: retry one by one on a clean tracker.
-                db.ChangeTracker.Clear();
-                foreach (var (row, _) in staged)
-                {
-                    try
-                    {
-                        var outcome = await apply(db, row);
-                        await db.SaveChangesAsync(ct);
-                        Commit(entity, [(row, outcome)], id);
-                    }
-                    catch (Exception ex) when (IsRowError(ex) || ex is DbUpdateException)
-                    {
-                        report.Fail(entity, key(row), Describe(ex));
-                    }
-                    finally
-                    {
-                        db.ChangeTracker.Clear();
-                    }
-                }
+                log($"    {entity}: {staged.Count} rows did not save ({Describe(ex)}); narrowing down which");
+                var mapped = staged.Select(x => x.Row).ToList();
+                await RetryAsync(mapped[..(mapped.Count / 2)]);
+                await RetryAsync(mapped[(mapped.Count / 2)..]);
             }
 
             db.ChangeTracker.Clear();
+            progress.ChunkDone(chunk.Length);
+        }
+
+        progress.Done();
+
+        // A save that fails is retried in halves on a clean tracker until the offending rows are
+        // on their own: a bad row costs a few saves, not one save per row of its chunk.
+        async Task RetryAsync(List<T> retry)
+        {
+            if (retry.Count == 0)
+            {
+                return;
+            }
+
+            ct.ThrowIfCancellationRequested();
+            db.ChangeTracker.Clear();
+            var applied = new List<(T Row, Outcome Outcome)>();
+            try
+            {
+                if (load is not null)
+                {
+                    await load(db, [.. retry.Select(id)]);
+                }
+
+                foreach (var row in retry)
+                {
+                    try
+                    {
+                        applied.Add((row, await apply(db, row)));
+                    }
+                    catch (Exception ex) when (IsRowError(ex))
+                    {
+                        Failed(row, ex);
+                    }
+                }
+
+                await db.SaveChangesAsync(ct);
+                Commit(entity, applied, id, progress);
+            }
+            catch (DbUpdateException ex) when (applied.Count == 1)
+            {
+                Failed(applied[0].Row, ex);
+            }
+            catch (DbUpdateException)
+            {
+                var again = applied.Select(x => x.Row).ToList();
+                await RetryAsync(again[..(again.Count / 2)]);
+                await RetryAsync(again[(again.Count / 2)..]);
+            }
+            finally
+            {
+                db.ChangeTracker.Clear();
+            }
+        }
+
+        void Failed(T row, Exception ex)
+        {
+            report.Fail(entity, key(row), Describe(ex));
+            progress.Count(Outcome.Failed);
+            log($"    {entity} {key(row)} failed: {Describe(ex)}");
         }
     }
 
-    private void Commit<T>(string entity, IEnumerable<(T Row, Outcome Outcome)> staged, Func<T, Guid> id)
+    private void Commit<T>(string entity, IEnumerable<(T Row, Outcome Outcome)> staged, Func<T, Guid> id, StageProgress progress)
     {
         foreach (var (row, outcome) in staged)
         {
             report.Record(entity, outcome);
+            progress.Count(outcome);
             _present.Add(id(row));
         }
+    }
+
+    /// <summary>
+    /// Progress lines for one stage: rows done so far, at most one line every few seconds, then
+    /// what the stage did and how long it took (only when it took long enough to notice).
+    /// </summary>
+    private sealed class StageProgress(string entity, int total, Action<string> log)
+    {
+        private static readonly TimeSpan Interval = TimeSpan.FromSeconds(3);
+        private readonly System.Diagnostics.Stopwatch _clock = System.Diagnostics.Stopwatch.StartNew();
+        private TimeSpan _lastLine;
+        private int _done, _created, _updated, _skipped, _failed;
+
+        public void Count(Outcome outcome) =>
+            _ = outcome switch
+            {
+                Outcome.Created => _created++,
+                Outcome.Updated => _updated++,
+                Outcome.Skipped => _skipped++,
+                _ => _failed++,
+            };
+
+        public void ChunkDone(int rows)
+        {
+            _done += rows;
+            if (_done < total && _clock.Elapsed - _lastLine >= Interval)
+            {
+                _lastLine = _clock.Elapsed;
+                var perSecond = _done / Math.Max(_clock.Elapsed.TotalSeconds, 0.001);
+                var left = TimeSpan.FromSeconds((total - _done) / Math.Max(perSecond, 0.001));
+                log($"    {entity}: {_done}/{total} after {Format(_clock.Elapsed)}, about {Format(left)} left");
+            }
+        }
+
+        public void Done() =>
+            log($"    {entity}: {_created} created, {_updated} updated, {_skipped} skipped, {_failed} failed in {Format(_clock.Elapsed)}");
+
+        private static string Format(TimeSpan time) =>
+            time.TotalMinutes >= 1 ? $"{(int)time.TotalMinutes}m {time.Seconds:00}s" : $"{time.TotalSeconds:0.0}s";
     }
 
     private static bool IsRowError(Exception ex) =>

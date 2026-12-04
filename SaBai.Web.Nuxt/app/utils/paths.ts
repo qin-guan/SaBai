@@ -45,6 +45,7 @@ export const paths = {
   settingsVillageCodes: () => "/settings/village-codes",
   settingsReferralPartners: () => "/settings/referral-partners",
   settingsUsers: () => "/settings/users",
+  settingsFaceIndex: () => "/settings/face-index",
   /** The audit log, optionally filtered to one record's or one staff user's history. */
   settingsAuditLog: (filter?: { entityType?: string; entityId?: string | number; userId?: string }) => {
     const query = new URLSearchParams();

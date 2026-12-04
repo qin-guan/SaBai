@@ -31,7 +31,9 @@ public sealed record MediaOptions(
     int Concurrency,
     bool RecordUpstreamFaceConsent,
     bool IncludeFiles,
-    string? CloudinaryUrlPrefix
+    string? CloudinaryUrlPrefix,
+    /// <summary>Store photos but leave face enrolment to the SaBai server (no access to Qdrant from here).</summary>
+    bool SkipFaces = false
 );
 
 /// <summary>
@@ -61,6 +63,7 @@ public sealed class MediaImporter(
 
     private int _noConsent;
     private int _notImported;
+    private int _leftForServer;
     private Guid _importUser;
 
     public async Task RunAsync(CancellationToken ct)
@@ -92,6 +95,14 @@ public sealed class MediaImporter(
         if (_notImported > 0)
         {
             report.Note($"{_notImported} patient(s) are not in SaBai yet, so their media was not checked (dry run)");
+        }
+
+        if (_leftForServer > 0)
+        {
+            report.Note(
+                $"{_leftForServer} face(s) left for the SaBai server to enrol (--skip-faces): an admin starts it in "
+                    + "Settings > Face Index > Re-index faces (POST /faces/reindex)"
+            );
         }
 
         if (_noConsent > 0)
@@ -222,6 +233,24 @@ public sealed class MediaImporter(
             if (consent == Consent.None)
             {
                 Interlocked.Increment(ref _noConsent);
+                report.Record(Faces, Outcome.Skipped);
+                return;
+            }
+
+            if (options.SkipFaces)
+            {
+                // Qdrant is not reachable from here: the server enrols the stored photo later
+                // (POST /faces/reindex), for patients whose consent is on record by then.
+                if (patient.PhotoStoredFileName is not null || options.DryRun)
+                {
+                    if (consent == Consent.ToRecord && !options.DryRun)
+                    {
+                        await RecordConsentAsync(db, up, patient, ct);
+                    }
+
+                    Interlocked.Increment(ref _leftForServer);
+                }
+
                 report.Record(Faces, Outcome.Skipped);
                 return;
             }

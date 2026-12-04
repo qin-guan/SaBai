@@ -55,6 +55,7 @@ dotnet run --project SaBai.Import -- all              # both
 | `--dry-run` | Fetch everything, map and check it against the SaBai database, write nothing. In `media` it downloads and validates photos and files but stores nothing. |
 | `--verbose` | Also log every SQL statement sent to SaBai and how long it took (parameter values are not logged). |
 | `--record-upstream-face-consent` | `media`: see [Faces and consent](#faces-and-consent). |
+| `--skip-faces` | `media`: store photos but do not enrol faces; see [When Qdrant is not reachable](#when-qdrant-is-not-reachable). |
 | `--skip-files` | `media`: do not copy patient files. |
 | `--cloudinary-url-prefix <p>` | `media`: build photo URLs as `<p>/<patientImagePublicId>` instead of using upstream's `patientImageUrl` (or `SABAI_IMPORT_CLOUDINARY_URL_PREFIX`). With `--upstream-url`, only needed if upstream's `CLOUDINARY_URL_PREFIX` is wrong. With `--upstream-db` it is required for photos and faces: the database has only the public id, so give upstream's `CLOUDINARY_URL_PREFIX` value. |
 | `--ConnectionStrings:sabai=...` etc. | Any .NET configuration key, as for the API. |
@@ -323,6 +324,22 @@ enrolled only for patients who already have consent recorded in SaBai; the rest 
 derived from upstream's enrolment and is not a consent given in SaBai. Whether that is acceptable
 is the clinic's decision. A consent recorded this way and revoked later is respected on re-runs.
 A photo with no detectable face is reported as a failure; the photo itself is still stored.
+
+### When Qdrant is not reachable
+
+Qdrant is often on a network only the SaBai API can reach. Run `media` (or `all`) with
+`--skip-faces`: photos and files are stored as usual, no connection to Qdrant is made
+(`ConnectionStrings__qdrant` is not needed), and the faces are counted as skipped with a note.
+Then an admin opens **Settings > Face Index** in the SaBai app and presses **Re-index faces**
+(`POST /faces/reindex`, progress on `GET /faces/reindex`). The API then embeds every stored patient
+photo itself and enrols it, for patients with current biometric consent who have no enrolled face
+yet. It can be repeated at any time (also after the face store was emptied) and never creates a
+second face for a patient who has one.
+
+Consent works as above, with one difference: with `--skip-faces --record-upstream-face-consent`
+the consent is recorded for every patient upstream had enrolled whose photo was stored, without
+first checking that the photo yields a usable face (the importer does not analyse photos in this
+mode). The server reports photos without a usable face when it re-indexes.
 
 ## Known gaps (not importable through upstream's queries)
 

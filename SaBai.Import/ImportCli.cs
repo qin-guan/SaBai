@@ -124,7 +124,8 @@ public static class ImportCli
                     options.Concurrency,
                     options.RecordUpstreamFaceConsent,
                     includeFiles,
-                    options.CloudinaryUrlPrefix
+                    options.CloudinaryUrlPrefix,
+                    options.SkipFaces
                 ),
                 Console.WriteLine
             );
@@ -215,6 +216,8 @@ public sealed record ImportOptions
           --record-upstream-face-consent
                                       media: record a biometric consent (labelled as imported) for
                                       patients upstream had enrolled in face search, then enrol them
+          --skip-faces                media: store photos but do not enrol faces (Qdrant is not reachable
+                                      from here); an admin then re-indexes faces from the SaBai app
           --skip-files                media: do not copy patient files
           --cloudinary-url-prefix <p> media: build photo URLs as <p>/<patientImagePublicId> instead of
                                       using upstream's patientImageUrl (or SABAI_IMPORT_CLOUDINARY_URL_PREFIX).
@@ -243,6 +246,7 @@ public sealed record ImportOptions
     public bool Verbose { get; init; }
     public bool RecordUpstreamFaceConsent { get; init; }
     public bool SkipFiles { get; init; }
+    public bool SkipFaces { get; init; }
     public string? CloudinaryUrlPrefix { get; init; }
     public bool Help { get; init; }
     public string[] ConfigurationArgs { get; init; } = [];
@@ -257,7 +261,7 @@ public sealed record ImportOptions
         string? filesS3 = Environment.GetEnvironmentVariable(ImportCli.UpstreamFilesS3Variable);
         bool urlArgument = false, databaseArgument = false;
         int minutes = 5, concurrency = 4, attempts = 4;
-        bool dryRun = false, consent = false, skipFiles = false, help = false, verbose = false;
+        bool dryRun = false, consent = false, skipFiles = false, skipFaces = false, help = false, verbose = false;
         var config = new List<string>();
 
         for (var i = 0; i < args.Length; i++)
@@ -306,6 +310,9 @@ public sealed record ImportOptions
                     break;
                 case "--skip-files":
                     skipFiles = true;
+                    break;
+                case "--skip-faces":
+                    skipFaces = true;
                     break;
                 case "--cloudinary-url-prefix":
                     prefix = Next();
@@ -397,6 +404,7 @@ public sealed record ImportOptions
             Verbose = verbose,
             RecordUpstreamFaceConsent = consent,
             SkipFiles = skipFiles,
+            SkipFaces = skipFaces,
             CloudinaryUrlPrefix = string.IsNullOrWhiteSpace(prefix) ? null : prefix,
             ConfigurationArgs = [.. config],
         };

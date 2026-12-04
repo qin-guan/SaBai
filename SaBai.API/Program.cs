@@ -157,6 +157,7 @@ builder.AddNpgsqlDbContext<AppDbContext>(
 );
 builder.AddQdrantClient("qdrant");
 builder.AddFaceRecognition();
+builder.Services.AddSingleton<SaBai.API.Endpoints.Faces.Reindex.FaceReindexJob>();
 
 var app = builder.Build();
 var storage = app.Services.GetRequiredService<RustFsSettings>();

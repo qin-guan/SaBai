@@ -136,9 +136,64 @@ public sealed class ImportIntegrationTests(AppFixture fixture)
         await Assert.That(await db.Visits.AnyAsync(x => x.Id == Ids.Visit(offset + 2), ct)).IsFalse();
     }
 
+    [Test]
+    public async Task SkipFaces_StoresPhotosAndConsentWithoutReachingQdrant()
+    {
+        var ct = CancellationToken.None;
+        await using var media = await FakeMediaHost.StartAsync();
+        // Fresh upstream ids so the rows cannot exist from another run.
+        var offset = Random.Shared.Next(1_000, 900_000) * 10;
+        var dataset = new JsonObject
+        {
+            ["villageCodesRouter.list"] = new JsonArray(new JsonObject
+            {
+                ["id"] = offset, ["code"] = $"SKF{offset}", ["name"] = "Skip faces", ["colorHex"] = "#000000",
+                ["isVisible"] = true, ["createdAt"] = "2025-01-01T00:00:00Z", ["updatedAt"] = "2025-01-01T00:00:00Z",
+            }),
+            ["patientsRouter.list"] = new JsonArray(new JsonObject
+            {
+                ["id"] = offset + 1, ["name"] = "Skip Faces", ["gender"] = "male", ["dateOfBirth"] = "2000-01-01T00:00:00Z",
+                ["hasPoorCard"] = false, ["hasBS2Card"] = false, ["drugAllergy"] = "", ["hasSabaiCard"] = false,
+                ["patientImagePublicId"] = "image/upload/v1700000002/p710002", ["rekognitionFaceId"] = "upstream-face",
+                ["patientImageUrl"] = $"{media.BaseUrl.ToString().TrimEnd('/')}/demo/image/upload/v1700000002/p710002",
+            }),
+            ["visitsRouter.list"] = new JsonArray(new JsonObject
+            {
+                ["id"] = offset + 2, ["date"] = "2025-03-03T00:00:00Z", ["patientId"] = offset + 1, ["villageCodeId"] = offset,
+            }),
+            ["vitalsRouter.getByVisitId"] = new JsonObject(),
+            ["pubertyRouter.getByVitalId"] = new JsonObject(),
+            ["eyesightRouter.getByVisitId"] = new JsonObject(),
+            ["consultsRouter.getByVisitId"] = new JsonObject { [$"{offset + 2}"] = new JsonArray() },
+            ["referralRouter.list"] = new JsonArray(),
+            ["medicationActiveIngredientsRouter.list"] = new JsonArray(),
+            ["medicationBrandRouter.list"] = new JsonArray(),
+            ["medicationStockRouter.list"] = new JsonArray(),
+            ["broadcastsRouter.list"] = new JsonArray(),
+            ["filesRouter.listByPatientId"] = new JsonObject(),
+        };
+        await using var upstream = await FakeUpstream.StartAsync(dataset);
+        // Qdrant as the importer sees it on an isolated network: nothing listens there.
+        using var host = await BuildServicesAsync(qdrant: "Endpoint=http://127.0.0.1:9");
+
+        var result = await RunAsync(host, upstream, dryRun: false, ct, skipFaces: true);
+
+        await Assert.That(result.Media.FailureCount).IsEqualTo(0);
+        await Assert.That(result.Media[MediaImporter.Photos].Created).IsEqualTo(1);
+        await Assert.That(result.Media[MediaImporter.Faces].Created).IsEqualTo(0);
+        await Assert.That(result.Media[MediaImporter.Faces].Skipped).IsEqualTo(1);
+        await using var scope = host.Services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        var patient = await db.Patients.SingleAsync(x => x.Id == Ids.Patient(offset + 1), ct);
+        // Ready for the server's re-index: photo stored, consent on record, no face yet.
+        await Assert.That(patient.PhotoStoredFileName).IsNotNull();
+        await Assert.That(patient.LatestFaceId).IsNull();
+        await Assert.That(await db.PatientConsents.AnyAsync(x => x.Id == Ids.FaceConsent(offset + 1) && x.Granted, ct)).IsTrue();
+    }
+
     private sealed record Result(ImportReport Data, ImportReport Media);
 
-    private static async Task<Result> RunAsync(IHost host, FakeUpstream upstream, bool dryRun, CancellationToken ct)
+    private static async Task<Result> RunAsync(IHost host, FakeUpstream upstream, bool dryRun, CancellationToken ct, bool skipFaces = false)
     {
         var credential = UpstreamCredential.FromValue(FakeUpstream.Cookie(TimeSpan.FromHours(1)), TimeSpan.FromMinutes(5));
         using var client = new UpstreamClient(upstream.BaseUrl, credential, concurrency: 4);
@@ -153,7 +208,7 @@ public sealed class ImportIntegrationTests(AppFixture fixture)
             downloader,
             new FixedEmbedder(),
             media,
-            new MediaOptions(dryRun, 2, RecordUpstreamFaceConsent: true, IncludeFiles: true, CloudinaryUrlPrefix: null),
+            new MediaOptions(dryRun, 2, RecordUpstreamFaceConsent: true, IncludeFiles: true, CloudinaryUrlPrefix: null, SkipFaces: skipFaces),
             _ => { }
         ).RunAsync(ct);
         return new Result(data, media);
@@ -289,7 +344,7 @@ public sealed class ImportIntegrationTests(AppFixture fixture)
         };
     }
 
-    private async Task<IHost> BuildServicesAsync()
+    private async Task<IHost> BuildServicesAsync(string? qdrant = null)
     {
         var fs = fixture.App.GetEndpoint("fs", "s3");
         return ImportServices.Build(
@@ -297,7 +352,7 @@ public sealed class ImportIntegrationTests(AppFixture fixture)
             new Dictionary<string, string?>
             {
                 ["ConnectionStrings:sabai"] = await fixture.App.GetConnectionStringAsync("sabai"),
-                ["ConnectionStrings:qdrant"] = await fixture.App.GetConnectionStringAsync("qdrant"),
+                ["ConnectionStrings:qdrant"] = qdrant ?? await fixture.App.GetConnectionStringAsync("qdrant"),
                 ["ConnectionStrings:fs-sabai"] = $"Endpoint={fs};AccessKey=rustfsadmin;SecretKey=rustfsadmin;Bucket=sabai",
             }
         );

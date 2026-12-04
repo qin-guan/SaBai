@@ -54,6 +54,8 @@ export { saBaiAPIEndpointsEyesightUpdatePatchEndpoint } from './saBaiAPIEndpoint
 export { saBaiAPIEndpointsFacesDeleteEndpoint } from './saBaiAPIEndpointsFacesDeleteEndpoint'
 export { saBaiAPIEndpointsFacesDetectPostEndpoint } from './saBaiAPIEndpointsFacesDetectPostEndpoint'
 export { saBaiAPIEndpointsFacesIdentifyPostEndpoint } from './saBaiAPIEndpointsFacesIdentifyPostEndpoint'
+export { saBaiAPIEndpointsFacesReindexGetEndpoint } from './saBaiAPIEndpointsFacesReindexGetEndpoint'
+export { saBaiAPIEndpointsFacesReindexPostEndpoint } from './saBaiAPIEndpointsFacesReindexPostEndpoint'
 export { saBaiAPIEndpointsFacesVerifyPostEndpoint } from './saBaiAPIEndpointsFacesVerifyPostEndpoint'
 export { saBaiAPIEndpointsFhirMetadataGetEndpoint } from './saBaiAPIEndpointsFhirMetadataGetEndpoint'
 export { saBaiAPIEndpointsFhirPatientsEverythingEndpoint } from './saBaiAPIEndpointsFhirPatientsEverythingEndpoint'

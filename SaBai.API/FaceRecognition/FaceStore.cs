@@ -178,6 +178,37 @@ public sealed class FaceStore(
         return faces.OrderBy(f => f.CreatedAt).ToList();
     }
 
+    /// <summary>The most recently enrolled face of every person in the store, by person id.</summary>
+    public async Task<IReadOnlyDictionary<string, Guid>> LatestFacesAsync(CancellationToken ct)
+    {
+        await InitializeAsync(ct);
+        var latest = new Dictionary<string, StoredFace>(StringComparer.Ordinal);
+        PointId? offset = null;
+        do
+        {
+            var page = await qdrant.ScrollAsync(
+                _collection,
+                limit: 1024,
+                offset: offset,
+                payloadSelector: true,
+                cancellationToken: ct
+            );
+            foreach (var point in page.Result)
+            {
+                var face = ToStoredFace(point.Id, point.Payload);
+                if (
+                    !latest.TryGetValue(face.PersonId, out var known)
+                    || face.CreatedAt > known.CreatedAt
+                )
+                    latest[face.PersonId] = face;
+            }
+
+            offset = page.NextPageOffset;
+        } while (offset is not null);
+
+        return latest.ToDictionary(x => x.Key, x => x.Value.FaceId, StringComparer.Ordinal);
+    }
+
     public async Task<bool> DeleteFaceAsync(Guid faceId, CancellationToken ct)
     {
         await InitializeAsync(ct);

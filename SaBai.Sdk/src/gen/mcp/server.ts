@@ -59,6 +59,8 @@ import { saBaiAPIEndpointsEyesightUpdatePatchEndpointHandler } from './saBaiAPIE
 import { saBaiAPIEndpointsFacesDeleteEndpointHandler } from './saBaiAPIEndpointsFacesDeleteEndpoint'
 import { saBaiAPIEndpointsFacesDetectPostEndpointHandler } from './saBaiAPIEndpointsFacesDetectPostEndpoint'
 import { saBaiAPIEndpointsFacesIdentifyPostEndpointHandler } from './saBaiAPIEndpointsFacesIdentifyPostEndpoint'
+import { saBaiAPIEndpointsFacesReindexGetEndpointHandler } from './saBaiAPIEndpointsFacesReindexGetEndpoint'
+import { saBaiAPIEndpointsFacesReindexPostEndpointHandler } from './saBaiAPIEndpointsFacesReindexPostEndpoint'
 import { saBaiAPIEndpointsFacesVerifyPostEndpointHandler } from './saBaiAPIEndpointsFacesVerifyPostEndpoint'
 import { saBaiAPIEndpointsFhirMetadataGetEndpointHandler } from './saBaiAPIEndpointsFhirMetadataGetEndpoint'
 import { saBaiAPIEndpointsFhirPatientsEverythingEndpointHandler } from './saBaiAPIEndpointsFhirPatientsEverythingEndpoint'
@@ -229,6 +231,8 @@ import { saBaiAPIEndpointsEyesightUpdatePatchEndpointBodySchema, saBaiAPIEndpoin
 import { saBaiAPIEndpointsFacesDeleteEndpointPathFaceIdSchema, saBaiAPIEndpointsFacesDeleteEndpointStatus204Schema } from '../zod/saBaiAPIEndpointsFacesDeleteEndpointSchema'
 import { saBaiAPIEndpointsFacesDetectPostEndpointBodySchema, saBaiAPIEndpointsFacesDetectPostEndpointStatus200Schema } from '../zod/saBaiAPIEndpointsFacesDetectPostEndpointSchema'
 import { saBaiAPIEndpointsFacesIdentifyPostEndpointBodySchema, saBaiAPIEndpointsFacesIdentifyPostEndpointQueryMaxMatchesSchema, saBaiAPIEndpointsFacesIdentifyPostEndpointQueryThresholdSchema, saBaiAPIEndpointsFacesIdentifyPostEndpointStatus200Schema } from '../zod/saBaiAPIEndpointsFacesIdentifyPostEndpointSchema'
+import { saBaiAPIEndpointsFacesReindexGetEndpointStatus200Schema } from '../zod/saBaiAPIEndpointsFacesReindexGetEndpointSchema'
+import { saBaiAPIEndpointsFacesReindexPostEndpointStatus200Schema } from '../zod/saBaiAPIEndpointsFacesReindexPostEndpointSchema'
 import { saBaiAPIEndpointsFacesVerifyPostEndpointBodySchema, saBaiAPIEndpointsFacesVerifyPostEndpointStatus200Schema } from '../zod/saBaiAPIEndpointsFacesVerifyPostEndpointSchema'
 import { saBaiAPIEndpointsFhirMetadataGetEndpointStatus204Schema } from '../zod/saBaiAPIEndpointsFhirMetadataGetEndpointSchema'
 import { saBaiAPIEndpointsFhirPatientsEverythingEndpointPathIdSchema, saBaiAPIEndpointsFhirPatientsEverythingEndpointStatus204Schema } from '../zod/saBaiAPIEndpointsFhirPatientsEverythingEndpointSchema'
@@ -823,6 +827,24 @@ export function getServer() {
     inputSchema: z.object({ query: z.object({ "threshold": saBaiAPIEndpointsFacesIdentifyPostEndpointQueryThresholdSchema, "maxMatches": saBaiAPIEndpointsFacesIdentifyPostEndpointQueryMaxMatchesSchema }), body: saBaiAPIEndpointsFacesIdentifyPostEndpointBodySchema }),
   }, async ({ query, body }, ctx) => {
     return saBaiAPIEndpointsFacesIdentifyPostEndpointHandler({ query, body }, ctx)
+  })
+
+
+  server.registerTool("SaBaiAPIEndpointsFacesReindexPostEndpoint", {
+    title: "Re-index patient faces from the stored photos",
+    description: "Starts a background run that enrols, in face search, every patient who has a stored photo and current biometric consent but no enrolled face (for example after an import that could not reach Qdrant, or after the face store was emptied). Patients already enrolled are left alone, so it is safe to repeat. Answers at once with the run's status; poll `GET /faces/reindex` for progress. When a run is already going, that run's status is returned and no new one starts.",
+    outputSchema: z.object({ data: saBaiAPIEndpointsFacesReindexPostEndpointStatus200Schema }),
+  }, async (ctx) => {
+    return saBaiAPIEndpointsFacesReindexPostEndpointHandler(ctx)
+  })
+
+
+  server.registerTool("SaBaiAPIEndpointsFacesReindexGetEndpoint", {
+    title: "Progress of the face re-index",
+    description: "The run in progress, or the result of the last one since the API started. Lists up to 100 patients whose photo could not be enrolled, with the reason.",
+    outputSchema: z.object({ data: saBaiAPIEndpointsFacesReindexGetEndpointStatus200Schema }),
+  }, async (ctx) => {
+    return saBaiAPIEndpointsFacesReindexGetEndpointHandler(ctx)
   })
 
 

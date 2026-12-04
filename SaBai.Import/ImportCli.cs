@@ -122,7 +122,7 @@ public static class ImportCli
                 new MediaOptions(
                     options.DryRun,
                     options.Concurrency,
-                    options.RecordUpstreamFaceConsent,
+                    options.AssumeFaceConsent,
                     includeFiles,
                     options.CloudinaryUrlPrefix,
                     options.SkipFaces
@@ -213,9 +213,11 @@ public sealed record ImportOptions
           --retries <n>               attempts per GET on network errors / 5xx / 429 (default 4)
           --dry-run                   fetch and map everything, write nothing to SaBai
           --verbose                   also log every SQL statement sent to SaBai and how long it took
-          --record-upstream-face-consent
-                                      media: record a biometric consent (labelled as imported) for
-                                      patients upstream had enrolled in face search, then enrol them
+          --assume-face-consent <enrolled|all>
+                                      media: record a biometric consent (labelled as imported) and enrol
+                                      the face for patients who have no consent record in SaBai:
+                                      'enrolled' = those upstream had enrolled in face search,
+                                      'all' = every imported patient with a photo
           --skip-faces                media: store photos but do not enrol faces (Qdrant is not reachable
                                       from here); an admin then re-indexes faces from the SaBai app
           --skip-files                media: do not copy patient files
@@ -244,9 +246,9 @@ public sealed record ImportOptions
     public int MaxAttempts { get; init; } = 4;
     public bool DryRun { get; init; }
     public bool Verbose { get; init; }
-    public bool RecordUpstreamFaceConsent { get; init; }
     public bool SkipFiles { get; init; }
     public bool SkipFaces { get; init; }
+    public AssumedFaceConsent AssumeFaceConsent { get; init; }
     public string? CloudinaryUrlPrefix { get; init; }
     public bool Help { get; init; }
     public string[] ConfigurationArgs { get; init; } = [];
@@ -261,7 +263,8 @@ public sealed record ImportOptions
         string? filesS3 = Environment.GetEnvironmentVariable(ImportCli.UpstreamFilesS3Variable);
         bool urlArgument = false, databaseArgument = false;
         int minutes = 5, concurrency = 4, attempts = 4;
-        bool dryRun = false, consent = false, skipFiles = false, skipFaces = false, help = false, verbose = false;
+        var consent = AssumedFaceConsent.None;
+        bool dryRun = false, skipFiles = false, skipFaces = false, help = false, verbose = false;
         var config = new List<string>();
 
         for (var i = 0; i < args.Length; i++)
@@ -305,12 +308,19 @@ public sealed record ImportOptions
                 case "--verbose":
                     verbose = true;
                     break;
-                case "--record-upstream-face-consent":
-                    consent = true;
-                    break;
                 case "--skip-files":
                     skipFiles = true;
                     break;
+                case "--assume-face-consent":
+                    consent = Next() switch
+                    {
+                        "enrolled" => AssumedFaceConsent.UpstreamEnrolled,
+                        "all" => AssumedFaceConsent.All,
+                        _ => throw new ArgumentException("--assume-face-consent needs 'enrolled' or 'all'."),
+                    };
+                    break;
+                case "--record-upstream-face-consent":
+                    throw new ArgumentException("--record-upstream-face-consent is now --assume-face-consent enrolled.");
                 case "--skip-faces":
                     skipFaces = true;
                     break;
@@ -402,9 +412,9 @@ public sealed record ImportOptions
             MaxAttempts = attempts,
             DryRun = dryRun,
             Verbose = verbose,
-            RecordUpstreamFaceConsent = consent,
             SkipFiles = skipFiles,
             SkipFaces = skipFaces,
+            AssumeFaceConsent = consent,
             CloudinaryUrlPrefix = string.IsNullOrWhiteSpace(prefix) ? null : prefix,
             ConfigurationArgs = [.. config],
         };

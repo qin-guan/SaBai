@@ -26,10 +26,23 @@ public sealed class AnalyzerFaceEmbedder(FaceAnalyzer analyzer) : IFaceEmbedder
         FaceImages.Largest(await analyzer.AnalyzeAsync(image, ct))?.Embedding;
 }
 
+/// <summary>Which patients without a consent record in SaBai the import records a biometric consent for.</summary>
+public enum AssumedFaceConsent
+{
+    /// <summary>Nobody: only patients whose consent is already recorded in SaBai are enrolled.</summary>
+    None,
+
+    /// <summary>Patients upstream had enrolled in face search (they have a Rekognition face id).</summary>
+    UpstreamEnrolled,
+
+    /// <summary>Every imported patient with a photo.</summary>
+    All,
+}
+
 public sealed record MediaOptions(
     bool DryRun,
     int Concurrency,
-    bool RecordUpstreamFaceConsent,
+    AssumedFaceConsent AssumeFaceConsent,
     bool IncludeFiles,
     string? CloudinaryUrlPrefix,
     /// <summary>Store photos but leave face enrolment to the SaBai server (no access to Qdrant from here).</summary>
@@ -109,7 +122,7 @@ public sealed class MediaImporter(
         {
             report.Note(
                 $"{_noConsent} face(s) not enrolled: the patient has no biometric consent here "
-                    + "(record it in SaBai, or re-run media with --record-upstream-face-consent; see README)"
+                    + "(record it in SaBai, or re-run media with --assume-face-consent enrolled|all; see README)"
             );
         }
     }
@@ -308,10 +321,12 @@ public sealed class MediaImporter(
 
     /// <summary>
     /// Faces are only enrolled with current biometric consent, as through the API. Upstream has
-    /// no consent records. With <c>--record-upstream-face-consent</c>, a consent is recorded for
+    /// no consent records. With <c>--assume-face-consent enrolled</c>, a consent is recorded for
     /// patients upstream had enrolled in face search (it has a Rekognition face id), attributed
     /// to the import account and labelled as such, once a usable face was found. A consent
     /// recorded by an earlier run and revoked since is respected.
+    /// With <c>--assume-face-consent all</c> that is done for every patient with a photo. Either way
+    /// a patient with any biometric consent record here (a refusal, a withdrawal) is left alone.
     /// </summary>
     private async Task<Consent> ConsentAsync(AppDbContext db, UpPatient up, Patient patient, CancellationToken ct)
     {
@@ -320,10 +335,19 @@ public sealed class MediaImporter(
             return Consent.Granted;
         }
 
+        var assumed = options.AssumeFaceConsent switch
+        {
+            AssumedFaceConsent.All => true,
+            AssumedFaceConsent.UpstreamEnrolled => !string.IsNullOrWhiteSpace(up.RekognitionFaceId),
+            _ => false,
+        };
         if (
-            !options.RecordUpstreamFaceConsent
-            || string.IsNullOrWhiteSpace(up.RekognitionFaceId)
-            || await db.PatientConsents.AnyAsync(x => x.Id == Ids.FaceConsent(up.Id), ct)
+            !assumed
+            // What was decided in SaBai stands: never record over a refusal or a withdrawal.
+            || await db.PatientConsents.AnyAsync(
+                x => x.PatientId == patient.Id && x.ConsentType == ConsentType.BiometricFaceRecognition,
+                ct
+            )
         )
         {
             return Consent.None;
@@ -343,9 +367,11 @@ public sealed class MediaImporter(
                 Granted = true,
                 RecordedAt = DateTimeOffset.UtcNow,
                 RecordedByUserId = _importUser,
-                Notes =
-                    "Recorded by the upstream import (--record-upstream-face-consent): the patient's face was "
-                    + "enrolled in face search in project-sabai. Not a consent given in SaBai.",
+                Notes = string.IsNullOrWhiteSpace(up.RekognitionFaceId)
+                    ? "Recorded by the upstream import (--assume-face-consent all): consent was assumed for every "
+                        + "imported patient. Not a consent given in SaBai."
+                    : "Recorded by the upstream import: the patient's face was enrolled in face search in "
+                        + "project-sabai. Not a consent given in SaBai.",
             }
         );
         await db.SaveChangesAsync(ct);

@@ -66,7 +66,7 @@ public static class DeterministicIds
     /// <summary>Object name part of an imported patient photo's key.</summary>
     public static Guid PatientPhoto(int patientId) => For("patient_photo", patientId);
 
-    /// <summary>The consent recorded with <c>--record-upstream-face-consent</c>.</summary>
+    /// <summary>The consent recorded with <c>--assume-face-consent</c>.</summary>
     public static Guid FaceConsent(int patientId) => For("face_consent", patientId);
 
     /// <summary>The staff account imported rows are attributed to.</summary>

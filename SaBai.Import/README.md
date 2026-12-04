@@ -54,7 +54,7 @@ dotnet run --project SaBai.Import -- all              # both
 | `--retries <n>` | Attempts per GET on network errors, HTTP 5xx or 429, with exponential backoff (default 4). |
 | `--dry-run` | Fetch everything, map and check it against the SaBai database, write nothing. In `media` it downloads and validates photos and files but stores nothing. |
 | `--verbose` | Also log every SQL statement sent to SaBai and how long it took (parameter values are not logged). |
-| `--record-upstream-face-consent` | `media`: see [Faces and consent](#faces-and-consent). |
+| `--assume-face-consent <enrolled\|all>` | `media`: record a biometric consent for patients upstream had enrolled in face search (`enrolled`) or for every imported patient with a photo (`all`); see [Faces and consent](#faces-and-consent). |
 | `--skip-faces` | `media`: store photos but do not enrol faces; see [When Qdrant is not reachable](#when-qdrant-is-not-reachable). |
 | `--skip-files` | `media`: do not copy patient files. |
 | `--cloudinary-url-prefix <p>` | `media`: build photo URLs as `<p>/<patientImagePublicId>` instead of using upstream's `patientImageUrl` (or `SABAI_IMPORT_CLOUDINARY_URL_PREFIX`). With `--upstream-url`, only needed if upstream's `CLOUDINARY_URL_PREFIX` is wrong. With `--upstream-db` it is required for photos and faces: the database has only the public id, so give upstream's `CLOUDINARY_URL_PREFIX` value. |
@@ -318,11 +318,15 @@ SaBai only enrols a face with the patient's current biometric consent (`Biometri
 media phase checks it the same way. Upstream has no consent records. By default, faces are
 enrolled only for patients who already have consent recorded in SaBai; the rest are skipped
 (counted, and enrolled by a later `media` run once consent is recorded). With
-`--record-upstream-face-consent`, for each patient that upstream had enrolled in face search
+`--assume-face-consent enrolled`, for each patient that upstream had enrolled in face search
 (`rekognitionFaceId` set) and that yields a usable face, the tool records a
 `BiometricFaceRecognition` consent attributed to `upstream-import`, with a note saying it was
 derived from upstream's enrolment and is not a consent given in SaBai. Whether that is acceptable
-is the clinic's decision. A consent recorded this way and revoked later is respected on re-runs.
+is the clinic's decision. With `--assume-face-consent all` the same is done for **every** imported
+patient with a photo, whether or not upstream had enrolled them (the note says consent was
+assumed). Neither option touches a patient who already has a biometric consent record in SaBai: a
+refusal or withdrawal recorded here, or a consent recorded by an earlier run and revoked since, is
+respected on re-runs.
 A photo with no detectable face is reported as a failure; the photo itself is still stored.
 
 ### When Qdrant is not reachable
@@ -336,8 +340,9 @@ photo itself and enrols it, for patients with current biometric consent who have
 yet. It can be repeated at any time (also after the face store was emptied) and never creates a
 second face for a patient who has one.
 
-Consent works as above, with one difference: with `--skip-faces --record-upstream-face-consent`
-the consent is recorded for every patient upstream had enrolled whose photo was stored, without
+Consent works as above, with one difference: with `--skip-faces` and
+`--assume-face-consent`, the consent is recorded for each
+such patient whose photo was stored, without
 first checking that the photo yields a usable face (the importer does not analyse photos in this
 mode). The server reports photos without a usable face when it re-indexes.
 

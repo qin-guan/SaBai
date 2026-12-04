@@ -137,7 +137,7 @@ public sealed class ImportIntegrationTests(AppFixture fixture)
     }
 
     [Test]
-    public async Task SkipFaces_StoresPhotosAndConsentWithoutReachingQdrant()
+    public async Task SkipFaces_StoresPhotosAndAssumedConsentWithoutReachingQdrant()
     {
         var ct = CancellationToken.None;
         await using var media = await FakeMediaHost.StartAsync();
@@ -154,7 +154,7 @@ public sealed class ImportIntegrationTests(AppFixture fixture)
             {
                 ["id"] = offset + 1, ["name"] = "Skip Faces", ["gender"] = "male", ["dateOfBirth"] = "2000-01-01T00:00:00Z",
                 ["hasPoorCard"] = false, ["hasBS2Card"] = false, ["drugAllergy"] = "", ["hasSabaiCard"] = false,
-                ["patientImagePublicId"] = "image/upload/v1700000002/p710002", ["rekognitionFaceId"] = "upstream-face",
+                ["patientImagePublicId"] = "image/upload/v1700000002/p710002", ["rekognitionFaceId"] = null,
                 ["patientImageUrl"] = $"{media.BaseUrl.ToString().TrimEnd('/')}/demo/image/upload/v1700000002/p710002",
             }),
             ["visitsRouter.list"] = new JsonArray(new JsonObject
@@ -176,10 +176,18 @@ public sealed class ImportIntegrationTests(AppFixture fixture)
         // Qdrant as the importer sees it on an isolated network: nothing listens there.
         using var host = await BuildServicesAsync(qdrant: "Endpoint=http://127.0.0.1:9");
 
-        var result = await RunAsync(host, upstream, dryRun: false, ct, skipFaces: true);
+        // Upstream never enrolled this patient: without assumed consent nothing is recorded.
+        var withoutConsent = await RunAsync(host, upstream, dryRun: false, ct, skipFaces: true);
+        await using (var before = host.Services.CreateAsyncScope())
+        {
+            var consents = before.ServiceProvider.GetRequiredService<AppDbContext>().PatientConsents;
+            await Assert.That(await consents.AnyAsync(x => x.Id == Ids.FaceConsent(offset + 1), ct)).IsFalse();
+        }
+
+        var result = await RunAsync(host, upstream, dryRun: false, ct, skipFaces: true, consent: AssumedFaceConsent.All);
 
         await Assert.That(result.Media.FailureCount).IsEqualTo(0);
-        await Assert.That(result.Media[MediaImporter.Photos].Created).IsEqualTo(1);
+        await Assert.That(withoutConsent.Media[MediaImporter.Photos].Created).IsEqualTo(1);
         await Assert.That(result.Media[MediaImporter.Faces].Created).IsEqualTo(0);
         await Assert.That(result.Media[MediaImporter.Faces].Skipped).IsEqualTo(1);
         await using var scope = host.Services.CreateAsyncScope();
@@ -193,7 +201,7 @@ public sealed class ImportIntegrationTests(AppFixture fixture)
 
     private sealed record Result(ImportReport Data, ImportReport Media);
 
-    private static async Task<Result> RunAsync(IHost host, FakeUpstream upstream, bool dryRun, CancellationToken ct, bool skipFaces = false)
+    private static async Task<Result> RunAsync(IHost host, FakeUpstream upstream, bool dryRun, CancellationToken ct, bool skipFaces = false, AssumedFaceConsent consent = AssumedFaceConsent.UpstreamEnrolled)
     {
         var credential = UpstreamCredential.FromValue(FakeUpstream.Cookie(TimeSpan.FromHours(1)), TimeSpan.FromMinutes(5));
         using var client = new UpstreamClient(upstream.BaseUrl, credential, concurrency: 4);
@@ -208,7 +216,7 @@ public sealed class ImportIntegrationTests(AppFixture fixture)
             downloader,
             new FixedEmbedder(),
             media,
-            new MediaOptions(dryRun, 2, RecordUpstreamFaceConsent: true, IncludeFiles: true, CloudinaryUrlPrefix: null, SkipFaces: skipFaces),
+            new MediaOptions(dryRun, 2, consent, IncludeFiles: true, CloudinaryUrlPrefix: null, SkipFaces: skipFaces),
             _ => { }
         ).RunAsync(ct);
         return new Result(data, media);

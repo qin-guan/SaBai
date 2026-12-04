@@ -189,7 +189,7 @@ public sealed class DatabaseSourceImportTests(AppFixture fixture)
             downloader,
             new FixedEmbedder(),
             media,
-            new MediaOptions(false, 2, RecordUpstreamFaceConsent: true, IncludeFiles: true, CloudinaryUrlPrefix: $"{images.ToString().TrimEnd('/')}/demo"),
+            new MediaOptions(false, 2, AssumedFaceConsent.UpstreamEnrolled, IncludeFiles: true, CloudinaryUrlPrefix: $"{images.ToString().TrimEnd('/')}/demo"),
             _ => { }
         ).RunAsync(ct);
         return new Result(data, media);

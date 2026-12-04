@@ -10,6 +10,7 @@ export { saBaiAPIEndpointsAuthLoginRecoveryCodePostEndpoint } from './saBaiAPIEn
 export { saBaiAPIEndpointsAuthLoginTwoFactorPostEndpoint } from './saBaiAPIEndpointsAuthLoginTwoFactorPostEndpoint'
 export { saBaiAPIEndpointsAuthLogoutPostEndpoint } from './saBaiAPIEndpointsAuthLogoutPostEndpoint'
 export { saBaiAPIEndpointsAuthRolesListGetEndpoint } from './saBaiAPIEndpointsAuthRolesListGetEndpoint'
+export { saBaiAPIEndpointsAuthUsersBulkCreatePostEndpoint } from './saBaiAPIEndpointsAuthUsersBulkCreatePostEndpoint'
 export { saBaiAPIEndpointsAuthUsersCreatePostEndpoint } from './saBaiAPIEndpointsAuthUsersCreatePostEndpoint'
 export { saBaiAPIEndpointsAuthUsersDeleteDeleteEndpoint } from './saBaiAPIEndpointsAuthUsersDeleteDeleteEndpoint'
 export { saBaiAPIEndpointsAuthUsersGetEndpoint } from './saBaiAPIEndpointsAuthUsersGetEndpoint'

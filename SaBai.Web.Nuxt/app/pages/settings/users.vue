@@ -8,6 +8,7 @@ import {
   PhPlus,
   PhShieldCheck,
   PhShieldSlash,
+  PhUsersThree,
 } from '@phosphor-icons/vue'
 import { useMutation, useQueryClient } from '@tanstack/vue-query'
 import { toast } from 'vue-sonner'
@@ -66,7 +67,7 @@ const users = computed(() => {
   )
 })
 
-type Mode = 'edit' | 'password' | 'lock' | 'unlock' | 'reset-2fa'
+type Mode = 'edit' | 'bulk' | 'password' | 'lock' | 'unlock' | 'reset-2fa'
 const mode = ref<Mode | null>(null)
 const active = ref<StaffUser | null>(null)
 function open(next: Mode, user: StaffUser | null) {
@@ -124,6 +125,9 @@ function lockedLabel(user: StaffUser) {
     >
       <template #actions>
         <Input v-model="filter" type="search" placeholder="Filter by name, username, role, tag…" aria-label="Filter staff users" class="w-56 max-sm:w-full" />
+        <Button variant="outline" @click="open('bulk', null)">
+          <PhUsersThree aria-hidden="true" /> Add Many
+        </Button>
         <Button @click="open('edit', null)">
           <PhPlus aria-hidden="true" /> New Staff User
         </Button>
@@ -291,6 +295,7 @@ function lockedLabel(user: StaffUser) {
     </AppPanel>
 
     <StaffUserDialog v-if="mode === 'edit'" :user="active" @close="close" />
+    <StaffBulkCreateDialog v-if="mode === 'bulk'" @close="close" />
     <SetPasswordDialog v-if="mode === 'password' && active" :user="active" @close="close" />
 
     <AppDialog v-if="mode === 'lock' && active" :title="`Lock ${active.nickname}?`" size="sm" @close="close">

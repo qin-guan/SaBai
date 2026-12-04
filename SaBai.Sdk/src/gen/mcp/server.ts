@@ -15,6 +15,7 @@ import { saBaiAPIEndpointsAuthLoginRecoveryCodePostEndpointHandler } from './saB
 import { saBaiAPIEndpointsAuthLoginTwoFactorPostEndpointHandler } from './saBaiAPIEndpointsAuthLoginTwoFactorPostEndpoint'
 import { saBaiAPIEndpointsAuthLogoutPostEndpointHandler } from './saBaiAPIEndpointsAuthLogoutPostEndpoint'
 import { saBaiAPIEndpointsAuthRolesListGetEndpointHandler } from './saBaiAPIEndpointsAuthRolesListGetEndpoint'
+import { saBaiAPIEndpointsAuthUsersBulkCreatePostEndpointHandler } from './saBaiAPIEndpointsAuthUsersBulkCreatePostEndpoint'
 import { saBaiAPIEndpointsAuthUsersCreatePostEndpointHandler } from './saBaiAPIEndpointsAuthUsersCreatePostEndpoint'
 import { saBaiAPIEndpointsAuthUsersDeleteDeleteEndpointHandler } from './saBaiAPIEndpointsAuthUsersDeleteDeleteEndpoint'
 import { saBaiAPIEndpointsAuthUsersGetEndpointHandler } from './saBaiAPIEndpointsAuthUsersGetEndpoint'
@@ -187,6 +188,7 @@ import { saBaiAPIEndpointsAuthLoginRecoveryCodePostEndpointBodySchema, saBaiAPIE
 import { saBaiAPIEndpointsAuthLoginTwoFactorPostEndpointBodySchema, saBaiAPIEndpointsAuthLoginTwoFactorPostEndpointStatus200Schema } from '../zod/saBaiAPIEndpointsAuthLoginTwoFactorPostEndpointSchema'
 import { saBaiAPIEndpointsAuthLogoutPostEndpointStatus204Schema } from '../zod/saBaiAPIEndpointsAuthLogoutPostEndpointSchema'
 import { saBaiAPIEndpointsAuthRolesListGetEndpointStatus200Schema } from '../zod/saBaiAPIEndpointsAuthRolesListGetEndpointSchema'
+import { saBaiAPIEndpointsAuthUsersBulkCreatePostEndpointBodySchema, saBaiAPIEndpointsAuthUsersBulkCreatePostEndpointStatus200Schema } from '../zod/saBaiAPIEndpointsAuthUsersBulkCreatePostEndpointSchema'
 import { saBaiAPIEndpointsAuthUsersCreatePostEndpointBodySchema, saBaiAPIEndpointsAuthUsersCreatePostEndpointStatus200Schema } from '../zod/saBaiAPIEndpointsAuthUsersCreatePostEndpointSchema'
 import { saBaiAPIEndpointsAuthUsersDeleteDeleteEndpointPathIdSchema, saBaiAPIEndpointsAuthUsersDeleteDeleteEndpointStatus204Schema } from '../zod/saBaiAPIEndpointsAuthUsersDeleteDeleteEndpointSchema'
 import { saBaiAPIEndpointsAuthUsersGetEndpointPathIdSchema, saBaiAPIEndpointsAuthUsersGetEndpointStatus200Schema } from '../zod/saBaiAPIEndpointsAuthUsersGetEndpointSchema'
@@ -489,6 +491,16 @@ export function getServer() {
     inputSchema: z.object({ body: saBaiAPIEndpointsAuthUsersCreatePostEndpointBodySchema }),
   }, async ({ body }, ctx) => {
     return saBaiAPIEndpointsAuthUsersCreatePostEndpointHandler({ body }, ctx)
+  })
+
+
+  server.registerTool("SaBaiAPIEndpointsAuthUsersBulkCreatePostEndpoint", {
+    title: "Create several staff users",
+    description: "All or nothing: if any row is rejected, no account is created and the response lists every rejected row as users[index].",
+    outputSchema: z.object({ data: saBaiAPIEndpointsAuthUsersBulkCreatePostEndpointStatus200Schema }),
+    inputSchema: z.object({ body: saBaiAPIEndpointsAuthUsersBulkCreatePostEndpointBodySchema }),
+  }, async ({ body }, ctx) => {
+    return saBaiAPIEndpointsAuthUsersBulkCreatePostEndpointHandler({ body }, ctx)
   })
 
 

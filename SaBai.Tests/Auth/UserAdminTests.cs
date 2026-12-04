@@ -150,6 +150,153 @@ public sealed class UserAdminTests(AppFixture fixture)
     }
 
     [Test]
+    public async Task BulkCreate_ValidRows_CreatesEveryUser()
+    {
+        // Arrange
+        var client = fixture.CreateApiClient();
+        await client.LoginAsync();
+        var suffix = ClinicSetup.Suffix();
+        var tag = $"Bulk {suffix}";
+
+        // Act
+        var response = await client.PostAsJsonAsync(
+            "/auth/users/bulk",
+            new
+            {
+                users = new object[]
+                {
+                    new
+                    {
+                        userName = $"bulk-a-{suffix}",
+                        email = $"bulk-a-{suffix}@sabai.test",
+                        password = ClinicApi.Password,
+                        nickname = "Bulk A",
+                        roles = new[] { "nurse", "doctor" },
+                        tags = new[] { tag },
+                    },
+                    new
+                    {
+                        userName = $"bulk-b-{suffix}",
+                        password = ClinicApi.Password,
+                        tags = new[] { tag },
+                    },
+                },
+            },
+            ApiJson.Options
+        );
+        var body = await response.Content.ReadFromJsonAsync<JsonElement>(ApiJson.Options);
+        var login = await fixture
+            .CreateApiClient()
+            .PostAsJsonAsync(
+                "/auth/login",
+                new { userName = $"bulk-b-{suffix}", password = ClinicApi.Password },
+                ApiJson.Options
+            );
+
+        // Assert
+        await Assert.That(response.StatusCode).IsEqualTo(HttpStatusCode.OK);
+        var created = body.GetProperty("users").EnumerateArray().ToList();
+        await Assert.That(created.Count).IsEqualTo(2);
+        await Assert.That(created[0].GetProperty("nickname").GetString()).IsEqualTo("Bulk A");
+        await Assert
+            .That(created[0].GetProperty("roles").EnumerateArray().Select(x => x.GetString()))
+            .IsEquivalentTo(["doctor", "nurse"]);
+        await Assert.That(created[0].GetProperty("tags")[0].GetString()).IsEqualTo(tag);
+        await Assert.That(created[1].GetProperty("userName").GetString()).IsEqualTo($"bulk-b-{suffix}");
+        await Assert.That(created[1].GetProperty("nickname").GetString()).IsEqualTo($"bulk-b-{suffix}");
+        await Assert.That(created[1].GetProperty("roles")[0].GetString()).IsEqualTo("member");
+        await Assert.That(created[1].GetProperty("tags")[0].GetString()).IsEqualTo(tag);
+        await Assert.That(login.StatusCode).IsEqualTo(HttpStatusCode.OK);
+    }
+
+    [Test]
+    public async Task BulkCreate_OneRejectedRow_CreatesNoUsersAndNamesTheRow()
+    {
+        // Arrange
+        var client = fixture.CreateApiClient();
+        await client.LoginAsync();
+        var suffix = ClinicSetup.Suffix();
+
+        // Act: the third row repeats the first row's username, the fourth an existing email.
+        var response = await client.PostAsJsonAsync(
+            "/auth/users/bulk",
+            new
+            {
+                users = new object[]
+                {
+                    new { userName = $"bulk-ok-{suffix}", password = ClinicApi.Password },
+                    new { userName = $"bulk-ok2-{suffix}", password = ClinicApi.Password },
+                    new { userName = $"bulk-ok-{suffix}", password = ClinicApi.Password },
+                    new
+                    {
+                        userName = $"bulk-dup-{suffix}",
+                        email = ClinicApi.AdminEmail,
+                        password = ClinicApi.Password,
+                    },
+                },
+            },
+            ApiJson.Options
+        );
+        var body = await response.Content.ReadAsStringAsync();
+        var list = await (await client.GetAsync("/auth/users")).Content.ReadAsStringAsync();
+
+        // Assert
+        await Assert.That(response.StatusCode).IsEqualTo(HttpStatusCode.BadRequest);
+        await Assert.That(body).Contains("users[2]");
+        await Assert.That(body).Contains("users[3]");
+        await Assert.That(body).DoesNotContain("users[0]");
+        await Assert.That(list).DoesNotContain($"bulk-ok-{suffix}");
+        await Assert.That(list).DoesNotContain($"bulk-ok2-{suffix}");
+    }
+
+    [Test]
+    public async Task BulkCreate_InvalidRole_ReturnsBadRequest()
+    {
+        // Arrange
+        var client = fixture.CreateApiClient();
+        await client.LoginAsync();
+
+        // Act
+        var response = await client.PostAsJsonAsync(
+            "/auth/users/bulk",
+            new
+            {
+                users = new object[]
+                {
+                    new
+                    {
+                        userName = $"bulk-role-{ClinicSetup.Suffix()}",
+                        password = ClinicApi.Password,
+                        roles = new[] { "wizard" },
+                    },
+                },
+            },
+            ApiJson.Options
+        );
+
+        // Assert
+        await Assert.That(response.StatusCode).IsEqualTo(HttpStatusCode.BadRequest);
+    }
+
+    [Test]
+    public async Task BulkCreate_AsDoctor_ReturnsForbidden()
+    {
+        // Arrange
+        var client = fixture.CreateApiClient();
+        await client.LoginAsync(ClinicApi.DoctorEmail);
+
+        // Act
+        var response = await client.PostAsJsonAsync(
+            "/auth/users/bulk",
+            new { users = new object[] { new { userName = "nope", password = ClinicApi.Password } } },
+            ApiJson.Options
+        );
+
+        // Assert
+        await Assert.That(response.StatusCode).IsEqualTo(HttpStatusCode.Forbidden);
+    }
+
+    [Test]
     public async Task Get_MissingUser_ReturnsNotFound()
     {
         // Arrange

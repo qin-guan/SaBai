@@ -120,11 +120,19 @@ export default function MatchingPatients({
     <div className="mt-6">
       <div className="flex items-center justify-between">
         <h2 className="text-lg font-semibold text-slate-800">Face matches</h2>
-        <Button
-          onClick={() => setMode(Mode.REGISTERING)}
-          colour="indigo"
-          title="Register New Patient"
-        />
+        <div className="flex gap-3">
+          <Button
+            onClick={() => setMode(Mode.MANUAL)}
+            colour="white"
+            variant="outline"
+            title="Link Existing Patient"
+          />
+          <Button
+            onClick={() => setMode(Mode.REGISTERING)}
+            colour="indigo"
+            title="Register New Patient"
+          />
+        </div>
       </div>
 
       {search.isLoading && (

@@ -141,4 +141,17 @@ Last synced upstream commit: `612f985`
 - EF migrations: `dotnet-ef` must match the EF runtime (11.0.0-rc.3); the 10.0.12 Design package
   cannot load it. Generate with `Microsoft.EntityFrameworkCore.Design` temporarily bumped, then
   revert the csproj and keep the existing migration style (namespace `SaBai.API.Migrations`).
-- Reviewed through `612f985`. Later upstream merges are for the next run.
+- Merges after `612f985` (the synced commit is held there because #405 is undecided; do not
+  redo the ones listed here): #409 (referral booth section, saves through
+  `PATCH /referrals/{id}/booth`), #407 (drug allergy in the order modal), #412 (take a photo for
+  patient documents), #309 (link an existing patient on scan-face: enrols the new face, replaces the
+  photo, deletes the old faces, then starts the visit, in that order rather than one transaction)
+  and the client half of #405 are ported into `SaBai.Web`. #404 (dental clinical examination) was
+  already covered by `DentalForm`.
+- **Open decision, #405 (vitals validation):** `SaBai.Web` validates vitals with zod limited to what
+  the API and DB can store (column maximums, whole numbers for blood pressure and heart rate). An
+  explicit 0 is now sent as 0 (it used to become null). Upstream also rejects negatives and
+  requires steps (0.1 for height and temperature, 0.01 for the rest). The .NET API enforces none of
+  those, so adding them is an API behaviour change and waits for the owner.
+- Reviewed through `612f985`, plus the ports listed above. Later upstream merges are for the next
+  run.

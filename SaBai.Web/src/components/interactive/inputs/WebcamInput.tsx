@@ -17,6 +17,8 @@ export function WebcamInput({
   cameraIsOpenCallback,
   size = 250,
   autoOpenCamera = true,
+  label = "Photo",
+  required = true,
 }: {
   imageDetails: string | null;
   setImageDetails: (picture: string | null) => void;
@@ -24,6 +26,9 @@ export function WebcamInput({
   size?: number;
   /** Open the camera immediately when no image is captured. */
   autoOpenCamera?: boolean;
+  label?: string;
+  /** Shows the red required asterisk next to the label. */
+  required?: boolean;
 }) {
   const [cameraIsOpen, , setCameraIsOpen] = useToggle(autoOpenCamera);
 
@@ -69,7 +74,8 @@ export function WebcamInput({
   return (
     <div className="flex flex-col items-center">
       <label className="block text-sm font-medium">
-        Photo<span className="text-red-500">*</span>
+        {label}
+        {required && <span className="text-red-500">*</span>}
       </label>
       {!cameraIsOpen && (
         <div

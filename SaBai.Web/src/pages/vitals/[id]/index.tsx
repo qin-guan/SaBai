@@ -34,32 +34,25 @@ import { EditPatientDetailsButton } from "@/components/patient/EditPatientDetail
 import { HeightWeightChart } from "@/components/vitals/HeightWeightChart";
 import clsx from "clsx";
 import { HiExclamationTriangle } from "react-icons/hi2";
+import { zodResolver } from "@hookform/resolvers/zod";
+import {
+  vitalsFormSchema,
+  type VitalsFormInput,
+  type VitalsFormOutput,
+} from "@/lib/validation/vitals";
 import {
   classifyBloodPressure,
   describeBloodPressureThreshold,
 } from "@/lib/utils/vitals";
 
-type VitalsFormValues = {
-  height?: string | number | null;
-  weight?: string | number | null;
-  temperature?: string | number | null;
-  systolic?: string | number | null;
-  diastolic?: string | number | null;
-  heartRate?: string | number | null;
-  hemocueCount?: string | number | null;
-  diabetesMellitus: boolean | null;
-  urineTest?: string | null;
-  bloodGlucoseNonFasting?: string | number | null;
-  bloodGlucoseFasting?: string | number | null;
-  hba1c?: string | number | null;
-  others?: string | null;
-  visitSelect: string;
-};
-
 export default function PatientVitalsPage() {
   const router = useRouter();
   const { id } = router.query;
-  const methods = useForm();
+  // Out-of-range values (e.g. ones that overflow a database column) are caught
+  // inline instead of failing on save.
+  const methods = useForm<VitalsFormInput, unknown, VitalsFormOutput>({
+    resolver: zodResolver(vitalsFormSchema),
+  });
   const { setValue } = methods;
 
   // Fetch patient
@@ -204,7 +197,7 @@ function VitalsForm({
     handleSubmit,
     control,
     formState: { isDirty },
-  } = useFormContext<VitalsFormValues>();
+  } = useFormContext<VitalsFormInput, unknown, VitalsFormOutput>();
 
   const heightValue = useWatch({ control, name: "height" });
   const weightValue = useWatch({ control, name: "weight" });
@@ -306,34 +299,30 @@ function VitalsForm({
   if (vitalsLoading)
     return <LoadingSpinner message="Loading Vitals" className="p-12" />;
 
-  const onSubmit = (data: VitalsFormValues) => {
+  const onSubmit = (data: VitalsFormOutput) => {
     if (!isDirty) {
       toast("No form field changed!");
       return;
     }
 
-    // `null` marks an omitted/cleared measurement. The API expects JSON numbers
-    // for the numeric columns, so coerce the form's string values.
+    // `data` is already parsed by the schema: blank number inputs are `null`
+    // and an explicit 0 stays 0. The API expects JSON numbers.
     // TODO: the PATCH endpoint only applies non-null fields, so clearing an
     // already-saved measurement cannot be persisted (the previous value stays).
     const payload = {
       visitId: visitId,
-      height: data.height ? Number(data.height) : null,
-      weight: data.weight ? Number(data.weight) : null,
-      temperature: data.temperature ? Number(data.temperature) : null,
-      systolic: data.systolic ? Number(data.systolic) : null,
-      diastolic: data.diastolic ? Number(data.diastolic) : null,
-      heartRate: data.heartRate ? Number(data.heartRate) : null,
-      hemocueCount: data.hemocueCount ? Number(data.hemocueCount) : null,
-      diabetesMellitus: data.diabetesMellitus,
+      height: data.height ?? null,
+      weight: data.weight ?? null,
+      temperature: data.temperature ?? null,
+      systolic: data.systolic ?? null,
+      diastolic: data.diastolic ?? null,
+      heartRate: data.heartRate ?? null,
+      hemocueCount: data.hemocueCount ?? null,
+      diabetesMellitus: data.diabetesMellitus ?? null,
       urineTest: data.urineTest || null,
-      bloodGlucoseNonFasting: data.bloodGlucoseNonFasting
-        ? Number(data.bloodGlucoseNonFasting)
-        : null,
-      bloodGlucoseFasting: data.bloodGlucoseFasting
-        ? Number(data.bloodGlucoseFasting)
-        : null,
-      hba1c: data.hba1c ? Number(data.hba1c) : null,
+      bloodGlucoseNonFasting: data.bloodGlucoseNonFasting ?? null,
+      bloodGlucoseFasting: data.bloodGlucoseFasting ?? null,
+      hba1c: data.hba1c ?? null,
       others: data.others || null,
     };
 

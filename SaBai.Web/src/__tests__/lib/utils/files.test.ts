@@ -1,5 +1,5 @@
 import { MAX_FILE_SIZE_BYTES } from "@/lib/constants/files";
-import { getFileError } from "@/lib/utils/files";
+import { dataUrlToFile, getFileError } from "@/lib/utils/files";
 import { failureMessage } from "@/components/patient-documents/useUploadPatientFiles";
 
 describe("getFileError", () => {
@@ -43,5 +43,19 @@ describe("failureMessage", () => {
     expect(failureMessage(file, { data: { detail: "Too big" } })).toBe(
       "a.pdf - Too big",
     );
+  });
+});
+
+describe("dataUrlToFile", () => {
+  it("turns a data URL into a File with its mime type and bytes", async () => {
+    const file = dataUrlToFile("data:image/jpeg;base64,aGVsbG8=", "p.jpg");
+    expect(file.name).toBe("p.jpg");
+    expect(file.type).toBe("image/jpeg");
+    expect(file.size).toBe(5);
+    expect(await file.text()).toBe("hello");
+  });
+
+  it("falls back to image/jpeg without a mime header", () => {
+    expect(dataUrlToFile("x,aGk=", "a.jpg").type).toBe("image/jpeg");
   });
 });

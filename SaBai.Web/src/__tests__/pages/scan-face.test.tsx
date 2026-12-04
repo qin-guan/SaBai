@@ -28,6 +28,9 @@ const mocks = vi.hoisted(() => ({
   createVisit: vi.fn(),
   uploadPhoto: vi.fn(),
   enrollFace: vi.fn(),
+  listFaces: vi.fn(),
+  deleteFace: vi.fn(),
+  patients: [] as unknown[],
 }));
 
 vi.mock("@sabai/sdk/hooks", async (importOriginal) => {
@@ -44,6 +47,10 @@ vi.mock("@sabai/sdk/hooks", async (importOriginal) => {
         ? undefined
         : { villageCodes: mocks.villageCodes.data },
       staleTime: Infinity,
+    }),
+    saBaiAPIEndpointsPatientsWithLatestVisitGetEndpointQueryOptions: () => ({
+      queryKey: ["patients-with-latest-visit"],
+      queryFn: () => Promise.resolve({ patients: mocks.patients }),
     }),
     saBaiAPIEndpointsPatientsCreatePostEndpointMutationOptions: () => ({
       mutationKey: ["patients-create"],
@@ -67,9 +74,15 @@ vi.mock("@sabai/sdk/clients", () => ({
     mocks.uploadPhoto(...args);
     return { unwrap: async () => ({}) };
   },
-  saBaiAPIEndpointsPatientsFacesPostEndpoint: (...args: unknown[]) => {
-    mocks.enrollFace(...args);
-    return { unwrap: async () => ({}) };
+  saBaiAPIEndpointsPatientsFacesPostEndpoint: (...args: unknown[]) => ({
+    unwrap: () => mocks.enrollFace(...args),
+  }),
+  saBaiAPIEndpointsPatientsFacesGetEndpoint: (...args: unknown[]) => ({
+    unwrap: () => mocks.listFaces(...args),
+  }),
+  saBaiAPIEndpointsPatientsFacesDeleteEndpoint: (...args: unknown[]) => {
+    const result = Promise.resolve(mocks.deleteFace(...args));
+    return Object.assign(result, { unwrap: () => result });
   },
   saBaiAPIEndpointsPatientsPhotoGetEndpoint: () => ({
     unwrap: async () => null,
@@ -166,7 +179,10 @@ describe("ScanFacePage", () => {
     });
     mocks.createVisit.mockResolvedValue(undefined);
     mocks.uploadPhoto.mockResolvedValue(undefined);
-    mocks.enrollFace.mockResolvedValue(undefined);
+    mocks.enrollFace.mockResolvedValue({ faceId: "new-face" });
+    mocks.listFaces.mockResolvedValue({ faces: [{ faceId: "old-face" }] });
+    mocks.deleteFace.mockResolvedValue(undefined);
+    mocks.patients = [];
   });
 
   afterEach(() => {
@@ -655,5 +671,86 @@ describe("ScanFacePage", () => {
     expect(mocks.createPatient).toHaveBeenCalledWith(
       expect.objectContaining({ body: expect.anything() }),
     );
+  });
+  describe("link existing patient", () => {
+    const JANE = {
+      id: "p-1",
+      name: "Jane Doe",
+      identificationNumber: "S123",
+      villageCode: "V0",
+      villageColorHex: null,
+      displayId: "V00001",
+      hasPhoto: false,
+    };
+
+    async function openLinkExisting() {
+      const user = userEvent.setup();
+      window.localStorage.setItem(
+        "villageCodeState",
+        JSON.stringify({ selectedVillageCodeId: 1 }),
+      );
+      mocks.villageCodes.data = VILLAGE_CODES;
+      mocks.patients = [JANE];
+
+      renderWithQueryClient(
+        <VillageCodeProvider>
+          <ScanFacePage />
+          <Toaster />
+        </VillageCodeProvider>,
+      );
+
+      await user.click(screen.getByRole("button", { name: "Capture" }));
+      await user.click(
+        await screen.findByRole("button", { name: "Link Existing Patient" }),
+      );
+      await user.type(
+        screen.getByPlaceholderText("Search by name or ID"),
+        "Jane",
+      );
+      return user;
+    }
+
+    it("replaces the photo and face, drops the old face and opens a visit", async () => {
+      const user = await openLinkExisting();
+
+      await user.click(
+        await screen.findByRole("button", { name: "Update face" }),
+      );
+
+      await waitFor(() => expect(mocks.createVisit).toHaveBeenCalledTimes(1));
+      expect(mocks.enrollFace).toHaveBeenCalledWith(
+        expect.objectContaining({ path: { id: "p-1" } }),
+      );
+      expect(mocks.uploadPhoto).toHaveBeenCalledWith(
+        expect.objectContaining({ path: { id: "p-1" } }),
+      );
+      expect(mocks.deleteFace).toHaveBeenCalledWith(
+        expect.objectContaining({ path: { id: "p-1", faceId: "old-face" } }),
+      );
+      expect(mocks.createVisit).toHaveBeenCalledWith(
+        expect.objectContaining({
+          body: { patientId: "p-1", villageCodeId: 1 },
+        }),
+      );
+    });
+
+    it("changes nothing when no face can be enrolled", async () => {
+      mocks.enrollFace.mockRejectedValue({
+        status: 422,
+        data: { detail: "No usable face detected." },
+      });
+      const user = await openLinkExisting();
+
+      await user.click(
+        await screen.findByRole("button", { name: "Update face" }),
+      );
+
+      expect(
+        await screen.findByText("No usable face detected."),
+      ).toBeInTheDocument();
+      expect(mocks.uploadPhoto).not.toHaveBeenCalled();
+      expect(mocks.deleteFace).not.toHaveBeenCalled();
+      expect(mocks.createVisit).not.toHaveBeenCalled();
+    });
   });
 });

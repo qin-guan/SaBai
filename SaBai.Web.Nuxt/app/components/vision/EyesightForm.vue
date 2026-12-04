@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { PhFloppyDisk } from '@phosphor-icons/vue'
+import { PhEye, PhFloppyDisk } from '@phosphor-icons/vue'
 import { toast } from 'vue-sonner'
 import type { z } from 'zod'
 import { Button } from '@/components/ui/button'
@@ -10,7 +10,8 @@ import { createEyesight, updateEyesight, type EyesightFields } from '~/offline/m
 /**
  * Full eyesight record for a visit (acuity, pinhole, astigmatism, prescribed
  * glasses, comments). Acuity/pinhole fields validate after first blur and then
- * live, so errors show before Save and clear once the input is valid.
+ * live, so errors show before Save and clear once the input is valid. The
+ * optional guided test (`SnellenGuide`) fills the acuity and pinhole fields.
  */
 const props = defineProps<{ visitId: string, patientId?: string, patientName?: string }>()
 
@@ -25,10 +26,10 @@ const VALIDATORS: Partial<Record<Key, z.ZodType>> = {
 
 const SECTIONS: { title: string, fields: { name: Key, label: string, side: 'Right' | 'Left' }[] }[] = [
   {
-    title: 'Visual Acuity (Degree)',
+    title: 'Visual Acuity',
     fields: [
-      { name: 'rightEyeDegree', label: 'Right Eye Degree', side: 'Right' },
-      { name: 'leftEyeDegree', label: 'Left Eye Degree', side: 'Left' },
+      { name: 'rightEyeDegree', label: 'Right Eye Visual Acuity', side: 'Right' },
+      { name: 'leftEyeDegree', label: 'Left Eye Visual Acuity', side: 'Left' },
     ],
   },
   {
@@ -146,6 +147,16 @@ async function submit() {
 }
 
 useSaveShortcut(submit)
+
+const guideOpen = ref(false)
+
+function applyGuide(values: Partial<GuideResults>) {
+  for (const [key, value] of Object.entries(values) as [keyof GuideResults, string][]) {
+    form.value[key] = value
+    touched.value.add(key)
+  }
+  guideOpen.value = false
+}
 </script>
 
 <template>
@@ -154,6 +165,11 @@ useSaveShortcut(submit)
     @keydown.enter="enterMovesToNextField">
     <DraftNotice :restored-at="draft.restoredAt.value" @discard="form = draft.discard()" />
     <AppPanel title="Eyesight" description="Right eye first, then left (VA notation e.g. 6/9, 6/9+2, CF, HM, LP, NLP).">
+      <template #actions>
+        <Button variant="outline" size="sm" @click="guideOpen = true">
+          <PhEye aria-hidden="true" /> Guided test
+        </Button>
+      </template>
       <div class="flex flex-col divide-y divide-border">
         <div
           v-for="section in SECTIONS"
@@ -197,5 +213,6 @@ useSaveShortcut(submit)
         {{ saving ? 'Saving…' : 'Save Records' }}
       </Button>
     </SaveBar>
+    <SnellenGuide v-if="guideOpen" :current="form" @apply="applyGuide" @close="guideOpen = false" />
   </form>
 </template>

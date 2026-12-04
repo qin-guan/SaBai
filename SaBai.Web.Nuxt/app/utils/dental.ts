@@ -47,9 +47,13 @@ export const SUGAR_CONSUMPTION: Option<SaBaiAPIDomainSugarConsumptionKey>[] = [
   { label: "High", value: "High" },
 ];
 
+/**
+ * Findings stored as Absent/Present are asked as Yes/No: "Missing teeth: Absent"
+ * reads as a double negative, "Missing teeth: No" does not.
+ */
 export const DENTAL_ABSENT_PRESENT: Option<SaBaiAPIDomainAbsentPresentKey>[] = [
-  { label: "Absent", value: "Absent" },
-  { label: "Present", value: "Present" },
+  { label: "Yes", value: "Present" },
+  { label: "No", value: "Absent" },
 ];
 
 export const DENTAL_FACIAL_SYMMETRY: Option<SaBaiAPIDomainFacialSymmetryKey>[] = [
@@ -58,8 +62,8 @@ export const DENTAL_FACIAL_SYMMETRY: Option<SaBaiAPIDomainFacialSymmetryKey>[] =
 ];
 
 export const DENTAL_LYMPHADENOPATHY: Option<SaBaiAPIDomainLymphadenopathyKey>[] = [
-  { label: "Absent", value: "Absent" },
-  { label: "Present", value: "Present" },
+  { label: "Yes", value: "Present" },
+  { label: "No", value: "Absent" },
   { label: "Not assessed", value: "NotAssessed" },
 ];
 
@@ -88,7 +92,7 @@ export const DENTAL_GINGIVAL_CONDITION: Option<SaBaiAPIDomainGingivalConditionKe
 ];
 
 export const DENTAL_CARIES: Option<SaBaiAPIDomainCariesStatusKey>[] = [
-  { label: "Absent", value: "Absent" },
+  { label: "None", value: "Absent" },
   { label: "Non-cavitated", value: "NonCavitated" },
   { label: "Cavitated", value: "Cavitated" },
 ];

@@ -148,7 +148,7 @@ describe("VitalsForm", () => {
       expect(screen.getByText("Body Temperature (°C)")).toBeInTheDocument();
       expect(screen.getByText("Heart Rate (BPM)")).toBeInTheDocument();
       expect(
-        screen.getByText("Diabetes Mellitus History Status Flag"),
+        screen.getByText("History of Diabetes Mellitus?"),
       ).toBeInTheDocument();
       expect(
         screen.getByRole("button", { name: "Save Records" }),

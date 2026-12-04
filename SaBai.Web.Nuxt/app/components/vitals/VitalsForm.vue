@@ -216,12 +216,12 @@ const diabetesLabelId = useId()
         </FormField>
       </div>
       <div class="mt-3 flex flex-col gap-1">
-        <span :id="diabetesLabelId" class="text-xs font-semibold touch:text-sm">Diabetes Mellitus History Status Flag</span>
+        <span :id="diabetesLabelId" class="text-xs font-semibold touch:text-sm">History of Diabetes Mellitus?</span>
         <ChoiceGroup
           v-model="form.diabetesMellitus"
           :labelledby="diabetesLabelId"
           size="default"
-          :options="[{ label: 'Positive', value: 'true' }, { label: 'Negative', value: 'false' }]"
+          :options="[{ label: 'Yes', value: 'true' }, { label: 'No', value: 'false' }]"
         />
       </div>
     </AppPanel>

@@ -30,9 +30,9 @@ Eyesight is stored per visit — each visit can have one eyesight record. Select
 
 All fields are optional. The form is grouped into sections, each with a left and right eye value:
 
-**Visual Acuity (Degree)**
-- Left Eye Degree: Free-text
-- Right Eye Degree: Free-text
+**Visual Acuity**
+- Left Eye Visual Acuity: Free-text
+- Right Eye Visual Acuity: Free-text
 
 **Pinhole**
 - Left Eye Pinhole: Free-text

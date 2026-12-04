@@ -477,10 +477,10 @@ function VitalsForm({
         <div className="mt-6">
           <RHFRadio
             name="diabetesMellitus"
-            label="Diabetes Mellitus History Status Flag"
+            label="History of Diabetes Mellitus?"
             radioOptions={[
-              { label: "Positive", value: true },
-              { label: "Negative", value: false },
+              { label: "Yes", value: true },
+              { label: "No", value: false },
             ]}
           />
         </div>

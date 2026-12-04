@@ -51,16 +51,16 @@ const EYE_SECTIONS: {
   }[];
 }[] = [
   {
-    title: "Visual Acuity (Degree)",
+    title: "Visual Acuity",
     fields: [
       {
         name: "leftEyeDegree",
-        label: "Left Eye Degree",
+        label: "Left Eye Visual Acuity",
         registerOptions: { validate: validateVisualAcuity },
       },
       {
         name: "rightEyeDegree",
-        label: "Right Eye Degree",
+        label: "Right Eye Visual Acuity",
         registerOptions: { validate: validateVisualAcuity },
       },
     ],

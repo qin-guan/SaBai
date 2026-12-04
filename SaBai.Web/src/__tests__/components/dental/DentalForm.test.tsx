@@ -86,12 +86,12 @@ describe("DentalForm", () => {
     const caries = await screen.findByLabelText("Caries");
     expect(
       Array.from((caries as HTMLSelectElement).options).map((o) => o.text),
-    ).toEqual(["Select...", "Absent", "Non-cavitated", "Cavitated"]);
+    ).toEqual(["Select...", "None", "Non-cavitated", "Cavitated"]);
     expect(
       Array.from(
         (screen.getByLabelText("Lymphadenopathy") as HTMLSelectElement).options,
       ).map((o) => o.text),
-    ).toEqual(["Select...", "Absent", "Present", "Not assessed"]);
+    ).toEqual(["Select...", "Yes", "No", "Not assessed"]);
     for (const label of [
       "Facial symmetry",
       "Facial swelling",

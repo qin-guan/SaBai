@@ -44,7 +44,7 @@ All fields are optional. The form is grouped into sections:
 - Non-Fasting Blood Glucose (mmol/L): Number
 - HbA1c Level (%): Number
 - Hemocue Hemoglobin Count (g/dL): Number
-- Diabetes Mellitus History Status Flag: Radio (Positive / Negative)
+- History of Diabetes Mellitus?: Radio (Yes / No)
 
 **Notes**
 - Urinalysis Diagnostics (Leukocytes, Nitrites, Protein notes): Free-text

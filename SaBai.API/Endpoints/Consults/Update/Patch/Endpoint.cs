@@ -12,7 +12,7 @@ public sealed class Endpoint(AppDbContext db) : Endpoint<Request, Response>
     {
         Patch("/consults/{Id}");
         Roles(StaffRoles.DoctorWork);
-        Summary(s => s.Summary = "Update consult text within 24 hours");
+        Summary(s => s.Summary = "Update a consult's text and diagnoses within 24 hours");
     }
 
     public override async Task HandleAsync(Request req, CancellationToken ct)
@@ -57,7 +57,58 @@ public sealed class Endpoint(AppDbContext db) : Endpoint<Request, Response>
             consult.Remarks = req.Remarks;
         }
 
+        if (req.Diagnoses is not null)
+        {
+            ReplaceDiagnoses(consult, req.Diagnoses);
+        }
+
         await db.SaveChangesAsync(ct);
         await Send.OkAsync(Response.From(consult), ct);
+    }
+
+    private void ReplaceDiagnoses(Consult consult, IReadOnlyList<DiagnosisInput> diagnoses)
+    {
+        if (diagnoses.Count == 0)
+        {
+            throw new BadRequestException("A consult needs at least one diagnosis.");
+        }
+
+        var kept = new HashSet<Guid>();
+        foreach (var input in diagnoses)
+        {
+            var details = input.Details.Trim();
+            if (details.Length == 0)
+            {
+                throw new BadRequestException("Diagnosis details are required.");
+            }
+
+            var existing = input.Id is Guid id
+                ? consult.Diagnoses.FirstOrDefault(x => x.Id == id)
+                : null;
+            if (existing is not null)
+            {
+                existing.Details = details;
+                existing.Category = input.Category;
+                kept.Add(existing.Id);
+                continue;
+            }
+
+            var added = new Diagnosis
+            {
+                Id = input.Id ?? Guid.CreateVersion7(),
+                Details = details,
+                Category = input.Category,
+                ConsultId = consult.Id,
+            };
+            // The id is client-chosen, so tell EF this row is new instead of letting it guess.
+            db.Diagnoses.Add(added);
+            kept.Add(added.Id);
+        }
+
+        foreach (var removed in consult.Diagnoses.Where(x => !kept.Contains(x.Id)).ToList())
+        {
+            consult.Diagnoses.Remove(removed);
+            db.Diagnoses.Remove(removed);
+        }
     }
 }

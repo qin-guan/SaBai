@@ -8,7 +8,7 @@ import type { SaBaiAPIEndpointsConsultsUpdatePatchEndpointOptions, SaBaiAPIEndpo
 import { client, withUnwrap } from '../.kubb/client'
 
 /**
- * @summary Update consult text within 24 hours
+ * @summary Update a consult's text and diagnoses within 24 hours
  * {@link /consults/:id}
  */
 export function saBaiAPIEndpointsConsultsUpdatePatchEndpoint<ThrowOnError extends boolean = true>(options: Options<SaBaiAPIEndpointsConsultsUpdatePatchEndpointOptions, ThrowOnError>): Unwrappable<RequestResult<SaBaiAPIEndpointsConsultsUpdatePatchEndpointResponses, ThrowOnError>> {

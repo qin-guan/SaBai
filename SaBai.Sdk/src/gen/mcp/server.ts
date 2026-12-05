@@ -693,7 +693,7 @@ export function getServer() {
 
 
   server.registerTool("SaBaiAPIEndpointsConsultsUpdatePatchEndpoint", {
-    title: "Update consult text within 24 hours",
+    title: "Update a consult's text and diagnoses within 24 hours",
     description: "Make a PATCH request to /consults/{id}",
     outputSchema: z.object({ data: saBaiAPIEndpointsConsultsUpdatePatchEndpointStatus200Schema }),
     inputSchema: z.object({ path: z.object({ "id": saBaiAPIEndpointsConsultsUpdatePatchEndpointPathIdSchema }), body: saBaiAPIEndpointsConsultsUpdatePatchEndpointBodySchema }),

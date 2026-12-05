@@ -8,7 +8,7 @@ import type { CallToolResult, ServerContext } from '@modelcontextprotocol/server
 import { saBaiAPIEndpointsConsultsUpdatePatchEndpoint } from '../clients/saBaiAPIEndpointsConsultsUpdatePatchEndpoint'
 
 /**
- * @summary Update consult text within 24 hours
+ * @summary Update a consult's text and diagnoses within 24 hours
  * {@link /consults/:id}
  */
 export async function saBaiAPIEndpointsConsultsUpdatePatchEndpointHandler({ path, body }: SaBaiAPIEndpointsConsultsUpdatePatchEndpointOptions, ctx: ServerContext): Promise<CallToolResult> {

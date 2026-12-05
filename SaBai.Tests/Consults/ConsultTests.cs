@@ -91,6 +91,74 @@ public sealed class ConsultTests(AppFixture fixture)
     }
 
     [Test]
+    public async Task PatchConsult_WithDiagnoses_UpdatesAddsAndRemoves()
+    {
+        // Arrange
+        var client = fixture.CreateApiClient();
+        await client.LoginAsync();
+        var visitId = await CreateVisitAsync(client);
+        var consultId = await CreateConsultAsync(client, visitId);
+        var original = await client.GetFromJsonAsync<Response>($"/consults/{consultId}", ApiJson.Options);
+        var keepId = original!.Diagnoses.Single().Id;
+
+        // Act
+        var patched = await client.PatchAsJsonAsync(
+            $"/consults/{consultId}",
+            new
+            {
+                diagnoses = new object[]
+                {
+                    new { id = keepId, details = "  Revised cough  ", category = "Respiratory" },
+                    new { details = "New finding", category = "Eye" },
+                },
+            },
+            ApiJson.Options
+        );
+        var body = await patched.Content.ReadFromJsonAsync<Response>(ApiJson.Options);
+        var replaced = await client.PatchAsJsonAsync(
+            $"/consults/{consultId}",
+            new { diagnoses = new object[] { new { details = "Only one left", category = "Eye" } } },
+            ApiJson.Options
+        );
+        var after = await replaced.Content.ReadFromJsonAsync<Response>(ApiJson.Options);
+
+        // Assert
+        await Assert.That(patched.StatusCode).IsEqualTo(HttpStatusCode.OK);
+        await Assert.That(body!.Diagnoses.Count).IsEqualTo(2);
+        await Assert.That(body.Diagnoses.Single(x => x.Id == keepId).Details).IsEqualTo("Revised cough");
+        await Assert.That(body.Diagnoses.Any(x => x.Details == "New finding")).IsTrue();
+        await Assert.That(after!.Diagnoses.Select(x => x.Details)).IsEquivalentTo(new[] { "Only one left" });
+    }
+
+    [Test]
+    public async Task PatchConsult_WithEmptyDiagnoses_ReturnsBadRequestAndKeepsThem()
+    {
+        // Arrange
+        var client = fixture.CreateApiClient();
+        await client.LoginAsync();
+        var visitId = await CreateVisitAsync(client);
+        var consultId = await CreateConsultAsync(client, visitId);
+
+        // Act
+        var patched = await client.PatchAsJsonAsync(
+            $"/consults/{consultId}",
+            new { diagnoses = Array.Empty<object>() },
+            ApiJson.Options
+        );
+        var blank = await client.PatchAsJsonAsync(
+            $"/consults/{consultId}",
+            new { diagnoses = new object[] { new { details = "   " } } },
+            ApiJson.Options
+        );
+        var after = await client.GetFromJsonAsync<Response>($"/consults/{consultId}", ApiJson.Options);
+
+        // Assert
+        await Assert.That(patched.StatusCode).IsEqualTo(HttpStatusCode.BadRequest);
+        await Assert.That(blank.StatusCode).IsEqualTo(HttpStatusCode.BadRequest);
+        await Assert.That(after!.Diagnoses.Count).IsEqualTo(1);
+    }
+
+    [Test]
     public async Task DeleteConsult_ReturnsNoContent()
     {
         // Arrange

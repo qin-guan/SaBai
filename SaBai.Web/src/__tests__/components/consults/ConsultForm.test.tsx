@@ -326,27 +326,34 @@ describe("ConsultForm", () => {
       return onCancelEdit;
     }
 
-    test("prefills the text, hides orders and shows diagnoses read-only", () => {
+    test("prefills the text and diagnoses, hides orders", () => {
       renderEdit();
 
       expect(screen.getByLabelText(/Past Medical History/)).toHaveValue(
         "Old history",
       );
-      expect(screen.getByText(/Asthma/)).toBeInTheDocument();
+      expect(screen.getByLabelText(/Details/)).toHaveValue("Asthma");
+      expect(screen.getByRole("combobox", { name: /Category/ })).toHaveValue(
+        "Respiratory",
+      );
+      expect(
+        screen.queryByText(/Diagnoses cannot be changed/),
+      ).not.toBeInTheDocument();
       expect(
         screen.queryByRole("button", { name: "Add Order" }),
       ).not.toBeInTheDocument();
       expect(
-        screen.queryByRole("button", { name: "Add Diagnosis" }),
-      ).not.toBeInTheDocument();
+        screen.getByRole("button", { name: "Add Diagnosis" }),
+      ).toBeInTheDocument();
     });
 
-    test("saves through the update endpoint", async () => {
+    test("saves through the update endpoint, keeping the diagnosis id", async () => {
       const user = userEvent.setup();
       mocks.updateConsult.mockResolvedValue({});
       const onCancelEdit = renderEdit();
 
       await user.type(screen.getByLabelText(/Consultation/), " edited");
+      await user.type(screen.getByLabelText(/Details/), " severe");
       await user.click(screen.getByRole("button", { name: "Save Changes" }));
 
       await waitFor(() => expect(mocks.updateConsult).toHaveBeenCalledTimes(1));
@@ -357,10 +364,79 @@ describe("ConsultForm", () => {
           consultation: "Old consult edited",
           treatmentPlan: "",
           remarks: "",
+          diagnoses: [
+            { id: "d1", details: "Asthma severe", category: "Respiratory" },
+          ],
         },
       });
       expect(mocks.createConsult).not.toHaveBeenCalled();
       await waitFor(() => expect(onCancelEdit).toHaveBeenCalled());
+    });
+
+    test("an added diagnosis is sent without an id", async () => {
+      const user = userEvent.setup();
+      mocks.updateConsult.mockResolvedValue({});
+      renderEdit();
+
+      await user.click(screen.getByRole("button", { name: "Add Diagnosis" }));
+      const [, newCategory] = screen.getAllByRole("combobox", {
+        name: /Category/,
+      });
+      await user.selectOptions(newCategory, "Cardiovascular");
+      const [, newDetails] = screen.getAllByLabelText(/Details/);
+      await user.type(newDetails, "Hypertension");
+      await user.click(screen.getByRole("button", { name: "Save Changes" }));
+
+      await waitFor(() => expect(mocks.updateConsult).toHaveBeenCalledTimes(1));
+      expect(mocks.updateConsult.mock.calls[0][0].body.diagnoses).toEqual([
+        { id: "d1", details: "Asthma", category: "Respiratory" },
+        { details: "Hypertension", category: "Cardiovascular" },
+      ]);
+    });
+
+    test("a removed diagnosis is left out of the list", async () => {
+      const user = userEvent.setup();
+      mocks.updateConsult.mockResolvedValue({});
+      renderEdit();
+
+      await user.click(screen.getByRole("button", { name: "Add Diagnosis" }));
+      const [, newCategory] = screen.getAllByRole("combobox", {
+        name: /Category/,
+      });
+      await user.selectOptions(newCategory, "Cardiovascular");
+      const [, newDetails] = screen.getAllByLabelText(/Details/);
+      await user.type(newDetails, "Hypertension");
+      // remove the saved first diagnosis
+      await user.click(screen.getAllByRole("button", { name: "Remove" })[0]);
+      await user.click(screen.getByRole("button", { name: "Save Changes" }));
+
+      await waitFor(() => expect(mocks.updateConsult).toHaveBeenCalledTimes(1));
+      expect(mocks.updateConsult.mock.calls[0][0].body.diagnoses).toEqual([
+        { details: "Hypertension", category: "Cardiovascular" },
+      ]);
+    });
+
+    test("a blank diagnosis blocks saving", async () => {
+      const user = userEvent.setup();
+      renderEdit();
+
+      await user.clear(screen.getByLabelText(/Details/));
+      await user.click(screen.getByRole("button", { name: "Save Changes" }));
+
+      await waitFor(() => {
+        expect(screen.getByRole("status").textContent).toBe(
+          "Please fill in all required fields before saving.",
+        );
+      });
+      expect(mocks.updateConsult).not.toHaveBeenCalled();
+    });
+
+    test("the last diagnosis cannot be removed", () => {
+      renderEdit();
+
+      expect(
+        screen.queryByRole("button", { name: "Remove" }),
+      ).not.toBeInTheDocument();
     });
 
     test("shows the API's locked message and stays in edit mode", async () => {

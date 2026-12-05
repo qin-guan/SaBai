@@ -153,9 +153,10 @@ Last synced upstream commit: `612f985`
   explicit 0 is now sent as 0 (it used to become null). Upstream also rejects negatives and
   requires steps (0.1 for height and temperature, 0.01 for the rest). The .NET API enforces none of
   those, so adding them is an API behaviour change and waits for the owner.
-- More merges after `612f985` (still held, do not redo): #385 (edit a consult within 24h: text
-  fields only, through `PATCH /consults/{id}`; diagnoses stay read-only and there is no author
-  check, because the API has neither), #425 and #435 (dental diagnosis and remarks; `DentalForm`
+- More merges after `612f985` (still held, do not redo): #385 (edit a consult within 24h through
+  `PATCH /consults/{id}`; the owner asked for diagnosis editing, so the request takes an optional
+  full `diagnoses` list: matching ids are updated, new ones added, missing ones removed, at least
+  one required. There is no author check), #425 and #435 (dental diagnosis and remarks; `DentalForm`
   already covers them, and upstream's 255-character remarks cap would be stricter than the API's
   2000), #418 (referral runs table: schema only upstream, nothing uses it yet, so not ported).
 - **Open decision, #429 (referral states):** upstream cut the states to New, Seen, Completed. The
@@ -165,8 +166,8 @@ Last synced upstream commit: `612f985`
   pediatric section (no scoliosis, pallor or puberty fields) and the create-patient request has no
   such fields, so there is nothing to port onto. Building it means either extending the API's create
   request or chaining the child-vitals and puberty calls after creating the patient.
-- **Open decision, #385 API gaps:** upstream's edit also changes diagnoses and blocks other doctors
-  (`isAuthor`). Both would be API behaviour changes. Adding `isEditLocked` to the consult list
+- **Open decision, #385 author check:** upstream blocks other doctors from editing a consult
+  (`isAuthor`); the API lets any doctor edit within 24h. Adding `isEditLocked` to the consult list
   response would also let the UI drop its own 24h constant.
 - Reviewed through `612f985`, plus the ports listed above. Later upstream merges are for the next
   run.

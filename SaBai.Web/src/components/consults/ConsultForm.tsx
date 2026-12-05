@@ -40,12 +40,15 @@ const consultFormSchema = z.object({
   consultation: z.string().trim().optional(),
   treatmentPlan: z.string().trim().optional(),
   remarks: z.string().trim().optional(),
-  diagnoses: z.array(
-    z.object({
-      details: z.string().trim().min(1, "Diagnosis details are required"),
-      category: z.string().min(1, "Please select a category"),
-    }),
-  ),
+  diagnoses: z
+    .array(
+      z.object({
+        id: z.string().optional(),
+        details: z.string().trim().min(1, "Diagnosis details are required"),
+        category: z.string().min(1, "Please select a category"),
+      }),
+    )
+    .min(1, "At least one diagnosis is required"),
   // Orders are checked in OrderModal and again by the server when placed.
   orders: z.array(
     z.object({
@@ -76,7 +79,8 @@ const BLANK_CONSULT: ConsultFormValues = {
  * @param visitId - The visit this consult belongs to.
  * @param drugAllergy - The patient's drug allergies, shown when ordering medication.
  * @param editingConsult - When set, the form edits this consult's text instead
- *   of creating one. Diagnoses, orders and referrals are not editable.
+ *   of creating one. Text and diagnoses are editable; orders and referrals
+ *   are not.
  * @param onCancelEdit - Called when editing is cancelled or the update succeeds.
  */
 export function ConsultForm({
@@ -260,79 +264,59 @@ export function ConsultForm({
           />
         </section>
 
-        {!isEditing && (
-          <section className="space-y-4">
-            <div className="flex items-center gap-1">
-              <h3 className="text-sm font-semibold text-slate-700">
-                Diagnoses
-              </h3>
-              <IsRequiredStar isRequired />
-            </div>
-
-            <Button
-              type="button"
-              title="Add Diagnosis"
-              colour="emerald"
-              variant="filled"
-              onClick={() => append({ details: "", category: "" })}
-              className="w-full"
-            />
-
-            {fields.map((field, index) => (
-              <div
-                key={field.id}
-                className="space-y-4 rounded-lg border border-slate-200 p-4"
-              >
-                <div className="flex items-center justify-between">
-                  <p className="text-sm font-semibold text-slate-600">
-                    Diagnosis {index + 1}
-                  </p>
-                  {fields.length > 1 && (
-                    <button
-                      type="button"
-                      onClick={() => remove(index)}
-                      title="Remove diagnosis"
-                      className="inline-flex items-center gap-1 rounded p-1 text-sm text-red-600 transition hover:bg-red-50"
-                    >
-                      <HiOutlineTrash className="h-4 w-4" />
-                      Remove
-                    </button>
-                  )}
-                </div>
-                <RHFDropdown
-                  name={`diagnoses.${index}.category`}
-                  label="Category"
-                  dropdownOptions={DIAGNOSIS_CATEGORY_OPTIONS}
-                  isRequired
-                  placeholder="Choose a category"
-                />
-                <RHFTextArea
-                  name={`diagnoses.${index}.details`}
-                  label="Details"
-                  isRequired
-                  rows={2}
-                  placeholder="Describe the diagnosis..."
-                />
-              </div>
-            ))}
-          </section>
-        )}
-        {editingConsult && (
-          <section className="space-y-2">
+        <section className="space-y-4">
+          <div className="flex items-center gap-1">
             <h3 className="text-sm font-semibold text-slate-700">Diagnoses</h3>
-            <p className="text-xs text-slate-500">
-              Diagnoses cannot be changed after the consult is saved.
-            </p>
-            <ul className="space-y-1">
-              {editingConsult.diagnoses.map((d) => (
-                <li key={d.id} className="break-words text-sm text-slate-700">
-                  <span className="font-medium">{d.category ?? "-"}:</span>{" "}
-                  {d.details}
-                </li>
-              ))}
-            </ul>
-          </section>
-        )}
+            <IsRequiredStar isRequired />
+          </div>
+
+          <Button
+            type="button"
+            title="Add Diagnosis"
+            colour="emerald"
+            variant="filled"
+            onClick={() => append({ details: "", category: "" })}
+            className="w-full"
+          />
+
+          {fields.map((field, index) => (
+            <div
+              key={field.id}
+              className="space-y-4 rounded-lg border border-slate-200 p-4"
+            >
+              <div className="flex items-center justify-between">
+                <p className="text-sm font-semibold text-slate-600">
+                  Diagnosis {index + 1}
+                </p>
+                {fields.length > 1 && (
+                  <button
+                    type="button"
+                    onClick={() => remove(index)}
+                    title="Remove diagnosis"
+                    className="inline-flex items-center gap-1 rounded p-1 text-sm text-red-600 transition hover:bg-red-50"
+                  >
+                    <HiOutlineTrash className="h-4 w-4" />
+                    Remove
+                  </button>
+                )}
+              </div>
+              <RHFDropdown
+                name={`diagnoses.${index}.category`}
+                label="Category"
+                dropdownOptions={DIAGNOSIS_CATEGORY_OPTIONS}
+                isRequired
+                placeholder="Choose a category"
+              />
+              <RHFTextArea
+                name={`diagnoses.${index}.details`}
+                label="Details"
+                isRequired
+                rows={2}
+                placeholder="Describe the diagnosis..."
+              />
+            </div>
+          ))}
+        </section>
 
         {!isEditing && (
           <section className="space-y-4">

@@ -16,23 +16,42 @@ const dto = {
 } as unknown as ConsultDto;
 
 describe("consult mapper", () => {
-  test("loads null text as empty and leaves diagnoses and orders out", () => {
+  test("loads null text as empty and keeps each diagnosis id", () => {
     expect(toConsultEditValues(dto)).toEqual({
       pastMedicalHistory: "None",
       consultation: "",
       treatmentPlan: "",
       remarks: "Review",
-      diagnoses: [],
+      diagnoses: [{ id: "d1", details: "HTN", category: "" }],
       orders: [],
     });
   });
 
-  test("sends every text field, empty when cleared", () => {
-    expect(toConsultUpdateBody({ consultation: "x" })).toEqual({
+  test("gives a consult without diagnoses one blank row", () => {
+    const empty = { ...dto, diagnoses: [] } as unknown as ConsultDto;
+    expect(toConsultEditValues(empty).diagnoses).toEqual([
+      { details: "", category: "" },
+    ]);
+  });
+
+  test("sends every text field, empty when cleared, and the full diagnosis list", () => {
+    expect(
+      toConsultUpdateBody({
+        consultation: "x",
+        diagnoses: [
+          { id: "d1", details: "HTN", category: "Cardiovascular" },
+          { details: "Cough", category: "Respiratory" },
+        ],
+      }),
+    ).toEqual({
       pastMedicalHistory: "",
       consultation: "x",
       treatmentPlan: "",
       remarks: "",
+      diagnoses: [
+        { id: "d1", details: "HTN", category: "Cardiovascular" },
+        { details: "Cough", category: "Respiratory" },
+      ],
     });
   });
 });

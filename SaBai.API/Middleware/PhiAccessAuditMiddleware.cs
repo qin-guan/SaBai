@@ -62,6 +62,12 @@ public sealed class PhiAccessAuditMiddleware(RequestDelegate next)
                 || path.StartsWith("/faces/", StringComparison.OrdinalIgnoreCase)
             );
 
+        // Avatar fetches fire on every list render and would drown the audit log.
+        if (isRead && IsPatientPhoto(path))
+        {
+            return;
+        }
+
         var entityType = MatchEntityType(path);
         if (entityType is null)
         {
@@ -98,6 +104,16 @@ public sealed class PhiAccessAuditMiddleware(RequestDelegate next)
             entityId: entityId,
             ct: context.RequestAborted
         );
+    }
+
+    /// <summary>Matches <c>/patients/{guid}/photo</c>.</summary>
+    private static bool IsPatientPhoto(string path)
+    {
+        var segments = path.Split('/', StringSplitOptions.RemoveEmptyEntries);
+        return segments.Length == 3
+            && segments[0].Equals("patients", StringComparison.OrdinalIgnoreCase)
+            && Guid.TryParse(segments[1], out _)
+            && segments[2].Equals("photo", StringComparison.OrdinalIgnoreCase);
     }
 
     private static string? MatchEntityType(string path)

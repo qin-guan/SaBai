@@ -109,11 +109,21 @@ public sealed class PhiAccessAuditMiddleware(RequestDelegate next)
     /// <summary>Matches <c>/patients/{guid}/photo</c>.</summary>
     private static bool IsPatientPhoto(string path)
     {
-        var segments = path.Split('/', StringSplitOptions.RemoveEmptyEntries);
-        return segments.Length == 3
-            && segments[0].Equals("patients", StringComparison.OrdinalIgnoreCase)
-            && Guid.TryParse(segments[1], out _)
-            && segments[2].Equals("photo", StringComparison.OrdinalIgnoreCase);
+        const string prefix = "/patients/";
+        const string suffix = "/photo";
+
+        var span = path.AsSpan();
+        if (
+            span.Length <= prefix.Length + suffix.Length
+            || !span.StartsWith(prefix, StringComparison.OrdinalIgnoreCase)
+            || !span.EndsWith(suffix, StringComparison.OrdinalIgnoreCase)
+        )
+        {
+            return false;
+        }
+
+        var id = span[prefix.Length..^suffix.Length];
+        return !id.Contains('/') && Guid.TryParse(id, out _);
     }
 
     private static string? MatchEntityType(string path)

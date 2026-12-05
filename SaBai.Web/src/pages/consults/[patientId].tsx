@@ -1,5 +1,5 @@
 import { useRouter } from "next/router";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { FormProvider, useForm, useWatch } from "react-hook-form";
 import { useQuery } from "@tanstack/react-query";
 import {
@@ -17,6 +17,7 @@ import { formatVisitDate } from "@/lib/utils/visit";
 import { ConsultForm } from "@/components/consults/ConsultForm";
 import { PreviousConsults } from "@/components/consults/PreviousConsults";
 import { VisitSummaryPanel } from "@/components/consults/VisitSummaryPanel";
+import type { ConsultDto } from "@/lib/mappers/consult.mapper";
 import PatientDocuments from "@/components/patient-documents/PatientDocuments";
 
 function ConsultsPage() {
@@ -32,6 +33,14 @@ function ConsultsPage() {
     name: "visitSelect",
   });
   const selectedVisitId = selectedVisitValue || null;
+
+  const [editingState, setEditingState] = useState<{
+    visitId: string;
+    consult: ConsultDto;
+  } | null>(null);
+  // Derived, so switching visit drops the edit without an effect.
+  const editingConsult =
+    editingState?.visitId === selectedVisitId ? editingState.consult : null;
 
   const { data: patient, isLoading: patientLoading } = useQuery({
     ...saBaiAPIEndpointsPatientsGetEndpointQueryOptions(
@@ -126,13 +135,21 @@ function ConsultsPage() {
               <div className="grid grid-cols-1 lg:h-[calc(100vh-280px)] lg:grid-cols-2">
                 <aside className="min-w-0 overflow-y-auto p-6 lg:border-r lg:border-slate-100">
                   <VisitSummaryPanel visitId={selectedVisitId} />
-                  <PreviousConsults visitId={selectedVisitId} />
+                  <PreviousConsults
+                    visitId={selectedVisitId}
+                    editingId={editingConsult?.id ?? null}
+                    onEdit={(consult) =>
+                      setEditingState({ visitId: selectedVisitId, consult })
+                    }
+                  />
                 </aside>
                 <div className="overflow-y-auto p-6">
                   <ConsultForm
-                    key={selectedVisitId}
+                    key={`${selectedVisitId}-${editingConsult?.id ?? "new"}`}
                     visitId={selectedVisitId}
                     drugAllergy={patient.drugAllergy}
+                    editingConsult={editingConsult}
+                    onCancelEdit={() => setEditingState(null)}
                   />
                 </div>
               </div>

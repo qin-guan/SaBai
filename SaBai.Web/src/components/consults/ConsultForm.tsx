@@ -5,6 +5,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import {
   saBaiAPIEndpointsConsultsCreatePostEndpointMutationOptions,
   saBaiAPIEndpointsConsultsListByVisitGetEndpointQueryKey,
+  saBaiAPIEndpointsConsultsUpdatePatchEndpointMutationOptions,
   saBaiAPIEndpointsMedicationStockByIngredientGetEndpointQueryKey,
   saBaiAPIEndpointsMedicationStockWithBrandGetEndpointQueryKey,
   saBaiAPIEndpointsOrdersCreatePostEndpointMutationOptions,
@@ -21,7 +22,12 @@ import { IsRequiredStar } from "@/components/IsRequiredStar";
 import {
   DIAGNOSIS_CATEGORY_OPTIONS,
   DiagnosisCategory,
-} from "@/lib/constants/diagnosisCategories";
+} from "@/lib/constants/consults";
+import {
+  toConsultEditValues,
+  toConsultUpdateBody,
+  type ConsultDto,
+} from "@/lib/mappers/consult.mapper";
 import OrderModal from "./OrderModal";
 
 /**
@@ -69,17 +75,27 @@ const BLANK_CONSULT: ConsultFormValues = {
  *
  * @param visitId - The visit this consult belongs to.
  * @param drugAllergy - The patient's drug allergies, shown when ordering medication.
+ * @param editingConsult - When set, the form edits this consult's text instead
+ *   of creating one. Diagnoses, orders and referrals are not editable.
+ * @param onCancelEdit - Called when editing is cancelled or the update succeeds.
  */
 export function ConsultForm({
   visitId,
   drugAllergy = "",
+  editingConsult,
+  onCancelEdit,
 }: {
   visitId: string;
   drugAllergy?: string;
+  editingConsult?: ConsultDto | null;
+  onCancelEdit?: () => void;
 }) {
+  const isEditing = !!editingConsult;
   const methods = useForm<ConsultFormValues>({
     resolver: zodResolver(consultFormSchema),
-    defaultValues: BLANK_CONSULT,
+    defaultValues: editingConsult
+      ? toConsultEditValues(editingConsult)
+      : BLANK_CONSULT,
   });
   const { control, handleSubmit } = methods;
 
@@ -103,6 +119,9 @@ export function ConsultForm({
   const createConsult = useMutation(
     saBaiAPIEndpointsConsultsCreatePostEndpointMutationOptions(apiConfig),
   );
+  const updateConsult = useMutation(
+    saBaiAPIEndpointsConsultsUpdatePatchEndpointMutationOptions(apiConfig),
+  );
   const createOrder = useMutation(
     saBaiAPIEndpointsOrdersCreatePostEndpointMutationOptions(apiConfig),
   );
@@ -110,7 +129,33 @@ export function ConsultForm({
   const onInvalid = () =>
     toast.error("Please fill in all required fields before saving.");
 
+  const invalidateConsults = () =>
+    queryClient.invalidateQueries({
+      queryKey: saBaiAPIEndpointsConsultsListByVisitGetEndpointQueryKey({
+        path: { visitId },
+      }),
+    });
+
   const onSubmit = async (data: ConsultFormValues) => {
+    if (editingConsult) {
+      try {
+        await updateConsult.mutateAsync({
+          path: { id: editingConsult.id },
+          body: toConsultUpdateBody(data),
+        });
+        toast.success("Consult updated successfully!");
+      } catch (error) {
+        // A consult past its edit window is rejected by the API (405 Locked);
+        // refresh the list so the Edit button reflects what the server knows.
+        invalidateConsults();
+        toast.error(getApiErrorMessage(error, "Failed to update consult."));
+        return;
+      }
+      invalidateConsults();
+      onCancelEdit?.();
+      return;
+    }
+
     setIsSaving(true);
 
     let consult;
@@ -197,7 +242,7 @@ export function ConsultForm({
       )}
       <form onSubmit={handleSubmit(onSubmit, onInvalid)} className="space-y-8">
         <h2 className="text-lg font-semibold text-slate-900">
-          Doctor&apos;s Consult Form
+          {isEditing ? "Edit Consult" : "Doctor's Consult Form"}
         </h2>
 
         <section className="space-y-4">
@@ -215,102 +260,124 @@ export function ConsultForm({
           />
         </section>
 
-        <section className="space-y-4">
-          <div className="flex items-center gap-1">
-            <h3 className="text-sm font-semibold text-slate-700">Diagnoses</h3>
-            <IsRequiredStar isRequired />
-          </div>
-
-          <Button
-            type="button"
-            title="Add Diagnosis"
-            colour="emerald"
-            variant="filled"
-            onClick={() => append({ details: "", category: "" })}
-            className="w-full"
-          />
-
-          {fields.map((field, index) => (
-            <div
-              key={field.id}
-              className="space-y-4 rounded-lg border border-slate-200 p-4"
-            >
-              <div className="flex items-center justify-between">
-                <p className="text-sm font-semibold text-slate-600">
-                  Diagnosis {index + 1}
-                </p>
-                {fields.length > 1 && (
-                  <button
-                    type="button"
-                    onClick={() => remove(index)}
-                    title="Remove diagnosis"
-                    className="inline-flex items-center gap-1 rounded p-1 text-sm text-red-600 transition hover:bg-red-50"
-                  >
-                    <HiOutlineTrash className="h-4 w-4" />
-                    Remove
-                  </button>
-                )}
-              </div>
-              <RHFDropdown
-                name={`diagnoses.${index}.category`}
-                label="Category"
-                dropdownOptions={DIAGNOSIS_CATEGORY_OPTIONS}
-                isRequired
-                placeholder="Choose a category"
-              />
-              <RHFTextArea
-                name={`diagnoses.${index}.details`}
-                label="Details"
-                isRequired
-                rows={2}
-                placeholder="Describe the diagnosis..."
-              />
+        {!isEditing && (
+          <section className="space-y-4">
+            <div className="flex items-center gap-1">
+              <h3 className="text-sm font-semibold text-slate-700">
+                Diagnoses
+              </h3>
+              <IsRequiredStar isRequired />
             </div>
-          ))}
-        </section>
 
-        <section className="space-y-4">
-          <div className="flex items-center gap-1">
-            <h3 className="text-sm font-semibold text-slate-700">Orders</h3>
-          </div>
+            <Button
+              type="button"
+              title="Add Diagnosis"
+              colour="emerald"
+              variant="filled"
+              onClick={() => append({ details: "", category: "" })}
+              className="w-full"
+            />
 
-          <Button
-            type="button"
-            title="Add Order"
-            colour="emerald"
-            variant="filled"
-            onClick={() => setOrderModalIsOpen(true)}
-            className="w-full"
-          />
-
-          {orderFields.map((field, index) => (
-            <div
-              key={field.id}
-              className="flex items-start justify-between gap-4 rounded-lg border border-slate-200 p-4"
-            >
-              <div className="space-y-1">
-                <p className="text-sm font-semibold text-slate-700">
-                  {field.activeIngredientName}
-                </p>
-                <p className="text-sm text-slate-600">
-                  Quantity: {field.quantity} {field.unitOfMeasurement}
-                </p>
-                <p className="text-sm text-slate-600">
-                  {field.dosageInstructions}
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={() => removeOrder(index)}
-                title="Remove order"
-                className="inline-flex items-center gap-1 rounded p-1 text-sm text-red-600 transition hover:bg-red-50"
+            {fields.map((field, index) => (
+              <div
+                key={field.id}
+                className="space-y-4 rounded-lg border border-slate-200 p-4"
               >
-                <HiOutlineTrash className="h-4 w-4" />
-                Remove
-              </button>
+                <div className="flex items-center justify-between">
+                  <p className="text-sm font-semibold text-slate-600">
+                    Diagnosis {index + 1}
+                  </p>
+                  {fields.length > 1 && (
+                    <button
+                      type="button"
+                      onClick={() => remove(index)}
+                      title="Remove diagnosis"
+                      className="inline-flex items-center gap-1 rounded p-1 text-sm text-red-600 transition hover:bg-red-50"
+                    >
+                      <HiOutlineTrash className="h-4 w-4" />
+                      Remove
+                    </button>
+                  )}
+                </div>
+                <RHFDropdown
+                  name={`diagnoses.${index}.category`}
+                  label="Category"
+                  dropdownOptions={DIAGNOSIS_CATEGORY_OPTIONS}
+                  isRequired
+                  placeholder="Choose a category"
+                />
+                <RHFTextArea
+                  name={`diagnoses.${index}.details`}
+                  label="Details"
+                  isRequired
+                  rows={2}
+                  placeholder="Describe the diagnosis..."
+                />
+              </div>
+            ))}
+          </section>
+        )}
+        {editingConsult && (
+          <section className="space-y-2">
+            <h3 className="text-sm font-semibold text-slate-700">Diagnoses</h3>
+            <p className="text-xs text-slate-500">
+              Diagnoses cannot be changed after the consult is saved.
+            </p>
+            <ul className="space-y-1">
+              {editingConsult.diagnoses.map((d) => (
+                <li key={d.id} className="break-words text-sm text-slate-700">
+                  <span className="font-medium">{d.category ?? "-"}:</span>{" "}
+                  {d.details}
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+
+        {!isEditing && (
+          <section className="space-y-4">
+            <div className="flex items-center gap-1">
+              <h3 className="text-sm font-semibold text-slate-700">Orders</h3>
             </div>
-          ))}
-        </section>
+
+            <Button
+              type="button"
+              title="Add Order"
+              colour="emerald"
+              variant="filled"
+              onClick={() => setOrderModalIsOpen(true)}
+              className="w-full"
+            />
+
+            {orderFields.map((field, index) => (
+              <div
+                key={field.id}
+                className="flex items-start justify-between gap-4 rounded-lg border border-slate-200 p-4"
+              >
+                <div className="space-y-1">
+                  <p className="text-sm font-semibold text-slate-700">
+                    {field.activeIngredientName}
+                  </p>
+                  <p className="text-sm text-slate-600">
+                    Quantity: {field.quantity} {field.unitOfMeasurement}
+                  </p>
+                  <p className="text-sm text-slate-600">
+                    {field.dosageInstructions}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => removeOrder(index)}
+                  title="Remove order"
+                  className="inline-flex items-center gap-1 rounded p-1 text-sm text-red-600 transition hover:bg-red-50"
+                >
+                  <HiOutlineTrash className="h-4 w-4" />
+                  Remove
+                </button>
+              </div>
+            ))}
+          </section>
+        )}
 
         <section className="space-y-4">
           <RHFTextArea
@@ -328,13 +395,24 @@ export function ConsultForm({
         </section>
 
         <div className="flex flex-col gap-4 border-t border-slate-100 pt-4 sm:flex-row sm:items-center sm:justify-end">
+          {isEditing && (
+            <div className="w-full sm:w-44">
+              <Button
+                type="button"
+                title="Cancel"
+                colour="red"
+                variant="outline"
+                onClick={() => onCancelEdit?.()}
+              />
+            </div>
+          )}
           <div className="w-full sm:w-44">
             <Button
               type="submit"
-              title="Save Consult"
+              title={isEditing ? "Save Changes" : "Save Consult"}
               colour="emerald"
               variant="filled"
-              loading={isSaving}
+              loading={isSaving || updateConsult.isPending}
             />
           </div>
         </div>

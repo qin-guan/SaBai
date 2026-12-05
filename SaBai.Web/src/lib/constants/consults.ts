@@ -1,5 +1,8 @@
 import type { DropdownOption } from "@/components/interactive/RHF/RHFDropdown";
 
+/** Mirrors `Consult.EditWindow` in SaBai.API: how long a consult stays editable. */
+export const CONSULT_EDIT_WINDOW_MS = 24 * 60 * 60 * 1000;
+
 /**
  * Clinical list of diagnosis categories.
  *

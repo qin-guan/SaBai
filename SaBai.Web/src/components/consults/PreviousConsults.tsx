@@ -1,11 +1,13 @@
 import { useQuery } from "@tanstack/react-query";
 import { saBaiAPIEndpointsConsultsListByVisitGetEndpointQueryOptions } from "@sabai/sdk/hooks";
-import type { SaBaiAPIEndpointsConsultsListByVisitGetResponse } from "@sabai/sdk/types";
+import clsx from "clsx";
+import toast from "react-hot-toast";
+import { HiOutlinePencilSquare } from "react-icons/hi2";
+import type { ConsultDto } from "@/lib/mappers/consult.mapper";
+import { isWithinConsultEditWindow } from "@/lib/utils/consult";
 import { apiConfig } from "@/lib/api/config";
 import LoadingSpinner from "@/components/LoadingSpinner";
 import { formatVisitDate } from "@/lib/utils/visit";
-
-type Consult = SaBaiAPIEndpointsConsultsListByVisitGetResponse;
 
 /**
  * A single labelled block of read-only consult text. Renders nothing when the
@@ -25,15 +27,55 @@ function Field({ label, value }: { label: string; value: string | null }) {
   );
 }
 
+const LOCKED_REASON =
+  "This consult can no longer be edited (24-hour window has passed).";
+
 /**
- * A read-only card for one saved consult: its date, notes, and diagnoses.
+ * A card for one saved consult: its date, notes, and diagnoses. The Edit
+ * button is greyed out (and explains why on click) once the 24-hour edit
+ * window has passed; the API enforces the same window.
  */
-function ConsultCard({ consult }: { consult: Consult }) {
+function ConsultCard({
+  consult,
+  editingId,
+  onEdit,
+}: {
+  consult: ConsultDto;
+  editingId: string | null;
+  onEdit: (consult: ConsultDto) => void;
+}) {
+  const editable = isWithinConsultEditWindow(consult.date);
+  const isBeingEdited = editingId === consult.id;
+
   return (
-    <article className="space-y-3 rounded-lg border border-slate-200 p-4">
-      <p className="text-xs font-medium text-slate-400">
-        {formatVisitDate(new Date(consult.date))}
-      </p>
+    <article
+      className={clsx(
+        "space-y-3 rounded-lg border p-4",
+        isBeingEdited ? "border-emerald-400" : "border-slate-200",
+      )}
+    >
+      <div className="flex items-center justify-between">
+        <p className="text-xs font-medium text-slate-400">
+          {formatVisitDate(new Date(consult.date))}
+        </p>
+        <button
+          type="button"
+          onClick={() =>
+            editable ? onEdit(consult) : toast.error(LOCKED_REASON)
+          }
+          title={editable ? "Edit consult" : LOCKED_REASON}
+          aria-disabled={!editable}
+          className={clsx(
+            "inline-flex items-center gap-1 rounded p-1 text-sm transition",
+            editable
+              ? "cursor-pointer text-slate-500 hover:bg-slate-100 hover:text-slate-700"
+              : "cursor-not-allowed text-slate-300",
+          )}
+        >
+          <HiOutlinePencilSquare className="h-4 w-4" />
+          Edit
+        </button>
+      </div>
       <Field label="Past Medical History" value={consult.pastMedicalHistory} />
       <Field label="Consultation" value={consult.consultation} />
 
@@ -64,7 +106,15 @@ function ConsultCard({ consult }: { consult: Consult }) {
  * A visit can accumulate multiple consults (append log), so this shows the
  * history alongside the form for recording a new one.
  */
-export function PreviousConsults({ visitId }: { visitId: string }) {
+export function PreviousConsults({
+  visitId,
+  editingId = null,
+  onEdit = () => {},
+}: {
+  visitId: string;
+  editingId?: string | null;
+  onEdit?: (consult: ConsultDto) => void;
+}) {
   const { data: consults, isLoading } = useQuery(
     saBaiAPIEndpointsConsultsListByVisitGetEndpointQueryOptions(
       { path: { visitId } },
@@ -89,7 +139,12 @@ export function PreviousConsults({ visitId }: { visitId: string }) {
       </h2>
       <div className="space-y-4">
         {consults.map((consult) => (
-          <ConsultCard key={consult.id} consult={consult} />
+          <ConsultCard
+            key={consult.id}
+            consult={consult}
+            editingId={editingId}
+            onEdit={onEdit}
+          />
         ))}
       </div>
     </section>

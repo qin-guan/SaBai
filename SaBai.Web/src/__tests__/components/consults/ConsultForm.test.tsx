@@ -9,6 +9,7 @@ import { renderWithQueryClient } from "@/__tests__/utils/renderWithQueryClient";
 const mocks = vi.hoisted(() => ({
   createConsult: vi.fn(),
   createOrder: vi.fn(),
+  updateConsult: vi.fn(),
   availability: [
     {
       ingredientId: "ing-para",
@@ -32,6 +33,10 @@ vi.mock("@sabai/sdk/hooks", async (importOriginal) => {
     saBaiAPIEndpointsConsultsCreatePostEndpointMutationOptions: () => ({
       mutationKey: ["consults-create"],
       mutationFn: (variables: unknown) => mocks.createConsult(variables),
+    }),
+    saBaiAPIEndpointsConsultsUpdatePatchEndpointMutationOptions: () => ({
+      mutationKey: ["consults-update"],
+      mutationFn: (variables: unknown) => mocks.updateConsult(variables),
     }),
     saBaiAPIEndpointsOrdersCreatePostEndpointMutationOptions: () => ({
       mutationKey: ["orders-create"],
@@ -285,6 +290,93 @@ describe("ConsultForm", () => {
       expect(
         screen.getByRole("button", { name: "Save Consult" }),
       ).toBeDisabled();
+    });
+  });
+
+  describe("editing", () => {
+    const consult = {
+      id: "consult-1",
+      visitId: VISIT_ID,
+      date: new Date().toISOString(),
+      pastMedicalHistory: "Old history",
+      consultation: "Old consult",
+      treatmentPlan: null,
+      remarks: null,
+      diagnoses: [
+        {
+          id: "d1",
+          consultId: "consult-1",
+          details: "Asthma",
+          category: "Respiratory",
+        },
+      ],
+    } as unknown as React.ComponentProps<typeof ConsultForm>["editingConsult"];
+
+    function renderEdit(onCancelEdit = vi.fn()) {
+      renderWithQueryClient(
+        <>
+          <Toaster />
+          <ConsultForm
+            visitId={VISIT_ID}
+            editingConsult={consult}
+            onCancelEdit={onCancelEdit}
+          />
+        </>,
+      );
+      return onCancelEdit;
+    }
+
+    test("prefills the text, hides orders and shows diagnoses read-only", () => {
+      renderEdit();
+
+      expect(screen.getByLabelText(/Past Medical History/)).toHaveValue(
+        "Old history",
+      );
+      expect(screen.getByText(/Asthma/)).toBeInTheDocument();
+      expect(
+        screen.queryByRole("button", { name: "Add Order" }),
+      ).not.toBeInTheDocument();
+      expect(
+        screen.queryByRole("button", { name: "Add Diagnosis" }),
+      ).not.toBeInTheDocument();
+    });
+
+    test("saves through the update endpoint", async () => {
+      const user = userEvent.setup();
+      mocks.updateConsult.mockResolvedValue({});
+      const onCancelEdit = renderEdit();
+
+      await user.type(screen.getByLabelText(/Consultation/), " edited");
+      await user.click(screen.getByRole("button", { name: "Save Changes" }));
+
+      await waitFor(() => expect(mocks.updateConsult).toHaveBeenCalledTimes(1));
+      expect(mocks.updateConsult).toHaveBeenCalledWith({
+        path: { id: "consult-1" },
+        body: {
+          pastMedicalHistory: "Old history",
+          consultation: "Old consult edited",
+          treatmentPlan: "",
+          remarks: "",
+        },
+      });
+      expect(mocks.createConsult).not.toHaveBeenCalled();
+      await waitFor(() => expect(onCancelEdit).toHaveBeenCalled());
+    });
+
+    test("shows the API's locked message and stays in edit mode", async () => {
+      const user = userEvent.setup();
+      mocks.updateConsult.mockRejectedValue({
+        status: 405,
+        data: { detail: "Cannot edit consult after 24 hours" },
+      });
+      const onCancelEdit = renderEdit();
+
+      await user.click(screen.getByRole("button", { name: "Save Changes" }));
+
+      expect(
+        await screen.findByText("Cannot edit consult after 24 hours"),
+      ).toBeInTheDocument();
+      expect(onCancelEdit).not.toHaveBeenCalled();
     });
   });
 });

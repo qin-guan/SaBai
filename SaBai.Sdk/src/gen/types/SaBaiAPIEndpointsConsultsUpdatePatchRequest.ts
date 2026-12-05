@@ -3,6 +3,8 @@
 * Do not edit manually.
 */
 
+import type { SaBaiAPIEndpointsConsultsUpdatePatchDiagnosisInput } from './SaBaiAPIEndpointsConsultsUpdatePatchDiagnosisInput'
+
 export type SaBaiAPIEndpointsConsultsUpdatePatchRequest = {
   pastMedicalHistory?: string | null;
   consultation?: string | null;
@@ -10,4 +12,5 @@ export type SaBaiAPIEndpointsConsultsUpdatePatchRequest = {
   referredFor?: string | null;
   referralNotes?: string | null;
   remarks?: string | null;
+  diagnoses?: SaBaiAPIEndpointsConsultsUpdatePatchDiagnosisInput[] | null;
 };

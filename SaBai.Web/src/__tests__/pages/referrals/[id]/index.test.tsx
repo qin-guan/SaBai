@@ -59,6 +59,11 @@ const MOCK_REFERRAL = {
   referralNotes: "Follow up",
   referralState: "Seen",
   referralOutcome: "Seen by specialist",
+  memberOnRunId: null,
+  presentAtReferralParty: false,
+  referralPartyResults: null,
+  followUp: false,
+  doctorsUpdated: false,
   consultId: "c0000000-0000-4000-8000-000000000005",
   createdAt: "2026-10-12T09:00:00",
   consultDate: "2026-10-12T08:30:00",
@@ -121,7 +126,9 @@ describe("ReferralDetailsPage", () => {
     ).toBeInTheDocument();
     assertBreadcrumbs(["Home", "Referrals", "Referral Details"]);
     expect(screen.getByText("Chronic")).toBeInTheDocument();
-    expect(screen.getByText("Follow up")).toBeInTheDocument();
+    expect(
+      screen.getByText("Follow up", { selector: "p" }),
+    ).toBeInTheDocument();
     expect(screen.getByText("Seen by specialist")).toBeInTheDocument();
     expect(
       screen.getByRole("combobox", { name: "Referral status" }),
@@ -129,6 +136,27 @@ describe("ReferralDetailsPage", () => {
     expect(
       screen.getByRole("link", { name: "Go to patient's consults" }),
     ).toHaveAttribute("href", `/consults/${PATIENT_ID}`);
+  });
+
+  it("shows the referral party section with its fields", async () => {
+    // Given - a referral exists
+    renderPage();
+    // Then - the party section has its checkboxes and results box
+    await screen.findByRole("heading", { name: "Referral Details" });
+    expect(screen.getByText("Referral Party")).toBeInTheDocument();
+    expect(
+      screen.getByRole("checkbox", {
+        name: "Present at referral party",
+        hidden: true,
+      }),
+    ).not.toBeChecked();
+    expect(
+      screen.getByRole("checkbox", { name: "Follow up", hidden: true }),
+    ).toBeEnabled();
+    expect(
+      screen.getByRole("checkbox", { name: "Doctors updated", hidden: true }),
+    ).toBeEnabled();
+    expect(screen.getByText("Referral party results")).toBeInTheDocument();
   });
 
   it("saves only the outcome when it is edited", async () => {

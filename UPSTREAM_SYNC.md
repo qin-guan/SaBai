@@ -169,5 +169,15 @@ Last synced upstream commit: `612f985`
 - **Open decision, #385 author check:** upstream blocks other doctors from editing a consult
   (`isAuthor`); the API lets any doctor edit within 24h. Adding `isEditLocked` to the consult list
   response would also let the UI drop its own 24h constant.
+- Merges after #418 (still held, do not redo): #423 (referral party section, saves through
+  `PATCH /referrals/{id}/party`; upstream's single `referralOutcome` is two fields here, so the
+  party textarea edits `ReferralPartyResults` and the page keeps the separate "Referral Outcome" row
+  that saves through `/outcome`), #439 (dental treatment provided; `DentalForm` already has it, with
+  a treatment date upstream lacks), #437 (dependency bump) and #401 (New Relic; this repo uses
+  OpenTelemetry through Aspire) have nothing more to port.
+- **Open decision, #430 (referral PDF):** upstream renders a referral PDF on the server. Porting it
+  means a new API endpoint next to the consult PDF (`Endpoints/Consults/Pdf`), plus download buttons.
+- **Open decision, #423 outcome fields:** keep both "Referral Outcome" and "Referral party results",
+  or merge them into one (an API behaviour change).
 - Reviewed through `612f985`, plus the ports listed above. Later upstream merges are for the next
   run.

@@ -1,10 +1,8 @@
 import { useId } from "react";
 import { FormProvider, useForm } from "react-hook-form";
 import toast from "react-hot-toast";
-import { clsx } from "clsx";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
-  saBaiAPIEndpointsAuthUsersListGetEndpointQueryOptions,
   saBaiAPIEndpointsReferralPartnersListGetEndpointQueryOptions,
   saBaiAPIEndpointsReferralsGetEndpointQueryKey,
   saBaiAPIEndpointsReferralsListGetEndpointQueryKey,
@@ -18,6 +16,11 @@ import {
 import { RHFTextArea } from "@/components/interactive/RHF/RHFTextArea";
 import { Button } from "@/components/interactive/Button/Button";
 import { Tooltip } from "@/components/interactive/Tooltip";
+import { FormCheckbox } from "@/components/referrals/FormCheckbox";
+import {
+  NOT_SELECTED,
+  usePnMemberOptions,
+} from "@/components/referrals/referralFormOptions";
 import {
   REFERRAL_SERVICE_CLASSES,
   REFERRAL_SERVICE_CLASS_LABELS,
@@ -27,7 +30,6 @@ import { getApiErrorMessage } from "@/lib/api/errors";
 import {
   BoothFormValues,
   boothPayload,
-  hasPnRole,
   isAdultAt,
 } from "@/lib/utils/referralBooth";
 
@@ -48,9 +50,6 @@ export type ReferralBooth = Pick<
   | "remarksAtBooth"
 >;
 
-// Lets a dropdown be cleared back to "nothing chosen" (saved as null).
-const NOT_SELECTED: DropdownOption = { label: "Not selected", value: "" };
-
 /**
  * Referral booth section of the referral details accordion: where the patient
  * is referred to and what for, who at the booth is in charge, and notes taken
@@ -70,10 +69,7 @@ export function ReferralBoothSection({
   const { data: partners } = useQuery(
     saBaiAPIEndpointsReferralPartnersListGetEndpointQueryOptions(apiConfig),
   );
-  const { data: usersData } = useQuery(
-    saBaiAPIEndpointsAuthUsersListGetEndpointQueryOptions({}, apiConfig),
-  );
-  const users = usersData?.users;
+  const pnMemberOptions = usePnMemberOptions(referral.memberInChargeId);
 
   const queryClient = useQueryClient();
   const updateBooth = useMutation({
@@ -131,14 +127,6 @@ export function ReferralBoothSection({
     })),
   ];
 
-  // Same idea for members: PN role only, plus whoever is already saved.
-  const pnMemberOptions: DropdownOption[] = [
-    NOT_SELECTED,
-    ...(users ?? [])
-      .filter((u) => hasPnRole(u.roles) || u.id === referral.memberInChargeId)
-      .map((u) => ({ label: u.nickname || u.userName, value: u.id })),
-  ];
-
   const onSubmit = (data: BoothFormValues) => {
     updateBooth.mutate({
       path: { id: referral.id },
@@ -147,23 +135,12 @@ export function ReferralBoothSection({
   };
 
   const guardiansCheckbox = (
-    <label
-      htmlFor="guardiansContacted"
-      className={clsx(
-        "inline-flex items-center gap-3 text-sm font-medium",
-        isAdult ? "cursor-not-allowed text-slate-400" : "cursor-pointer",
-      )}
-    >
-      <input
-        id="guardiansContacted"
-        type="checkbox"
-        disabled={isAdult}
-        aria-describedby={isAdult ? guardiansTooltipId : undefined}
-        className="h-4 w-4 cursor-pointer rounded border-gray-300 accent-blue-500 focus:ring-2 focus:ring-blue-400 disabled:cursor-not-allowed disabled:opacity-50"
-        {...methods.register("guardiansContacted")}
-      />
-      Guardians contacted
-    </label>
+    <FormCheckbox
+      name="guardiansContacted"
+      label="Guardians contacted"
+      disabled={isAdult}
+      describedBy={isAdult ? guardiansTooltipId : undefined}
+    />
   );
 
   return (

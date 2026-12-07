@@ -26,6 +26,7 @@ export const paths = {
     return qs ? `/consults/${patientId}?${qs}` : `/consults/${patientId}`;
   },
   consultPdf: (consultId: string | number) => `/api/consults/${consultId}/pdf`,
+  referralPdf: (referralId: string | number) => `/api/referrals/${referralId}/pdf`,
   referrals: () => "/referrals",
   referralBills: () => "/referrals/bills",
   referralsDetail: (referralId: string | number) => `/referrals/${referralId}`,
@@ -44,6 +45,7 @@ export const paths = {
   settingsNotifications: () => "/settings/notifications",
   settingsVillageCodes: () => "/settings/village-codes",
   settingsReferralPartners: () => "/settings/referral-partners",
+  settingsReferralRuns: () => "/settings/referral-runs",
   settingsUsers: () => "/settings/users",
   settingsFaceIndex: () => "/settings/face-index",
   /** The audit log, optionally filtered to one record's or one staff user's history. */

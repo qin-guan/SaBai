@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button'
 import { Kbd } from '@/components/ui/kbd'
 import { Textarea } from '@/components/ui/textarea'
 import { hasReferralBill } from '@/utils/referralBills'
+import { referralRunLabel } from '@/utils/referralRun'
 
 /**
  * One referral, worked like a station form: the four steps (booth → party →
@@ -121,6 +122,9 @@ const unsavedLabel = computed(() => changedSteps.value.map(s => REFERRAL_PART_LA
                 <dd class="text-sm font-bold text-chrome touch:text-base">
                   {{ referral.referredFor }}
                 </dd>
+                <dd v-if="referral.referralSummary" class="break-words font-semibold text-foreground">
+                  {{ referral.referralSummary }}
+                </dd>
                 <dd v-if="referral.referralNotes" class="whitespace-pre-wrap break-words text-foreground">
                   {{ referral.referralNotes }}
                 </dd>
@@ -141,6 +145,24 @@ const unsavedLabel = computed(() => changedSteps.value.map(s => REFERRAL_PART_LA
                     </NuxtLink>
                   </Button>
                   <ConsultPdfLink :consult-id="referral.consultId" />
+                  <ReferralPdfLink :referral-id="referral.id" />
+                </dd>
+              </div>
+              <div class="flex flex-col gap-1 px-3 py-2">
+                <dt class="font-semibold text-muted-foreground">
+                  Scheduled run
+                </dt>
+                <dd v-if="referralRunLabel(referral)" class="font-bold tabular-nums text-chrome touch:text-base">
+                  {{ referralRunLabel(referral) }}
+                </dd>
+                <dd>
+                  <ReferralRunScheduler
+                    :referral-id="referral.id"
+                    :patient-name="referral.patientName"
+                    :referral-run-id="referral.referralRunId"
+                    :run-date="referral.runDate"
+                    :run-time="referral.runTime"
+                  />
                 </dd>
               </div>
               <div class="flex flex-col gap-0.5 px-3 py-2">

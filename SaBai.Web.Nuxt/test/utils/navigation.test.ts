@@ -152,6 +152,16 @@ describe('nested pages', () => {
     expect(isInNavSection(settings, route('/orders'))).toBe(false)
   })
 
+  it('lists the referral runs page under Settings and marks it', () => {
+    const runs = settings.children!.find(item => item.name === 'Referral Runs')!
+    expect(runs.href).toBe('/settings/referral-runs')
+    expect(runs.adminOnly).toBeUndefined()
+    expect(isNavItemActive(runs, route('/settings/referral-runs'))).toBe(true)
+    expect(isNavItemActive(runs, route('/settings/referral-partners'))).toBe(false)
+    expect(isInNavSection(settings, route('/settings/referral-runs'))).toBe(true)
+    expect(logicalBackTarget(route('/settings/referral-runs'))).toBe('/settings')
+  })
+
   it('marks the nested page itself, ignoring audit log filters', () => {
     const auditLog = settings.children!.find(item => item.name === 'Audit Log')!
     expect(isNavItemActive(auditLog, route('/settings/audit-log', { entityType: 'Patient' }))).toBe(true)

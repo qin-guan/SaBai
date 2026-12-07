@@ -4,6 +4,7 @@ import {
   PhArrowUpRight,
   PhArrowsClockwise,
   PhBell,
+  PhBus,
   PhClockCounterClockwise,
   PhEyeglasses,
   PhFlask,
@@ -111,6 +112,7 @@ export const REFERRAL_NAV_ITEMS: NavItem[] = [
 export const SETTINGS_PAGES: NavItem[] = [
   { name: 'Village Codes', navLabel: 'Village codes', href: paths.settingsVillageCodes(), icon: PhMapPin, keywords: 'village code colour color location', description: 'Manage village codes.' },
   { name: 'Referral Partners', navLabel: 'Referral partners', href: paths.settingsReferralPartners(), icon: PhHospital, keywords: 'referral partner clinic hospital specialist', description: 'Manage partner clinics and hospitals for patient referrals.' },
+  { name: 'Referral Runs', navLabel: 'Referral runs', href: paths.settingsReferralRuns(), icon: PhBus, keywords: 'referral run bus trip schedule clinic day departure time', description: 'Manage the runs referrals are scheduled on: add clinic days, close runs to new referrals.' },
   { name: 'Notifications', href: paths.settingsNotifications(), icon: PhBell, keywords: 'notifications broadcast push alerts announcements message send publish', description: 'Send clinic-wide broadcasts and push notifications to staff devices.' },
   { name: 'Staff Users', navLabel: 'Staff users', href: paths.settingsUsers(), icon: PhUserGear, keywords: 'users staff accounts roles admin password lock two-factor 2fa', description: 'Add staff, assign roles, reset passwords and two-factor, lock accounts.', adminOnly: true },
   { name: 'Audit Log', navLabel: 'Audit log', href: paths.settingsAuditLog(), icon: PhClockCounterClockwise, keywords: 'audit log history changes activity access viewed sign-in login trail', description: 'Who viewed or changed which record, and when staff signed in.', adminOnly: true },

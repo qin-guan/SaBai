@@ -349,6 +349,8 @@ export interface CreateConsultVars {
   consultation?: string | null
   treatmentPlan?: string | null
   referredFor?: string | null
+  /** Up to 255 characters. */
+  referralSummary?: string | null
   referralNotes?: string | null
   remarks?: string | null
   diagnoses: ConsultDiagnosisVars[]
@@ -363,11 +365,14 @@ function consultRecord(vars: CreateConsultVars): VisitConsult & SaBaiAPIEndpoint
     consultation: vars.consultation ?? null,
     treatmentPlan: vars.treatmentPlan ?? null,
     referredFor: vars.referredFor ?? null,
+    referralSummary: vars.referralSummary ?? null,
     referralNotes: vars.referralNotes ?? null,
     remarks: vars.remarks ?? null,
     doctorId: vars.doctorId,
     doctorNickname: vars.doctorNickname,
     diagnoses: vars.diagnoses.map(d => ({ id: d.id, consultId: vars.id, details: d.details, category: d.category })),
+    // A consult being written now is open for edits; the server flags it once the edit window has passed.
+    isEditLocked: false,
   }
 }
 
@@ -398,6 +403,7 @@ export const createConsult = defineOfflineMutation({
         consultation: vars.consultation,
         treatmentPlan: vars.treatmentPlan,
         referredFor: vars.referredFor,
+        referralSummary: vars.referralSummary || null,
         referralNotes: vars.referralNotes,
         remarks: vars.remarks,
         diagnoses: vars.diagnoses.map(d => ({ id: d.id, details: d.details, category: d.category })),

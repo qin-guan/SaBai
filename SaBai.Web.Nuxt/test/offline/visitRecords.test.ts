@@ -95,6 +95,21 @@ describe('visit record mutations', () => {
     expect(queryClient.getQueryData(queryKeys.consult('c-1'))).toMatchObject({ id: 'c-1', doctorNickname: 'Dr A' })
   })
 
+  it('a consult carries its referral summary and is not edit-locked', () => {
+    const queryClient = newQueryClient()
+    createConsult.optimistic!({
+      id: 'c-2',
+      visitId: 'visit-1',
+      doctorId: 'u-1',
+      doctorNickname: 'Dr A',
+      date: '2026-11-14T09:00:00.000Z',
+      referredFor: 'Acute',
+      referralSummary: 'Chest pain',
+      diagnoses: [],
+    }, queryClient)
+    expect(queryClient.getQueryData(queryKeys.consult('c-2'))).toMatchObject({ referralSummary: 'Chest pain', isEditLocked: false })
+  })
+
   it('writes its own record and depends on the visit (and patient, when known)', () => {
     expect(createVitals.recordIds!(vitalsVars({}, 'v-1'))).toEqual(['v-1'])
     expect(createVitals.creates).toBe(true)

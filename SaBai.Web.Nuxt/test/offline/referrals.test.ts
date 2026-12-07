@@ -2,18 +2,23 @@ import { QueryClient } from '@tanstack/vue-query'
 import { describe, expect, it } from 'vitest'
 import {
   createReferral,
+  createReferralRun,
   deleteReferralPartner,
+  deleteReferralRun,
   recordPnRepayment,
   reversePnLedgerEntry,
   sortReferralPartners,
   updateReferralBooth,
   updateReferralPartner,
   updateReferralParty,
+  updateReferralRun,
+  updateReferralRunDetails,
   updateReferralState,
   type PnLedgerData,
   type ReferralDetail,
   type ReferralListEntry,
   type ReferralPartner,
+  type ReferralRun,
 } from '~/offline/mutations/referrals'
 import { queryKeys } from '~/utils/api'
 
@@ -205,5 +210,118 @@ describe('referral partner optimistic edits', () => {
 
     deleteReferralPartner.optimistic!({ id: 'B', name: 'B' }, qc)
     expect(qc.getQueryData<ReferralPartner[]>(queryKeys.referralPartners())!.map(p => p.id)).toEqual(['A'])
+  })
+})
+
+describe('referral summary and run on a new referral', () => {
+  const run = (id: string, date: string, time: string): ReferralRun =>
+    ({ id, date, time, isAcceptingNewReferrals: true, referralCount: 0, createdAt: 'then', updatedAt: 'then' })
+
+  it('a referral made offline shows its summary and the run it is scheduled on', () => {
+    const qc = new QueryClient()
+    qc.setQueryData<ReferralRun[]>(queryKeys.referralRuns(), [run('run-1', '2026-12-08', '13:00:00')])
+    qc.setQueryData<ReferralListEntry[]>(queryKeys.referrals(), [])
+    const vars = { ...createVars, referralSummary: 'Needs ECG', referralRunId: 'run-1' }
+    createReferral.optimistic!(vars, qc)
+    createReferral.optimistic!(vars, qc)
+
+    const expected = { referralSummary: 'Needs ECG', referralRunId: 'run-1', runDate: '2026-12-08', runTime: '13:00:00' }
+    expect(qc.getQueryData<ReferralListEntry[]>(queryKeys.referrals())).toHaveLength(1)
+    expect(qc.getQueryData<ReferralListEntry[]>(queryKeys.referrals())![0]).toMatchObject(expected)
+    expect(qc.getQueryData<ReferralDetail>(queryKeys.referral(referralId))).toMatchObject(expected)
+    expect(qc.getQueryData<ReferralListEntry[]>(queryKeys.referralsByConsult(consultId))![0]).toMatchObject(expected)
+  })
+
+  it('without a summary or run the referral is unscheduled', () => {
+    const qc = new QueryClient()
+    createReferral.optimistic!(createVars, qc)
+    expect(qc.getQueryData<ReferralListEntry[]>(queryKeys.referralsByConsult(consultId))![0])
+      .toMatchObject({ referralSummary: null, referralRunId: null, runDate: null, runTime: null })
+  })
+
+  it('waits for a run that was added on this device', () => {
+    expect(createReferral.dependsOn!({ ...createVars, referralRunId: 'run-1' })).toEqual([consultId, context.patientId, 'run-1'])
+    expect(createReferral.dependsOn!(createVars)).toEqual([consultId, context.patientId])
+  })
+})
+
+describe('scheduling a referral on a run', () => {
+  const runs: ReferralRun[] = [
+    { id: 'run-1', date: '2026-12-08', time: '09:00:00', isAcceptingNewReferrals: true, referralCount: 0, createdAt: 'then', updatedAt: 'then' },
+    { id: 'run-2', date: '2026-12-09', time: '13:00:00', isAcceptingNewReferrals: true, referralCount: 0, createdAt: 'then', updatedAt: 'then' },
+  ]
+
+  function seeded() {
+    const qc = new QueryClient()
+    qc.setQueryData<ReferralRun[]>(queryKeys.referralRuns(), runs)
+    qc.setQueryData<ReferralListEntry[]>(queryKeys.referrals(), [])
+    createReferral.optimistic!(createVars, qc)
+    return qc
+  }
+
+  it('schedules, moves and unschedules on the detail, the list and the consult list', () => {
+    const qc = seeded()
+    const read = () => [
+      qc.getQueryData<ReferralDetail>(queryKeys.referral(referralId)),
+      qc.getQueryData<ReferralListEntry[]>(queryKeys.referrals())![0],
+      qc.getQueryData<ReferralListEntry[]>(queryKeys.referralsByConsult(consultId))![0],
+    ]
+
+    updateReferralRun.optimistic!({ id: referralId, referralRunId: 'run-1' }, qc)
+    updateReferralRun.optimistic!({ id: referralId, referralRunId: 'run-1' }, qc)
+    for (const r of read()) expect(r).toMatchObject({ referralRunId: 'run-1', runDate: '2026-12-08', runTime: '09:00:00' })
+
+    updateReferralRun.optimistic!({ id: referralId, referralRunId: 'run-2' }, qc)
+    for (const r of read()) expect(r).toMatchObject({ referralRunId: 'run-2', runDate: '2026-12-09', runTime: '13:00:00' })
+
+    updateReferralRun.optimistic!({ id: referralId, referralRunId: null }, qc)
+    for (const r of read()) expect(r).toMatchObject({ referralRunId: null, runDate: null, runTime: null })
+  })
+
+  it('is checked against the referral it changes, and waits for a run made offline', () => {
+    expect(updateReferralRun.recordIds!({ id: referralId, referralRunId: 'run-1' })).toEqual([referralId])
+    expect(updateReferralRun.baseQueries!({ id: referralId, referralRunId: null })).toEqual([queryKeys.referral(referralId)])
+    expect(updateReferralRun.dependsOn!({ id: referralId, referralRunId: 'run-1' })).toEqual(['run-1'])
+    expect(updateReferralRun.dependsOn!({ id: referralId, referralRunId: null })).toEqual([])
+    expect(updateReferralRun.describe({ id: referralId, patientName: 'Sokha Chan', referralRunId: null })).toBe('Unschedule referral for Sokha Chan')
+  })
+})
+
+describe('referral run optimistic edits', () => {
+  const run = (id: string, date: string, time: string, extra: Partial<ReferralRun> = {}): ReferralRun =>
+    ({ id, date, time, isAcceptingNewReferrals: true, referralCount: 0, createdAt: 'then', updatedAt: 'then', ...extra })
+
+  it('a new run joins the list in departure order, once', () => {
+    const qc = new QueryClient()
+    qc.setQueryData<ReferralRun[]>(queryKeys.referralRuns(), [run('b', '2026-12-09', '09:00:00'), run('d', '2026-12-07', '13:00:00')])
+    const vars = { id: 'c', date: '2026-12-08', time: '09:00:00', isAcceptingNewReferrals: true }
+    createReferralRun.optimistic!(vars, qc)
+    createReferralRun.optimistic!(vars, qc)
+    expect(qc.getQueryData<ReferralRun[]>(queryKeys.referralRuns())!.map(r => r.id)).toEqual(['d', 'c', 'b'])
+    expect(qc.getQueryData<ReferralRun[]>(queryKeys.referralRuns())![1]).toMatchObject({ referralCount: 0, isAcceptingNewReferrals: true })
+
+    createReferralRun.revert!(vars, qc)
+    expect(qc.getQueryData<ReferralRun[]>(queryKeys.referralRuns())!.map(r => r.id)).toEqual(['d', 'b'])
+    expect(createReferralRun.creates).toBe(true)
+  })
+
+  it('an edit keeps the count, re-sorts, and moves the date and time shown on its referrals', () => {
+    const qc = new QueryClient()
+    qc.setQueryData<ReferralRun[]>(queryKeys.referralRuns(), [run('a', '2026-12-08', '09:00:00', { referralCount: 3 }), run('b', '2026-12-09', '09:00:00')])
+    qc.setQueryData<ReferralListEntry[]>(queryKeys.referrals(), [])
+    createReferral.optimistic!({ ...createVars, referralRunId: 'a' }, qc)
+    updateReferralRunDetails.optimistic!({ id: 'a', date: '2026-12-10', time: '13:00:00', isAcceptingNewReferrals: false }, qc)
+
+    const runs = qc.getQueryData<ReferralRun[]>(queryKeys.referralRuns())!
+    expect(runs.map(r => r.id)).toEqual(['b', 'a'])
+    expect(runs[1]).toMatchObject({ referralCount: 3, date: '2026-12-10', isAcceptingNewReferrals: false, createdAt: 'then' })
+    expect(qc.getQueryData<ReferralListEntry[]>(queryKeys.referrals())![0]).toMatchObject({ runDate: '2026-12-10', runTime: '13:00:00' })
+  })
+
+  it('a delete removes the run by id', () => {
+    const qc = new QueryClient()
+    qc.setQueryData<ReferralRun[]>(queryKeys.referralRuns(), [run('a', '2026-12-08', '09:00:00'), run('b', '2026-12-09', '09:00:00')])
+    deleteReferralRun.optimistic!({ id: 'a', label: 'x' }, qc)
+    expect(qc.getQueryData<ReferralRun[]>(queryKeys.referralRuns())!.map(r => r.id)).toEqual(['b'])
   })
 })

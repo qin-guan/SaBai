@@ -9,7 +9,8 @@ import { Textarea } from '@/components/ui/textarea'
 import { createConsult } from '~/offline/mutations/visitRecords'
 import type { CreateReferralContext } from '~/offline/mutations/referrals'
 import type { SaBaiAPIEndpointsPatientsGetResponse, SaBaiAPIEndpointsPatientsVisitsGetItem } from '@sabai/sdk/types'
-import { REFERRAL_CATEGORY_OPTIONS } from '@/utils/referral'
+import { REFERRAL_CATEGORY_OPTIONS, REFERRAL_SUMMARY_MAX_LENGTH } from '@/utils/referral'
+import { runsToPick, todayIsoDate } from '@/utils/referralRun'
 
 /**
  * The doctor's consultation form for one visit (each save appends a consult).
@@ -29,7 +30,9 @@ const consultFormSchema = z.object({
   treatmentPlan: z.string().trim().optional(),
   remarks: z.string().trim().optional(),
   referredFor: z.string().optional(),
+  referralSummary: z.string().trim().max(REFERRAL_SUMMARY_MAX_LENGTH, `Keep the summary to ${REFERRAL_SUMMARY_MAX_LENGTH} characters or fewer`).optional(),
   referralNotes: z.string().trim().optional(),
+  referralRunId: z.string().optional(),
   diagnoses: z.array(
     z.object({
       details: z.string().trim().min(1, 'Diagnosis details are required'),
@@ -58,7 +61,9 @@ const blank = () => ({
   treatmentPlan: '',
   remarks: '',
   referredFor: 'Not Referred',
+  referralSummary: '',
   referralNotes: '',
+  referralRunId: '',
   diagnoses: [{ key: 0, details: '', category: '' }],
   orders: [] as OrderLine[],
 })
@@ -69,6 +74,9 @@ const form = ref(blank())
 // Each save appends a consult, so the draft is the consult being written now.
 const draft = useFormDraft(() => `consult:${props.visitId}`, form)
 form.value = draft.resume(blank())
+// Drafts saved before the referral summary and run existed lack them.
+form.value.referralSummary ??= ''
+form.value.referralRunId ??= ''
 // Drafts saved before orders were by active ingredient named a brand instead; that choice cannot carry over.
 form.value.orders = (form.value.orders ?? []).map(o => ({ ...o, medicationActiveIngredientId: o.medicationActiveIngredientId ?? '' }))
 nextKey = Math.max(0, ...form.value.diagnoses.map(d => d.key), ...form.value.orders.map(o => o.key)) + 1
@@ -158,6 +166,7 @@ function ingredientName(id: string) {
 const { user } = useCurrentUser()
 const consultMutation = useOfflineMutation(createConsult)
 const createReferral = useCreateReferral()
+const { data: referralRuns } = useReferralRunsList()
 const createOrderMutation = useCreateOrder()
 const isSaving = consultMutation.isPending
 
@@ -195,9 +204,21 @@ async function submit() {
     focusFirstInvalid(formEl.value)
     return
   }
-  errors.value = {}
   const data: ConsultFormValues = parsed.data
   const hasReferral = Boolean(data.referredFor && data.referredFor !== 'Not Referred')
+  // A run that has since stopped accepting referrals (or left) would make the server refuse the referral.
+  if (hasReferral && data.referralRunId) {
+    const today = todayIsoDate()
+    const stillOpen = runsToPick((referralRuns.value ?? []).filter(r => r.date >= today)).some(r => r.id === data.referralRunId)
+    if (referralRuns.value && !stillOpen) {
+      errors.value = { referralRunId: 'This run is no longer accepting referrals. Choose another run, or leave it unscheduled.' }
+      toast.error('Please choose a run that is still open.')
+      await nextTick()
+      focusFirstInvalid(formEl.value)
+      return
+    }
+  }
+  errors.value = {}
   const consultId = uuidv7()
   const consultDate = new Date().toISOString()
 
@@ -216,6 +237,7 @@ async function submit() {
       treatmentPlan: data.treatmentPlan || null,
       remarks: data.remarks || null,
       referredFor: hasReferral ? data.referredFor! : null,
+      referralSummary: hasReferral && data.referralSummary ? data.referralSummary : null,
       referralNotes: hasReferral && data.referralNotes ? data.referralNotes : null,
       diagnoses: data.diagnoses.map(d => ({ id: uuidv7(), details: d.details, category: d.category as DiagnosisCategory })),
     })
@@ -234,7 +256,9 @@ async function submit() {
       await createReferral.mutateAsync({
         consultId,
         referredFor: data.referredFor!,
+        referralSummary: data.referralSummary || undefined,
         referralNotes: data.referralNotes || undefined,
+        referralRunId: data.referralRunId || undefined,
         context: referralContext(consultDate),
       })
       if (!outcome.queued) toast.success('Referral submitted!')
@@ -486,6 +510,36 @@ useSaveShortcut(submit)
                 v-model="form.referralNotes"
                 :rows="2"
                 placeholder="Type your referral notes here..."
+              />
+            </FormField>
+          </div>
+          <div v-if="form.referredFor && form.referredFor !== 'Not Referred'" class="grid grid-cols-1 gap-2 sm:grid-cols-[1fr_16rem]">
+            <FormField
+              v-slot="{ id, describedby, invalid }"
+              label="Referral summary"
+              :error="errors.referralSummary"
+              :hint="`${(form.referralSummary ?? '').length}/${REFERRAL_SUMMARY_MAX_LENGTH}. A short summary for the referral list and PDF.`"
+            >
+              <Input
+                :id="id"
+                v-model="form.referralSummary"
+                :maxlength="REFERRAL_SUMMARY_MAX_LENGTH"
+                placeholder="e.g. Suspected cardiac arrhythmia, needs ECG"
+                :aria-describedby="describedby"
+                :aria-invalid="invalid || undefined"
+              />
+            </FormField>
+            <FormField
+              v-slot="{ id, describedby, invalid }"
+              label="Referral run"
+              :error="errors.referralRunId"
+              hint="Optional. Schedule it now or later on the referral."
+            >
+              <ReferralRunSelect
+                :id="id"
+                v-model="form.referralRunId"
+                :aria-describedby="describedby"
+                :aria-invalid="invalid || undefined"
               />
             </FormField>
           </div>

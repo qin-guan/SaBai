@@ -1,0 +1,45 @@
+/**
+ * Rules for files uploaded to `POST /files`, checked here first so a bad pick is
+ * explained before anything is sent. The API repeats every check (it reads the
+ * type from the file's bytes and ignores the browser's).
+ */
+
+/** 25 MB, as `StoredFile.MaxBytes` in the API. */
+export const MAX_UPLOAD_BYTES = 26_214_400
+
+/** Extensions the API accepts, by file type: PDF, JPEG, PNG and DOCX. */
+export const UPLOAD_EXTENSIONS = ['.pdf', '.jpg', '.jpeg', '.png', '.docx'] as const
+
+/** For an `<input type="file" accept>`. */
+export const UPLOAD_ACCEPT = UPLOAD_EXTENSIONS.join(',')
+
+export const UPLOAD_TYPES_HINT = 'PDF, JPEG, PNG or DOCX, up to 25 MB'
+
+/** "1.4 MB", "820 KB", "12 B". */
+export function formatFileSize(bytes: number | bigint): string {
+  const size = Number(bytes)
+  if (!Number.isFinite(size) || size < 0)
+    return ''
+  if (size < 1024)
+    return `${size} B`
+  if (size < 1024 * 1024)
+    return `${Math.round(size / 1024)} KB`
+  return `${(size / (1024 * 1024)).toFixed(1)} MB`
+}
+
+/** Why a picked file cannot be uploaded, or null when it can. */
+export function uploadFileError(file: { name: string, size: number }): string | null {
+  const name = file.name.trim()
+  if (!name)
+    return 'The file has no name.'
+  if (name.length > 255)
+    return `${name} - The file name is too long.`
+  if (file.size === 0)
+    return `${name} - The file is empty.`
+  if (file.size > MAX_UPLOAD_BYTES)
+    return `${name} - The file is too large (${formatFileSize(file.size)}). The most is 25 MB.`
+  const lower = name.toLowerCase()
+  if (!UPLOAD_EXTENSIONS.some(extension => lower.endsWith(extension)))
+    return `${name} - Only PDF, JPEG, PNG and DOCX files can be uploaded.`
+  return null
+}

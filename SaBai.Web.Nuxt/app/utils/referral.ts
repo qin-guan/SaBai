@@ -13,6 +13,9 @@ export type ReferralListItem = SaBaiAPIEndpointsReferralsListGetResponse & {
   patientDisplayId?: string
 }
 
+/** The longest referral summary the API takes. */
+export const REFERRAL_SUMMARY_MAX_LENGTH = 255
+
 export const GUARDIANS_CONTACTED = ['Yes', 'No', 'NotApplicable'] as const
 export type GuardiansContacted = (typeof GUARDIANS_CONTACTED)[number]
 
@@ -115,11 +118,15 @@ export function referralStateBadgeClass(state: SaBaiAPIDomainReferralStateKey): 
 }
 
 export const UNASSIGNED_PN_ON_RUN_KEY = '__unassigned__'
+/** The run filter's value for referrals not scheduled on any run. */
+export const UNSCHEDULED_RUN_KEY = '__unscheduled__'
 
 export interface ReferralFilterOptions {
   search?: string
   villageCodeId?: string | null
   memberOnRunId?: string | null
+  /** A run's id, or `UNSCHEDULED_RUN_KEY` for referrals on no run. */
+  referralRunId?: string | null
   referralState?: SaBaiAPIDomainReferralStateKey | null
   referralStates?: readonly SaBaiAPIDomainReferralStateKey[] | null
   tags?: readonly string[] | null
@@ -144,6 +151,16 @@ export function matchesReferral(item: ReferralListItem, filters: ReferralFilterO
     }
   }
 
+  if (filters.referralRunId) {
+    if (filters.referralRunId === UNSCHEDULED_RUN_KEY) {
+      if (item.referralRunId)
+        return false
+    }
+    else if (item.referralRunId !== filters.referralRunId) {
+      return false
+    }
+  }
+
   if (filters.referralState && item.referralState !== filters.referralState)
     return false
 
@@ -162,6 +179,7 @@ export function matchesReferral(item: ReferralListItem, filters: ReferralFilterO
     item.patientDisplayId ?? '',
     item.villageCode,
     item.referredFor,
+    item.referralSummary ?? '',
     item.referralNotes ?? '',
     item.referralOutcome ?? '',
     REFERRAL_STATE_LABELS[item.referralState] ?? item.referralState,

@@ -12,6 +12,7 @@ import {
   updateReferralMoney,
   updateReferralOutcome,
   updateReferralParty,
+  updateReferralRun,
   updateReferralState,
   type CreateReferralContext,
   type RecordPnRepaymentVars,
@@ -21,6 +22,7 @@ import {
   type UpdateReferralMoneyVars,
   type UpdateReferralOutcomeVars,
   type UpdateReferralPartyVars,
+  type UpdateReferralRunVars,
   type UpdateReferralStateVars,
 } from '~/offline/mutations/referrals'
 import type { OfflineMutationDef } from '~/offline/defineOfflineMutation'
@@ -34,7 +36,11 @@ export interface CreateReferralInput {
   id?: string
   consultId: string
   referredFor: string
+  /** Up to 255 characters. */
+  referralSummary?: string | null
   referralNotes?: string | null
+  /** Schedules the referral on a run that is accepting new referrals. */
+  referralRunId?: string | null
   /** Lets the referral appear in the referral list and open while it is still waiting to be sent. */
   context?: CreateReferralContext
 }
@@ -44,6 +50,7 @@ export type UpdateReferralOutcomeInput = UpdateReferralOutcomeVars
 export type UpdateReferralBoothInput = UpdateReferralBoothVars
 export type UpdateReferralPartyInput = UpdateReferralPartyVars
 export type UpdateReferralMoneyInput = UpdateReferralMoneyVars
+export type UpdateReferralRunInput = UpdateReferralRunVars
 
 interface MutateCallbacks<TResult> {
   onSuccess?: (outcome: OfflineMutationOutcome<TResult>) => void
@@ -105,7 +112,9 @@ export function useCreateReferral() {
     id: input.id ?? uuidv7(),
     consultId: input.consultId,
     referredFor: input.referredFor.trim(),
+    referralSummary: input.referralSummary?.trim() || null,
     referralNotes: input.referralNotes?.trim() || null,
+    referralRunId: input.referralRunId || null,
     context: input.context,
   }))
 }
@@ -145,6 +154,15 @@ export function useUpdateReferralParty() {
  */
 export function useUpdateReferralMoney() {
   return useOfflineWrite(updateReferralMoney, (input: UpdateReferralMoneyInput) => input)
+}
+
+/**
+ * Schedules a referral on a run, moves it to another, or unschedules it
+ * (`referralRunId: null`). Only the run changes, so it never overwrites
+ * other edits to the referral.
+ */
+export function useUpdateReferralRun() {
+  return useOfflineWrite(updateReferralRun, (input: UpdateReferralRunInput) => input)
 }
 
 export type RecordPnRepaymentInput = RecordPnRepaymentVars

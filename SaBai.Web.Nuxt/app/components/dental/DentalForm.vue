@@ -21,6 +21,7 @@ const SECTIONS = [
   { id: 'treatment-provided', title: 'Treatment Provided', tab: 'Treatment Provided' },
   { id: 'referral', title: 'Referral', tab: 'Referral' },
   { id: 'remarks', title: 'Remarks', tab: 'Remarks' },
+  { id: 'attachments', title: 'Attachments', tab: 'Attachments' },
 ] as const
 
 const { data, isLoading } = useVisitDental(() => props.visitId)
@@ -242,6 +243,10 @@ const extraIds = { brushingFrequency: useId(), sugarConsumption: useId(), referr
         <FormField v-slot="{ id }" label="Remarks" hide-label>
           <Textarea :id="id" v-model="form.remarks" :rows="3" placeholder="Additional notes..." />
         </FormField>
+      </AppPanel>
+
+      <AppPanel :id="SECTIONS[7].id" :step="8" :title="SECTIONS[7].title" description="X-rays, photos and reports for this consultation.">
+        <DentalAttachments :visit-id="props.visitId" :patient-id="props.patientId" :saved="!!data?.id" />
       </AppPanel>
     </div>
 

@@ -151,6 +151,9 @@ const trailing = [
         <p class="text-xs font-semibold text-chrome">
           Referred for: {{ consult.referredFor }}
         </p>
+        <p v-if="consult.referralSummary" class="mt-0.5 text-xs font-semibold break-words">
+          {{ consult.referralSummary }}
+        </p>
         <p v-if="consult.referralNotes" class="mt-0.5 text-xs text-muted-foreground whitespace-pre-wrap break-words">
           {{ consult.referralNotes }}
         </p>

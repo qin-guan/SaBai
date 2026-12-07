@@ -15,7 +15,9 @@ import {
   REFERRAL_STATE_OPTIONS,
   REFERRAL_STATES,
   referralStateBadgeClass,
+  REFERRAL_SUMMARY_MAX_LENGTH,
   UNASSIGNED_PN_ON_RUN_KEY,
+  UNSCHEDULED_RUN_KEY,
   type ReferralListItem,
 } from '~/utils/referral'
 
@@ -42,6 +44,10 @@ const sampleReferral: ReferralListItem = {
   amountPaidRiels: null,
   memberWhoPaidId: null,
   memberOnRunId: null,
+  referralSummary: 'Suspected arrhythmia',
+  referralRunId: null,
+  runDate: null,
+  runTime: null,
 }
 
 describe('referral constants & options', () => {
@@ -259,5 +265,26 @@ describe('referral workflow form', () => {
     expect(inReferralStatusGroup('CompletedFailure', 'Completed')).toBe(true)
     expect(inReferralStatusGroup('New', 'Completed')).toBe(false)
     expect(inReferralStatusGroup('None', null)).toBe(true)
+  })
+})
+
+describe('referral summary and run', () => {
+  it('searches the summary', () => {
+    expect(matchesReferral({ ...sampleReferral, referralSummary: 'Needs echocardiogram' }, { search: 'echocardiogram' })).toBe(true)
+    expect(matchesReferral({ ...sampleReferral, referralSummary: null }, { search: 'echocardiogram' })).toBe(false)
+  })
+
+  it('caps the summary at what the API takes', () => {
+    expect(REFERRAL_SUMMARY_MAX_LENGTH).toBe(255)
+  })
+
+  it('filters by scheduled run and by unscheduled', () => {
+    const scheduled: ReferralListItem = { ...sampleReferral, referralRunId: 'run-1', runDate: '2026-12-08', runTime: '09:00:00' }
+    expect(matchesReferral(scheduled, { referralRunId: 'run-1' })).toBe(true)
+    expect(matchesReferral(scheduled, { referralRunId: 'run-2' })).toBe(false)
+    expect(matchesReferral(scheduled, { referralRunId: UNSCHEDULED_RUN_KEY })).toBe(false)
+    expect(matchesReferral(sampleReferral, { referralRunId: UNSCHEDULED_RUN_KEY })).toBe(true)
+    expect(matchesReferral(sampleReferral, { referralRunId: 'run-1' })).toBe(false)
+    expect(matchesReferral(sampleReferral, { referralRunId: null })).toBe(true)
   })
 })

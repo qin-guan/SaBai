@@ -12,10 +12,12 @@ import {
   REFERRAL_STATE_OPTIONS,
   REFERRAL_STATUS_GROUPS,
   UNASSIGNED_PN_ON_RUN_KEY,
+  UNSCHEDULED_RUN_KEY,
   type ReferralListItem,
   type ReferralStatusGroup,
 } from '@/utils/referral'
 import { formatBillAmount, hasReferralBill } from '@/utils/referralBills'
+import { formatRunLabel, referralRunLabel, sortRuns } from '@/utils/referralRun'
 
 /**
  * Referral worklist, laid out like the patient list: a status strip on top
@@ -30,12 +32,14 @@ const { data: referrals, isLoading, isError, error } = useReferralsList()
 const { data: patientsData } = usePatientsList()
 const { data: staff } = useStaffUsersList()
 const { villageCodes } = useVillageCode()
+const { data: runs } = useReferralRunsList()
 
 // Kept for the session so coming back from a referral restores the view.
 const filters = useState('referrals:filters', () => ({
   search: '',
   villageId: '',
   memberOnRunId: '',
+  referralRunId: '',
   status: null as ReferralStatusGroup | null,
   tags: [] as string[],
   tagMatchMode: 'any' as TagMatchMode,
@@ -65,6 +69,9 @@ const pnOnRunOptions = computed(() => {
     .sort((a, b) => a.label.localeCompare(b.label))
 })
 
+/** Runs a referral is on (or that exist), for the run filter; in departure order. */
+const runFilterOptions = computed(() => sortRuns(runs.value ?? []).map(run => ({ value: run.id, label: formatRunLabel(run) })))
+
 const enrichedReferrals = computed<ReferralListItem[]>(() =>
   (referrals.value ?? []).map((item) => {
     const patient = patientsById.value.get(item.patientId)
@@ -83,6 +90,7 @@ const matching = computed(() => {
     search: filters.value.search,
     villageCodeId: filters.value.villageId || null,
     memberOnRunId: filters.value.memberOnRunId || null,
+    referralRunId: filters.value.referralRunId || null,
     tags: filters.value.tags,
     tagMatchMode: filters.value.tagMatchMode,
     referralStates: filters.value.statuses,
@@ -119,6 +127,7 @@ const hasFilters = computed(
     !!filters.value.search ||
     !!filters.value.villageId ||
     !!filters.value.memberOnRunId ||
+    !!filters.value.referralRunId ||
     !!filters.value.status ||
     filters.value.tags.length > 0 ||
     filters.value.statuses.length > 0,
@@ -133,6 +142,7 @@ function clearFilters() {
     search: '',
     villageId: '',
     memberOnRunId: '',
+    referralRunId: '',
     status: null,
     tags: [],
     tagMatchMode: 'any',
@@ -317,6 +327,17 @@ const gridCols = 'md:grid-cols-[2rem_minmax(9rem,1fr)_minmax(0,2fr)_5.5rem_11rem
               {{ opt.label }}
             </NativeSelectOption>
           </NativeSelect>
+          <NativeSelect v-model="filters.referralRunId" aria-label="Scheduled run" class="bg-card sm:w-52">
+            <NativeSelectOption value="">
+              All runs
+            </NativeSelectOption>
+            <NativeSelectOption :value="UNSCHEDULED_RUN_KEY">
+              Not scheduled
+            </NativeSelectOption>
+            <NativeSelectOption v-for="opt in runFilterOptions" :key="opt.value" :value="opt.value">
+              {{ opt.label }}
+            </NativeSelectOption>
+          </NativeSelect>
           <TagFilter
             v-model="filters.tags"
             v-model:match-mode="filters.tagMatchMode"
@@ -449,11 +470,17 @@ const gridCols = 'md:grid-cols-[2rem_minmax(9rem,1fr)_minmax(0,2fr)_5.5rem_11rem
                 <p class="font-bold text-chrome">
                   {{ r.referredFor }}
                 </p>
+                <p v-if="r.referralSummary" class="mt-0.5 line-clamp-2 break-words text-foreground">
+                  {{ r.referralSummary }}
+                </p>
                 <p v-if="r.referralOutcome" class="truncate text-success">
                   <span class="font-semibold">Outcome:</span> {{ r.referralOutcome }}
                 </p>
                 <p v-else-if="r.referralNotes" class="line-clamp-2 text-muted-foreground md:line-clamp-1">
                   {{ r.referralNotes }}
+                </p>
+                <p v-if="referralRunLabel(r)" class="mt-0.5 text-xs text-muted-foreground">
+                  Scheduled: <span class="font-medium text-foreground tabular-nums">{{ referralRunLabel(r) }}</span>
                 </p>
                 <p v-if="r.memberOnRunId" class="mt-0.5 text-xs text-muted-foreground">
                   Run: <span class="font-medium text-foreground">{{ memberName(r.memberOnRunId) ?? 'PN assigned' }}</span>
@@ -465,8 +492,9 @@ const gridCols = 'md:grid-cols-[2rem_minmax(9rem,1fr)_minmax(0,2fr)_5.5rem_11rem
 
               <span class="hidden text-xs text-muted-foreground tabular-nums md:block">{{ shortDate(r.createdAt) }}</span>
 
-              <div class="relative z-[1] col-start-2 md:col-start-auto">
+              <div class="relative z-[1] col-start-2 flex min-w-0 flex-col items-start gap-1 md:col-start-auto">
                 <ReferralStateDropdown v-model="r.referralState" :referral-id="r.id" :patient-name="r.patientName" :label="`Status for ${r.patientName}`" class="w-full! min-w-0!" />
+                <ReferralPdfLink :referral-id="r.id" :patient-name="r.patientName" variant="ghost" size="sm" label="PDF" />
               </div>
             </div>
           </li>

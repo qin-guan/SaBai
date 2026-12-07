@@ -8,6 +8,11 @@ import {
   saBaiAPIEndpointsReferralPartnersDeleteDeleteEndpoint,
   saBaiAPIEndpointsReferralPartnersListGetEndpoint,
   saBaiAPIEndpointsReferralPartnersUpdatePutEndpoint,
+  saBaiAPIEndpointsReferralRunsCreateDayPostEndpoint,
+  saBaiAPIEndpointsReferralRunsCreatePostEndpoint,
+  saBaiAPIEndpointsReferralRunsDeleteDeleteEndpoint,
+  saBaiAPIEndpointsReferralRunsListGetEndpoint,
+  saBaiAPIEndpointsReferralRunsUpdatePutEndpoint,
   saBaiAPIEndpointsReferralsCreatePostEndpoint,
   saBaiAPIEndpointsReferralsGetEndpoint,
   saBaiAPIEndpointsReferralsListByConsultGetEndpoint,
@@ -16,6 +21,7 @@ import {
   saBaiAPIEndpointsReferralsUpdateMoneyPatchEndpoint,
   saBaiAPIEndpointsReferralsUpdateOutcomePatchEndpoint,
   saBaiAPIEndpointsReferralsUpdatePartyPatchEndpoint,
+  saBaiAPIEndpointsReferralsUpdateRunPatchEndpoint,
   saBaiAPIEndpointsReferralsUpdateStatePatchEndpoint,
 } from '@sabai/sdk/clients'
 import type {
@@ -24,6 +30,7 @@ import type {
   SaBaiAPIEndpointsPnLedgerListGetPnMemberBalanceResponse,
   SaBaiAPIEndpointsPnLedgerListGetResponse,
   SaBaiAPIEndpointsReferralPartnersListGetResponse,
+  SaBaiAPIEndpointsReferralRunsListGetResponse,
   SaBaiAPIEndpointsReferralsGetResponse,
   SaBaiAPIEndpointsReferralsListByConsultGetResponse,
   SaBaiAPIEndpointsReferralsListGetResponse,
@@ -33,6 +40,7 @@ import { registerOfflinePrefetch } from '~/offline/prefetch'
 import { apiConfig, queryKeys } from '~/utils/api'
 import { getApiErrorStatus } from '~/utils/apiErrors'
 import type { GuardiansContacted, ReferralServiceClass } from '~/utils/referral'
+import { sortRuns } from '~/utils/referralRun'
 
 /**
  * Referrals and referral partners: reads, offline-capable writes and the
@@ -41,6 +49,7 @@ import type { GuardiansContacted, ReferralServiceClass } from '~/utils/referral'
  * - `queryKeys.referral(id)`: one referral with its booth, party and money parts,
  * - `queryKeys.referralsByConsult(consultId)`: the referrals of one consult,
  * - `queryKeys.referralPartners()`: partners, active first,
+ * - `queryKeys.referralRuns()`: referral runs in departure order,
  * - `queryKeys.pnLedger()`: per-PN balances and double-entry ledger entries.
  */
 
@@ -48,6 +57,7 @@ export type ReferralDetail = SaBaiAPIEndpointsReferralsGetResponse
 export type ReferralListEntry = SaBaiAPIEndpointsReferralsListGetResponse
 export type ConsultReferral = SaBaiAPIEndpointsReferralsListByConsultGetResponse
 export type ReferralPartner = SaBaiAPIEndpointsReferralPartnersListGetResponse
+export type ReferralRun = SaBaiAPIEndpointsReferralRunsListGetResponse
 export type PnLedgerData = SaBaiAPIEndpointsPnLedgerListGetResponse
 export type PnLedgerEntryResponse = SaBaiAPIEndpointsPnLedgerListGetPnLedgerEntryResponse
 export type PnMemberBalanceResponse = SaBaiAPIEndpointsPnLedgerListGetPnMemberBalanceResponse
@@ -79,6 +89,11 @@ export async function fetchReferralPartners(signal?: AbortSignal) {
   return sortReferralPartners(await saBaiAPIEndpointsReferralPartnersListGetEndpoint({ ...apiConfig, signal }).unwrap())
 }
 
+/** Runs in departure order (date, then time). */
+export async function fetchReferralRuns(signal?: AbortSignal) {
+  return sortRuns(await saBaiAPIEndpointsReferralRunsListGetEndpoint({ ...apiConfig, signal }).unwrap())
+}
+
 /** Referrals still being worked; their pages are downloaded for offline use. */
 const OPEN_STATES: readonly SaBaiAPIDomainReferralStateKey[] = ['New', 'Seen', 'Outgoing']
 const PREFETCH_DETAIL_CONCURRENCY = 4
@@ -87,6 +102,8 @@ registerOfflinePrefetch('referrals', async (queryClient) => {
   const [referrals] = await Promise.all([
     queryClient.fetchQuery({ queryKey: queryKeys.referrals(), queryFn: ({ signal }) => fetchReferrals(signal) }),
     queryClient.fetchQuery({ queryKey: queryKeys.referralPartners(), queryFn: ({ signal }) => fetchReferralPartners(signal) }),
+    // The consult form and the referral page schedule referrals on these.
+    queryClient.fetchQuery({ queryKey: queryKeys.referralRuns(), queryFn: ({ signal }) => fetchReferralRuns(signal) }),
     // The referral page names the PN members and staff from this list.
     queryClient.fetchQuery({
       queryKey: queryKeys.staffUsers(),
@@ -112,7 +129,8 @@ export type ReferralPatch = Partial<Pick<ReferralDetail,
   | 'referredToId' | 'memberInChargeId' | 'guardiansContacted' | 'classOfService'
   | 'descriptionOfService' | 'patientSummaryFromScreening' | 'remarksAtBooth'
   | 'memberOnRunId' | 'presentAtReferralParty' | 'referralPartyResults' | 'followUp' | 'doctorsUpdated'
-  | 'amountPaidUsd' | 'amountPaidRiels' | 'memberWhoPaidId'>>
+  | 'amountPaidUsd' | 'amountPaidRiels' | 'memberWhoPaidId'
+  | 'referralRunId' | 'runDate' | 'runTime'>>
 
 const CONSULT_REFERRALS_KEY = ['referrals', 'consult'] as const
 
@@ -124,7 +142,13 @@ const LIST_PATCH_KEYS = [
   'amountPaidUsd',
   'amountPaidRiels',
   'memberWhoPaidId',
+  'referralRunId',
+  'runDate',
+  'runTime',
 ] as const
+
+/** Shown on the consult's referral list as well as the full list. */
+const CONSULT_PATCH_KEYS = ['referralState', 'referralOutcome', 'referralRunId', 'runDate', 'runTime'] as const
 
 /** Sets `patch` on the referral wherever it is cached (detail, list row, consult list). */
 function patchReferral(queryClient: QueryClient, id: string, patch: ReferralPatch) {
@@ -138,10 +162,12 @@ function patchReferral(queryClient: QueryClient, id: string, patch: ReferralPatc
   if (Object.keys(listPatch).length === 0) return
   queryClient.setQueryData<ReferralListEntry[]>(queryKeys.referrals(), old =>
     old?.map(r => (r.id === id ? { ...r, ...listPatch } : r)))
-  if (listPatch.referralState !== undefined || listPatch.referralOutcome !== undefined) {
-    const consultPatch: Partial<Pick<ConsultReferral, 'referralState' | 'referralOutcome'>> = {}
-    if (listPatch.referralState !== undefined) consultPatch.referralState = listPatch.referralState
-    if (listPatch.referralOutcome !== undefined) consultPatch.referralOutcome = listPatch.referralOutcome
+  const consultPatch: Partial<ConsultReferral> = {}
+  for (const key of CONSULT_PATCH_KEYS) {
+    if (listPatch[key] !== undefined)
+      (consultPatch as Record<string, unknown>)[key] = listPatch[key]
+  }
+  if (Object.keys(consultPatch).length > 0) {
     queryClient.setQueriesData<ConsultReferral[]>({ queryKey: CONSULT_REFERRALS_KEY }, old =>
       old?.map(r => (r.id === id ? { ...r, ...consultPatch } : r)))
   }
@@ -191,20 +217,31 @@ export interface CreateReferralVars {
   id: string
   consultId: string
   referredFor: string
+  /** Up to 255 characters; shown in the lists and on the PDF. */
+  referralSummary?: string | null
   referralNotes: string | null
+  /** The run to schedule the referral on (it must be accepting new referrals). */
+  referralRunId?: string | null
   /** Optimistic display only; not sent. */
   context?: CreateReferralContext
 }
 
-function optimisticReferral(vars: CreateReferralVars, now: string) {
+function optimisticReferral(vars: CreateReferralVars, now: string, queryClient: QueryClient) {
+  const run = vars.referralRunId
+    ? queryClient.getQueryData<ReferralRun[]>(queryKeys.referralRuns())?.find(r => r.id === vars.referralRunId)
+    : undefined
   const base: ConsultReferral = {
     id: vars.id,
     referredFor: vars.referredFor,
+    referralSummary: vars.referralSummary ?? null,
     referralNotes: vars.referralNotes,
     referralState: 'New',
     referralOutcome: null,
     consultId: vars.consultId,
     createdAt: now,
+    referralRunId: vars.referralRunId ?? null,
+    runDate: run?.date ?? null,
+    runTime: run?.time ?? null,
   }
   return base
 }
@@ -215,7 +252,8 @@ export const createReferral = defineOfflineMutation({
   describe: (vars: CreateReferralVars) =>
     `Referral${vars.context ? ` for ${vars.context.patientName}` : ''}: ${vars.referredFor}`,
   recordIds: vars => [vars.id],
-  dependsOn: vars => [vars.consultId, ...(vars.context ? [vars.context.patientId] : [])],
+  // The run may have been added on this device too.
+  dependsOn: vars => [vars.consultId, ...(vars.context ? [vars.context.patientId] : []), ...(vars.referralRunId ? [vars.referralRunId] : [])],
   revert: (vars, queryClient) => {
     queryClient.setQueryData<ConsultReferral[]>(queryKeys.referralsByConsult(vars.consultId), old => old?.filter(r => r.id !== vars.id))
     queryClient.setQueryData<ReferralListEntry[]>(queryKeys.referrals(), old => old?.filter(r => r.id !== vars.id))
@@ -229,13 +267,15 @@ export const createReferral = defineOfflineMutation({
         id: vars.id,
         consultId: vars.consultId,
         referredFor: vars.referredFor,
+        referralSummary: vars.referralSummary || null,
         referralNotes: vars.referralNotes,
+        referralRunId: vars.referralRunId || null,
       },
     }).unwrap(),
   optimistic: (vars, queryClient) => {
     const existing = queryClient.getQueryData<ConsultReferral[]>(queryKeys.referralsByConsult(vars.consultId))
       ?.find(r => r.id === vars.id)
-    const created = existing ?? optimisticReferral(vars, new Date().toISOString())
+    const created = existing ?? optimisticReferral(vars, new Date().toISOString(), queryClient)
     // A consult made offline has no cached list yet; start one.
     queryClient.setQueryData<ConsultReferral[]>(queryKeys.referralsByConsult(vars.consultId), old =>
       upsertById(old ?? [], created))
@@ -289,6 +329,8 @@ export const createReferral = defineOfflineMutation({
   onSuccess: async (_created, vars, queryClient) => {
     await queryClient.invalidateQueries({ queryKey: queryKeys.referrals() })
     await queryClient.invalidateQueries({ queryKey: queryKeys.referralsByConsult(vars.consultId) })
+    // A run's referral count changed.
+    if (vars.referralRunId) await queryClient.invalidateQueries({ queryKey: queryKeys.referralRuns() })
   },
 })
 
@@ -345,6 +387,47 @@ export const updateReferralOutcome = defineOfflineMutation({
     }).unwrap(),
   optimistic: (vars, queryClient) => patchReferral(queryClient, vars.id, { referralOutcome: vars.referralOutcome }),
   onSuccess: (updated, _vars, queryClient) => afterPatch(updated, queryClient),
+})
+
+export interface UpdateReferralRunVars extends Labelled {
+  /** The run to schedule the referral on, or null to unschedule it. */
+  referralRunId: string | null
+  /** Shown in the pending-changes list. */
+  runLabel?: string
+}
+
+export const updateReferralRun = defineOfflineMutation({
+  key: 'referrals.run',
+  describe: (vars: UpdateReferralRunVars) =>
+    vars.referralRunId
+      ? `Schedule referral${forPatient(vars)}${vars.runLabel ? ` on ${vars.runLabel}` : ''}`
+      : `Unschedule referral${forPatient(vars)}`,
+  recordIds: vars => [vars.id],
+  // The run may have been added on this device too.
+  dependsOn: vars => (vars.referralRunId ? [vars.referralRunId] : []),
+  // The referral page shows the referral detail.
+  baseQueries: vars => [queryKeys.referral(vars.id)],
+  send: (vars, ctx) =>
+    saBaiAPIEndpointsReferralsUpdateRunPatchEndpoint({
+      ...apiConfig,
+      ...requestOptions(ctx),
+      path: { id: vars.id },
+      body: { referralRunId: vars.referralRunId },
+    }).unwrap(),
+  optimistic: (vars, queryClient) => {
+    const run = vars.referralRunId
+      ? queryClient.getQueryData<ReferralRun[]>(queryKeys.referralRuns())?.find(r => r.id === vars.referralRunId)
+      : undefined
+    patchReferral(queryClient, vars.id, {
+      referralRunId: vars.referralRunId,
+      runDate: run?.date ?? null,
+      runTime: run?.time ?? null,
+    })
+  },
+  onSuccess: async (updated, _vars, queryClient) => {
+    await afterFullPatch(updated, _vars, queryClient)
+    await queryClient.invalidateQueries({ queryKey: queryKeys.referralRuns() })
+  },
 })
 
 export interface UpdateReferralBoothVars extends Labelled {
@@ -703,3 +786,119 @@ export const deleteReferralPartner = defineOfflineMutation({
   },
   onSuccess: (_result, _vars, queryClient) => queryClient.invalidateQueries({ queryKey: queryKeys.referralPartners() }),
 })
+
+// ── Referral runs: writes ────────────────────────────────────────────────
+
+export interface SaveReferralRunVars {
+  id: string
+  /** "yyyy-MM-dd". */
+  date: string
+  /** "HH:mm:ss". */
+  time: string
+  isAcceptingNewReferrals: boolean
+}
+
+export interface DeleteReferralRunVars {
+  id: string
+  /** Shown in the pending-changes list. */
+  label: string
+}
+
+export interface CreateReferralRunDayVars {
+  /** "yyyy-MM-dd". */
+  date: string
+}
+
+function upsertRun(queryClient: QueryClient, run: ReferralRun) {
+  queryClient.setQueryData<ReferralRun[]>(queryKeys.referralRuns(), old => old && sortRuns(upsertById(old, run, false)!))
+}
+
+function optimisticRun(queryClient: QueryClient, vars: SaveReferralRunVars): ReferralRun {
+  const now = new Date().toISOString()
+  const cached = queryClient.getQueryData<ReferralRun[]>(queryKeys.referralRuns())?.find(r => r.id === vars.id)
+  return { createdAt: now, referralCount: 0, ...cached, ...vars, updatedAt: now }
+}
+
+/** A run's date and time show on its referrals, so their caches are refreshed too. */
+const refreshRunsAndReferrals = async (queryClient: QueryClient) => {
+  await queryClient.invalidateQueries({ queryKey: queryKeys.referralRuns() })
+  await queryClient.invalidateQueries({ queryKey: queryKeys.referrals() })
+}
+
+export const createReferralRun = defineOfflineMutation({
+  key: 'referralRuns.create',
+  creates: true,
+  describe: (vars: SaveReferralRunVars) => `New referral run ${vars.date} ${vars.time.slice(0, 5)}`,
+  recordIds: vars => [vars.id],
+  send: (vars, ctx) =>
+    saBaiAPIEndpointsReferralRunsCreatePostEndpoint({
+      ...apiConfig,
+      ...requestOptions(ctx),
+      body: { id: vars.id, date: vars.date, time: vars.time, isAcceptingNewReferrals: vars.isAcceptingNewReferrals },
+    }).unwrap(),
+  optimistic: (vars, queryClient) => upsertRun(queryClient, optimisticRun(queryClient, vars)),
+  revert: (vars, queryClient) => {
+    queryClient.setQueryData<ReferralRun[]>(queryKeys.referralRuns(), old => old?.filter(r => r.id !== vars.id))
+  },
+  onSuccess: (saved, _vars, queryClient) => {
+    upsertRun(queryClient, saved)
+    return queryClient.invalidateQueries({ queryKey: queryKeys.referralRuns() })
+  },
+})
+
+export const updateReferralRunDetails = defineOfflineMutation({
+  key: 'referralRuns.update',
+  describe: (vars: SaveReferralRunVars) => `Edit referral run ${vars.date} ${vars.time.slice(0, 5)}`,
+  recordIds: vars => [vars.id],
+  // The management page shows the runs list.
+  baseQueries: () => [queryKeys.referralRuns()],
+  send: (vars, ctx) =>
+    saBaiAPIEndpointsReferralRunsUpdatePutEndpoint({
+      ...apiConfig,
+      ...requestOptions(ctx),
+      path: { id: vars.id },
+      body: { date: vars.date, time: vars.time, isAcceptingNewReferrals: vars.isAcceptingNewReferrals },
+    }).unwrap(),
+  optimistic: (vars, queryClient) => {
+    upsertRun(queryClient, optimisticRun(queryClient, vars))
+    // Its referrals show the run's date and time.
+    const patch = { runDate: vars.date, runTime: vars.time }
+    queryClient.setQueryData<ReferralListEntry[]>(queryKeys.referrals(), old =>
+      old?.map(r => (r.referralRunId === vars.id ? { ...r, ...patch } : r)))
+  },
+  onSuccess: async (saved, _vars, queryClient) => {
+    upsertRun(queryClient, saved)
+    await refreshRunsAndReferrals(queryClient)
+  },
+})
+
+export const deleteReferralRun = defineOfflineMutation({
+  key: 'referralRuns.delete',
+  describe: (vars: DeleteReferralRunVars) => `Delete referral run ${vars.label}`,
+  recordIds: vars => [vars.id],
+  send: async (vars, ctx) => {
+    try {
+      await saBaiAPIEndpointsReferralRunsDeleteDeleteEndpoint({ ...apiConfig, ...requestOptions(ctx), path: { id: vars.id } }).unwrap()
+    }
+    catch (error) {
+      // Already gone (e.g. a replay of a delete whose response was lost): done.
+      if (getApiErrorStatus(error) !== 404) throw error
+    }
+  },
+  optimistic: (vars, queryClient) => {
+    queryClient.setQueryData<ReferralRun[]>(queryKeys.referralRuns(), old => old?.filter(r => r.id !== vars.id))
+  },
+  onSuccess: (_result, _vars, queryClient) => queryClient.invalidateQueries({ queryKey: queryKeys.referralRuns() }),
+})
+
+/**
+ * Adds a clinic day: a run at each default time (09:00 and 13:00) that has none
+ * yet. Online only: the server picks the runs' ids, so it cannot be replayed
+ * safely later (a repeat would answer 409).
+ */
+export async function createReferralRunDay(vars: CreateReferralRunDayVars, queryClient: QueryClient): Promise<ReferralRun[]> {
+  const created = await saBaiAPIEndpointsReferralRunsCreateDayPostEndpoint({ ...apiConfig, body: { date: vars.date } }).unwrap()
+  for (const run of created) upsertRun(queryClient, run)
+  await queryClient.invalidateQueries({ queryKey: queryKeys.referralRuns() })
+  return created
+}

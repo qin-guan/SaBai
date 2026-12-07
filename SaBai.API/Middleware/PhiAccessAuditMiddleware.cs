@@ -4,7 +4,7 @@ using SaBai.API.Domain;
 namespace SaBai.API.Middleware;
 
 /// <summary>
-/// Records HIPAA §164.312(b) audit entries for PHI read, search, and export requests
+/// Records audit entries for PHI exports, face searches, and replayed creates
 /// that do not mutate database rows (and therefore bypass <see cref="AuditInterceptor"/>).
 /// </summary>
 public sealed class PhiAccessAuditMiddleware(RequestDelegate next)
@@ -94,6 +94,13 @@ public sealed class PhiAccessAuditMiddleware(RequestDelegate next)
             path.EndsWith("/pdf", StringComparison.OrdinalIgnoreCase)
             || path.EndsWith("/content", StringComparison.OrdinalIgnoreCase)
             || path.EndsWith("/$everything", StringComparison.OrdinalIgnoreCase);
+
+        // Plain views and list reads are not logged: they dominate the table and say little.
+        // Only exports and face searches (which identify a person from a photo) are kept.
+        if (isRead && !isExport)
+        {
+            return;
+        }
 
         var action = isExport ? AuditAction.Exported : AuditAction.Read;
         var entityId = ExtractEntityId(path);

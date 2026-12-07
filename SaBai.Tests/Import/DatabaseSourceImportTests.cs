@@ -406,23 +406,44 @@ public sealed class DatabaseSourceImportTests(AppFixture fixture)
         await command.ExecuteNonQueryAsync();
     }
 
-    /// <summary>Row counts a dry run must leave as they were.</summary>
+    /// <summary>
+    /// Imported rows get deterministic ids stamped from 2020 (see <c>DeterministicIds</c>), so they sort
+    /// before every row the API creates. Counting only those keeps the check about the import: other
+    /// tests share this database and add their own rows while it runs.
+    /// </summary>
+    private static readonly Guid ImportedIdsEnd = ImportedIdsBelow(new DateTimeOffset(2021, 1, 1, 0, 0, 0, TimeSpan.Zero));
+
+    private static Guid ImportedIdsBelow(DateTimeOffset time)
+    {
+        var ms = time.ToUnixTimeMilliseconds();
+        Span<byte> bytes = stackalloc byte[16];
+        for (var i = 0; i < 6; i++)
+        {
+            bytes[i] = (byte)(ms >> (8 * (5 - i)));
+        }
+
+        return new Guid(bytes, bigEndian: true);
+    }
+
+    /// <summary>Row counts of imported rows, which a dry run must leave as they were.</summary>
     private static async Task<Dictionary<string, int>> CountRowsAsync(IHost host)
     {
         await using var scope = host.Services.CreateAsyncScope();
         var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        var end = ImportedIdsEnd;
+        var auditEntityIds = await db.AuditLogs.Where(x => x.EntityId != null).Select(x => x.EntityId!).ToListAsync();
         return new Dictionary<string, int>
         {
-            ["referrals"] = await db.Referrals.CountAsync(),
-            ["runs"] = await db.ReferralRuns.CountAsync(),
-            ["partners"] = await db.ReferralPartners.CountAsync(),
-            ["dental"] = await db.DentalConsults.CountAsync(),
-            ["dental with photo"] = await db.DentalConsults.CountAsync(x => x.ImageFileId != null),
-            ["attachments"] = await db.DentalAttachments.CountAsync(),
-            ["files"] = await db.Files.CountAsync(),
-            ["staff"] = await db.Users.CountAsync(),
-            ["consults with summary"] = await db.Consults.CountAsync(x => x.ReferralSummary != null),
-            ["audit"] = await db.AuditLogs.CountAsync(),
+            ["referrals"] = await db.Referrals.CountAsync(x => x.Id.CompareTo(end) < 0),
+            ["runs"] = await db.ReferralRuns.CountAsync(x => x.Id.CompareTo(end) < 0),
+            ["partners"] = await db.ReferralPartners.CountAsync(x => x.Id.CompareTo(end) < 0),
+            ["dental"] = await db.DentalConsults.CountAsync(x => x.Id.CompareTo(end) < 0),
+            ["dental with photo"] = await db.DentalConsults.CountAsync(x => x.Id.CompareTo(end) < 0 && x.ImageFileId != null),
+            ["attachments"] = await db.DentalAttachments.CountAsync(x => x.Id.CompareTo(end) < 0),
+            ["files"] = await db.Files.CountAsync(x => x.Id.CompareTo(end) < 0),
+            ["staff"] = await db.Users.CountAsync(x => x.Id.CompareTo(end) < 0),
+            ["consults with summary"] = await db.Consults.CountAsync(x => x.Id.CompareTo(end) < 0 && x.ReferralSummary != null),
+            ["audit of imported rows"] = auditEntityIds.Count(x => Guid.TryParse(x, out var id) && id.CompareTo(end) < 0),
         };
     }
 

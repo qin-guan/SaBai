@@ -358,6 +358,8 @@ public class AppDbContext(DbContextOptions<AppDbContext> options)
             entity.Property(x => x.Number).UseIdentityByDefaultColumn();
             entity.Property(x => x.Number).Metadata.SetAfterSaveBehavior(PropertySaveBehavior.Ignore);
             entity.HasIndex(x => x.Number).IsUnique();
+            // Soft delete. Restore and the deleted-patients list use IgnoreQueryFilters().
+            entity.HasQueryFilter(x => !x.IsDeleted);
             entity
                 .HasOne(x => x.VillageCode)
                 .WithMany(x => x.Patients)
@@ -369,6 +371,8 @@ public class AppDbContext(DbContextOptions<AppDbContext> options)
         {
             entity.Property(x => x.Status).HasMaxLength(100);
             entity.HasIndex(x => x.Date);
+            // A deleted patient's visits go with it, so they never reach lists, analytics or orders.
+            entity.HasQueryFilter(x => !x.Patient.IsDeleted);
             // A patient's visits are listed newest first.
             entity.HasIndex(x => new { x.PatientId, x.Date });
             entity

@@ -22,6 +22,7 @@ import {
   PhStethoscope,
   PhTag,
   PhTooth,
+  PhTrash,
   PhUserCircle,
   PhUserGear,
   PhUsers,
@@ -118,6 +119,7 @@ export const SETTINGS_PAGES: NavItem[] = [
   { name: 'Staff Users', navLabel: 'Staff users', href: paths.settingsUsers(), icon: PhUserGear, keywords: 'users staff accounts roles admin password lock two-factor 2fa', description: 'Add staff, assign roles, reset passwords and two-factor, lock accounts.', adminOnly: true },
   { name: 'Audit Log', navLabel: 'Audit log', href: paths.settingsAuditLog(), icon: PhClockCounterClockwise, keywords: 'audit log history changes activity access viewed sign-in login trail', description: 'Who viewed or changed which record, and when staff signed in.', adminOnly: true },
   { name: 'Face Index', navLabel: 'Face index', href: paths.settingsFaceIndex(), icon: PhScanSmiley, keywords: 'face index reindex re-index recognition search qdrant enrol enroll photos import rebuild', description: 'Enrol stored patient photos in face search, for example after an import.', adminOnly: true },
+  { name: 'Deleted Patients', navLabel: 'Deleted patients', href: paths.settingsDeletedPatients(), icon: PhTrash, keywords: 'deleted patients trash restore undelete recover removed', description: 'Restore patients that were deleted.', adminOnly: true },
   { name: 'Sync', href: paths.settingsSync(), icon: PhArrowsClockwise, keywords: 'sync offline outbox conflicts download pending changes', description: 'Changes saved on this device, conflicts, and downloading data for offline use.' },
 ]
 

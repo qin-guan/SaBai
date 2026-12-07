@@ -24,6 +24,38 @@ internal static class PubertyRules
         Ensure(testicularGrowth, testicularGrowthAge, "testicularGrowth", "testicularGrowthAge");
     }
 
+    /// <summary>
+    /// An age only means something while its sign is present: a PATCH that turns a sign to
+    /// "no" drops the age saved when it was "yes" (the PATCH itself can only set values).
+    /// </summary>
+    public static void ClearAgesOfAbsentSigns(PubertyAssessment entity)
+    {
+        if (entity.Pubarche == false)
+        {
+            entity.PubarcheAge = null;
+        }
+
+        if (entity.Thelarche == false)
+        {
+            entity.ThelarcheAge = null;
+        }
+
+        if (entity.Menarche == false)
+        {
+            entity.MenarcheAge = null;
+        }
+
+        if (entity.VoiceChange == false)
+        {
+            entity.VoiceChangeAge = null;
+        }
+
+        if (entity.TesticularGrowth == false)
+        {
+            entity.TesticularGrowthAge = null;
+        }
+    }
+
     private static void Ensure(bool? flag, int? age, string flagName, string ageName)
     {
         if (flag == false && age is not null)

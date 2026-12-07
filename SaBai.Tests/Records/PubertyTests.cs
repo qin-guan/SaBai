@@ -131,6 +131,41 @@ public sealed class PubertyTests(AppFixture fixture)
     }
 
     [Test]
+    public async Task PatchByVitals_FlagToFalse_ClearsTheSavedAge()
+    {
+        // Arrange
+        var client = fixture.CreateApiClient();
+        await client.LoginAsync();
+        var (_, visitId) = await RegisterAsync(client);
+        var vitalsId = await CreateVitalsAsync(client, visitId);
+        (
+            await client.PostAsJsonAsync(
+                "/puberty",
+                new
+                {
+                    vitalsId,
+                    pubarche = true,
+                    pubarcheAge = 12,
+                },
+                ApiJson.Options
+            )
+        ).EnsureSuccessStatusCode();
+
+        // Act
+        var patched = await client.PatchAsJsonAsync(
+            $"/vitals/{vitalsId}/puberty",
+            new { pubarche = false },
+            ApiJson.Options
+        );
+        var body = await patched.Content.ReadFromJsonAsync<JsonElement>(ApiJson.Options);
+
+        // Assert
+        await Assert.That(patched.StatusCode).IsEqualTo(HttpStatusCode.OK);
+        await Assert.That(body.GetProperty("pubarche").GetBoolean()).IsFalse();
+        await Assert.That(body.GetProperty("pubarcheAge").ValueKind).IsEqualTo(JsonValueKind.Null);
+    }
+
+    [Test]
     public async Task Delete_ReturnsNoContent()
     {
         // Arrange

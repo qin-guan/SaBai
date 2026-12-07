@@ -321,6 +321,13 @@ async function submit() {
 }
 
 useSaveShortcut(submit)
+
+// Each save appends a consult and resets the form, so anything differing from a blank form is unsaved.
+const isDirty = computed(() => JSON.stringify(form.value) !== JSON.stringify(blank()))
+const guard = useUnsavedChangesGuard(isDirty, {
+  save: submit,
+  discard: () => { form.value = blank(); draft.clear(form.value) },
+})
 </script>
 
 <template>
@@ -551,10 +558,12 @@ useSaveShortcut(submit)
       </div>
     </AppPanel>
     <SaveBar>
+      <span v-if="isDirty" class="text-xs font-semibold text-warning touch:text-sm">Unsaved changes</span>
       <Button type="submit" variant="success" :disabled="isSaving">
         <PhFloppyDisk aria-hidden="true" />
         {{ isSaving ? 'Saving…' : 'Save Consult' }}
       </Button>
     </SaveBar>
+    <UnsavedChangesDialog :guard="guard" what="the consult" />
   </form>
 </template>

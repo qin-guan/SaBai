@@ -38,9 +38,13 @@ export const queryKeys = {
   patient: (id: string | number) => ["patients", "detail", id] as const,
   patientVisits: (id: string | number) => ["patients", "visits", id] as const,
   patientPhoto: (id: string | number) => ["patient-photo", id] as const,
+  deletedPatients: () => ["deleted-patients"] as const,
   faceSearch: (image: string) => ["patient-face-search", image] as const,
   vitals: (visitId: string | number) => ["vitals", visitId] as const,
   eyesight: (visitId: string | number) => ["eyesight", visitId] as const,
+  /** Child vitals and the puberty assessment hang off the vitals record, not the visit. */
+  childVitals: (vitalsId: string | number) => ["child-vitals", vitalsId] as const,
+  puberty: (vitalsId: string | number) => ["puberty", vitalsId] as const,
   consults: (visitId: string | number) => ["consults", visitId] as const,
   consult: (id: string | number) => ["consult", id] as const,
   dental: (visitId: string | number) => ["dental", visitId] as const,

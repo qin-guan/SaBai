@@ -930,6 +930,9 @@ namespace SaBai.API.Migrations
                     b.Property<DateTimeOffset>("DateOfBirth")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<DateTimeOffset?>("DeletedAt")
+                        .HasColumnType("timestamp with time zone");
+
                     b.Property<string>("DrugAllergy")
                         .IsRequired()
                         .HasColumnType("text");
@@ -951,6 +954,9 @@ namespace SaBai.API.Migrations
                     b.Property<string>("IdentificationNumber")
                         .HasMaxLength(255)
                         .HasColumnType("character varying(255)");
+
+                    b.Property<bool>("IsDeleted")
+                        .HasColumnType("boolean");
 
                     b.Property<string>("LatestFaceId")
                         .HasColumnType("text")

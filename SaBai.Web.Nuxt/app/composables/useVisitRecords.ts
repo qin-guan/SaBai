@@ -1,10 +1,12 @@
 import { useQuery } from '@tanstack/vue-query'
 import type { MaybeRefOrGetter } from 'vue'
 import {
+  fetchChildVitals,
   fetchConsult,
   fetchVisitConsults,
   fetchVisitDental,
   fetchVisitEyesight,
+  fetchPuberty,
   fetchVisitVitals,
 } from '~/offline/mutations/visitRecords'
 
@@ -27,6 +29,26 @@ export function useVisitVitals(visitId: MaybeRefOrGetter<string>) {
     enabled: hasId(visitId),
     retry: false,
     queryFn: ({ signal }) => fetchVisitVitals(toValue(visitId), signal),
+  })
+}
+
+/** The vitals record's child vitals (pallor, scoliosis …); `undefined` data while none was recorded. */
+export function useVitalsChildVitals(vitalsId: MaybeRefOrGetter<string | null | undefined>) {
+  return useQuery({
+    queryKey: computed(() => queryKeys.childVitals(toValue(vitalsId) ?? '')),
+    enabled: hasId(vitalsId),
+    retry: false,
+    queryFn: ({ signal }) => fetchChildVitals(toValue(vitalsId)!, signal),
+  })
+}
+
+/** The vitals record's puberty assessment; `undefined` data while none was recorded. */
+export function useVitalsPuberty(vitalsId: MaybeRefOrGetter<string | null | undefined>) {
+  return useQuery({
+    queryKey: computed(() => queryKeys.puberty(toValue(vitalsId) ?? '')),
+    enabled: hasId(vitalsId),
+    retry: false,
+    queryFn: ({ signal }) => fetchPuberty(toValue(vitalsId)!, signal),
   })
 }
 

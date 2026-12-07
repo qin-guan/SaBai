@@ -49,6 +49,7 @@ export const paths = {
   settingsReferralRuns: () => "/settings/referral-runs",
   settingsUsers: () => "/settings/users",
   settingsFaceIndex: () => "/settings/face-index",
+  settingsDeletedPatients: () => "/settings/deleted-patients",
   /** The audit log, optionally filtered to one record's or one staff user's history. */
   settingsAuditLog: (filter?: { entityType?: string; entityId?: string | number; userId?: string }) => {
     const query = new URLSearchParams();

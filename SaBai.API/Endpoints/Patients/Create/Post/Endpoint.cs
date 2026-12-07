@@ -28,8 +28,13 @@ public sealed class Endpoint(AppDbContext db) : Endpoint<Request, Response>
 
     private async Task<Response> RegisterAsync(Request req, CancellationToken ct)
     {
-        if (await db.Patients.FindExistingAsync(req.Id, ct) is { } existing)
+        if (await db.Patients.IgnoreQueryFilters().FindExistingAsync(req.Id, ct) is { } existing)
         {
+            if (existing.IsDeleted)
+            {
+                throw new ConflictException("This patient was deleted.");
+            }
+
             return await ReplayAsync(existing, req, ct);
         }
 

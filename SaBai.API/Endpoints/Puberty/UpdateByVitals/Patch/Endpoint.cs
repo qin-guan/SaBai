@@ -84,6 +84,8 @@ public sealed class Endpoint(AppDbContext db) : Endpoint<Request, Response>
             entity.TesticularGrowthAge = testicularGrowthAge;
         }
 
+        PubertyRules.ClearAgesOfAbsentSigns(entity);
+
         if (req.AdditionalNotes is not null)
         {
             entity.AdditionalNotes = FreeText.Normalize(req.AdditionalNotes);

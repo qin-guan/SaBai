@@ -2,8 +2,32 @@
 import { PhFloppyDisk, PhWarning } from '@phosphor-icons/vue'
 import { toast } from 'vue-sonner'
 import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
-import { createVitals, updateVitals, type VitalsFields } from '~/offline/mutations/visitRecords'
+import {
+  createChildVitals,
+  createPuberty,
+  createVitals,
+  updateChildVitals,
+  updatePuberty,
+  updateVitals,
+  type VitalsFields,
+} from '~/offline/mutations/visitRecords'
+import {
+  blankChildVitals,
+  blankPuberty,
+  childVitalsFields,
+  childVitalsValues,
+  isBlank,
+  pubertyErrors,
+  pubertyFields,
+  pubertySignsFor,
+  pubertyValues,
+  showChildVitals,
+  showPuberty,
+  type ChildVitalsValues,
+  type PubertyValues,
+} from '~/utils/childVitals'
 
 const props = defineProps<{
   visitId: string
@@ -18,6 +42,9 @@ type VitalsFormValues = Record<NumberKey, string> & {
   diabetesMellitus: string
   urineTest: string
   others: string
+  /** Child vitals and puberty are separate records on the server; saved after the vitals. */
+  child: ChildVitalsValues
+  puberty: PubertyValues
 }
 
 const NUMBER_KEYS: NumberKey[] = [
@@ -29,19 +56,34 @@ const blank = (): VitalsFormValues => ({
   height: '', weight: '', temperature: '', systolic: '', diastolic: '', heartRate: '',
   hemocueCount: '', bloodGlucoseNonFasting: '', bloodGlucoseFasting: '', hba1c: '',
   diabetesMellitus: '', urineTest: '', others: '',
+  child: blankChildVitals(),
+  puberty: blankPuberty(),
 })
 
-const { data: vitalData, isLoading } = useVisitVitals(() => props.visitId)
+const { data: vitalData, isLoading: vitalsLoading } = useVisitVitals(() => props.visitId)
+const vitalsId = computed(() => vitalData.value?.id)
+const { data: childData, isPending: childPending } = useVitalsChildVitals(vitalsId)
+const { data: pubertyData, isPending: pubertyPending } = useVitalsPuberty(vitalsId)
+// A saved vitals record may have child vitals / puberty: wait for them (a 404 settles as "none yet").
+const isLoading = computed(() =>
+  vitalsLoading.value || (!!vitalsId.value && (childPending.value || pubertyPending.value)),
+)
+const loaded = ref(false)
+const submitting = ref(false)
+// Only the first load shows the loading message: later lookups (after a save) leave the form alone.
+const showLoading = computed(() => !loaded.value && isLoading.value)
 const form = ref<VitalsFormValues>(blank())
 const draft = useFormDraft(() => `vitals:${props.visitId}`, form)
-const baseline = ref('')
-const isDirty = computed(() => JSON.stringify(form.value) !== baseline.value)
+/** What the server holds; the form is dirty when it differs. */
+const saved = ref<VitalsFormValues>(blank())
+const isDirty = computed(() => JSON.stringify(form.value) !== JSON.stringify(saved.value))
 
 // Load the saved vitals (or a blank form when the visit has none yet).
 watch(
-  [vitalData, isLoading],
+  [vitalData, childData, pubertyData, isLoading],
   () => {
-    if (isLoading.value)
+    // While saving, the vitals appearing (and its child vitals being looked up) must not reload the form.
+    if (isLoading.value || submitting.value)
       return
     const values = blank()
     const data = vitalData.value
@@ -52,8 +94,17 @@ watch(
       values.urineTest = data.urineTest == null ? '' : String(data.urineTest)
       values.others = data.others == null ? '' : String(data.others)
     }
-    baseline.value = JSON.stringify(values)
-    form.value = draft.resume(values)
+    values.child = childVitalsValues(childData.value)
+    values.puberty = pubertyValues(pubertyData.value)
+    saved.value = JSON.parse(JSON.stringify(values))
+    const resumed = draft.resume(values)
+    // A draft from before child vitals and puberty were on this form lacks them.
+    form.value = {
+      ...resumed,
+      child: { ...values.child, ...resumed.child },
+      puberty: { ...values.puberty, ...resumed.puberty },
+    }
+    loaded.value = true
   },
   { immediate: true },
 )
@@ -64,6 +115,12 @@ const patientAge = computed(() => {
   return Math.floor((atDate.getTime() - dob.getTime()) / (365.25 * 24 * 60 * 60 * 1000))
 })
 const showChart = computed(() => patientAge.value >= 2 && patientAge.value <= 18)
+// Offered by age at the visit; a record that already has answers stays visible whatever the age.
+const showChildPanel = computed(() => showChildVitals(patientAge.value) || !isBlank(saved.value.child))
+const showPubertyPanel = computed(() => showPuberty(patientAge.value) || !isBlank(saved.value.puberty))
+const pubertySigns = computed(() => pubertySignsFor(props.patient.gender))
+const pubertyFormErrors = computed(() => (showPubertyPanel.value ? pubertyErrors(form.value.puberty) : {}))
+
 const chartHeight = computed(() => (form.value.height ? Number.parseFloat(form.value.height) : null))
 const chartWeight = computed(() => (form.value.weight ? Number.parseFloat(form.value.weight) : null))
 
@@ -80,16 +137,32 @@ const serviceTimer = useServiceTimer('vitals', formEl, () => form.value)
 
 const createVitalsMutation = useOfflineMutation(createVitals)
 const updateVitalsMutation = useOfflineMutation(updateVitals)
+const createChildMutation = useOfflineMutation(createChildVitals)
+const updateChildMutation = useOfflineMutation(updateChildVitals)
+const createPubertyMutation = useOfflineMutation(createPuberty)
+const updatePubertyMutation = useOfflineMutation(updatePuberty)
 const saving = computed(() => createVitalsMutation.isPending.value || updateVitalsMutation.isPending.value)
 
+/** The vitals measurements of the form, without the child vitals and puberty records. */
+function vitalsOnly(values: VitalsFormValues) {
+  const { child: _child, puberty: _puberty, ...rest } = values
+  return rest
+}
+
 async function submit() {
-  if (saving.value || isLoading.value)
+  if (saving.value || submitting.value || isLoading.value)
     return
   if (!isDirty.value) {
     toast('No form field changed!')
     return
   }
-  const data = form.value
+  if (Object.keys(pubertyFormErrors.value).length > 0) {
+    toast.error('Please check the puberty ages before saving.')
+    await nextTick()
+    focusFirstInvalid(formEl.value)
+    return
+  }
+  const data = JSON.parse(JSON.stringify(form.value)) as VitalsFormValues
   // `null` marks an omitted/cleared measurement. The API expects JSON numbers.
   // Note: the PATCH endpoint only applies non-null numbers, so clearing an
   // already-saved measurement cannot be persisted (same as SaBai.Web).
@@ -109,36 +182,102 @@ async function submit() {
     hba1c: num(data.hba1c),
     others: data.others || null,
   }
+
+  // Which records changed: child vitals and puberty only count once something was answered (or there is a saved record to change).
+  const vitalsChanged = JSON.stringify(vitalsOnly(data)) !== JSON.stringify(vitalsOnly(saved.value))
+  const childChanged = JSON.stringify(data.child) !== JSON.stringify(saved.value.child) && (!!childData.value || !isBlank(data.child))
+  const pubertyChanged = JSON.stringify(data.puberty) !== JSON.stringify(saved.value.puberty) && (!!pubertyData.value || !isBlank(data.puberty))
   const existingId = vitalData.value?.id
-  const vars = {
-    id: existingId ?? uuidv7(),
-    visitId: props.visitId,
-    patientId: props.patient.id,
-    patientName: props.patient.name,
-    recordedAt: new Date().toISOString(),
-    fields,
-  }
+  // Child vitals and puberty hang off a vitals record, so a visit without one gets one first.
+  const saveVitals = vitalsChanged || (!existingId && (childChanged || pubertyChanged))
+  const vitalsRecordId = existingId ?? uuidv7()
+  const context = { visitId: props.visitId, patientId: props.patient.id, patientName: props.patient.name }
+
+  submitting.value = true
   try {
-    const outcome = existingId
-      ? await updateVitalsMutation.mutateAsync(vars)
-      : await createVitalsMutation.mutateAsync(vars)
-    serviceTimer.saved()
-    baseline.value = JSON.stringify(data)
-    draft.clear(data)
-    notifySaved(outcome, 'Vitals saved successfully!')
+    let outcome
+    let message = 'Vitals saved successfully!'
+    if (saveVitals) {
+      const vars = { id: vitalsRecordId, ...context, recordedAt: new Date().toISOString(), fields }
+      try {
+        outcome = existingId
+          ? await updateVitalsMutation.mutateAsync(vars)
+          : await createVitalsMutation.mutateAsync(vars)
+      }
+      catch (error) {
+        toast.error(getApiErrorMessage(error, 'Failed to save vitals.'))
+        return
+      }
+      saved.value = { ...saved.value, ...vitalsOnly(data) }
+    }
+
+    if (childChanged) {
+      const vars = { id: childData.value?.id ?? uuidv7(), vitalsId: vitalsRecordId, ...context, fields: childVitalsFields(data.child) }
+      try {
+        outcome = childData.value
+          ? await updateChildMutation.mutateAsync(vars)
+          : await createChildMutation.mutateAsync(vars)
+        saved.value = { ...saved.value, child: data.child }
+        if (!saveVitals)
+          message = 'Child vitals saved successfully!'
+      }
+      catch (error) {
+        toast.error(getApiErrorMessage(error, 'Failed to save child vitals.'))
+      }
+    }
+    if (pubertyChanged) {
+      const vars = { id: pubertyData.value?.id ?? uuidv7(), vitalsId: vitalsRecordId, ...context, fields: pubertyFields(data.puberty) }
+      try {
+        outcome = pubertyData.value
+          ? await updatePubertyMutation.mutateAsync(vars)
+          : await createPubertyMutation.mutateAsync(vars)
+        saved.value = { ...saved.value, puberty: data.puberty }
+        if (!saveVitals && !childChanged)
+          message = 'Puberty assessment saved successfully!'
+      }
+      catch (error) {
+        toast.error(getApiErrorMessage(error, 'Failed to save the puberty assessment.'))
+      }
+    }
+
+    // What did save is the new baseline (and no draft); anything that failed stays unsaved in the form.
+    draft.clear(JSON.parse(JSON.stringify(saved.value)))
+    if (outcome) {
+      serviceTimer.saved()
+      notifySaved(outcome, message)
+    }
   }
-  catch (error) {
-    toast.error(getApiErrorMessage(error, 'Failed to save vitals.'))
+  finally {
+    submitting.value = false
   }
 }
 
 useSaveShortcut(submit)
+const guard = useUnsavedChangesGuard(isDirty, { save: submit, discard: () => { form.value = draft.discard() } })
 
 const diabetesLabelId = useId()
+const pallorLabelId = useId()
+const pubertyLabelIds = Object.fromEntries(
+  (['pubarche', 'thelarche', 'menarche', 'voiceChange', 'testicularGrowth'] as const).map(sign => [sign, useId()]),
+) as Record<'pubarche' | 'thelarche' | 'menarche' | 'voiceChange' | 'testicularGrowth', string>
+const YES_NO = [{ label: 'Yes', value: 'true' }, { label: 'No', value: 'false' }]
+
+const CHILD_FINDINGS = [
+  { key: 'grossMotor', label: 'Gross Motor' },
+  { key: 'redReflex', label: 'Red Reflex' },
+  { key: 'oralCavity', label: 'Oral Cavity' },
+  { key: 'heart', label: 'Heart' },
+  { key: 'abdomen', label: 'Abdomen' },
+  { key: 'lungs', label: 'Lungs' },
+  { key: 'hernialOrifices', label: 'Hernial Orifices' },
+] as const
+
+// The growth chart sits beside the panels on wide screens and spans their rows.
+const chartRows = computed(() => 6 + (showChildPanel.value ? 1 : 0) + (showPubertyPanel.value ? 1 : 0))
 </script>
 
 <template>
-  <StateMessage v-if="isLoading" kind="loading" message="Loading Vitals" />
+  <StateMessage v-if="showLoading" kind="loading" message="Loading Vitals" />
   <form
     v-else
     ref="formEl"
@@ -226,6 +365,65 @@ const diabetesLabelId = useId()
       </div>
     </AppPanel>
 
+    <AppPanel
+      v-if="showChildPanel"
+      title="Child Health Assessment"
+      description="Examination findings for children."
+    >
+      <div class="flex flex-col gap-1">
+        <span :id="pallorLabelId" class="text-xs font-semibold touch:text-sm">Pallor present?</span>
+        <ChoiceGroup
+          v-model="form.child.pallor"
+          :labelledby="pallorLabelId"
+          size="default"
+          :options="YES_NO"
+        />
+      </div>
+      <div class="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
+        <FormField v-slot="{ id }" label="Scoliosis" hint="e.g. None, or the curve seen">
+          <Input :id="id" v-model="form.child.scoliosis" />
+        </FormField>
+        <FormField v-for="finding in CHILD_FINDINGS" :key="finding.key" v-slot="{ id }" :label="finding.label">
+          <Input :id="id" v-model="form.child[finding.key]" />
+        </FormField>
+      </div>
+    </AppPanel>
+
+    <AppPanel
+      v-if="showPubertyPanel"
+      title="Puberty"
+      description="Signs of puberty seen so far, and the age they started."
+    >
+      <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+        <div v-for="item in pubertySigns" :key="item.sign" class="flex flex-col gap-1">
+          <span :id="pubertyLabelIds[item.sign]" class="text-xs font-semibold touch:text-sm">{{ item.label }}</span>
+          <ChoiceGroup
+            v-model="form.puberty[item.sign]"
+            :labelledby="pubertyLabelIds[item.sign]"
+            size="default"
+            :options="YES_NO"
+          />
+          <FormField
+            v-if="form.puberty[item.sign] === 'true'"
+            v-slot="{ id, describedby, invalid }"
+            label="Age it started (years)"
+            :error="pubertyFormErrors[`${item.sign}Age`]"
+          >
+            <NumericInput
+              :id="id"
+              v-model="form.puberty[`${item.sign}Age`]"
+              unit="yrs"
+              :aria-describedby="describedby"
+              :aria-invalid="invalid || undefined"
+            />
+          </FormField>
+        </div>
+      </div>
+      <FormField v-slot="{ id }" label="Additional notes" class="mt-3">
+        <Textarea :id="id" v-model="form.puberty.additionalNotes" :rows="2" />
+      </FormField>
+    </AppPanel>
+
     <AppPanel title="Urinalysis" description="Urine test findings." collapsible :default-open="!!form.urineTest">
       <FormField v-slot="{ id }" label="Urinalysis Diagnostics (Leukocytes, Nitrites, Protein notes)">
         <Textarea :id="id" v-model="form.urineTest" :rows="3" />
@@ -241,7 +439,8 @@ const diabetesLabelId = useId()
     <!-- Growth chart: after the fields on narrow screens (so opening it never pushes a field away), pinned in a side column on wide screens. -->
     <div
       v-if="showChart"
-      class="self-start min-[1128px]:sticky min-[1128px]:top-16 min-[1128px]:col-start-2 min-[1128px]:row-span-6 min-[1128px]:row-start-1"
+      class="self-start min-[1128px]:sticky min-[1128px]:top-16 min-[1128px]:col-start-2 min-[1128px]:row-span-(--chart-rows) min-[1128px]:row-start-1"
+      :style="{ '--chart-rows': chartRows }"
     >
       <AppPanel
         title="Growth Charts"
@@ -260,5 +459,6 @@ const diabetesLabelId = useId()
         {{ saving ? 'Saving…' : 'Save Records' }}
       </Button>
     </SaveBar>
+    <UnsavedChangesDialog :guard="guard" what="the vitals form" />
   </form>
 </template>

@@ -1,5 +1,8 @@
 import type { QueryClient } from '@tanstack/vue-query'
 import {
+  saBaiAPIEndpointsChildVitalsCreatePostEndpoint,
+  saBaiAPIEndpointsChildVitalsGetByVitalsGetEndpoint,
+  saBaiAPIEndpointsChildVitalsUpdateByVitalsPatchEndpoint,
   saBaiAPIEndpointsConsultsCreatePostEndpoint,
   saBaiAPIEndpointsConsultsGetEndpoint,
   saBaiAPIEndpointsConsultsListByVisitGetEndpoint,
@@ -8,18 +11,25 @@ import {
   saBaiAPIEndpointsEyesightCreatePostEndpoint,
   saBaiAPIEndpointsEyesightGetByVisitGetEndpoint,
   saBaiAPIEndpointsEyesightUpdateByVisitPatchEndpoint,
+  saBaiAPIEndpointsPubertyCreatePostEndpoint,
+  saBaiAPIEndpointsPubertyGetByVitalsGetEndpoint,
+  saBaiAPIEndpointsPubertyUpdateByVitalsPatchEndpoint,
   saBaiAPIEndpointsVitalsCreatePostEndpoint,
   saBaiAPIEndpointsVitalsGetByVisitGetEndpoint,
   saBaiAPIEndpointsVitalsUpdateByVisitPatchEndpoint,
 } from '@sabai/sdk/clients'
 import type {
   SaBaiAPIDomainDiagnosisCategoryKey,
+  SaBaiAPIEndpointsChildVitalsCreatePostRequest,
+  SaBaiAPIEndpointsChildVitalsGetByVitalsGetResponse,
   SaBaiAPIEndpointsConsultsGetResponse,
   SaBaiAPIEndpointsConsultsListByVisitGetResponse,
   SaBaiAPIEndpointsDentalDentalConsultResponse,
   SaBaiAPIEndpointsDentalUpsertByVisitPutRequest,
   SaBaiAPIEndpointsEyesightCreatePostRequest,
   SaBaiAPIEndpointsEyesightGetByVisitGetResponse,
+  SaBaiAPIEndpointsPubertyCreatePostRequest,
+  SaBaiAPIEndpointsPubertyGetByVitalsGetResponse,
   SaBaiAPIEndpointsVitalsCreatePostRequest,
   SaBaiAPIEndpointsVitalsGetByVisitGetResponse,
 } from '@sabai/sdk/types'
@@ -37,11 +47,20 @@ export type VisitVitals = SaBaiAPIEndpointsVitalsGetByVisitGetResponse
 export type VisitEyesight = SaBaiAPIEndpointsEyesightGetByVisitGetResponse
 export type VisitDental = SaBaiAPIEndpointsDentalDentalConsultResponse
 export type VisitConsult = SaBaiAPIEndpointsConsultsListByVisitGetResponse
+export type VitalsChildVitals = SaBaiAPIEndpointsChildVitalsGetByVitalsGetResponse
+export type VitalsPuberty = SaBaiAPIEndpointsPubertyGetByVitalsGetResponse
 
 // ── Reads ────────────────────────────────────────────────────────────────
 
 export const fetchVisitVitals = (visitId: string, signal?: AbortSignal) =>
   saBaiAPIEndpointsVitalsGetByVisitGetEndpoint({ ...apiConfig, path: { visitId }, signal }).unwrap()
+
+/** Child vitals / puberty of a vitals record. The API answers 404 when none was recorded. */
+export const fetchChildVitals = (vitalsId: string, signal?: AbortSignal) =>
+  saBaiAPIEndpointsChildVitalsGetByVitalsGetEndpoint({ ...apiConfig, path: { vitalsId }, signal }).unwrap()
+
+export const fetchPuberty = (vitalsId: string, signal?: AbortSignal) =>
+  saBaiAPIEndpointsPubertyGetByVitalsGetEndpoint({ ...apiConfig, path: { vitalsId }, signal }).unwrap()
 
 export const fetchVisitEyesight = (visitId: string, signal?: AbortSignal) =>
   saBaiAPIEndpointsEyesightGetByVisitGetEndpoint({ ...apiConfig, path: { visitId }, signal }).unwrap()
@@ -200,6 +219,153 @@ export const updateVitals = defineOfflineMutation({
     }).unwrap(),
   optimistic: (vars, queryClient) => applyVitals(queryClient, vars, true),
   onSuccess: afterVitalsSave,
+})
+
+// ── Child vitals & puberty ───────────────────────────────────────────────
+// Both belong to a vitals record (one each), so they are saved after the
+// vitals: a new record is a create under a client-chosen id, an existing one a
+// PATCH by vitals id. Queued behind the vitals write they depend on.
+
+export type ChildVitalsFields = Omit<SaBaiAPIEndpointsChildVitalsCreatePostRequest, 'id' | 'vitalsId'>
+export type PubertyFields = Omit<SaBaiAPIEndpointsPubertyCreatePostRequest, 'id' | 'vitalsId'>
+
+interface SaveVitalsExtraVars<TFields> {
+  /** The new record's id (a create); a PATCH is addressed by `vitalsId`. */
+  id: string
+  vitalsId: string
+  visitId: string
+  patientId?: string
+  patientName?: string
+  fields: TFields
+}
+export type SaveChildVitalsVars = SaveVitalsExtraVars<ChildVitalsFields>
+export type SavePubertyVars = SaveVitalsExtraVars<PubertyFields>
+
+/** The vitals (just written, maybe still queued) and the visit's patient must exist on the server first. */
+const vitalsExtraDependsOn = (vars: { vitalsId: string, visitId: string, patientId?: string }) =>
+  [vars.vitalsId, ...stationDependsOn(vars)]
+
+const BLANK_CHILD_VITALS = {
+  grossMotor: null,
+  redReflex: null,
+  scoliosis: null,
+  pallor: null,
+  oralCavity: null,
+  heart: null,
+  abdomen: null,
+  lungs: null,
+  hernialOrifices: null,
+} satisfies Omit<VitalsChildVitals, 'id' | 'vitalsId'>
+
+const BLANK_PUBERTY = {
+  pubarche: null,
+  pubarcheAge: null,
+  thelarche: null,
+  thelarcheAge: null,
+  menarche: null,
+  menarcheAge: null,
+  voiceChange: null,
+  voiceChangeAge: null,
+  testicularGrowth: null,
+  testicularGrowthAge: null,
+  additionalNotes: null,
+} satisfies Omit<VitalsPuberty, 'id' | 'vitalsId'>
+
+const describeChildVitals = (vars: SaveChildVitalsVars) => `Child vitals for ${vars.patientName ?? 'patient'}`
+const describePuberty = (vars: SavePubertyVars) => `Puberty assessment for ${vars.patientName ?? 'patient'}`
+
+function applyChildVitals(vars: SaveChildVitalsVars, queryClient: QueryClient, patch: boolean) {
+  queryClient.setQueryData<VitalsChildVitals>(queryKeys.childVitals(vars.vitalsId), old => ({
+    ...BLANK_CHILD_VITALS,
+    ...old,
+    ...(patch ? definedFields(vars.fields) : vars.fields),
+    id: old?.id ?? vars.id,
+    vitalsId: vars.vitalsId,
+  }) as VitalsChildVitals)
+}
+
+function applyPuberty(vars: SavePubertyVars, queryClient: QueryClient, patch: boolean) {
+  queryClient.setQueryData<VitalsPuberty>(queryKeys.puberty(vars.vitalsId), old => ({
+    ...BLANK_PUBERTY,
+    ...old,
+    ...(patch ? definedFields(vars.fields) : vars.fields),
+    id: old?.id ?? vars.id,
+    vitalsId: vars.vitalsId,
+  }) as VitalsPuberty)
+}
+
+export const createChildVitals = defineOfflineMutation({
+  key: 'child-vitals.create',
+  creates: true,
+  describe: describeChildVitals,
+  recordIds: (vars: SaveChildVitalsVars) => [vars.id],
+  dependsOn: vitalsExtraDependsOn,
+  send: (vars: SaveChildVitalsVars, ctx) =>
+    saBaiAPIEndpointsChildVitalsCreatePostEndpoint({
+      ...apiConfig,
+      ...requestOptions(ctx),
+      body: { ...vars.fields, id: vars.id, vitalsId: vars.vitalsId },
+    }).unwrap(),
+  optimistic: (vars, queryClient) => applyChildVitals(vars, queryClient, false),
+  onSuccess: (saved, vars, queryClient) => {
+    queryClient.setQueryData<VitalsChildVitals>(queryKeys.childVitals(vars.vitalsId), saved as VitalsChildVitals)
+  },
+})
+
+export const updateChildVitals = defineOfflineMutation({
+  key: 'child-vitals.update',
+  describe: describeChildVitals,
+  recordIds: (vars: SaveChildVitalsVars) => [vars.id],
+  dependsOn: vitalsExtraDependsOn,
+  baseQueries: vars => [queryKeys.childVitals(vars.vitalsId)],
+  send: (vars: SaveChildVitalsVars, ctx) =>
+    saBaiAPIEndpointsChildVitalsUpdateByVitalsPatchEndpoint({
+      ...apiConfig,
+      ...requestOptions(ctx),
+      path: { vitalsId: vars.vitalsId },
+      body: vars.fields,
+    }).unwrap(),
+  optimistic: (vars, queryClient) => applyChildVitals(vars, queryClient, true),
+  onSuccess: (saved, vars, queryClient) => {
+    queryClient.setQueryData<VitalsChildVitals>(queryKeys.childVitals(vars.vitalsId), saved as VitalsChildVitals)
+  },
+})
+
+export const createPuberty = defineOfflineMutation({
+  key: 'puberty.create',
+  creates: true,
+  describe: describePuberty,
+  recordIds: (vars: SavePubertyVars) => [vars.id],
+  dependsOn: vitalsExtraDependsOn,
+  send: (vars: SavePubertyVars, ctx) =>
+    saBaiAPIEndpointsPubertyCreatePostEndpoint({
+      ...apiConfig,
+      ...requestOptions(ctx),
+      body: { ...vars.fields, id: vars.id, vitalsId: vars.vitalsId },
+    }).unwrap(),
+  optimistic: (vars, queryClient) => applyPuberty(vars, queryClient, false),
+  onSuccess: (saved, vars, queryClient) => {
+    queryClient.setQueryData<VitalsPuberty>(queryKeys.puberty(vars.vitalsId), saved as VitalsPuberty)
+  },
+})
+
+export const updatePuberty = defineOfflineMutation({
+  key: 'puberty.update',
+  describe: describePuberty,
+  recordIds: (vars: SavePubertyVars) => [vars.id],
+  dependsOn: vitalsExtraDependsOn,
+  baseQueries: vars => [queryKeys.puberty(vars.vitalsId)],
+  send: (vars: SavePubertyVars, ctx) =>
+    saBaiAPIEndpointsPubertyUpdateByVitalsPatchEndpoint({
+      ...apiConfig,
+      ...requestOptions(ctx),
+      path: { vitalsId: vars.vitalsId },
+      body: vars.fields,
+    }).unwrap(),
+  optimistic: (vars, queryClient) => applyPuberty(vars, queryClient, true),
+  onSuccess: (saved, vars, queryClient) => {
+    queryClient.setQueryData<VitalsPuberty>(queryKeys.puberty(vars.vitalsId), saved as VitalsPuberty)
+  },
 })
 
 // ── Eyesight ─────────────────────────────────────────────────────────────

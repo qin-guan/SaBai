@@ -1,0 +1,80 @@
+<script setup lang="ts">
+import { PhArrowCounterClockwise } from '@phosphor-icons/vue'
+import { toast } from 'vue-sonner'
+import { Button } from '@/components/ui/button'
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
+
+definePageMeta({ requiresAdmin: true })
+useHead({ title: "Deleted Patients · Sa'Bai" })
+
+const { data: patients, isPending, isError, error } = useDeletedPatients()
+const restore = useRestorePatient()
+const restoringId = ref<string | null>(null)
+
+async function onRestore(id: string, name: string) {
+  if (restore.isPending.value)
+    return
+  restoringId.value = id
+  try {
+    await restore.mutateAsync(id)
+    toast.success(`${name} was restored.`)
+  }
+  catch (err) {
+    toast.error(getApiErrorMessage(err, 'Failed to restore the patient. Restoring needs a connection.'))
+  }
+  finally {
+    restoringId.value = null
+  }
+}
+
+const timeFormat = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' })
+const formatTime = (value: string | null | undefined) => (value ? timeFormat.format(new Date(value)) : '')
+</script>
+
+<template>
+  <div class="flex flex-col gap-4">
+    <PageHeader
+      title="Deleted Patients"
+      description="Patients that were deleted. Restoring one brings back the patient and all their visits."
+      :breadcrumbs="[{ label: 'Home', to: '/' }, { label: 'Settings', to: paths.settings() }, { label: 'Deleted Patients' }]"
+    />
+
+    <AppPanel title="Deleted patients" flush>
+      <StateMessage v-if="!patients && isError" kind="error" :message="describeLoadError(error, 'Unable to load deleted patients.')" />
+      <StateMessage v-else-if="isPending" kind="loading" message="Loading deleted patients..." />
+      <StateMessage v-else-if="!patients?.length" message="No deleted patients." />
+      <Table v-else>
+        <TableHeader>
+          <TableRow>
+            <TableHead>Patient</TableHead>
+            <TableHead>ID</TableHead>
+            <TableHead>Deleted</TableHead>
+            <TableHead class="w-0" />
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          <TableRow v-for="patient in patients" :key="patient.id">
+            <TableCell class="font-semibold">
+              {{ patient.name }}
+            </TableCell>
+            <TableCell class="tabular-nums">
+              {{ patient.displayId }}
+            </TableCell>
+            <TableCell>{{ formatTime(patient.deletedAt) }}</TableCell>
+            <TableCell>
+              <Button
+                variant="outline"
+                size="sm"
+                :disabled="restore.isPending.value"
+                @click="onRestore(patient.id, patient.name)"
+              >
+                <PhArrowCounterClockwise aria-hidden="true" />
+                {{ restoringId === patient.id ? 'Restoring…' : 'Restore' }}
+              </Button>
+            </TableCell>
+          </TableRow>
+        </TableBody>
+      </Table>
+    </AppPanel>
+  </div>
+</template>

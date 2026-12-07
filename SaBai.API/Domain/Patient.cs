@@ -59,6 +59,15 @@ public sealed class Patient : ITrackedEntity
 
     public DateTimeOffset CreatedAt { get; set; }
 
+    /// <summary>
+    /// Soft delete: a deleted patient (and its visits) is hidden from every query by a global
+    /// filter, but keeps all its records, photo and faces so it can be restored.
+    /// </summary>
+    public bool IsDeleted { get; set; }
+
+    /// <summary>When the patient was deleted; null while not deleted.</summary>
+    public DateTimeOffset? DeletedAt { get; set; }
+
     public ICollection<Visit> Visits { get; set; } = [];
 
     public ICollection<StoredFile> Files { get; set; } = [];

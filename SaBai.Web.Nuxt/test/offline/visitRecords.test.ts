@@ -1,10 +1,14 @@
 import { describe, expect, it } from 'vitest'
 import {
+  createChildVitals,
   createConsult,
   createEyesight,
+  createPuberty,
   createVitals,
   saveDental,
+  updateChildVitals,
   updateEyesight,
+  updatePuberty,
   updateVitals,
   type CreateConsultVars,
   type SaveVitalsVars,
@@ -24,7 +28,7 @@ const vitalsVars = (fields: SaveVitalsVars['fields'], id = 'v-1'): SaveVitalsVar
 
 describe('visit record mutations', () => {
   it('registers every definition by key', () => {
-    for (const def of [createVitals, updateVitals, createEyesight, updateEyesight, saveDental, createConsult])
+    for (const def of [createVitals, updateVitals, createChildVitals, updateChildVitals, createPuberty, updatePuberty, createEyesight, updateEyesight, saveDental, createConsult])
       expect(getOfflineMutation(def.key)).toBe(def)
   })
 
@@ -53,6 +57,31 @@ describe('visit record mutations', () => {
 
     expect(queryClient.getQueryData(queryKeys.vitals('visit-1'))).toMatchObject({ id: 'server-id', height: 151, weight: 50 })
     expect(saved.height).toBe(150)
+  })
+
+  it('child vitals are cached under their vitals record, and wait for it', () => {
+    const queryClient = newQueryClient()
+    const vars = { id: 'cv-1', vitalsId: 'v-1', visitId: 'visit-1', patientId: 'p-1', fields: { pallor: true, scoliosis: 'mild' } }
+
+    createChildVitals.optimistic!(vars, queryClient)
+    createChildVitals.optimistic!(vars, queryClient)
+
+    expect(queryClient.getQueryData(queryKeys.childVitals('v-1'))).toMatchObject({ id: 'cv-1', vitalsId: 'v-1', pallor: true, scoliosis: 'mild', heart: null })
+    expect(createChildVitals.dependsOn!(vars)).toEqual(['v-1', 'visit-1', 'p-1'])
+
+    // A PATCH only applies what was answered and keeps the saved record's id.
+    updateChildVitals.optimistic!({ ...vars, id: 'ignored', fields: { pallor: false, scoliosis: null } }, queryClient)
+    expect(queryClient.getQueryData(queryKeys.childVitals('v-1'))).toMatchObject({ id: 'cv-1', pallor: false, scoliosis: 'mild' })
+  })
+
+  it('a puberty assessment is cached under its vitals record', () => {
+    const queryClient = newQueryClient()
+    const vars = { id: 'pu-1', vitalsId: 'v-1', visitId: 'visit-1', fields: { thelarche: true, thelarcheAge: 11 } }
+
+    createPuberty.optimistic!(vars, queryClient)
+
+    expect(queryClient.getQueryData(queryKeys.puberty('v-1'))).toMatchObject({ id: 'pu-1', thelarche: true, thelarcheAge: 11, menarche: null })
+    expect(updatePuberty.baseQueries!(vars)).toEqual([queryKeys.puberty('v-1')])
   })
 
   it('an eyesight edit leaves unset fields alone', () => {

@@ -82,6 +82,7 @@ async function submit() {
 }
 
 useSaveShortcut(submit)
+const guard = useUnsavedChangesGuard(isDirty, { save: submit, discard: () => { form.value = draft.discard() } })
 
 const ids = Object.fromEntries(
   [...HISTORY_YES_NO_UNKNOWN, ...HISTORY_YES_NO].map(q => [q.name, useId()]),
@@ -263,5 +264,6 @@ const extraIds = { brushingFrequency: useId(), sugarConsumption: useId(), referr
         </template>
       </Button>
     </SaveBar>
+    <UnsavedChangesDialog :guard="guard" what="the dental consultation" />
   </form>
 </template>

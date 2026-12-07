@@ -121,10 +121,12 @@ import { saBaiAPIEndpointsPatientsFacesDeleteEndpointHandler } from './saBaiAPIE
 import { saBaiAPIEndpointsPatientsFacesGetEndpointHandler } from './saBaiAPIEndpointsPatientsFacesGetEndpoint'
 import { saBaiAPIEndpointsPatientsFacesPostEndpointHandler } from './saBaiAPIEndpointsPatientsFacesPostEndpoint'
 import { saBaiAPIEndpointsPatientsGetEndpointHandler } from './saBaiAPIEndpointsPatientsGetEndpoint'
+import { saBaiAPIEndpointsPatientsListDeletedGetEndpointHandler } from './saBaiAPIEndpointsPatientsListDeletedGetEndpoint'
 import { saBaiAPIEndpointsPatientsListGetEndpointHandler } from './saBaiAPIEndpointsPatientsListGetEndpoint'
 import { saBaiAPIEndpointsPatientsPhotoDeleteEndpointHandler } from './saBaiAPIEndpointsPatientsPhotoDeleteEndpoint'
 import { saBaiAPIEndpointsPatientsPhotoGetEndpointHandler } from './saBaiAPIEndpointsPatientsPhotoGetEndpoint'
 import { saBaiAPIEndpointsPatientsPhotoPutEndpointHandler } from './saBaiAPIEndpointsPatientsPhotoPutEndpoint'
+import { saBaiAPIEndpointsPatientsRestorePostEndpointHandler } from './saBaiAPIEndpointsPatientsRestorePostEndpoint'
 import { saBaiAPIEndpointsPatientsSearchByFacePostEndpointHandler } from './saBaiAPIEndpointsPatientsSearchByFacePostEndpoint'
 import { saBaiAPIEndpointsPatientsUpdatePatchEndpointHandler } from './saBaiAPIEndpointsPatientsUpdatePatchEndpoint'
 import { saBaiAPIEndpointsPatientsVisitsGetEndpointHandler } from './saBaiAPIEndpointsPatientsVisitsGetEndpoint'
@@ -305,10 +307,12 @@ import { saBaiAPIEndpointsPatientsFacesDeleteEndpointPathFaceIdSchema, saBaiAPIE
 import { saBaiAPIEndpointsPatientsFacesGetEndpointPathIdSchema, saBaiAPIEndpointsPatientsFacesGetEndpointStatus200Schema } from '../zod/saBaiAPIEndpointsPatientsFacesGetEndpointSchema'
 import { saBaiAPIEndpointsPatientsFacesPostEndpointBodySchema, saBaiAPIEndpointsPatientsFacesPostEndpointPathIdSchema, saBaiAPIEndpointsPatientsFacesPostEndpointStatus200Schema } from '../zod/saBaiAPIEndpointsPatientsFacesPostEndpointSchema'
 import { saBaiAPIEndpointsPatientsGetEndpointPathIdSchema, saBaiAPIEndpointsPatientsGetEndpointStatus200Schema } from '../zod/saBaiAPIEndpointsPatientsGetEndpointSchema'
+import { saBaiAPIEndpointsPatientsListDeletedGetEndpointStatus200Schema } from '../zod/saBaiAPIEndpointsPatientsListDeletedGetEndpointSchema'
 import { saBaiAPIEndpointsPatientsListGetEndpointQueryNameSchema, saBaiAPIEndpointsPatientsListGetEndpointQueryTagSchema, saBaiAPIEndpointsPatientsListGetEndpointQueryVillageCodeSchema, saBaiAPIEndpointsPatientsListGetEndpointStatus200Schema } from '../zod/saBaiAPIEndpointsPatientsListGetEndpointSchema'
 import { saBaiAPIEndpointsPatientsPhotoDeleteEndpointPathIdSchema, saBaiAPIEndpointsPatientsPhotoDeleteEndpointStatus204Schema } from '../zod/saBaiAPIEndpointsPatientsPhotoDeleteEndpointSchema'
 import { saBaiAPIEndpointsPatientsPhotoGetEndpointPathIdSchema, saBaiAPIEndpointsPatientsPhotoGetEndpointStatus204Schema } from '../zod/saBaiAPIEndpointsPatientsPhotoGetEndpointSchema'
 import { saBaiAPIEndpointsPatientsPhotoPutEndpointBodySchema, saBaiAPIEndpointsPatientsPhotoPutEndpointPathIdSchema, saBaiAPIEndpointsPatientsPhotoPutEndpointStatus200Schema } from '../zod/saBaiAPIEndpointsPatientsPhotoPutEndpointSchema'
+import { saBaiAPIEndpointsPatientsRestorePostEndpointPathIdSchema, saBaiAPIEndpointsPatientsRestorePostEndpointStatus204Schema } from '../zod/saBaiAPIEndpointsPatientsRestorePostEndpointSchema'
 import { saBaiAPIEndpointsPatientsSearchByFacePostEndpointBodySchema, saBaiAPIEndpointsPatientsSearchByFacePostEndpointQueryMaxMatchesSchema, saBaiAPIEndpointsPatientsSearchByFacePostEndpointQueryThresholdSchema, saBaiAPIEndpointsPatientsSearchByFacePostEndpointStatus200Schema } from '../zod/saBaiAPIEndpointsPatientsSearchByFacePostEndpointSchema'
 import { saBaiAPIEndpointsPatientsUpdatePatchEndpointBodySchema, saBaiAPIEndpointsPatientsUpdatePatchEndpointPathIdSchema, saBaiAPIEndpointsPatientsUpdatePatchEndpointStatus200Schema } from '../zod/saBaiAPIEndpointsPatientsUpdatePatchEndpointSchema'
 import { saBaiAPIEndpointsPatientsVisitsGetEndpointPathPatientIdSchema, saBaiAPIEndpointsPatientsVisitsGetEndpointStatus200Schema } from '../zod/saBaiAPIEndpointsPatientsVisitsGetEndpointSchema'
@@ -1364,6 +1368,15 @@ export function getServer() {
   })
 
 
+  server.registerTool("SaBaiAPIEndpointsPatientsListDeletedGetEndpoint", {
+    title: "List deleted patients",
+    description: "Make a GET request to /patients/deleted",
+    outputSchema: z.object({ data: saBaiAPIEndpointsPatientsListDeletedGetEndpointStatus200Schema }),
+  }, async (ctx) => {
+    return saBaiAPIEndpointsPatientsListDeletedGetEndpointHandler(ctx)
+  })
+
+
   server.registerTool("SaBaiAPIEndpointsPatientsSearchByFacePostEndpoint", {
     title: "Search for patients by face photo",
     description: "Make a POST request to /patients/search-by-face",
@@ -1404,7 +1417,7 @@ export function getServer() {
 
 
   server.registerTool("SaBaiAPIEndpointsPatientsDeleteDeleteEndpoint", {
-    title: "Delete a patient",
+    title: "Delete a patient (soft delete: can be restored)",
     description: "Make a DELETE request to /patients/{id}",
     outputSchema: z.object({ data: saBaiAPIEndpointsPatientsDeleteDeleteEndpointStatus204Schema }),
     inputSchema: z.object({ path: z.object({ "id": saBaiAPIEndpointsPatientsDeleteDeleteEndpointPathIdSchema }) }),
@@ -1470,6 +1483,16 @@ export function getServer() {
     inputSchema: z.object({ path: z.object({ "id": saBaiAPIEndpointsPatientsPhotoDeleteEndpointPathIdSchema }) }),
   }, async ({ path }, ctx) => {
     return saBaiAPIEndpointsPatientsPhotoDeleteEndpointHandler({ path }, ctx)
+  })
+
+
+  server.registerTool("SaBaiAPIEndpointsPatientsRestorePostEndpoint", {
+    title: "Restore a deleted patient",
+    description: "Make a POST request to /patients/{id}/restore",
+    outputSchema: z.object({ data: saBaiAPIEndpointsPatientsRestorePostEndpointStatus204Schema }),
+    inputSchema: z.object({ path: z.object({ "id": saBaiAPIEndpointsPatientsRestorePostEndpointPathIdSchema }) }),
+  }, async ({ path }, ctx) => {
+    return saBaiAPIEndpointsPatientsRestorePostEndpointHandler({ path }, ctx)
   })
 
 

@@ -15,6 +15,7 @@ const { form, draft, errors, newPhoto, isDirty, isSaving, submit, reset } = useP
 const showCamera = ref(false)
 
 useSaveShortcut(submit)
+const guard = useUnsavedChangesGuard(isDirty, { save: submit, discard: reset })
 </script>
 
 <template>
@@ -53,5 +54,6 @@ useSaveShortcut(submit)
         {{ isSaving ? 'Saving…' : 'Save details' }}
       </Button>
     </SaveBar>
+    <UnsavedChangesDialog :guard="guard" what="the patient details" />
   </form>
 </template>

@@ -28,6 +28,7 @@ useHead({
 const formEl = ref<HTMLFormElement>()
 const { form, saved, changedSteps, isDirty, isSaving, isAdult, moneyErrors, draft, save, reset } = useReferralForm(referral, formEl)
 useSaveShortcut(save, { enabled: () => !!form.value })
+const guard = useUnsavedChangesGuard(isDirty, { save, discard: reset })
 
 // Tells the list which row to return focus to (Esc / back).
 const lastOpened = useState<string | null>('referrals:last-opened', () => null)
@@ -286,6 +287,7 @@ const unsavedLabel = computed(() => changedSteps.value.map(s => REFERRAL_PART_LA
               {{ isSaving ? 'Saving…' : 'Save changes' }}
             </Button>
           </SaveBar>
+          <UnsavedChangesDialog :guard="guard" what="this referral" />
         </form>
       </div>
     </template>

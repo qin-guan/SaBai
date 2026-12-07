@@ -196,20 +196,51 @@ public sealed class PatientTests(AppFixture fixture)
     }
 
     [Test]
-    public async Task Delete_WhenVisitExists_ReturnsConflict()
+    public async Task Delete_IsSoft_HidesPatientAndVisits_UntilRestore()
     {
         // Arrange
         var client = fixture.CreateApiClient();
         await client.LoginAsync();
         var code = ClinicSamples.Code();
         var village = await ClinicSamples.CreateVillageAsync(client, code);
-        var patient = await ClinicSamples.RegisterAsync(client, village.Id, $"Kept {code}");
+        var patient = await ClinicSamples.RegisterAsync(client, village.Id, $"Soft {code}");
 
         // Act
         var deleted = await client.DeleteAsync($"/patients/{patient.Id}");
+        var fetched = await client.GetAsync($"/patients/{patient.Id}");
+        var visit = await client.GetAsync($"/visits/{patient.VisitId}");
+        var list = await client.GetFromJsonAsync<PatientListResponse>("/patients", ApiJson.Options);
+        var trash = await client.GetFromJsonAsync<SaBai.API.Endpoints.Patients.ListDeleted.Get.Response>(
+            "/patients/deleted",
+            ApiJson.Options
+        );
+        var restored = await client.PostAsync($"/patients/{patient.Id}/restore", null);
+        var back = await client.GetAsync($"/patients/{patient.Id}");
+        var backVisit = await client.GetAsync($"/visits/{patient.VisitId}");
 
         // Assert
-        await Assert.That(deleted.StatusCode).IsEqualTo(HttpStatusCode.Conflict);
+        await Assert.That(deleted.StatusCode).IsEqualTo(HttpStatusCode.NoContent);
+        await Assert.That(fetched.StatusCode).IsEqualTo(HttpStatusCode.NotFound);
+        await Assert.That(visit.StatusCode).IsEqualTo(HttpStatusCode.NotFound);
+        await Assert.That(list!.Patients.Any(x => x.Id == patient.Id)).IsFalse();
+        await Assert.That(trash!.Patients.Any(x => x.Id == patient.Id && x.DeletedAt != null)).IsTrue();
+        await Assert.That(restored.StatusCode).IsEqualTo(HttpStatusCode.NoContent);
+        await Assert.That(back.StatusCode).IsEqualTo(HttpStatusCode.OK);
+        await Assert.That(backVisit.StatusCode).IsEqualTo(HttpStatusCode.OK);
+    }
+
+    [Test]
+    public async Task Delete_UnknownPatient_ReturnsNotFound()
+    {
+        // Arrange
+        var client = fixture.CreateApiClient();
+        await client.LoginAsync();
+
+        // Act
+        var deleted = await client.DeleteAsync($"/patients/{Guid.NewGuid()}");
+
+        // Assert
+        await Assert.That(deleted.StatusCode).IsEqualTo(HttpStatusCode.NotFound);
     }
 
     [Test]

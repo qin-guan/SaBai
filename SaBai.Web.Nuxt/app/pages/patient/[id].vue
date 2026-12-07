@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { PhClockCounterClockwise } from '@phosphor-icons/vue'
+import { PhClockCounterClockwise, PhTrash } from '@phosphor-icons/vue'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -19,6 +19,12 @@ const next = computed(() => (current.value ? nextStep(current.value.journey) : n
 const progress = computed(() => (current.value ? requiredProgress(current.value.journey) : null))
 useRememberPatient(patientId)
 const { isAdmin } = useCurrentUser()
+const confirmingDelete = ref(false)
+
+async function onDeleted() {
+  confirmingDelete.value = false
+  await navigateTo(paths.patient())
+}
 
 useHead({ title: () => `${patient.value?.name ?? 'Patient'} · Sa'Bai` })
 </script>
@@ -48,9 +54,19 @@ useHead({ title: () => `${patient.value?.name ?? 'Patient'} · Sa'Bai` })
               <PhClockCounterClockwise aria-hidden="true" /> Audit log
             </NuxtLink>
           </Button>
+          <Button v-if="isAdmin" variant="outline" class="text-destructive" @click="confirmingDelete = true">
+            <PhTrash aria-hidden="true" /> Delete
+          </Button>
           <StartVisitButton :patient-id="patient.id" :name="patient.name" />
         </template>
       </PatientBanner>
+      <DeletePatientDialog
+        v-if="confirmingDelete"
+        :patient-id="patient.id"
+        :name="patient.name"
+        @close="confirmingDelete = false"
+        @deleted="onDeleted"
+      />
 
       <div class="grid grid-cols-1 gap-3 xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] xl:items-start">
         <div class="flex min-w-0 flex-col gap-3">

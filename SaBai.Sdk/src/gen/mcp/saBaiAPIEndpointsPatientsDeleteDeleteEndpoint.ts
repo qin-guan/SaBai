@@ -8,7 +8,7 @@ import type { CallToolResult, ServerContext } from '@modelcontextprotocol/server
 import { saBaiAPIEndpointsPatientsDeleteDeleteEndpoint } from '../clients/saBaiAPIEndpointsPatientsDeleteDeleteEndpoint'
 
 /**
- * @summary Delete a patient
+ * @summary Delete a patient (soft delete: can be restored)
  * {@link /patients/:id}
  */
 export async function saBaiAPIEndpointsPatientsDeleteDeleteEndpointHandler({ path }: SaBaiAPIEndpointsPatientsDeleteDeleteEndpointOptions, ctx: ServerContext): Promise<CallToolResult> {

@@ -147,6 +147,7 @@ async function submit() {
 }
 
 useSaveShortcut(submit)
+const guard = useUnsavedChangesGuard(isDirty, { save: submit, discard: () => { form.value = { ...draft.discard() } } })
 
 const guideOpen = ref(false)
 
@@ -214,5 +215,6 @@ function applyGuide(values: Partial<GuideResults>) {
       </Button>
     </SaveBar>
     <SnellenGuide v-if="guideOpen" :current="form" @apply="applyGuide" @close="guideOpen = false" />
+    <UnsavedChangesDialog :guard="guard" what="the vision record" />
   </form>
 </template>

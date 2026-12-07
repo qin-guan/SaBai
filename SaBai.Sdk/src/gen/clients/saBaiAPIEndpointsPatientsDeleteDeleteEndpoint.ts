@@ -8,7 +8,7 @@ import type { SaBaiAPIEndpointsPatientsDeleteDeleteEndpointOptions, SaBaiAPIEndp
 import { client, withUnwrap } from '../.kubb/client'
 
 /**
- * @summary Delete a patient
+ * @summary Delete a patient (soft delete: can be restored)
  * {@link /patients/:id}
  */
 export function saBaiAPIEndpointsPatientsDeleteDeleteEndpoint<ThrowOnError extends boolean = true>(options: Options<SaBaiAPIEndpointsPatientsDeleteDeleteEndpointOptions, ThrowOnError>): Unwrappable<RequestResult<SaBaiAPIEndpointsPatientsDeleteDeleteEndpointResponses, ThrowOnError>> {

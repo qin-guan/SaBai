@@ -400,6 +400,7 @@ public sealed class DatabaseSourceImportTests(AppFixture fixture)
         var upstream = await UpstreamConnectionStringAsync();
         using var host = await BuildServicesAsync();
         var firstRun = await ImportDataAsync(host, upstream, ct);
+        var firstLog = string.Join(" // ", LastImportLog.ToArray());
         var pharmacist = await fixture.CreateApiClient().LoginAsync(ClinicApi.PharmacistEmail);
 
         // 897010 and 897011 are still pending upstream. The pharmacist dispenses one and cancels the other (if an earlier
@@ -436,6 +437,7 @@ public sealed class DatabaseSourceImportTests(AppFixture fixture)
             + $"first failures: {string.Join(" | ", firstRun.Failures.Where(x => x.Entity == "orders").Select(x => $"{x.Key}: {x.Reason}"))}; "
             + $"first stock failures: {string.Join(" | ", firstRun.Failures.Where(x => x.Entity != "orders").Select(x => $"{x.Entity} {x.Key}: {x.Reason}"))}; "
             + $"re-run failures: {string.Join(" | ", rerun.Failures.Where(x => x.Entity == "orders").Select(x => $"{x.Key}: {x.Reason}"))}; "
+            + $"first run log: {firstLog}; "
             + $"first stock: created {firstRun["stock"].Created}, updated {firstRun["stock"].Updated}, skipped {firstRun["stock"].Skipped}, failed {firstRun["stock"].Failed}, fetched {firstRun["stock"].Fetched}; "
             + $"first stock notes: {string.Join(" | ", firstRun.Notes.Where(x => x.StartsWith("stock") || x.Contains("empty") || x.Contains("dispensed")))}; "
             + $"first notes: {string.Join(" | ", firstRun.Notes.Where(x => x.Contains("order")))}; re-run notes: {string.Join(" | ", rerun.Notes.Where(x => x.Contains("order")))}";
@@ -619,11 +621,16 @@ public sealed class DatabaseSourceImportTests(AppFixture fixture)
         }
     }
 
+    /// <summary>What the last <see cref="ImportDataAsync"/> logged (these tests run one after another).</summary>
+    private static List<string> LastImportLog = [];
+
     private static async Task<ImportReport> ImportDataAsync(IHost host, string upstream, CancellationToken ct, bool dryRun = false)
     {
         using var source = new DatabaseUpstreamSource(upstream);
         var data = new ImportReport();
-        await new DataImporter(host.Services, data, dryRun, _ => { }).RunAsync(await source.FetchSnapshotAsync(_ => { }, ct), ct);
+        var lines = new List<string>();
+        LastImportLog = lines;
+        await new DataImporter(host.Services, data, dryRun, line => { lock (lines) { lines.Add(line); } }).RunAsync(await source.FetchSnapshotAsync(_ => { }, ct), ct);
         return data;
     }
 

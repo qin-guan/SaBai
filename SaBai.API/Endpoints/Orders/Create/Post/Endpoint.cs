@@ -3,10 +3,11 @@ using Microsoft.EntityFrameworkCore;
 using SaBai.API.Auth;
 using SaBai.API.Data;
 using SaBai.API.Domain;
+using SaBai.API.Push;
 
 namespace SaBai.API.Endpoints.Orders.Create.Post;
 
-public sealed class Endpoint(AppDbContext db) : Endpoint<Request, Response>
+public sealed class Endpoint(AppDbContext db, PushNotifier notifier) : Endpoint<Request, Response>
 {
     public override void Configure()
     {
@@ -31,6 +32,7 @@ public sealed class Endpoint(AppDbContext db) : Endpoint<Request, Response>
             ct
         );
         var orderId = existing?.Id;
+        var placed = existing is null;
         if (orderId is null)
         {
             await db.MedicationActiveIngredients.FirstOrNotFoundAsync(
@@ -55,6 +57,21 @@ public sealed class Endpoint(AppDbContext db) : Endpoint<Request, Response>
                     await OrderLifecycle.PlaceAsync(db, order, token);
                     return order.Id;
                 },
+                ct
+            );
+        }
+
+        if (placed)
+        {
+            // No patient details: they would show on a lock screen.
+            await notifier.NotifyRoleAsync(
+                StaffRoles.Pharmacist,
+                new PushNotification(
+                    "New medication order",
+                    "An order is waiting to be dispensed.",
+                    Url: "/orders",
+                    Tag: $"order-{orderId}"
+                ),
                 ct
             );
         }

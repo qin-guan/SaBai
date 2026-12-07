@@ -3,10 +3,11 @@ using Microsoft.EntityFrameworkCore;
 using SaBai.API.Auth;
 using SaBai.API.Data;
 using SaBai.API.Domain;
+using SaBai.API.Push;
 
 namespace SaBai.API.Endpoints.Referrals.Create.Post;
 
-public sealed class Endpoint(AppDbContext db) : Endpoint<Request, Response>
+public sealed class Endpoint(AppDbContext db, PushNotifier notifier) : Endpoint<Request, Response>
 {
     public override void Configure()
     {
@@ -50,6 +51,17 @@ public sealed class Endpoint(AppDbContext db) : Endpoint<Request, Response>
             };
             db.Referrals.Add(referral);
             await db.SaveChangesAsync(ct);
+            // No patient details: they would show on a lock screen.
+            await notifier.NotifyRoleAsync(
+                StaffRoles.Pn,
+                new PushNotification(
+                    "New referral",
+                    $"Referred for: {referral.ReferredFor}",
+                    Url: $"/referrals/{referral.Id}",
+                    Tag: $"referral-{referral.Id}"
+                ),
+                ct
+            );
         }
 
         var created = await db

@@ -17,6 +17,7 @@ import { getApiErrorMessage } from "@/lib/api/errors";
 import Link from "next/link";
 import { paths } from "@/utils/paths";
 import { SetStateAction, useState } from "react";
+import clsx from "clsx";
 import {
   MedicationStockWithBrandAndActiveIngredient,
   StockStatus,
@@ -180,6 +181,11 @@ function Row({
 
   const { isDirty } = form.formState;
 
+  // Expired batches are skipped when orders reserve stock, so flag them.
+  // The time is read once on mount, as render must not read the clock.
+  const [now] = useState(Date.now);
+  const isExpired = new Date(item.expiry).getTime() < now;
+
   const queryClient = useQueryClient();
 
   const updateMutation = useMutation({
@@ -266,9 +272,18 @@ function Row({
             {item.availableQuantity}
           </span>
         </TableCell>
-        <TableCell>
-          <span className="text-sm font-medium text-slate-900">
+        {/* `relative` keeps the sr-only text inside the cell. */}
+        <TableCell className="relative">
+          <span
+            className={clsx(
+              "text-sm",
+              isExpired
+                ? "font-bold text-red-700"
+                : "font-medium text-slate-900",
+            )}
+          >
             {new Date(item.expiry).toLocaleDateString()}
+            {isExpired && <span className="sr-only"> (expired)</span>}
           </span>
         </TableCell>
         <TableCell>

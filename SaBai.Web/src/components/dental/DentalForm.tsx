@@ -19,9 +19,10 @@ import type {
 import { clsx } from "clsx";
 import toast from "react-hot-toast";
 import { apiConfig } from "@/lib/api/config";
-import { getApiErrorMessage } from "@/lib/api/errors";
+import { getApiErrorMessage, getApiErrorStatus } from "@/lib/api/errors";
 import LoadingSpinner from "@/components/LoadingSpinner";
 import { Button } from "@/components/interactive/Button/Button";
+import { MouthPhotoSection } from "./MouthPhotoSection";
 import {
   BRUSHING_FREQUENCY,
   EXTRAORAL_EXAM,
@@ -66,7 +67,11 @@ export type DentalFormValues = Record<
   Record<
     `${TreatmentKey}${"Done" | "Date" | "Operator" | "ToothNumbers"}`,
     string
-  > & { diagnoses: { value: string }[] };
+  > & {
+    diagnoses: { value: string }[];
+    /** Id of the mouth photo's file; "" when there is none. */
+    imageFileId: string;
+  };
 
 type Request = SaBaiAPIEndpointsDentalUpsertByVisitPutRequest;
 type Response = SaBaiAPIEndpointsDentalDentalConsultResponse;
@@ -121,6 +126,7 @@ export function toFormValues(data?: Response | null): DentalFormValues {
   values.diagnoses = ((data?.diagnoses as string[] | undefined) ?? []).map(
     (value) => ({ value }),
   );
+  values.imageFileId = data?.imageFileId ?? "";
   return values as DentalFormValues;
 }
 
@@ -141,12 +147,15 @@ export function toRequest(values: DentalFormValues): Request {
   body.diagnoses = values.diagnoses
     .map((d) => d.value.trim())
     .filter((d) => d.length > 0);
+  // The PUT replaces the whole record, so an omitted photo would be cleared.
+  body.imageFileId = values.imageFileId || null;
   return body as Request;
 }
 
 const SECTIONS = [
   { id: "dental-history", title: "Dental History", tab: "Dental History" },
   { id: "chief-complaint", title: "Chief Complaint", tab: null },
+  { id: "mouth-photo", title: "Mouth Photo", tab: null },
   {
     id: "clinical-examination",
     title: "Clinical Examination",
@@ -340,7 +349,13 @@ function DiagnosisList() {
   );
 }
 
-function DentalFields() {
+function DentalFields({
+  patientId,
+  savedImageFileId,
+}: {
+  patientId: string;
+  savedImageFileId: string;
+}) {
   return (
     <div className="space-y-4">
       <Card index={0}>
@@ -396,6 +411,13 @@ function DentalFields() {
       </Card>
 
       <Card index={2}>
+        <MouthPhotoSection
+          patientId={patientId}
+          savedFileId={savedImageFileId}
+        />
+      </Card>
+
+      <Card index={3}>
         <h3 className="mb-2 text-xs font-bold uppercase tracking-wide text-slate-500">
           A. Extraoral examination
         </h3>
@@ -414,11 +436,11 @@ function DentalFields() {
         </div>
       </Card>
 
-      <Card index={3}>
+      <Card index={4}>
         <DiagnosisList />
       </Card>
 
-      <Card index={4}>
+      <Card index={5}>
         <div className="divide-y divide-slate-100">
           {TREATMENTS.map(({ key, label }) => (
             <div
@@ -451,7 +473,7 @@ function DentalFields() {
         </div>
       </Card>
 
-      <Card index={5}>
+      <Card index={6}>
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
           <ChipGroup
             name="referredFor"
@@ -476,7 +498,7 @@ function DentalFields() {
         </div>
       </Card>
 
-      <Card index={6}>
+      <Card index={7}>
         <DentalRemarks />
       </Card>
     </div>
@@ -519,7 +541,13 @@ function SectionTabs() {
  * The dental station's consultation for one visit. Loads any saved consultation
  * and saves the whole form back with a single PUT.
  */
-export function DentalForm({ visitId }: { visitId: string }) {
+export function DentalForm({
+  visitId,
+  patientId,
+}: {
+  visitId: string;
+  patientId: string;
+}) {
   const methods = useForm<DentalFormValues>({
     defaultValues: toFormValues(null),
   });
@@ -564,7 +592,14 @@ export function DentalForm({ visitId }: { visitId: string }) {
         },
         onError: (error) =>
           toast.error(
-            getApiErrorMessage(error, "Failed to save dental consultation."),
+            // 409: someone else created this visit's record first. The PUT is an upsert, so
+            // saving again updates it, keeping what was typed here.
+            getApiErrorStatus(error) === 409
+              ? "Someone else saved a dental record for this visit. Saving again will overwrite it with this form."
+              : getApiErrorMessage(
+                  error,
+                  "Failed to save dental consultation.",
+                ),
           ),
       },
     );
@@ -574,7 +609,10 @@ export function DentalForm({ visitId }: { visitId: string }) {
     <FormProvider {...methods}>
       <form onSubmit={handleSubmit(onSubmit)} aria-label="Dental consultation">
         <SectionTabs />
-        <DentalFields />
+        <DentalFields
+          patientId={patientId}
+          savedImageFileId={data?.imageFileId ?? ""}
+        />
         <div className="mt-6 flex items-center justify-between gap-4">
           <button
             type="button"

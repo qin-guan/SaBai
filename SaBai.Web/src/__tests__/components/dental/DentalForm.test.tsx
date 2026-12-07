@@ -8,6 +8,8 @@ import {
 import { renderWithQueryClient } from "@/__tests__/utils/renderWithQueryClient";
 
 const VISIT_ID = "01930000-0000-7000-8000-000000000007";
+const PATIENT_ID = "01930000-0000-7000-8000-000000000009";
+const FILE_ID = "01930000-0000-7000-8000-0000000000f1";
 const DENTAL_ID = "01930000-0000-7000-8000-000000000001";
 
 const mocks = vi.hoisted(() => ({
@@ -74,6 +76,27 @@ describe("dental form mapping", () => {
   });
 });
 
+describe("dental mouth photo mapping", () => {
+  const base = {
+    id: DENTAL_ID,
+    visitId: VISIT_ID,
+    diagnoses: [],
+    updatedAt: "2026-11-02T00:00:00Z",
+  };
+
+  it("keeps the saved photo when the form is saved again", () => {
+    const values = toFormValues({ ...base, imageFileId: FILE_ID });
+    expect(values.imageFileId).toBe(FILE_ID);
+    expect(toRequest(values).imageFileId).toBe(FILE_ID);
+  });
+
+  it("sends null when there is no photo", () => {
+    const values = toFormValues(base);
+    expect(values.imageFileId).toBe("");
+    expect(toRequest(values).imageFileId).toBeNull();
+  });
+});
+
 describe("DentalForm", () => {
   beforeEach(() => {
     mocks.saved = undefined;
@@ -81,7 +104,9 @@ describe("DentalForm", () => {
   });
 
   it("renders every clinical examination question with its options", async () => {
-    renderWithQueryClient(<DentalForm visitId={VISIT_ID} />);
+    renderWithQueryClient(
+      <DentalForm visitId={VISIT_ID} patientId={PATIENT_ID} />,
+    );
 
     const caries = await screen.findByLabelText("Caries");
     expect(
@@ -111,7 +136,9 @@ describe("DentalForm", () => {
 
   it("saves the selected answers for the visit", async () => {
     const user = userEvent.setup();
-    renderWithQueryClient(<DentalForm visitId={VISIT_ID} />);
+    renderWithQueryClient(
+      <DentalForm visitId={VISIT_ID} patientId={PATIENT_ID} />,
+    );
 
     const toothache = await screen.findByRole("radiogroup", {
       name: "Toothache",
@@ -134,5 +161,30 @@ describe("DentalForm", () => {
     expect(body.toothache).toBe(true);
     expect(body.plaque).toBe("Heavy");
     expect(body.diagnoses).toEqual(["Gingivitis"]);
+  });
+
+  it("shows the saved mouth photo and sends its id on save", async () => {
+    const user = userEvent.setup();
+    mocks.saved = {
+      id: DENTAL_ID,
+      visitId: VISIT_ID,
+      diagnoses: [],
+      imageFileId: FILE_ID,
+      updatedAt: "2026-11-02T00:00:00Z",
+    };
+    renderWithQueryClient(
+      <DentalForm visitId={VISIT_ID} patientId={PATIENT_ID} />,
+    );
+
+    expect(await screen.findByAltText("Patient's mouth")).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: /Retake Photo/ }),
+    ).toBeInTheDocument();
+    await user.click(
+      screen.getByRole("button", { name: /Save Dental Consultation/ }),
+    );
+
+    await waitFor(() => expect(mocks.put).toHaveBeenCalled());
+    expect(mocks.put.mock.calls[0][0].body.imageFileId).toBe(FILE_ID);
   });
 });

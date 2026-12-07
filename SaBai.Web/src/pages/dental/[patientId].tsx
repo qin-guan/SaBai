@@ -126,7 +126,11 @@ function DentalConsultationPage() {
         </FormProvider>
 
         {selectedVisit && (
-          <DentalForm key={selectedVisit.id} visitId={selectedVisit.id} />
+          <DentalForm
+            key={selectedVisit.id}
+            visitId={selectedVisit.id}
+            patientId={String(patientId)}
+          />
         )}
       </div>
     </div>

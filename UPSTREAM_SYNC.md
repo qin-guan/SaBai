@@ -179,5 +179,21 @@ Last synced upstream commit: `612f985`
   means a new API endpoint next to the consult PDF (`Endpoints/Consults/Pdf`), plus download buttons.
 - **Open decision, #423 outcome fields:** keep both "Referral Outcome" and "Referral party results",
   or merge them into one (an API behaviour change).
+- Merges #483 to #499 (Dec 6 to 7), ported (still held, do not redo): #483 (referral money section,
+  `PATCH /referrals/{id}/money`; USD is sent as a number), #498 (drug stock link in the order
+  form), #416 (dental mouth photo: `imageFileId` is now round-tripped by `toRequest`, which fixes
+  `SaBai.Web` clearing a photo on every dental save), #440 (409 wording on the dental form), and
+  #496 in part (expired-batch highlight on the stock page; the truncation/`table-fix` layout was left
+  out because it depends on upstream's fixed-width table). #499 (RHFRadio whitespace) does not apply
+  to the current RHFRadio.
+- Open decisions from that range: #426 (stock list pagination and status ordering: needs
+  `page`/`pageSize` and `{items,total}` on `GET /medication-stock`, ordering by status rank with
+  "reserved" meaning `ReservedQuantity > 0`, and low-stock computed over all batches), #497 (short
+  referral summary: needs a nullable `ReferralSummary` (255) on `Referral` with a migration and
+  fields on the consult/referral create and read endpoints), #418/#420/#421 (referral runs: a new
+  entity with endpoints and a run picker on referrals; no run API exists here), and the two large
+  UI refactors #446 (UI consolidation, 70 files) and #453 (shadcn migration, 76 files).
+- Not applicable: #478 (Supabase CLI), #443 (skills), #449 and #450 (tRPC error contracts and
+  validation layering), #451 (query test patterns), #442 (tRPC performance work).
 - Reviewed through `612f985`, plus the ports listed above. Later upstream merges are for the next
   run.

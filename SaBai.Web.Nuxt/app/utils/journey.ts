@@ -8,6 +8,7 @@
  */
 
 import { patientLinkFor } from './paths'
+import { isRecentVisit } from './patient'
 
 export type StationKey = 'vitals' | 'vision' | 'consults' | 'dental' | 'pharmacy'
 
@@ -114,6 +115,24 @@ export function isWaitingFor(journey: Journey, station: StationKey) {
   return state === 'todo'
 }
 
+/**
+ * Whether a patient is in a station's queue now: their visit is still waiting
+ * for the station (see `isWaitingFor`) and started within the last 24 hours.
+ *
+ * The window rolls from `now` rather than cutting at midnight, so clinics that
+ * run overnight keep their queues. A visit older than that was left unfinished
+ * (the patient went home before every station saw them) and is never queued
+ * again; a return visit starts a new one.
+ */
+export function isQueuedFor(
+  journey: Journey | null | undefined,
+  visitDate: Date | string | null | undefined,
+  station: StationKey,
+  now = new Date(),
+) {
+  return !!journey && isRecentVisit(visitDate, now) && isWaitingFor(journey, station)
+}
+
 export type PatientJourneyStatus =
   | 'in-progress'
   | 'waiting:vitals'
@@ -122,6 +141,7 @@ export type PatientJourneyStatus =
   | 'waiting:dental'
   | 'waiting:pharmacy'
   | 'complete'
+  | 'unfinished'
   | 'no-visit'
 
 export const PATIENT_JOURNEY_STATUS_OPTIONS: { value: PatientJourneyStatus, label: string }[] = [
@@ -132,36 +152,54 @@ export const PATIENT_JOURNEY_STATUS_OPTIONS: { value: PatientJourneyStatus, labe
   { value: 'waiting:dental', label: 'Waiting: Dental' },
   { value: 'waiting:pharmacy', label: 'Waiting: Pharmacy' },
   { value: 'complete', label: 'Visit complete' },
+  { value: 'unfinished', label: 'Left unfinished (over 24 h)' },
   { value: 'no-visit', label: 'No visit yet' },
 ]
 
-export function matchesSinglePatientStatus(journey: Journey | null | undefined, status: PatientJourneyStatus): boolean {
+/**
+ * Whether a patient's latest visit has a status. "In progress" and "Waiting"
+ * hold only for visits started within the last 24 hours (`isQueuedFor`); an
+ * older visit with steps still to do is "unfinished" instead.
+ */
+export function matchesSinglePatientStatus(
+  journey: Journey | null | undefined,
+  visitDate: Date | string | null | undefined,
+  status: PatientJourneyStatus,
+  now = new Date(),
+): boolean {
+  if (status === 'no-visit')
+    return !journey
+  if (!journey)
+    return false
+  const complete = nextStep(journey) === null
   switch (status) {
-    case 'no-visit':
-      return !journey
     case 'complete':
-      return !!journey && nextStep(journey) === null
+      return complete
     case 'in-progress':
-      return !!journey && nextStep(journey) !== null
+      return !complete && isRecentVisit(visitDate, now)
+    case 'unfinished':
+      return !complete && !isRecentVisit(visitDate, now)
     case 'waiting:vitals':
-      return !!journey && isWaitingFor(journey, 'vitals')
+      return isQueuedFor(journey, visitDate, 'vitals', now)
     case 'waiting:vision':
-      return !!journey && isWaitingFor(journey, 'vision')
+      return isQueuedFor(journey, visitDate, 'vision', now)
     case 'waiting:consults':
-      return !!journey && isWaitingFor(journey, 'consults')
+      return isQueuedFor(journey, visitDate, 'consults', now)
     case 'waiting:dental':
-      return !!journey && isWaitingFor(journey, 'dental')
+      return isQueuedFor(journey, visitDate, 'dental', now)
     case 'waiting:pharmacy':
-      return !!journey && isWaitingFor(journey, 'pharmacy')
+      return isQueuedFor(journey, visitDate, 'pharmacy', now)
   }
 }
 
 export function matchesPatientStatus(
   journey: Journey | null | undefined,
+  visitDate: Date | string | null | undefined,
   selectedStatuses: readonly PatientJourneyStatus[] | null | undefined,
+  now = new Date(),
 ): boolean {
   if (!selectedStatuses || selectedStatuses.length === 0)
     return true
-  return selectedStatuses.some(status => matchesSinglePatientStatus(journey, status))
+  return selectedStatuses.some(status => matchesSinglePatientStatus(journey, visitDate, status, now))
 }
 

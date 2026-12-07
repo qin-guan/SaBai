@@ -13,8 +13,11 @@ import { Button } from '@/components/ui/button'
  * latest visit is in its journey (vitals → vision → consult → dental → pharmacy).
  * With `?station=vitals` (the sidebar's station links) it splits into two
  * sections: a "Waiting for <Station>" queue on top (earliest arrival first) and
- * a collapsible "Completed & other patients" section below, with no calendar-day
- * cutoff so clinics running past midnight work without interruption.
+ * a collapsible "Completed & other patients" section below. The queue holds
+ * visits started in the last 24 hours, a window rolling from now rather than a
+ * calendar day, so clinics running past midnight work without interruption and
+ * patients who left before finishing an earlier clinic drop out of it
+ * (see `isQueuedFor`).
  *
  * The station cards show how backlogged each station is: how many still need
  * it and roughly how long someone sent there now would wait. The pace comes
@@ -35,6 +38,13 @@ const isError = computed(() => queryFailed.value && !data.value)
 type Row = NonNullable<typeof data.value>['patients'][number]
 
 const allPatients = computed(() => data.value?.patients ?? [])
+
+// The clock the 24-hour queue window and throughput run on, ticking each minute.
+const now = shallowRef(new Date())
+useIntervalFn(() => (now.value = new Date()), 60_000)
+
+/** Whether a patient is in a station's queue now (latest visit started within 24 hours). */
+const isQueued = (p: Row, s: StationKey) => isQueuedFor(p.lastVisitJourney, p.lastVisitDate, s, now.value)
 
 const selectedTags = ref<string[]>([])
 const tagMatchMode = ref<TagMatchMode>('any')
@@ -57,7 +67,7 @@ const filteredPatients = computed(() =>
   allPatients.value.filter(
     p =>
       matchesTags(p.tags, selectedTags.value, tagMatchMode.value) &&
-      matchesPatientStatus(p.lastVisitJourney, selectedStatuses.value),
+      matchesPatientStatus(p.lastVisitJourney, p.lastVisitDate, selectedStatuses.value, now.value),
   ),
 )
 
@@ -68,11 +78,10 @@ const waitingCounts = computed(() => {
     counts[key] = 0
   // One pass over the patients (thousands), not one per station.
   for (const p of allPatients.value) {
-    const journey = p.lastVisitJourney
-    if (!journey)
+    if (!p.lastVisitJourney || !isRecentVisit(p.lastVisitDate, now.value))
       continue
     for (const { key } of STATIONS) {
-      if (isWaitingFor(journey, key))
+      if (isWaitingFor(p.lastVisitJourney, key))
         counts[key]++
     }
   }
@@ -80,8 +89,6 @@ const waitingCounts = computed(() => {
 })
 
 // Throughput per station, refreshed each minute and whenever data changes.
-const now = shallowRef(new Date())
-useIntervalFn(() => (now.value = new Date()), 60_000)
 const throughput = computed(() => {
   const journeys = allPatients.value.flatMap(p => (p.lastVisitJourney ? [p.lastVisitJourney] : []))
   const out = {} as Record<StationKey, StationThroughput>
@@ -107,7 +114,7 @@ const waitingRows = computed(() => {
     return []
   // Each date is parsed once, not on every comparison.
   return filteredPatients.value
-    .filter(p => p.lastVisitJourney && isWaitingFor(p.lastVisitJourney, s))
+    .filter(p => isQueued(p, s))
     .map(p => ({ p, at: new Date(p.lastVisitDate!).getTime() }))
     .sort((a, b) => a.at - b.at)
     .map(({ p }) => p)
@@ -123,7 +130,7 @@ const otherSplit = computed(() => {
   const rest: Row[] = []
   if (s) {
     for (const p of filteredPatients.value) {
-      if (p.lastVisitJourney && isWaitingFor(p.lastVisitJourney, s))
+      if (isQueued(p, s))
         continue
       ;(isDoneAtStation(p, s) ? done : rest).push(p)
     }

@@ -4,6 +4,12 @@ import type {
 } from "@sabai/sdk/types";
 
 export type DayStats = SaBaiAPIEndpointsAnalyticsDailyGetDayStats;
+/** An inclusive range of local days, as `YYYY-MM-DD`. */
+export interface DateRange {
+  from: string;
+  to: string;
+}
+
 export type MetricKey = Exclude<keyof DayStats, "date">;
 
 export interface MetricInfo {
@@ -78,7 +84,7 @@ export const RANGE_PRESETS = [
 export const MAX_RANGE_DAYS = 93;
 
 export function metricInfo(key: MetricKey): MetricInfo {
-  return METRICS.find((m) => m.key === key) ?? METRICS[0];
+  return METRICS.find((m) => m.key === key) ?? METRICS[0]!;
 }
 
 /** `YYYY-MM-DD` of a date in the browser's local time. */

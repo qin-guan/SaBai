@@ -8,8 +8,8 @@
   procedures over HTTP GET; or
 - **upstream's Postgres database** (`--upstream-db`), e.g. the Supabase project or a restore of its
   `pg_dump`, read **only** in read-only transactions. This source also reads what upstream's
-  queries do not expose: staff names, child vitals, dental records. See
-  [Database source](#database-source).
+  queries do not expose: staff names beyond the users router, child vitals, soft-deleted files,
+  counts of the data that cannot be imported. See [Database source](#database-source).
 
 It then copies patient photos from Cloudinary, enrols faces in SaBai's face search (Qdrant), and
 copies patient files from upstream's S3.
@@ -143,7 +143,9 @@ also stops if a table it needs is missing.
 read), which is rolled back at the end, so Postgres itself refuses any write (a refused write
 stops the run as a read-only violation). The SQL is the constants in
 `Upstream/DatabaseUpstreamSource.cs` (`Sql`): SELECTs only, no string building; the only
-parameters are table names passed to `to_regclass`. Only `id` and `name` of `users` are read.
+parameters are table names and `table.column` names passed to `to_regclass` / `information_schema`. Of
+`users`, the placeholder staff accounts use only `id` and `name`; `team`, `year`, `role`, `remarks` and
+whether `auth_user_id` is set are read only to count them in the run's notes (nothing else of a user is read).
 Still, prefer a read replica or a restored dump when you can. Files are read with S3
 `GetObject` only; use keys that can only read that bucket. `SaBai.Tests/Import/DatabaseSourceImportTests.cs`
 checks that a write inside the source's transaction is refused.
@@ -152,28 +154,34 @@ checks that a write inside the source's transaction is refused.
 
 | | Database source |
 | --- | --- |
-| Staff placeholders | Named after upstream's `users.name` (still placeholders that cannot sign in). |
+| Staff placeholders | Named after upstream's `users.name` (still placeholders that cannot sign in). The tRPC source gets the names from `usersRouter.list`. |
 | `child_vitals` | Imported as `ChildVitals` of the vitals record. |
-| `dental` + `dental_diagnosis` | Imported as `DentalConsult` (see below). |
+| `dental` + `dental_diagnosis` | The tRPC source reads them per visit through `dentalRouter.getByVisitId`; both import them as `DentalConsult` (see below). |
 | `medication_stock` | All rows, including quantity 0: a batch imported earlier is brought down to 0; an empty row not imported yet (a split parent) is not created (noted). |
-| `referral_partners` | Read if the table exists (it is not in every upstream version). |
+| Upstream version | The database must be at upstream migration 0042 or newer (referral booth/party/money, runs, partners, summary, dental referral and mouth photo, attachments). An older one is refused with the list of missing columns instead of being imported without them. |
 | Timestamps | `timestamp without time zone` columns are taken as UTC, as upstream's Drizzle client does. |
 | Photos | Need `--cloudinary-url-prefix` (only the public id is stored). |
-| Files | Need `--upstream-files-s3`; read by `s3_key`. Deleted files (`is_deleted`) are left out. |
+| Files | Need `--upstream-files-s3`; read by `s3_key`. Soft-deleted files (`is_deleted`) are imported too, flagged `IsDeleted` (SaBai hides them like upstream did); the tRPC source never sees them. |
 
-**Dental.** SaBai keeps one dental consult per visit; upstream's `dental.visit_id` is neither
-required nor unique. Per visit the latest row (by `created_at`, then id) is imported and the others
-are skipped and noted; a row without a visit is reported as failed. Enum labels map one to one
-(`'3+ times'` → three or more, `'not assessed'`, `'non-cavitated'`, ...); upstream's yes/no
-findings (facial swelling, calculus, missing/fractured teeth, mucosal lesions) become
-absent/present; `done`/`not done` treatments become done = true/false with the operator and tooth
-numbers. Upstream records no treatment dates and no dental referral, so those stay empty.
-`dental_diagnosis` descriptions become the consult's diagnoses, in id order. `dental.image` is not
-imported (noted).
+**Dental.** SaBai keeps one dental consult per visit; upstream's `dental.visit_id` is unique since
+its migration 0036 (the importer still keeps only the latest row per visit, by `created_at`, then id,
+if a database without the constraint has several, and notes the others); a row without a visit is
+reported as failed. Enum labels map one to one (`'3+ times'` → three or more, `'not assessed'`,
+`'non-cavitated'`, ...); upstream's yes/no findings (facial swelling, calculus, missing/fractured
+teeth, mucosal lesions) become absent/present; `done`/`not done` treatments become done = true/false
+with the operator and tooth numbers. The dental referral (`referred_for`, `referral_priority`,
+`referral_notes`, `recommended_facility`) maps one to one (`'not referred'` → not referred).
+Upstream records no treatment dates, so those stay empty. `dental_diagnosis` descriptions become the
+consult's diagnoses, in id order. `dental.created_at` becomes `RecordedAt`. The **mouth photo**
+(`dental.mouth_photo_file_id`) and the **attachments** (`dental_attachments`) are files: the media
+phase copies them with the patient's files (below), then sets `ImageFileId` and creates the
+`DentalAttachment` rows; see [Dental files](#dental-files). `dental.image` (a legacy text column) is
+not imported; the run counts the rows that have it.
 
 Still not imported from the database: `orders` / `order_items` (pending orders would have to be
 re-allocated against SaBai's reservation model; see Pharmacy) and `stock_changes` (SaBai writes
-its own creation log rows for imported batches).
+its own creation log rows for imported batches). The run counts those rows in its notes, so the
+loss is visible. See [Unmapped upstream data](#unmapped-upstream-data).
 
 ## Read-only guarantees
 
@@ -183,7 +191,7 @@ Enforced in code, not by convention:
    upstream host. `Upstream/MediaDownloader.cs` (Cloudinary, S3) refuses the upstream host.
 2. **Allowlist of queries.** The client only builds requests for the procedures below; anything
    else throws before a request exists. Each was checked in upstream's router source
-   (`dev` at `a233797`) to be `protectedProcedure...query(...)` whose resolver only runs SELECTs:
+   (`dev` at `3bc8948`) to be `protectedProcedure...query(...)` whose resolver only runs SELECTs:
 
    | Procedure | Input | Used for |
    | --- | --- | --- |
@@ -194,15 +202,19 @@ Enforced in code, not by convention:
    | `pubertyRouter.getByVitalId` | `{ vitalId }` per vitals | puberty |
    | `eyesightRouter.getByVisitId` | `{ visitId }` per visit | eyesight |
    | `consultsRouter.getByVisitId` | `{ visitId }` per visit | consults with their diagnoses |
-   | `referralRouter.list` | — | referrals |
+   | `referralRouter.list` | — | referrals, with booth, party and money fields, partner and run ids |
    | `referralPartnersRouter.list` | — | referral partners |
    | `medicationActiveIngredientsRouter.list` | — | active ingredients |
    | `medicationBrandRouter.list` | — | brands |
    | `medicationStockRouter.list` | — | stock (rows with quantity ≠ 0) |
    | `broadcastsRouter.list` | `{ since: 0 }` | every broadcast (without `since` it caps at 200) |
    | `filesRouter.listByPatientId` | `{ patientId }` per patient (media) | patient files |
+   | `filesRouter.listByVisitId` | `{ visitId }` per visit | dental attachments |
+   | `dentalRouter.getByVisitId` | `{ visitId }` per visit | dental consult, with diagnoses and the mouth photo's file id |
+   | `referralRunsRouter.list` | — | referral runs (bus runs) |
+   | `usersRouter.list` | — | staff names for the placeholder accounts (and `team`, counted only) |
 
-   `filesRouter.listByPatientId` also creates presigned S3 GET links: that is a signature computed
+   `filesRouter.listByPatientId`, `listByVisitId` and `dentalRouter.getByVisitId` also create presigned S3 GET links: that is a signature computed
    locally by the AWS SDK (`getSignedUrl`), with no AWS call and nothing stored. No query was
    excluded for side effects; unused queries (`getById`s, `visitsRouter.hasRecentVisit`,
    `listWithLatestVisit`, ...) are simply not on the list. `patientsRouter.searchPatientsByPicture`
@@ -210,8 +222,8 @@ Enforced in code, not by convention:
 
    Not every deployment has every route (older ones lack `referralPartnersRouter.list`). When
    upstream answers `404 NOT_FOUND` with `No procedure found on path ...`, the client treats that
-   route as empty, logs it once and does not request it again in the run. Any other error still
-   stops the read.
+   route as empty, logs it once and does not request it again in the run, and the run's notes say
+   which data that cost (`tRPC source: this upstream has no ... route`). Any other error still stops the read.
 3. **GET-only HTTP handler.** Every outside request goes through `ReadOnlyGuardHandler`, which
    throws for any method other than GET (and for a GET with a body), whatever the host. Redirects
    are not followed (a redirect to `/login` is reported as a rejected credential). Retries happen
@@ -245,18 +257,55 @@ non-batched GET `/api/trpc/<procedure>?input=<url-encoded JSON>`. Upstream confi
 | `vitals` | `vitalsRouter.getByVisitId` | `Vitals` | `RecordedAt` = visit date (upstream does not record it). |
 | `puberty` | `pubertyRouter.getByVitalId` | `PubertyAssessment` | |
 | `eyesight` | `eyesightRouter.getByVisitId` | `Eyesight` | `RecordedAt` = visit date. |
-| `consults` | `consultsRouter.getByVisitId` | `Consult` | `DoctorId` → placeholder staff account (see Users). Upstream keeps referrals in their own table, so `Consult.ReferredFor/ReferralNotes` stay null. |
+| `consults` | `consultsRouter.getByVisitId` | `Consult` | `DoctorId` → placeholder staff account (see Users). Upstream keeps referrals in their own table, so `Consult.ReferredFor/ReferralNotes` stay null. `ReferralSummary` = the summary of the consult's first referral (lowest id) that has one (upstream has it on the referrals only; SaBai keeps it on both and keeps them in step). |
 | `diagnosis` | (inside consults) | `Diagnosis` | Category by name; unknown text → `Others` with `(category: <text>)` appended to the details. |
-| `referrals` | `referralRouter.list` | `Referral` | State by name. Booth/party/money fields stay empty (upstream has none). |
+| `referrals` | `referralRouter.list` | `Referral` | Every column; see [Referrals](#referrals). |
+| `referral_runs` | `referralRunsRouter.list` | `ReferralRun` | Date, time, accepting flag, `CreatedAt`; past dates are kept (only the API refuses them). If a run already exists here at the same date and time, referrals are linked to it and it is left unchanged (noted), as with villages. |
 | `referral_partners` | `referralPartnersRouter.list` | `ReferralPartner` | |
+| `dental` (+ `dental_diagnosis`) | `dentalRouter.getByVisitId` per visit (database source: table) | `DentalConsult` | See Dental below. |
+| `dental` mouth photo, `dental_attachments` (media) | `dentalRouter.getByVisitId`, `filesRouter.listByVisitId` | `DentalConsult.ImageFileId`, `DentalAttachment` | See [Dental files](#dental-files). |
 | `medication_active_ingredients` | `medicationActiveIngredientsRouter.list` | `MedicationActiveIngredient` | |
 | `medication_brands` | `medicationBrandRouter.list` | `MedicationBrand` | |
 | `medication_stock` | `medicationStockRouter.list` | `MedicationStock` | See Pharmacy. |
 | `broadcasts` | `broadcastsRouter.list` | `Broadcast` | `CreatedBy` (an email here) = upstream sender name. |
-| `users` | — (ids only, via consults and broadcasts) | `StaffUser` placeholders | See Users. |
+| `users` | `usersRouter.list` (names); ids via consults, broadcasts and referrals | `StaffUser` placeholders | See Users. |
 | `files` | `filesRouter.listByPatientId` (media) | `StoredFile` + RustFS object | Bytes downloaded from the presigned link, type checked from the bytes as `POST /files` does, stored as `<id>.<ext>`. |
 | patient photo (Cloudinary) | `patientsRouter.list` → `patientImageUrl` (media) | `Patient.PhotoStoredFileName` + RustFS object | Checked like `PUT /patients/{id}/photo` (JPEG/PNG by bytes, ≤ 10 MB, decodes); key `patients/<patientId>/<derived id>.<ext>`. |
 | Rekognition face | (photo, media) | Qdrant face + `Patient.LatestFaceId` | Embedded by `FaceAnalyzer` from the photo, as `POST /patients/{id}/faces`; Rekognition data itself cannot be moved. |
+
+### Referrals
+
+All `referrals` columns are imported (upstream migrations 0032, 0035, 0040):
+
+| Upstream | SaBai `Referral` | Notes |
+| --- | --- | --- |
+| `referred_for`, `referral_notes`, `created_at` | `ReferredFor`, `ReferralNotes`, `CreatedAt` | |
+| `referral_summary` | `ReferralSummary` | Trimmed, blank = null (as the API stores it); also copied to the consult (see mapping). |
+| `referral_state` | `ReferralState` | By name: `New`, `Seen`, `Completed` (all upstream has since its migration 0034) and, for an older upstream, `Outgoing`, `CompletedSuccess`, `CompletedFailure`, `None`. SaBai's enum still has every one of them, so nothing is merged and the import fails a row only for a value it has never heard of. |
+| `referral_outcome` | `ReferralOutcome` **and** `ReferralPartyResults` | Upstream has one outcome column. Before #423 it was typed on the referral's page (SaBai: the page's "Referral Outcome"), since #423 in the party section (SaBai: "Referral party results"). The column cannot say which a row was written for, so both SaBai fields get the text and every screen shows it. Editing one in SaBai does not change the other. |
+| `referred_to_id` | `ReferredToId` | The imported partner (derived id). |
+| `member_in_charge_id`, `member_on_run_id`, `member_who_paid_id` | `MemberInChargeId`, `MemberOnRunId`, `MemberWhoPaidId` | Placeholder staff accounts (see Users). |
+| `guardians_contacted`, `class_of_service` | `GuardiansContacted`, `ClassOfService` | Same names. |
+| `description_of_service`, `patient_summary_from_screening`, `remarks_at_booth` | same names | |
+| `referral_run_id` | `ReferralRunId` | The imported run (derived id). |
+| `present_at_referral_party`, `follow_up`, `doctors_updated` | `PresentAtReferralParty`, `FollowUp`, `DoctorsUpdated` | |
+| `amount_paid_usd`, `amount_paid_riels` | `AmountPaidUsd`, `AmountPaidRiels` | |
+| `updated_at` | — | SaBai stamps `UpdatedAt` on every save (here: the import time), so upstream's is not carried (noted). |
+
+A partner or run that upstream did not return (an older route set) is left unset on the referral and
+counted in a note; the referral itself is still imported.
+
+### Dental files
+
+Files only exist in SaBai once the media phase copied them, so the links are made there, after the
+patients' files: `dental.mouth_photo_file_id` sets `DentalConsult.ImageFileId` (only when it is empty:
+a photo chosen in SaBai is never replaced), each `dental_attachments` row becomes a
+`DentalAttachment` on the visit's consult (id derived from the visit and file ids, `CreatedAt` = the
+file's). A link whose consult or file is not in SaBai (file failed, `--skip-files`, consult not
+imported) is left out and counted in a note; run `media` again once fixed. A mouth photo whose file is
+deleted upstream is not linked (upstream shows none either; SaBai refuses to link a deleted file),
+but the file itself is imported flagged deleted. Entities in the report: `dental mouth photos`,
+`dental attachments`.
 
 ### Patient numbers
 
@@ -271,11 +320,14 @@ Everything else is LINQ and tracked entities.
 
 ### Users
 
-Upstream has no query that returns its `users` table (`src/db/schema/users.ts`); records only carry
-user ids (`consults.doctorId`, `broadcasts.createdBy`), plus `senderName` on broadcasts. Each
-distinct upstream user becomes a **placeholder staff account**: user name `upstream-<uuid>`,
-nickname = the broadcast sender name when known, otherwise `Upstream user <first 8 hex>`; no
-password, no roles, permanently locked out (cannot sign in). An admin can rename these accounts.
+Records carry upstream user ids (`consults.doctor_id`, `broadcasts.created_by`, and on referrals
+`member_in_charge_id`, `member_on_run_id`, `member_who_paid_id`). Each distinct upstream user that a
+record refers to becomes a **placeholder staff account**: user name `upstream-<uuid>`, nickname = the
+user's name (database source: `users.name`; tRPC: `usersRouter.list`; an upstream without that route:
+the broadcast sender name when known, otherwise `Upstream user <first 8 hex>`); no password, no
+roles, permanently locked out (cannot sign in). An admin can rename these accounts. Users nothing
+refers to get no account (counted in a note). Upstream's `team`, `year`, `role`, `remarks` and
+auth link have no counterpart on SaBai's staff accounts and are not imported (counted in notes).
 Accounts are found by user name, so an existing `upstream-<uuid>` account (e.g. renamed by an
 admin) is reused and never modified by a re-run.
 
@@ -346,36 +398,41 @@ such patient whose photo was stored, without
 first checking that the photo yields a usable face (the importer does not analyse photos in this
 mode). The server reports photos without a usable face when it re-indexes.
 
-## Known gaps (not importable through upstream's queries)
+## Unmapped upstream data
 
-With `--upstream-db`, staff names, child vitals, dental records and quantity-0 stock rows are
-imported too; see [Database source](#database-source). The rest of this list applies to both sources
-unless it says "no query route" for something the database source reads.
+Everything with a SaBai counterpart is imported. What follows is data that is **not**; each run counts
+it in its notes (`upstream X row(s) not imported: ...`) so the loss is visible.
 
-- **Orders and order items** (`orders`, `order_items`): no query route. Pending upstream orders and
-  their reservations, and the dispensing history, are not imported (see Pharmacy).
-- **Stock change history** (`stock_changes`): no query route.
-- **Staff users** (`users`): no query route; placeholders only (see Users). Auth accounts are
-  Supabase's and are not importable at all.
-- **Child vitals** (`child_vitals`: scoliosis, pallor, gross motor, ...): no query route
-  (`vitalsRouter` does not return them).
-- **Dental** (`dental`, `dental_diagnosis`): no router.
-- **Soft-deleted files** (`files.is_deleted = true`): `listByPatientId` leaves them out.
-- **Stock rows with quantity 0** (split parents) and **dispensed** stock: see Pharmacy.
-- **Broadcast `createdBy` as an account link**: stored as the sender name (SaBai keeps a string).
-- **Rekognition faceprints**: cannot be moved; faces are re-enrolled from the photos.
-- Patients whose files' download links fail (e.g. upstream S3 not configured) are reported per
-  patient.
+| Upstream | Why | Counted in the notes by |
+| --- | --- | --- |
+| `users.team`, `year`, `role`, `remarks`, `auth_user_id`, `created_at`, `updated_at` | SaBai's staff accounts (ASP.NET Identity) have no such fields; roles and sign-in are SaBai's own. | both (tRPC knows `team` only) |
+| `orders`, `order_items` | SaBai has `Order`/`OrderAllocation`, but reservations would have to be re-allocated against its quantity model; not done (see Pharmacy). | database only; no query route |
+| `stock_changes` | SaBai writes its own change log; upstream's history is not copied. | database only; no query route |
+| `updated_at` of `village_codes`, `referral_partners`, `referral_runs`, `referrals` | SaBai stamps `UpdatedAt` on every save. `created_at` is kept. | both |
+| `dental.image` | Legacy text column; SaBai's image is a file link (filled from `mouth_photo_file_id`). | database only |
+| Files whose patient was deleted upstream (`files.patient_id` null) | Unreachable from the patient loop. | database only |
+| `broadcasts.created_by` as an account link | Stored as the sender's name (SaBai keeps a string). | both |
+| Rekognition faceprints | Cannot be moved; faces are re-enrolled from the photos. | both |
+| `child_vitals` | Imported only by the database source (`vitalsRouter` does not return them). | tRPC |
+| Stock rows with quantity 0 (split parents), dispensed stock | See Pharmacy. | tRPC (quantity 0), both (dispensed) |
+| Soft-deleted files | The database source imports them flagged deleted; the tRPC source never sees them. | tRPC |
+
+With the tRPC source the run also prints (every run) which of these that source cannot read.
+Patients whose files' download links fail (e.g. upstream S3 not configured) are reported per patient.
 
 ## Tests
 
 `SaBai.Tests/Import/`: guard and credential unit tests, mapping tests from recorded-shape fixtures
-(`Fixtures/`), and `ImportIntegrationTests`, which run both phases twice against a fake tRPC
+(`Fixtures/`; every referral state, outcome mapping, runs, summary, dental referral), and
+`ImportIntegrationTests`, which run both phases twice against a fake tRPC
 server and a fake image/file host into the real test stack (Postgres, RustFS, Qdrant) and check
-the second run changes nothing. `DatabaseSourceImportTests` does the same from an upstream database
+every imported referral/run/dental/attachment field and that the second run changes nothing.
+`DatabaseSourceImportTests` does the same from an upstream database
 created on the test Postgres server from `upstream-database-schema.sql` and
-`upstream-database-seed.sql`, with the upstream files bucket in the test RustFS, and checks the
-read-only transaction and the row-level-security check. The face model finds no face in the generated test images, so that
+`upstream-database-seed.sql` (both current to upstream migration 0042), with the upstream files
+bucket in the test RustFS, and also checks a dry run (writes nothing), the unmapped-data notes, the
+refusal of a database older than migration 0042, the read-only transaction and the
+row-level-security check. The face model finds no face in the generated test images, so that
 test uses a fixed embedding stored in the real Qdrant.
 
 ```sh

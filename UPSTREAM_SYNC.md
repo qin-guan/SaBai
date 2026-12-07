@@ -193,4 +193,16 @@ cannot load it. Generate with `Microsoft.EntityFrameworkCore.Design` temporarily
 revert the csproj and keep the existing migration style (namespace `SaBai.API.Migrations`, class
 name without the timestamp). Do not let the snapshot be reformatted: hand-apply the new entries.
 
+Importer (`SaBai.Import`, field audit against upstream `3bc8948`, migrations 0032 to 0042): it now
+imports every upstream column that has a SaBai counterpart, so the features above keep working with
+imported data: referral booth/party/money fields, partner, run (`ReferralRun`, past dates kept) and
+summary (on the referral and on its consult), `referral_outcome` into **both** `ReferralOutcome` and
+`ReferralPartyResults` (upstream has one outcome column, SaBai two fields), every referral state by
+name, dental referral fields, the dental mouth photo (`ImageFileId`) and attachments
+(`DentalAttachment`), soft-deleted files (flagged deleted). A database older than migration 0042 is
+refused. The tRPC source reads the new data through four more allowlisted queries. Columns with no
+SaBai counterpart (users' team/year/role/remarks, orders, order items, stock changes, `updated_at`,
+legacy `dental.image`) are counted in each run's notes; see `SaBai.Import/README.md`, "Unmapped
+upstream data". When a port adds an upstream column or table, add it to the importer in the same change.
+
 Reviewed through `3bc8948`. Later upstream merges are for the next run.

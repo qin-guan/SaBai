@@ -71,6 +71,8 @@ public sealed class MediaImporter(
     public const string Photos = "patient photos";
     public const string Faces = "patient faces";
     public const string Files = "patient files";
+    public const string DentalPhotos = "dental mouth photos";
+    public const string DentalAttachments = "dental attachments";
 
     private const long MaxPixels = 50_000_000;
 
@@ -104,6 +106,11 @@ public sealed class MediaImporter(
                 }
             }
         );
+
+        if (options.IncludeFiles)
+        {
+            await DentalFilesAsync(ct);
+        }
 
         if (_notImported > 0)
         {
@@ -396,9 +403,22 @@ public sealed class MediaImporter(
             var id = Ids.File(file.Id);
             try
             {
-                if (await db.Files.AnyAsync(x => x.Id == id, ct))
+                var present = await db.Files.FirstOrDefaultAsync(x => x.Id == id, ct);
+                if (present is not null)
                 {
-                    report.Record(Files, Outcome.Skipped);
+                    // A file deleted upstream since an earlier run is deleted here too; one restored
+                    // or deleted here is never changed back.
+                    if (file.IsDeleted && !present.IsDeleted && !options.DryRun)
+                    {
+                        present.IsDeleted = true;
+                        await db.SaveChangesAsync(ct);
+                        report.Record(Files, Outcome.Updated);
+                    }
+                    else
+                    {
+                        report.Record(Files, Outcome.Skipped);
+                    }
+
                     continue;
                 }
 
@@ -434,7 +454,8 @@ public sealed class MediaImporter(
                             StoredFileName = storedName,
                             Description = file.Description ?? "",
                             SizeBytes = bytes.Length,
-                            IsDeleted = false,
+                            // Soft-deleted upstream (database source only): kept, flagged deleted.
+                            IsDeleted = file.IsDeleted,
                             CreatedAt = file.CreatedAt,
                         }
                     );
@@ -448,6 +469,153 @@ public sealed class MediaImporter(
                 db.ChangeTracker.Clear();
                 report.Fail(Files, $"{file.Id} (patient {up.Id})", ex.Message);
             }
+        }
+    }
+
+
+    /// <summary>
+    /// Links dental consultations to their files, which only exist here once the files were copied:
+    /// the mouth photo (<c>dental.mouth_photo_file_id</c>) becomes <c>ImageFileId</c>, the visit's
+    /// <c>dental_attachments</c> become <see cref="DentalAttachment"/> rows. Links to files that were
+    /// not copied (failed, skipped, deleted upstream for the photo) are left out and counted. An
+    /// <c>ImageFileId</c> already set here (a choice made in SaBai) is never replaced.
+    /// </summary>
+    private async Task DentalFilesAsync(CancellationToken ct)
+    {
+        UpDentalFileLinks links;
+        try
+        {
+            links = await upstream.ListDentalFileLinksAsync(ct);
+        }
+        catch (Exception ex) when (ex is UpstreamException or UpstreamDatabaseException)
+        {
+            report.Fail(DentalPhotos, "list", ex.Message);
+            return;
+        }
+
+        report.Fetched(DentalPhotos, links.MouthPhotos.Count);
+        report.Fetched(DentalAttachments, links.Attachments.Count);
+        if (links.MouthPhotos.Count == 0 && links.Attachments.Count == 0)
+        {
+            return;
+        }
+
+        await using var scope = services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        var fileIds = links.MouthPhotos.Select(x => Ids.File(x.FileId)).Concat(links.Attachments.Select(x => Ids.File(x.FileId))).Distinct().ToArray();
+        var files = await db.Files.AsNoTracking().Where(x => fileIds.Contains(x.Id))
+            .Select(x => new { x.Id, x.IsDeleted, x.CreatedAt })
+            .ToDictionaryAsync(x => x.Id, ct);
+        var dentalIds = links.MouthPhotos.Select(x => Ids.Dental(x.DentalId)).ToArray();
+        var byId = await db.DentalConsults.Where(x => dentalIds.Contains(x.Id)).ToDictionaryAsync(x => x.Id, ct);
+        var visitIds = links.Attachments.Select(x => Ids.Visit(x.VisitId)).Distinct().ToArray();
+        var byVisit = await db.DentalConsults.Include(x => x.Attachments).Where(x => visitIds.Contains(x.VisitId))
+            .ToDictionaryAsync(x => x.VisitId, ct);
+
+        var noConsult = 0;
+        var noFile = 0;
+        var deletedPhoto = 0;
+        var pending = new List<(string Entity, string Key, Outcome Outcome)>();
+        foreach (var photo in links.MouthPhotos)
+        {
+            if (!byId.TryGetValue(Ids.Dental(photo.DentalId), out var consult))
+            {
+                noConsult++;
+                pending.Add((DentalPhotos, "", Outcome.Skipped));
+            }
+            else if (!files.TryGetValue(Ids.File(photo.FileId), out var file))
+            {
+                noFile++;
+                pending.Add((DentalPhotos, "", Outcome.Skipped));
+            }
+            else if (file.IsDeleted)
+            {
+                // Upstream shows no photo for a deleted file, and SaBai refuses to link one.
+                deletedPhoto++;
+                pending.Add((DentalPhotos, "", Outcome.Skipped));
+            }
+            else if (consult.ImageFileId is not null)
+            {
+                pending.Add((DentalPhotos, "", Outcome.Skipped));
+            }
+            else
+            {
+                consult.ImageFileId = file.Id;
+                pending.Add((DentalPhotos, $"dental {photo.DentalId}", Outcome.Created));
+            }
+        }
+
+        foreach (var attachment in links.Attachments)
+        {
+            if (!byVisit.TryGetValue(Ids.Visit(attachment.VisitId), out var consult))
+            {
+                noConsult++;
+                pending.Add((DentalAttachments, "", Outcome.Skipped));
+            }
+            else if (!files.TryGetValue(Ids.File(attachment.FileId), out var file))
+            {
+                noFile++;
+                pending.Add((DentalAttachments, "", Outcome.Skipped));
+            }
+            else if (consult.Attachments.Any(x => x.FileId == file.Id))
+            {
+                pending.Add((DentalAttachments, "", Outcome.Skipped));
+            }
+            else
+            {
+                var added = new DentalAttachment
+                {
+                    Id = Ids.DentalAttachment(attachment.VisitId, attachment.FileId),
+                    DentalConsultId = consult.Id,
+                    FileId = file.Id,
+                    CreatedAt = file.CreatedAt,
+                };
+                consult.Attachments.Add(added);
+                if (options.DryRun)
+                {
+                    db.Entry(added).State = EntityState.Detached;
+                }
+
+                pending.Add((DentalAttachments, $"visit {attachment.VisitId} file {attachment.FileId}", Outcome.Created));
+            }
+        }
+
+        if (!options.DryRun)
+        {
+            try
+            {
+                await db.SaveChangesAsync(ct);
+            }
+            catch (DbUpdateException ex)
+            {
+                var reason = ex.InnerException?.Message ?? ex.Message;
+                foreach (var (entity, key, _) in pending.Where(x => x.Outcome == Outcome.Created))
+                {
+                    report.Fail(entity, key, reason);
+                }
+
+                pending.RemoveAll(x => x.Outcome == Outcome.Created);
+            }
+        }
+
+        foreach (var (entity, _, outcome) in pending)
+        {
+            report.Record(entity, outcome);
+        }
+
+        if (noConsult > 0)
+        {
+            report.Note($"{noConsult} dental file link(s) not set: the dental consultation is not in SaBai (not imported, or a dry run)");
+        }
+
+        if (noFile > 0)
+        {
+            report.Note($"{noFile} dental file link(s) not set: the file was not copied (failed, left out by --skip-files, or not returned by the source)");
+        }
+
+        if (deletedPhoto > 0)
+        {
+            report.Note($"{deletedPhoto} dental mouth photo(s) not linked: the file is deleted upstream (the file itself was imported, flagged deleted)");
         }
     }
 

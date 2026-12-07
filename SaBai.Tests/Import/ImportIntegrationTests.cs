@@ -26,7 +26,8 @@ public sealed class ImportIntegrationTests(AppFixture fixture)
     private static readonly string[] Entities =
     [
         "staff users", "village codes", "patients", "visits", "vitals", "puberty", "eyesight", "consults",
-        "diagnoses", "referral partners", "referrals", "ingredients", "brands", "stock", "broadcasts",
+        "diagnoses", "dental", "referral partners", "referral runs", "referrals", "ingredients", "brands", "stock",
+        "broadcasts",
     ];
 
     [Test]
@@ -54,6 +55,14 @@ public sealed class ImportIntegrationTests(AppFixture fixture)
             (MediaImporter.Faces, "patient 710003"),
         });
         await Assert.That(first.Data["stock"].Fetched).IsEqualTo(4);
+        await Assert.That(first.Data["referrals"].Fetched).IsEqualTo(2);
+        await Assert.That(first.Data["referral runs"].Fetched).IsEqualTo(2);
+        await Assert.That(first.Data["dental"].Fetched).IsEqualTo(1);
+        // The mouth photo and the attachment are linked once their files are copied.
+        await Assert.That(first.Media[MediaImporter.DentalPhotos].Created + first.Media[MediaImporter.DentalPhotos].Skipped).IsEqualTo(1);
+        await Assert.That(first.Media[MediaImporter.DentalAttachments].Created + first.Media[MediaImporter.DentalAttachments].Skipped).IsEqualTo(1);
+        // What the tRPC source cannot read is said in every run.
+        await Assert.That(first.Data.Notes.Any(x => x.Contains("tRPC source") && x.Contains("child_vitals"))).IsTrue();
 
         await using (var scope = host.Services.CreateAsyncScope())
         {
@@ -80,6 +89,9 @@ public sealed class ImportIntegrationTests(AppFixture fixture)
         await Assert.That(second.Media[MediaImporter.Photos].Created).IsEqualTo(0);
         await Assert.That(second.Media[MediaImporter.Faces].Created).IsEqualTo(0);
         await Assert.That(second.Media[MediaImporter.Files].Created).IsEqualTo(0);
+        await Assert.That(second.Media[MediaImporter.DentalPhotos].Created).IsEqualTo(0);
+        await Assert.That(second.Media[MediaImporter.DentalAttachments].Created).IsEqualTo(0);
+        await Assert.That(second.Media.FailureCount).IsEqualTo(first.Media.FailureCount);
         await Assert.That(await CountImportedRowsAsync(host, dataset)).IsEquivalentTo(countsAfterFirst);
     }
 
@@ -278,6 +290,53 @@ public sealed class ImportIntegrationTests(AppFixture fixture)
 
         var referral = await db.Referrals.SingleAsync(x => x.Id == Ids.Referral(780001));
         await Assert.That(referral.ReferralState).IsEqualTo(ReferralState.Seen);
+        await Assert.That(referral.ReferralSummary).IsEqualTo("BP follow-up");
+        await Assert.That(referral.ReferredToId).IsEqualTo(Ids.ReferralPartner(Guid.Parse("6b1d6f1e-2c3a-4b5d-8e9f-0a1b2c3d4e5f")));
+        await Assert.That(referral.ReferralRunId).IsEqualTo(Ids.ReferralRun(791001));
+        await Assert.That(referral.ReferralOutcome).IsEqualTo("Seen by cardiologist");
+        await Assert.That(referral.ReferralPartyResults).IsEqualTo("Seen by cardiologist");
+        await Assert.That(referral.GuardiansContacted).IsEqualTo(GuardiansContacted.NotApplicable);
+        await Assert.That(referral.ClassOfService).IsEqualTo(ReferralServiceClass.ChronicManagement);
+        await Assert.That(referral.DescriptionOfService).IsEqualTo("BP clinic");
+        await Assert.That(referral.PatientSummaryFromScreening).IsEqualTo("BP 150/95");
+        await Assert.That(referral.RemarksAtBooth).IsEqualTo("Walked in alone");
+        await Assert.That(referral.PresentAtReferralParty).IsTrue();
+        await Assert.That(referral.FollowUp).IsTrue();
+        await Assert.That(referral.DoctorsUpdated).IsFalse();
+        await Assert.That(referral.AmountPaidUsd).IsEqualTo(7.50m);
+        await Assert.That(referral.AmountPaidRiels).IsEqualTo(30000);
+        await Assert.That(referral.CreatedAt).IsEqualTo(DateTimeOffset.Parse("2025-06-15T04:05:00Z"));
+
+        // Members become placeholder staff accounts named from usersRouter.list.
+        async Task<string> Nickname(Guid? id) => (await db.Users.SingleAsync(x => x.Id == id)).Nickname;
+        await Assert.That(await Nickname(referral.MemberInChargeId)).IsEqualTo("PN Booth Lead");
+        await Assert.That(await Nickname(referral.MemberOnRunId)).IsEqualTo("PN On Run");
+        await Assert.That(await Nickname(referral.MemberWhoPaidId)).IsEqualTo("PN Cashier");
+        await Assert.That(await db.Users.AnyAsync(x => x.UserName == "upstream-1f0c6a524e0b4f5c9d612b9a8d1c0006")).IsFalse();
+
+        // A bare referral and the consult's summary (SaBai keeps it on the consult too).
+        var bare = await db.Referrals.SingleAsync(x => x.Id == Ids.Referral(780002));
+        await Assert.That(bare.ReferralSummary).IsEqualTo("Second summary");
+        await Assert.That(bare.ReferralRunId).IsNull();
+        await Assert.That(bare.MemberInChargeId).IsNull();
+        await Assert.That((await db.Consults.SingleAsync(x => x.Id == Ids.Consult(760003))).ReferralSummary).IsEqualTo("BP follow-up");
+        await Assert.That((await db.Consults.SingleAsync(x => x.Id == Ids.Consult(760001))).ReferralSummary).IsNull();
+
+        // Referral runs keep their (past) date and time.
+        var closed = await db.ReferralRuns.SingleAsync(x => x.Id == Ids.ReferralRun(791001));
+        await Assert.That(closed.Date).IsEqualTo(new DateOnly(2025, 6, 16));
+        await Assert.That(closed.Time).IsEqualTo(new TimeOnly(9, 0));
+        await Assert.That(closed.IsAcceptingNewReferrals).IsFalse();
+        await Assert.That(closed.CreatedAt).IsEqualTo(DateTimeOffset.Parse("2025-06-01T00:00:00Z"));
+        await Assert.That((await db.ReferralRuns.SingleAsync(x => x.Id == Ids.ReferralRun(791002))).IsAcceptingNewReferrals).IsTrue();
+
+        var dental = await db.DentalConsults.SingleAsync(x => x.Id == Ids.Dental(792001));
+        await Assert.That(dental.VisitId).IsEqualTo(Ids.Visit(720001));
+        await Assert.That(dental.Diagnoses).IsEquivalentTo(new[] { "Periodontitis", "Dental caries" });
+        await Assert.That(dental.ReferredFor).IsEqualTo(DentalReferralType.Perio);
+        await Assert.That(dental.ReferralPriority).IsEqualTo(DentalReferralPriority.Early);
+        await Assert.That(dental.RecommendedFacility).IsEqualTo("Import Dental Clinic");
+        await Assert.That(dental.Remarks).IsEqualTo("recall in 6 months");
 
         var stock = await db.MedicationStocks.Where(x => x.MedicationBrandId == Ids.Brand(790101)).ToListAsync();
         await Assert.That(stock.Select(x => x.Id).Order().ToArray())
@@ -324,6 +383,15 @@ public sealed class ImportIntegrationTests(AppFixture fixture)
         await Assert.That(file.StoredFileName).IsEqualTo($"{file.Id:N}.pdf");
         await Assert.That(file.SizeBytes).IsEqualTo(SampleFiles.Pdf.Length);
         await s3.GetObjectMetadataAsync(bucket, file.StoredFileName);
+
+        // The dental mouth photo is the copied file, and the visit's attachment is linked to its copy.
+        var dental = await db.DentalConsults.Include(x => x.Attachments).SingleAsync(x => x.Id == Ids.Dental(792001));
+        await Assert.That(dental.ImageFileId).IsEqualTo(Ids.File(790401));
+        var attachment = dental.Attachments.Single();
+        await Assert.That(attachment.FileId).IsEqualTo(Ids.File(790402));
+        await Assert.That(attachment.Id).IsEqualTo(Ids.DentalAttachment(720001, 790402));
+        await Assert.That(attachment.CreatedAt).IsEqualTo(DateTimeOffset.Parse("2025-06-01T05:30:00Z"));
+        await Assert.That((await db.Files.SingleAsync(x => x.Id == Ids.File(790402))).FileName).IsEqualTo("xray.pdf");
     }
 
     private static Task<Guid> ImportUserIdAsync(AppDbContext db) =>
@@ -343,6 +411,10 @@ public sealed class ImportIntegrationTests(AppFixture fixture)
             ["eyesight"] = await db.Eyesights.CountAsync(x => visitIds.Contains(x.VisitId)),
             ["consults"] = await db.Consults.CountAsync(x => visitIds.Contains(x.VisitId)),
             ["diagnoses"] = await db.Diagnoses.CountAsync(x => visitIds.Contains(x.Consult.VisitId)),
+            ["referrals"] = await db.Referrals.CountAsync(x => visitIds.Contains(x.Consult.VisitId)),
+            ["referral runs"] = await db.ReferralRuns.CountAsync(x => x.Id == Ids.ReferralRun(791001) || x.Id == Ids.ReferralRun(791002)),
+            ["dental"] = await db.DentalConsults.CountAsync(x => visitIds.Contains(x.VisitId)),
+            ["dental attachments"] = await db.DentalAttachments.CountAsync(x => visitIds.Contains(x.DentalConsult.VisitId)),
             ["stock"] = await db.MedicationStocks.CountAsync(x => x.MedicationBrandId == Ids.Brand(790101)),
             ["stock changes"] = await db.StockChanges.CountAsync(x => x.Stock.MedicationBrandId == Ids.Brand(790101)),
             ["consents"] = await db.PatientConsents.CountAsync(x => patientIds.Contains(x.PatientId)),

@@ -124,7 +124,8 @@ public sealed class DatabaseUpstreamSource : IUpstreamSource, IDisposable
                    mucosal_lesions, malocclusion::text, fluoride_status::text, fluoride_operator, fluoride_tooth_number,
                    sealant_status::text, sealant_operator, sealant_tooth_number, sdf_status::text, sdf_operator,
                    sdf_tooth_number, scaling_status::text, scaling_operator, scaling_tooth_number, remarks, image,
-                   created_at::timestamptz
+                   created_at::timestamptz, referred_for::text, referral_priority::text, referral_notes,
+                   recommended_facility, mouth_photo_file_id
             FROM dental ORDER BY id
             """;
 
@@ -132,11 +133,33 @@ public sealed class DatabaseUpstreamSource : IUpstreamSource, IDisposable
 
         public const string Referrals =
             """
-            SELECT id, referred_for, referral_notes, referral_state::text, referral_outcome, consult_id, created_at::timestamptz
+            SELECT id, referred_for, referral_notes, referral_state::text, referral_outcome, consult_id, created_at::timestamptz,
+                   referral_summary, updated_at::timestamptz, referred_to_id, member_in_charge_id, guardians_contacted::text,
+                   class_of_service::text, description_of_service, patient_summary_from_screening, remarks_at_booth,
+                   referral_run_id, member_on_run_id, present_at_referral_party, follow_up, doctors_updated,
+                   amount_paid_usd::text, amount_paid_riels, member_who_paid_id
             FROM referrals ORDER BY id
             """;
 
-        /// <summary>Only in later upstream versions; read when the table exists.</summary>
+        /// <summary>Bus runs: <c>date</c> and <c>time</c> are plain local values, read as text.</summary>
+        public const string ReferralRuns =
+            """
+            SELECT id, "date"::text, "time"::text, is_accepting_new_referrals, created_at::timestamptz, updated_at::timestamptz
+            FROM referral_runs ORDER BY id
+            """;
+
+        public const string DentalAttachments = "SELECT visit_id, file_id FROM dental_attachments ORDER BY visit_id, file_id";
+
+        public const string DentalMouthPhotos =
+            "SELECT id, visit_id, mouth_photo_file_id FROM dental WHERE mouth_photo_file_id IS NOT NULL AND visit_id IS NOT NULL ORDER BY id";
+
+        /// <summary>Rows in tables or columns that hold clinic data but have no SaBai counterpart the import can fill.</summary>
+        public const string UnmappedCounts =
+            """
+            SELECT (SELECT count(*) FROM orders), (SELECT count(*) FROM order_items), (SELECT count(*) FROM stock_changes),
+                   (SELECT count(*) FROM files WHERE patient_id IS NULL)
+            """;
+
         public const string ReferralPartners =
             "SELECT id, name, remarks, is_active, created_at::timestamptz, updated_at::timestamptz FROM referral_partners ORDER BY id";
 
@@ -160,18 +183,32 @@ public sealed class DatabaseUpstreamSource : IUpstreamSource, IDisposable
             ORDER BY b.id
             """;
 
-        /// <summary>Only id and name: what the placeholder staff accounts are named after.</summary>
-        public const string Users = "SELECT id, name FROM users ORDER BY id";
+        /// <summary>
+        /// Id and name are what the placeholder staff accounts are named after. The other columns have
+        /// no SaBai counterpart; they are read only so the run can count how much is not imported.
+        /// </summary>
+        public const string Users =
+            "SELECT id, name, team::text, year, role, remarks, auth_user_id IS NOT NULL FROM users ORDER BY id";
 
         public const string Files =
             """
             SELECT id, patient_id, s3_key, content_type, file_name, description, is_deleted, created_at::timestamptz
-            FROM files WHERE NOT is_deleted AND patient_id IS NOT NULL ORDER BY id
+            FROM files WHERE patient_id IS NOT NULL ORDER BY id
             """;
 
         /// <summary>Which of the given tables exist (resolved through the search path).</summary>
         public const string ExistingTables =
             "SELECT t FROM unnest(@tables::text[]) AS t WHERE to_regclass(t) IS NOT NULL";
+
+        /// <summary>Which of the given <c>table.column</c> names exist (on the search path's schemas).</summary>
+        public const string ExistingColumns =
+            """
+            SELECT c FROM unnest(@tables::text[]) AS c
+            WHERE EXISTS (
+                SELECT 1 FROM information_schema.columns
+                WHERE table_schema = ANY (current_schemas(false))
+                  AND table_name = split_part(c, '.', 1) AND column_name = split_part(c, '.', 2))
+            """;
 
         /// <summary>
         /// Tables whose rows row-level security would hide from this login: RLS enabled, and the
@@ -193,8 +230,25 @@ public sealed class DatabaseUpstreamSource : IUpstreamSource, IDisposable
     internal static readonly string[] RequiredTables =
     [
         "village_codes", "patients", "visits", "vitals", "child_vitals", "puberty", "eyesight", "consults", "diagnosis",
-        "dental", "dental_diagnosis", "referrals", "medication_active_ingredients", "medication_brands",
-        "medication_stock", "broadcasts", "users", "files",
+        "dental", "dental_diagnosis", "dental_attachments", "referrals", "referral_runs", "referral_partners",
+        "medication_active_ingredients", "medication_brands", "medication_stock", "broadcasts", "users", "files",
+        "orders", "order_items", "stock_changes",
+    ];
+
+    /// <summary>
+    /// Columns upstream added in migrations 0032 to 0042 (referral booth/party/money, partner, run,
+    /// summary, dental referral and mouth photo). A database older than that would lose them, so the
+    /// source stops and says so instead of importing without them.
+    /// </summary>
+    internal static readonly string[] RequiredColumns =
+    [
+        "referrals.referred_to_id", "referrals.updated_at", "referrals.member_in_charge_id", "referrals.guardians_contacted",
+        "referrals.class_of_service", "referrals.description_of_service", "referrals.patient_summary_from_screening",
+        "referrals.remarks_at_booth", "referrals.referral_run_id", "referrals.member_on_run_id",
+        "referrals.present_at_referral_party", "referrals.follow_up", "referrals.doctors_updated",
+        "referrals.amount_paid_usd", "referrals.amount_paid_riels", "referrals.member_who_paid_id",
+        "referrals.referral_summary", "dental.mouth_photo_file_id", "dental.referred_for", "dental.referral_priority",
+        "dental.referral_notes", "dental.recommended_facility",
     ];
 
     public Task<UpstreamSnapshot> FetchSnapshotAsync(Action<string> log, CancellationToken ct) =>
@@ -237,12 +291,12 @@ public sealed class DatabaseUpstreamSource : IUpstreamSource, IDisposable
                 .GroupBy(x => x.DentalId)
                 .ToDictionary(g => g.Key, g => (IReadOnlyList<string>)[.. g.Select(x => x.Text)]);
             var dental = await List("dental", Sql.Dental, r => ReadDental(r, dentalDiagnoses));
-            var referrals = await List("referrals", Sql.Referrals, r => new UpReferral(
-                r.GetInt32(0), r.GetString(1), Str(r, 2), r.GetString(3), Str(r, 4), r.GetInt32(5), Time(r, 6)));
-            var partners = await TableExistsAsync(conn, tx, "referral_partners", ct)
-                ? await List("referral_partners", Sql.ReferralPartners, r => new UpReferralPartner(
-                    r.GetGuid(0), r.GetString(1), Str(r, 2), r.GetBoolean(3), Time(r, 4), Time(r, 5)))
-                : [];
+            var dentalAttachments = await List("dental_attachments", Sql.DentalAttachments, r => new UpDentalAttachment(r.GetInt32(0), r.GetInt32(1)));
+            var referrals = await List("referrals", Sql.Referrals, ReadReferral);
+            var runs = await List("referral_runs", Sql.ReferralRuns, r => new UpReferralRun(
+                r.GetInt32(0), r.GetString(1), r.GetString(2), r.GetBoolean(3), Time(r, 4), Time(r, 5)));
+            var partners = await List("referral_partners", Sql.ReferralPartners, r => new UpReferralPartner(
+                r.GetGuid(0), r.GetString(1), Str(r, 2), r.GetBoolean(3), Time(r, 4), Time(r, 5)));
             var ingredients = await List("medication_active_ingredients", Sql.Ingredients, r => new UpIngredient(
                 r.GetInt32(0), r.GetString(1), r.GetString(2), r.GetInt32(3), Str(r, 4)));
             var brands = await List("medication_brands", Sql.Brands, r => new UpBrand(
@@ -252,7 +306,15 @@ public sealed class DatabaseUpstreamSource : IUpstreamSource, IDisposable
             var broadcasts = await List("broadcasts", Sql.Broadcasts, r => new UpBroadcast(
                 r.GetInt32(0), r.GetString(1), r.GetString(2), r.GetString(3), r.IsDBNull(4) ? null : r.GetGuid(4),
                 Time(r, 5), r.IsDBNull(6) ? null : Time(r, 6), r.GetInt32(7), Str(r, 8)));
-            var users = await List("users", Sql.Users, r => new UpUser(r.GetGuid(0), r.GetString(1)));
+            var users = await List("users", Sql.Users, r => new UpUser(
+                r.GetGuid(0), r.GetString(1), Str(r, 2), Str(r, 3), Str(r, 4), Str(r, 5), r.GetBoolean(6)));
+            var unmapped = (await QueryAsync(conn, tx, Sql.UnmappedCounts,
+                r => (Orders: r.GetInt64(0), Items: r.GetInt64(1), Changes: r.GetInt64(2), Orphans: r.GetInt64(3)), ct)).Single();
+            var notes = new List<string>();
+            AddCount(notes, unmapped.Orders, "orders", "pending and past medication orders (SaBai's Order/OrderAllocation model needs the reservations re-allocated; see README, Pharmacy)");
+            AddCount(notes, unmapped.Items, "order_items", "the stock rows reserved for those orders");
+            AddCount(notes, unmapped.Changes, "stock_changes", "upstream's stock change history (SaBai writes its own creation log rows for imported batches)");
+            AddCount(notes, unmapped.Orphans, "files with no patient", "files whose patient was deleted upstream (not reachable from the patient loop)");
 
             return new UpstreamSnapshot
             {
@@ -272,8 +334,24 @@ public sealed class DatabaseUpstreamSource : IUpstreamSource, IDisposable
                 Users = users,
                 ChildVitals = childVitals,
                 Dental = dental,
+                DentalAttachments = dentalAttachments,
+                ReferralRuns = runs,
+                Notes = notes,
             };
         }, ct);
+
+    private static void AddCount(List<string> notes, long count, string what, string holds)
+    {
+        if (count > 0)
+        {
+            notes.Add($"{count} upstream {what} row(s) not imported: {holds}");
+        }
+    }
+
+    public async Task<UpDentalFileLinks> ListDentalFileLinksAsync(CancellationToken ct) =>
+        await ReadOnlyAsync(async (conn, tx) => new UpDentalFileLinks(
+            await QueryAsync(conn, tx, Sql.DentalMouthPhotos, r => new UpDentalMouthPhoto(r.GetInt32(0), r.GetInt32(1), r.GetInt32(2)), ct),
+            await QueryAsync(conn, tx, Sql.DentalAttachments, r => new UpDentalAttachment(r.GetInt32(0), r.GetInt32(1)), ct)), ct);
 
     public Task<IReadOnlyList<UpPatient>> ListPatientsAsync(CancellationToken ct) =>
         ReadOnlyAsync<IReadOnlyList<UpPatient>>(async (conn, tx) => await QueryAsync(conn, tx, Sql.Patients, ReadPatient, ct), ct);
@@ -406,6 +484,16 @@ public sealed class DatabaseUpstreamSource : IUpstreamSource, IDisposable
             );
         }
 
+        var columns = await QueryAsync(conn, tx, Sql.ExistingColumns, r => r.GetString(0), ct, RequiredColumns);
+        var missingColumns = RequiredColumns.Except(columns).ToList();
+        if (missingColumns.Count > 0)
+        {
+            throw new UpstreamDatabaseException(
+                $"the upstream database has no column(s) {string.Join(", ", missingColumns)}: it is older than upstream's migration 0042. "
+                    + "Migrate it first (or restore a current dump); importing without them would lose referral and dental data."
+            );
+        }
+
         var hidden = await QueryAsync(conn, tx, Sql.HiddenByRowSecurity, r => r.GetString(0), ct, RequiredTables);
         if (hidden.Count > 0)
         {
@@ -415,9 +503,6 @@ public sealed class DatabaseUpstreamSource : IUpstreamSource, IDisposable
             );
         }
     }
-
-    private async Task<bool> TableExistsAsync(NpgsqlConnection conn, NpgsqlTransaction tx, string table, CancellationToken ct) =>
-        (await QueryAsync(conn, tx, Sql.ExistingTables, r => r.GetString(0), ct, [table])).Count > 0;
 
     private async Task<List<T>> QueryAsync<T>(
         NpgsqlConnection conn,
@@ -478,8 +563,18 @@ public sealed class DatabaseUpstreamSource : IUpstreamSource, IDisposable
             Str(r, 18), Str(r, 19), Str(r, 20), Bool(r, 21), Str(r, 22), Str(r, 23), Bool(r, 24), Bool(r, 25), Bool(r, 26),
             Str(r, 27), Str(r, 28), Str(r, 29), Str(r, 30), Str(r, 31), Str(r, 32), Str(r, 33), Str(r, 34), Str(r, 35),
             Str(r, 36), Str(r, 37), Str(r, 38), Str(r, 39), Str(r, 40), Str(r, 41), r.IsDBNull(42) ? null : Time(r, 42),
-            diagnoses.GetValueOrDefault(r.GetInt32(0)) ?? []
+            diagnoses.GetValueOrDefault(r.GetInt32(0)) ?? [],
+            Str(r, 43), Str(r, 44), Str(r, 45), Str(r, 46), Int(r, 47)
         );
+
+    private static UpReferral ReadReferral(DbDataReader r) =>
+        new(
+            r.GetInt32(0), r.GetString(1), Str(r, 2), r.GetString(3), Str(r, 4), r.GetInt32(5), Time(r, 6),
+            Str(r, 7), Time(r, 8), NullableGuid(r, 9), NullableGuid(r, 10), Str(r, 11), Str(r, 12), Str(r, 13), Str(r, 14), Str(r, 15),
+            Int(r, 16), NullableGuid(r, 17), r.GetBoolean(18), r.GetBoolean(19), r.GetBoolean(20), Str(r, 21), Int(r, 22), NullableGuid(r, 23)
+        );
+
+    private static Guid? NullableGuid(DbDataReader r, int i) => r.IsDBNull(i) ? null : r.GetGuid(i);
 
     private static string? Str(DbDataReader r, int i) => r.IsDBNull(i) ? null : r.GetString(i);
 

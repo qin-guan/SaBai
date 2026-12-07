@@ -29,6 +29,8 @@ public sealed class DataImporter(IServiceProvider services, ImportReport report,
 
     /// <summary>Upstream user id → staff account here (see <see cref="UsersAsync"/>).</summary>
     private readonly Dictionary<Guid, Guid> _users = [];
+    /// <summary>Upstream referral run id → bus run here (normally the derived id; see runs stage).</summary>
+    private readonly Dictionary<int, Guid> _runs = [];
     private Guid _importUser;
     private readonly DateTimeOffset _now = DateTimeOffset.UtcNow;
     private int _emptyStock;
@@ -42,6 +44,12 @@ public sealed class DataImporter(IServiceProvider services, ImportReport report,
 
         using var actor = ImportActor.Begin("data", _importUser);
         var visitDates = up.Visits.ToDictionary(x => x.Id, x => x.Date);
+
+        // What this source cannot read, and data held in columns SaBai has no counterpart for.
+        foreach (var note in up.Notes)
+        {
+            report.Note(note);
+        }
 
         await UsersAsync(up, ct);
         await VillagesAsync(up.VillageCodes, ct);
@@ -100,6 +108,8 @@ public sealed class DataImporter(IServiceProvider services, ImportReport report,
             return Track(db, eyesight, isNew);
         }, ct);
 
+        // Upstream keeps the referral summary on the referrals only; SaBai also keeps it on the consult.
+        var referralsByConsult = up.Referrals.ToLookup(x => x.ConsultId);
         await StageAsync("consults", up.Consults, x => x.Id.ToString(), x => Ids.Consult(x.Id), (AppDbContext db, UpConsult x, Consult? consult) =>
         {
             Require(Ids.Visit(x.VisitId), "visit", x.VisitId);
@@ -107,7 +117,8 @@ public sealed class DataImporter(IServiceProvider services, ImportReport report,
             consult ??= new Consult { Id = Ids.Consult(x.Id) };
             UpstreamMapper.Apply(x, consult, _users.TryGetValue(x.DoctorId, out var doctor)
                 ? doctor
-                : throw new MappingException($"its doctor {x.DoctorId} has no staff account"));
+                : throw new MappingException($"its doctor {x.DoctorId} has no staff account"),
+                UpstreamMapper.ConsultSummary(referralsByConsult[x.Id]));
             return Track(db, consult, isNew);
         }, ct);
 
@@ -135,14 +146,59 @@ public sealed class DataImporter(IServiceProvider services, ImportReport report,
             return Track(db, partner, isNew);
         }, ct);
 
+        await RunsAsync(up.ReferralRuns, ct);
+
+        var missingPartner = new HashSet<int>();
+        var missingRun = new HashSet<int>();
         await StageAsync("referrals", up.Referrals, x => x.Id.ToString(), x => Ids.Referral(x.Id), (AppDbContext db, UpReferral x, Referral? referral) =>
         {
             Require(Ids.Consult(x.ConsultId), "consult", x.ConsultId);
             var isNew = referral is null;
             referral ??= new Referral { Id = Ids.Referral(x.Id), ReferredFor = "" };
-            UpstreamMapper.Apply(x, referral);
+
+            // The partner and the run are optional links: one upstream did not return (an older
+            // route set) is left unset and counted, rather than failing the whole referral.
+            Guid? partner = x.ReferredToId is { } partnerId ? Ids.ReferralPartner(partnerId) : null;
+            if (partner is { } p && !_present.Contains(p))
+            {
+                partner = null;
+                lock (missingPartner)
+                {
+                    missingPartner.Add(x.Id);
+                }
+            }
+
+            Guid? run = x.ReferralRunId is { } runId && _runs.TryGetValue(runId, out var mapped) ? mapped : null;
+            if (x.ReferralRunId is not null && (run is null || !_present.Contains(run.Value)))
+            {
+                run = null;
+                lock (missingRun)
+                {
+                    missingRun.Add(x.Id);
+                }
+            }
+
+            UpstreamMapper.Apply(x, referral, new UpstreamMapper.ReferralLinks(
+                partner, run, Member(x.MemberInChargeId), Member(x.MemberOnRunId), Member(x.MemberWhoPaidId)));
             return Track(db, referral, isNew);
         }, ct);
+        if (missingPartner.Count > 0)
+        {
+            report.Note($"{missingPartner.Count} referral(s) name a referral partner that was not imported: imported without a partner");
+        }
+
+        if (missingRun.Count > 0)
+        {
+            report.Note($"{missingRun.Count} referral(s) are on a referral run that was not imported: imported without a run");
+        }
+
+        if (up.ReferralRuns.Count + up.ReferralPartners.Count + up.VillageCodes.Count + up.Referrals.Count > 0)
+        {
+            report.Note(
+                "upstream updated_at (village_codes, referral_partners, referral_runs, referrals) is not carried over: "
+                    + "SaBai stamps UpdatedAt with the time of the save, here the import; created_at is kept"
+            );
+        }
 
         await StageAsync("ingredients", up.Ingredients, x => x.Id.ToString(), x => Ids.Ingredient(x.Id), (AppDbContext db, UpIngredient x, MedicationActiveIngredient? ingredient) =>
         {
@@ -201,8 +257,35 @@ public sealed class DataImporter(IServiceProvider services, ImportReport report,
         }
         var ids = up.Consults.Select(x => x.DoctorId)
             .Concat(up.Broadcasts.Where(x => x.CreatedBy is not null).Select(x => x.CreatedBy!.Value))
+            .Concat(up.Referrals.SelectMany(x => new[] { x.MemberInChargeId, x.MemberOnRunId, x.MemberWhoPaidId })
+                .Where(x => x is not null).Select(x => x!.Value))
             .Distinct()
             .ToList();
+
+        // Upstream users nothing refers to get no account (they would only clutter the staff list).
+        if (up.Users is { } all)
+        {
+            var unreferenced = all.Count(x => !ids.Contains(x.Id));
+            if (unreferenced > 0)
+            {
+                report.Note($"{unreferenced} upstream user(s) are not referenced by any imported record: no staff account made for them");
+            }
+
+            foreach (var (column, count) in new[]
+            {
+                ("team", all.Count(x => !string.IsNullOrWhiteSpace(x.Team))),
+                ("year", all.Count(x => !string.IsNullOrWhiteSpace(x.Year))),
+                ("role", all.Count(x => !string.IsNullOrWhiteSpace(x.Role))),
+                ("remarks", all.Count(x => !string.IsNullOrWhiteSpace(x.Remarks))),
+                ("auth_user_id", all.Count(x => x.HasAuthAccount)),
+            })
+            {
+                if (count > 0)
+                {
+                    report.Note($"users.{column}: {count} upstream user(s) have a value; SaBai's staff accounts have no counterpart, so it is not imported");
+                }
+            }
+        }
 
         // Accounts already here, by normalized user name (one query for all of them).
         Dictionary<string, Guid> accounts;
@@ -235,7 +318,8 @@ public sealed class DataImporter(IServiceProvider services, ImportReport report,
     /// <summary>
     /// SaBai keeps one dental consult per visit; upstream's <c>dental.visit_id</c> is neither
     /// required nor unique. Per visit the latest row (by <c>created_at</c>, then id) is imported
-    /// and the others are skipped and noted. Dental images are not imported (noted).
+    /// and the others are skipped and noted. The mouth photo and attachments are linked by the media
+    /// phase, once the files exist.
     /// </summary>
     private async Task DentalAsync(IReadOnlyList<UpDental> rows, IReadOnlyDictionary<int, DateTimeOffset> visitDates, CancellationToken ct)
     {
@@ -272,8 +356,52 @@ public sealed class DataImporter(IServiceProvider services, ImportReport report,
         var images = rows.Count(x => !string.IsNullOrWhiteSpace(x.Image));
         if (images > 0)
         {
-            report.Note($"{images} dental image(s) not imported (dental.image has no SaBai counterpart the import can fill)");
+            report.Note(
+                $"{images} dental row(s) have dental.image text; it is not imported (the legacy column holds no file: "
+                    + "SaBai's image is a file link, filled from dental.mouth_photo_file_id by the media phase)"
+            );
         }
+    }
+
+    /// <summary>The staff account standing in for an upstream user (null for no user).</summary>
+    private Guid? Member(Guid? upstreamUser) =>
+        upstreamUser is null ? null
+        : _users.TryGetValue(upstreamUser.Value, out var staff) ? staff
+        : throw new MappingException($"its member {upstreamUser} has no staff account");
+
+    /// <summary>
+    /// Bus runs keep their date, past or not: only the API refuses past dates, the import copies
+    /// history. A run is unique by date and time here; when one already exists at an upstream run's
+    /// slot (made by hand), upstream referrals are linked to it and it is left unchanged.
+    /// </summary>
+    private async Task RunsAsync(IReadOnlyList<UpReferralRun> rows, CancellationToken ct)
+    {
+        Dictionary<(DateOnly, TimeOnly), Guid> bySlot;
+        await using (var scope = services.CreateAsyncScope())
+        {
+            bySlot = (await scope.ServiceProvider.GetRequiredService<AppDbContext>().ReferralRuns.AsNoTracking()
+                .Select(r => new { r.Date, r.Time, r.Id }).ToListAsync(ct))
+                .ToDictionary(r => (r.Date, r.Time), r => r.Id);
+        }
+
+        await StageAsync("referral runs", rows, x => x.Id.ToString(), x => Ids.ReferralRun(x.Id), (AppDbContext db, UpReferralRun x, ReferralRun? run) =>
+        {
+            var id = Ids.ReferralRun(x.Id);
+            var isNew = run is null;
+            run ??= new ReferralRun { Id = id };
+            UpstreamMapper.Apply(x, run);
+            if (isNew && bySlot.TryGetValue((run.Date, run.Time), out var existing) && existing != id)
+            {
+                _runs[x.Id] = existing;
+                _present.Add(existing);
+                report.Note($"referral run {x.Date} {x.Time} (upstream {x.Id}) already existed; linked to it and left unchanged");
+                return Outcome.Skipped;
+            }
+
+            _runs[x.Id] = id;
+            bySlot.TryAdd((run.Date, run.Time), id);
+            return Track(db, run, isNew);
+        }, ct);
     }
 
     private static string PlaceholderName(Guid upstreamUserId) => $"Upstream user {upstreamUserId.ToString("N")[..8]}";

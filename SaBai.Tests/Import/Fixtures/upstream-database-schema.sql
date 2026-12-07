@@ -1,5 +1,8 @@
 -- project-sabai's public schema (Drizzle/Supabase), from a pg_dump of an upstream project, reduced to
 -- what loads on plain Postgres: enums, tables, sequences, keys, indexes and the RLS flag on consults.
+-- Current to upstream migration 0042 (referral booth/party/money, runs, partners, summary, dental referral,
+-- mouth photo, attachments; referral_state is New/Seen/Completed). Tables added by migrations 0032 to 0042 are
+-- written as plain CREATE TABLEs at their place below.
 -- Left out: Supabase extensions/roles/grants, the auth.users foreign key, and the stock-change trigger
 -- with its functions (they call auth.uid()). Used by DatabaseSourceImportTests.
 
@@ -99,14 +102,38 @@ CREATE TYPE "public"."order_status" AS ENUM (
     'PENDING'
 );
 
+-- Migration 0034: only New, Seen and Completed are left.
 CREATE TYPE "public"."referral_state" AS ENUM (
-    'CompletedFailure',
     'New',
     'Seen',
-    'Outgoing',
-    'CompletedSuccess',
-    'Completed',
-    'None'
+    'Completed'
+);
+
+CREATE TYPE "public"."guardians_contacted" AS ENUM (
+    'Yes',
+    'No',
+    'NotApplicable'
+);
+
+CREATE TYPE "public"."referral_service_class" AS ENUM (
+    'ChronicManagement',
+    'ImagingDiagnostics',
+    'DefinitiveTreatment',
+    'SymptomaticTreatment'
+);
+
+CREATE TYPE "public"."dental_referral_priority" AS ENUM (
+    'urgent',
+    'early',
+    'routine'
+);
+
+CREATE TYPE "public"."dental_referral_reason" AS ENUM (
+    'restorative',
+    'extraction',
+    'perio',
+    'other',
+    'not referred'
 );
 
 CREATE TYPE "public"."stock_change_field_enum" AS ENUM (
@@ -232,7 +259,12 @@ CREATE TABLE IF NOT EXISTS "public"."dental" (
     "scaling_operator" character varying(255),
     "scaling_tooth_number" character varying(255),
     "remarks" character varying(255),
+    "referred_for" "public"."dental_referral_reason",
+    "referral_priority" "public"."dental_referral_priority",
+    "referral_notes" character varying(255),
+    "recommended_facility" character varying(255),
     "image" "text",
+    "mouth_photo_file_id" integer,
     "created_at" timestamp with time zone DEFAULT "now"(),
     "visit_id" integer
 );
@@ -462,7 +494,44 @@ CREATE TABLE IF NOT EXISTS "public"."referrals" (
     "referral_state" "public"."referral_state" DEFAULT 'New'::"public"."referral_state" NOT NULL,
     "referral_outcome" "text",
     "consult_id" integer NOT NULL,
-    "created_at" timestamp without time zone DEFAULT "now"() NOT NULL
+    "created_at" timestamp without time zone DEFAULT "now"() NOT NULL,
+    -- Migrations 0032, 0035 and 0040
+    "referred_to_id" "uuid",
+    "referral_summary" character varying(255),
+    "updated_at" timestamp without time zone DEFAULT "now"() NOT NULL,
+    "member_in_charge_id" "uuid",
+    "guardians_contacted" "public"."guardians_contacted",
+    "class_of_service" "public"."referral_service_class",
+    "description_of_service" "text",
+    "patient_summary_from_screening" "text",
+    "remarks_at_booth" "text",
+    "referral_run_id" integer,
+    "member_on_run_id" "uuid",
+    "present_at_referral_party" boolean DEFAULT false NOT NULL,
+    "follow_up" boolean DEFAULT false NOT NULL,
+    "doctors_updated" boolean DEFAULT false NOT NULL,
+    "amount_paid_usd" numeric(10,2),
+    "amount_paid_riels" integer,
+    "member_who_paid_id" "uuid"
+);
+
+CREATE TABLE IF NOT EXISTS "public"."referral_partners" (
+    "id" "uuid" DEFAULT "gen_random_uuid"() NOT NULL PRIMARY KEY,
+    "name" character varying(255) NOT NULL,
+    "remarks" "text",
+    "is_active" boolean DEFAULT true NOT NULL,
+    "created_at" timestamp without time zone DEFAULT "now"() NOT NULL,
+    "updated_at" timestamp without time zone DEFAULT "now"() NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS "public"."referral_runs" (
+    "id" serial PRIMARY KEY,
+    "date" date NOT NULL,
+    "time" time NOT NULL,
+    "is_accepting_new_referrals" boolean DEFAULT true NOT NULL,
+    "created_at" timestamp without time zone DEFAULT "now"() NOT NULL,
+    "updated_at" timestamp without time zone DEFAULT "now"() NOT NULL,
+    CONSTRAINT "referral_runs_date_time_unique" UNIQUE ("date", "time")
 );
 
 CREATE SEQUENCE IF NOT EXISTS "public"."referrals_id_seq"
@@ -760,5 +829,22 @@ ALTER TABLE ONLY "public"."visits"
 
 ALTER TABLE ONLY "public"."vitals"
     ADD CONSTRAINT "vitals_visit_id_visits_id_fk" FOREIGN KEY ("visit_id") REFERENCES "public"."visits"("id") ON DELETE CASCADE;
+
+-- Migrations 0036, 0039 to 0042: one dental record per visit, mouth photo, referral runs and partners, attachments.
+ALTER TABLE ONLY "public"."dental" ADD CONSTRAINT "dental_visit_id_unique" UNIQUE ("visit_id");
+ALTER TABLE ONLY "public"."dental"
+    ADD CONSTRAINT "dental_mouth_photo_file_id_files_id_fk" FOREIGN KEY ("mouth_photo_file_id") REFERENCES "public"."files"("id") ON DELETE SET NULL;
+ALTER TABLE ONLY "public"."referrals"
+    ADD CONSTRAINT "referrals_referred_to_id_fk" FOREIGN KEY ("referred_to_id") REFERENCES "public"."referral_partners"("id") ON DELETE RESTRICT,
+    ADD CONSTRAINT "referrals_member_in_charge_id_fk" FOREIGN KEY ("member_in_charge_id") REFERENCES "public"."users"("id"),
+    ADD CONSTRAINT "referrals_member_on_run_id_fk" FOREIGN KEY ("member_on_run_id") REFERENCES "public"."users"("id"),
+    ADD CONSTRAINT "referrals_member_who_paid_id_fk" FOREIGN KEY ("member_who_paid_id") REFERENCES "public"."users"("id"),
+    ADD CONSTRAINT "referrals_referral_run_id_fk" FOREIGN KEY ("referral_run_id") REFERENCES "public"."referral_runs"("id") ON DELETE RESTRICT;
+
+CREATE TABLE IF NOT EXISTS "public"."dental_attachments" (
+    "visit_id" integer NOT NULL REFERENCES "public"."visits"("id") ON DELETE CASCADE,
+    "file_id" integer NOT NULL REFERENCES "public"."files"("id") ON DELETE CASCADE,
+    CONSTRAINT "dental_attachments_visit_id_file_id_pk" PRIMARY KEY ("visit_id", "file_id")
+);
 
 ALTER TABLE "public"."consults" ENABLE ROW LEVEL SECURITY;

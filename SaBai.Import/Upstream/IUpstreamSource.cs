@@ -20,8 +20,14 @@ public interface IUpstreamSource
     /// <summary>Patients, with what the media phase needs (photo id or URL, Rekognition face id).</summary>
     Task<IReadOnlyList<UpPatient>> ListPatientsAsync(CancellationToken ct);
 
-    /// <summary>The patient's files that are not deleted.</summary>
+    /// <summary>
+    /// The patient's files. The tRPC source returns only files that are not deleted; the database
+    /// source also returns soft-deleted ones (<see cref="UpFile.IsDeleted"/>), which are imported flagged deleted.
+    /// </summary>
     Task<IReadOnlyList<UpFile>> ListFilesAsync(int patientId, CancellationToken ct);
+
+    /// <summary>The mouth photos and attachments the dental consultations link (the media phase links them to the copied files).</summary>
+    Task<UpDentalFileLinks> ListDentalFileLinksAsync(CancellationToken ct);
 
     /// <summary>The contents of a file listed by <see cref="ListFilesAsync"/>, at most <paramref name="maxBytes"/>.</summary>
     Task<byte[]> ReadFileAsync(UpFile file, long maxBytes, CancellationToken ct);
@@ -39,8 +45,38 @@ public sealed class TrpcUpstreamSource(UpstreamClient client, MediaDownloader do
 
     public string? Summary => $"Upstream requests sent: {client.RequestCount} (all GET queries).";
 
-    public async Task<UpstreamSnapshot> FetchSnapshotAsync(Action<string> log, CancellationToken ct) =>
-        await UpstreamSnapshot.FetchAsync(client, log, ct);
+    // The data phase reads every visit's dental record and attachments; the media phase of the same
+    // run reuses what it found instead of asking again.
+    private UpDentalFileLinks? _links;
+
+    public async Task<UpstreamSnapshot> FetchSnapshotAsync(Action<string> log, CancellationToken ct)
+    {
+        var snapshot = await UpstreamSnapshot.FetchAsync(client, log, ct);
+        _links = snapshot.DentalFileLinks();
+        return snapshot;
+    }
+
+    public async Task<UpDentalFileLinks> ListDentalFileLinksAsync(CancellationToken ct)
+    {
+        if (_links is not null)
+        {
+            return _links;
+        }
+
+        // Media phase on its own: ask per visit (what the data phase would have done).
+        var visits = await client.QueryIfAvailableAsync<List<UpVisit>>(UpstreamClient.Procedures.VisitsList, null, ct) ?? [];
+        var found = await Task.WhenAll(visits.Select(async visit =>
+        {
+            var dental = await client.QueryIfAvailableAsync<UpDental>(UpstreamClient.Procedures.DentalByVisit, new { visitId = visit.Id }, ct);
+            var files = await client.QueryIfAvailableAsync<List<UpFile>>(UpstreamClient.Procedures.FilesByVisit, new { visitId = visit.Id }, ct) ?? [];
+            return (visit.Id, dental, files);
+        }));
+        return _links = new UpDentalFileLinks(
+            [.. found.Where(x => x.dental?.MouthPhotoFileId is not null)
+                .Select(x => new UpDentalMouthPhoto(x.dental!.Id, x.Id, x.dental.MouthPhotoFileId!.Value))],
+            [.. found.SelectMany(x => x.files.Select(f => new UpDentalAttachment(x.Id, f.Id)))]
+        );
+    }
 
     // A route this upstream does not implement reads as empty; the client logs it once and does not ask again.
     public async Task<IReadOnlyList<UpPatient>> ListPatientsAsync(CancellationToken ct) =>

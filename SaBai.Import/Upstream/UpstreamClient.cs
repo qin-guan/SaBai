@@ -16,10 +16,11 @@ public sealed class UpstreamClient : IDisposable
 {
     /// <summary>
     /// Upstream query procedures this tool may call. Verified against
-    /// <c>src/server/routers/*.ts</c> of NUS-Project-SaBai/project-sabai (dev, a233797): each is
+    /// <c>src/server/routers/*.ts</c> of NUS-Project-SaBai/project-sabai (dev, 3bc8948): each is
     /// <c>protectedProcedure...query(...)</c> and its resolver only runs SELECTs.
-    /// <c>filesRouter.listByPatientId</c> also presigns S3 GET links with the AWS SDK, which is a
-    /// local signature computation (no AWS call, nothing stored).
+    /// <c>filesRouter.listByPatientId</c> and <c>listByVisitId</c> and <c>dentalRouter.getByVisitId</c>
+    /// (mouth photo link) also presign S3 GET links with the AWS SDK, which is a local signature
+    /// computation (no AWS call, nothing stored).
     /// </summary>
     public static readonly IReadOnlySet<string> AllowedQueries = new HashSet<string>(StringComparer.Ordinal)
     {
@@ -37,6 +38,10 @@ public sealed class UpstreamClient : IDisposable
         Procedures.StockList,
         Procedures.BroadcastsList,
         Procedures.FilesByPatient,
+        Procedures.FilesByVisit,
+        Procedures.UsersList,
+        Procedures.ReferralRunsList,
+        Procedures.DentalByVisit,
     };
 
     public static class Procedures
@@ -55,6 +60,10 @@ public sealed class UpstreamClient : IDisposable
         public const string StockList = "medicationStockRouter.list";
         public const string BroadcastsList = "broadcastsRouter.list";
         public const string FilesByPatient = "filesRouter.listByPatientId";
+        public const string FilesByVisit = "filesRouter.listByVisitId";
+        public const string UsersList = "usersRouter.list";
+        public const string ReferralRunsList = "referralRunsRouter.list";
+        public const string DentalByVisit = "dentalRouter.getByVisitId";
     }
 
     internal static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
@@ -93,6 +102,9 @@ public sealed class UpstreamClient : IDisposable
     }
 
     public Uri BaseUrl { get; }
+
+    /// <summary>Whether upstream answered "no such procedure" for this route earlier in the run.</summary>
+    public bool IsUnavailable(string procedure) => _missingProcedures.ContainsKey(procedure);
 
     /// <summary>Number of HTTP requests sent (attempts included).</summary>
     public int RequestCount => _requests;

@@ -56,6 +56,11 @@ public static class DeterministicIds
     public static Guid Diagnosis(int id) => For("diagnosis", id);
     public static Guid Referral(int id) => For("referrals", id);
     public static Guid ReferralPartner(Guid id) => For("referral_partners", id);
+    public static Guid ReferralRun(int id) => For("referral_runs", id);
+
+    /// <summary>A dental attachment link: upstream's key is the (visit, file) pair, so the id comes from both.</summary>
+    public static Guid DentalAttachment(int visitId, int fileId) =>
+        Build("dental_attachments", $"{visitId}:{fileId}", Math.Max(0, fileId));
     public static Guid Ingredient(int id) => For("medication_active_ingredients", id);
     public static Guid Brand(int id) => For("medication_brands", id);
     public static Guid Stock(int id) => For("medication_stock", id);

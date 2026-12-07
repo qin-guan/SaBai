@@ -1,3 +1,6 @@
+using System.Text.Json;
+using System.Text.Json.Serialization;
+
 namespace SaBai.Import.Upstream;
 
 // Shapes of the upstream query results (the "json" part of each superjson payload), named after
@@ -94,6 +97,11 @@ public sealed record UpConsult(
     IReadOnlyList<UpDiagnosis>? Diagnoses
 );
 
+/// <summary>
+/// An upstream <c>referrals</c> row. Everything after <see cref="CreatedAt"/> was added to upstream
+/// later (booth, party and money sections, partner, run, summary: migrations 0032 to 0040) and
+/// defaults when an older upstream does not return it.
+/// </summary>
 public sealed record UpReferral(
     int Id,
     string ReferredFor,
@@ -101,7 +109,40 @@ public sealed record UpReferral(
     string ReferralState,
     string? ReferralOutcome,
     int ConsultId,
-    DateTimeOffset CreatedAt
+    DateTimeOffset CreatedAt,
+    string? ReferralSummary = null,
+    DateTimeOffset? UpdatedAt = null,
+    Guid? ReferredToId = null,
+    // Referral booth section
+    Guid? MemberInChargeId = null,
+    string? GuardiansContacted = null,
+    string? ClassOfService = null,
+    string? DescriptionOfService = null,
+    string? PatientSummaryFromScreening = null,
+    string? RemarksAtBooth = null,
+    int? ReferralRunId = null,
+    // Referral party section
+    Guid? MemberOnRunId = null,
+    bool PresentAtReferralParty = false,
+    bool FollowUp = false,
+    bool DoctorsUpdated = false,
+    // Money section (numeric(10,2) arrives as a string)
+    string? AmountPaidUsd = null,
+    int? AmountPaidRiels = null,
+    Guid? MemberWhoPaidId = null
+);
+
+/// <summary>
+/// An upstream <c>referral_runs</c> row: one bus run. <see cref="Date"/> is a plain local date
+/// (<c>yyyy-MM-dd</c>) and <see cref="Time"/> a plain local time (<c>HH:mm:ss</c>), as strings.
+/// </summary>
+public sealed record UpReferralRun(
+    int Id,
+    string Date,
+    string Time,
+    bool IsAcceptingNewReferrals,
+    DateTimeOffset CreatedAt,
+    DateTimeOffset UpdatedAt
 );
 
 public sealed record UpReferralPartner(
@@ -153,8 +194,20 @@ public sealed record UpFile(
 
 // Rows only the database source can read (upstream has no tRPC query for them).
 
-/// <summary>An upstream <c>users</c> row: only what the placeholder staff accounts need.</summary>
-public sealed record UpUser(Guid Id, string Name);
+/// <summary>
+/// An upstream <c>users</c> row. The placeholder staff accounts need only <see cref="Id"/> and
+/// <see cref="Name"/>; the rest (SaBai's staff accounts have no counterpart) is read so the run can
+/// say how much of it is not imported. The tRPC source knows <see cref="Team"/> only.
+/// </summary>
+public sealed record UpUser(
+    Guid Id,
+    string Name,
+    string? Team = null,
+    string? Year = null,
+    string? Role = null,
+    string? Remarks = null,
+    bool HasAuthAccount = false
+);
 
 public sealed record UpChildVitals(
     int Id,
@@ -215,5 +268,53 @@ public sealed record UpDental(
     string? Remarks,
     string? Image,
     DateTimeOffset? CreatedAt,
-    IReadOnlyList<string> Diagnoses
+    [property: JsonConverter(typeof(DentalDiagnosesConverter))] IReadOnlyList<string> Diagnoses,
+    // Referral (migration 0041) and mouth photo (0039)
+    string? ReferredFor = null,
+    string? ReferralPriority = null,
+    string? ReferralNotes = null,
+    string? RecommendedFacility = null,
+    int? MouthPhotoFileId = null
 );
+
+/// <summary>A file attached to a visit's dental consultation (<c>dental_attachments</c>).</summary>
+public sealed record UpDentalAttachment(int VisitId, int FileId);
+
+/// <summary>A dental record's mouth photo: the upstream <c>files</c> id.</summary>
+public sealed record UpDentalMouthPhoto(int DentalId, int VisitId, int FileId);
+
+/// <summary>Which upstream files the dental consultations link (the media phase links them once the files are copied).</summary>
+public sealed record UpDentalFileLinks(IReadOnlyList<UpDentalMouthPhoto> MouthPhotos, IReadOnlyList<UpDentalAttachment> Attachments);
+
+/// <summary>
+/// The tRPC dental router returns diagnoses as <c>{ id, dentalId, description }</c> objects, the
+/// database source as plain descriptions; both read as the descriptions in order.
+/// </summary>
+public sealed class DentalDiagnosesConverter : JsonConverter<IReadOnlyList<string>>
+{
+    public override IReadOnlyList<string> Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
+    {
+        var result = new List<string>();
+        if (reader.TokenType == JsonTokenType.Null)
+        {
+            return result;
+        }
+
+        using var doc = JsonDocument.ParseValue(ref reader);
+        foreach (var item in doc.RootElement.EnumerateArray())
+        {
+            var text = item.ValueKind == JsonValueKind.String
+                ? item.GetString()
+                : item.TryGetProperty("description", out var d) ? d.GetString() : null;
+            if (text is not null)
+            {
+                result.Add(text);
+            }
+        }
+
+        return result;
+    }
+
+    public override void Write(Utf8JsonWriter writer, IReadOnlyList<string> value, JsonSerializerOptions options) =>
+        JsonSerializer.Serialize(writer, value, options);
+}

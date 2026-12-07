@@ -105,7 +105,9 @@ public static class UpstreamMapper
     /// Upstream's dental enums are the same scales as SaBai's, spelled as Postgres enum labels
     /// (<c>'3+ times'</c>, <c>'non-cavitated'</c>, ...). Yes/no examination findings are
     /// booleans upstream and absent/present here; "done / not done" treatments become
-    /// <c>true</c>/<c>false</c>. Upstream records no treatment dates and no dental referral.
+    /// <c>true</c>/<c>false</c>. Upstream records no treatment dates. The dental referral
+    /// (<c>referred_for</c>, priority, notes, recommended facility) maps one to one; the mouth photo
+    /// is linked by the media phase once the file is copied.
     /// </summary>
     public static void Apply(UpDental up, DentalConsult target, DateTimeOffset? fallbackRecordedAt)
     {
@@ -186,7 +188,7 @@ public static class UpstreamMapper
             ["not suspected"] = Malocclusion.NotSuspected,
             ["suspected"] = Malocclusion.Suspected,
         });
-        target.Diagnoses = [.. up.Diagnoses.Where(x => !string.IsNullOrWhiteSpace(x)).Select(x => x.Trim())];
+        target.Diagnoses = [.. (up.Diagnoses ?? []).Where(x => !string.IsNullOrWhiteSpace(x)).Select(x => x.Trim())];
         target.FluorideDone = Done(up.FluorideStatus, "fluoride_status");
         target.FluorideOperator = up.FluorideOperator;
         target.FluorideToothNumbers = up.FluorideToothNumber;
@@ -199,6 +201,22 @@ public static class UpstreamMapper
         target.ScalingDone = Done(up.ScalingStatus, "scaling_status");
         target.ScalingOperator = up.ScalingOperator;
         target.ScalingToothNumbers = up.ScalingToothNumber;
+        target.ReferredFor = Label(up.ReferredFor, "referred_for", new Dictionary<string, DentalReferralType>
+        {
+            ["restorative"] = DentalReferralType.Restorative,
+            ["extraction"] = DentalReferralType.Extraction,
+            ["perio"] = DentalReferralType.Perio,
+            ["other"] = DentalReferralType.Other,
+            ["not referred"] = DentalReferralType.NotReferred,
+        });
+        target.ReferralPriority = Label(up.ReferralPriority, "referral_priority", new Dictionary<string, DentalReferralPriority>
+        {
+            ["urgent"] = DentalReferralPriority.Urgent,
+            ["early"] = DentalReferralPriority.Early,
+            ["routine"] = DentalReferralPriority.Routine,
+        });
+        target.ReferralNotes = up.ReferralNotes;
+        target.RecommendedFacility = up.RecommendedFacility;
         target.Remarks = up.Remarks;
         target.RecordedAt = up.CreatedAt ?? fallbackRecordedAt;
     }
@@ -249,8 +267,14 @@ public static class UpstreamMapper
         target.RecordedAt = visitDate;
     }
 
-    public static void Apply(UpConsult up, Consult target, Guid doctorId)
+    /// <param name="referralSummary">
+    /// The consult's referral summary: SaBai keeps one on the consult as well as on each referral
+    /// (editing it there updates the referrals'). Upstream has it on the referrals only, so the
+    /// caller passes the summary of the consult's first referral that has one (see <see cref="ConsultSummary"/>).
+    /// </param>
+    public static void Apply(UpConsult up, Consult target, Guid doctorId, string? referralSummary = null)
     {
+        target.ReferralSummary = referralSummary;
         target.VisitId = DeterministicIds.Visit(up.VisitId);
         target.Date = up.Date;
         target.PastMedicalHistory = up.PastMedicalHistory;
@@ -268,16 +292,104 @@ public static class UpstreamMapper
         target.Details = details;
     }
 
-    public static void Apply(UpReferral up, Referral target)
+    /// <summary>The SaBai rows a referral points at, resolved by the caller (null: not set).</summary>
+    public sealed record ReferralLinks(Guid? ReferredTo = null, Guid? Run = null, Guid? MemberInCharge = null, Guid? MemberOnRun = null, Guid? MemberWhoPaid = null);
+
+    /// <summary>
+    /// Upstream states by name. Upstream now has New, Seen and Completed (migration 0034 dropped
+    /// the others); older deployments may still return Outgoing, CompletedSuccess, CompletedFailure
+    /// and None, which SaBai's <see cref="ReferralState"/> still has, so every value maps to the
+    /// state of the same name and nothing is merged or lost.
+    /// </summary>
+    public static ReferralState MapReferralState(string? value) =>
+        value switch
+        {
+            "New" => ReferralState.New,
+            "Seen" => ReferralState.Seen,
+            "Completed" => ReferralState.Completed,
+            "Outgoing" => ReferralState.Outgoing,
+            "CompletedSuccess" => ReferralState.CompletedSuccess,
+            "CompletedFailure" => ReferralState.CompletedFailure,
+            "None" => ReferralState.None,
+            _ => throw new MappingException($"unknown referral state '{value}'"),
+        };
+
+    /// <summary>The summary SaBai stores: trimmed, at most 255 characters, blank as null (as the API does).</summary>
+    public static string? Summary(string? value)
     {
+        var trimmed = string.IsNullOrWhiteSpace(value) ? null : value.Trim();
+        return trimmed is { Length: > 255 } ? throw new MappingException("referral summary is longer than 255 characters") : trimmed;
+    }
+
+    /// <summary>The consult's summary: that of its first (lowest id) referral that has one.</summary>
+    public static string? ConsultSummary(IEnumerable<UpReferral> referralsOfConsult) =>
+        referralsOfConsult.OrderBy(x => x.Id).Select(x => Summary(x.ReferralSummary)).FirstOrDefault(x => x is not null);
+
+    /// <summary>
+    /// Upstream's one <c>referral_outcome</c> column is "the outcome as reported at the referral
+    /// party": before #423 it was typed on the referral's page, since then in the party section.
+    /// SaBai keeps two fields (the page's "Referral Outcome" and the party section's "Referral party
+    /// results"), and the column cannot say which one a row was written for, so both get the text:
+    /// every SaBai screen shows what upstream recorded and nothing is dropped.
+    /// </summary>
+    public static void Apply(UpReferral up, Referral target, ReferralLinks? links = null)
+    {
+        links ??= new ReferralLinks();
         target.ConsultId = DeterministicIds.Consult(up.ConsultId);
         target.ReferredFor = Required(up.ReferredFor, "referredFor");
+        target.ReferralSummary = Summary(up.ReferralSummary);
         target.ReferralNotes = up.ReferralNotes;
-        target.ReferralState = Enum.TryParse<ReferralState>(up.ReferralState, ignoreCase: false, out var state)
-            && Enum.IsDefined(state)
-            ? state
-            : throw new MappingException($"unknown referral state '{up.ReferralState}'");
+        target.ReferralState = MapReferralState(up.ReferralState);
         target.ReferralOutcome = up.ReferralOutcome;
+        target.ReferralPartyResults = up.ReferralOutcome;
+        target.CreatedAt = up.CreatedAt;
+
+        // Referral booth section
+        target.ReferredToId = links.ReferredTo;
+        target.MemberInChargeId = links.MemberInCharge;
+        target.GuardiansContacted = Label(up.GuardiansContacted, "guardians_contacted", new Dictionary<string, GuardiansContacted>
+        {
+            ["Yes"] = GuardiansContacted.Yes,
+            ["No"] = GuardiansContacted.No,
+            ["NotApplicable"] = GuardiansContacted.NotApplicable,
+        });
+        target.ClassOfService = Label(up.ClassOfService, "class_of_service", new Dictionary<string, ReferralServiceClass>
+        {
+            ["ChronicManagement"] = ReferralServiceClass.ChronicManagement,
+            ["ImagingDiagnostics"] = ReferralServiceClass.ImagingDiagnostics,
+            ["DefinitiveTreatment"] = ReferralServiceClass.DefinitiveTreatment,
+            ["SymptomaticTreatment"] = ReferralServiceClass.SymptomaticTreatment,
+        });
+        target.DescriptionOfService = up.DescriptionOfService;
+        target.PatientSummaryFromScreening = up.PatientSummaryFromScreening;
+        target.RemarksAtBooth = up.RemarksAtBooth;
+        target.ReferralRunId = links.Run;
+
+        // Referral party section
+        target.MemberOnRunId = links.MemberOnRun;
+        target.PresentAtReferralParty = up.PresentAtReferralParty;
+        target.FollowUp = up.FollowUp;
+        target.DoctorsUpdated = up.DoctorsUpdated;
+
+        // Money section
+        target.AmountPaidUsd = Decimal(up.AmountPaidUsd, "amountPaidUsd");
+        target.AmountPaidRiels = up.AmountPaidRiels;
+        target.MemberWhoPaidId = links.MemberWhoPaid;
+    }
+
+    /// <summary>
+    /// A bus run. Past dates are fine here: the API refuses them when a run is created or moved,
+    /// but the import copies history.
+    /// </summary>
+    public static void Apply(UpReferralRun up, ReferralRun target)
+    {
+        target.Date = DateOnly.TryParseExact(up.Date, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var date)
+            ? date
+            : throw new MappingException($"run date '{up.Date}' is not a date (yyyy-MM-dd)");
+        target.Time = TimeOnly.TryParse(up.Time, CultureInfo.InvariantCulture, DateTimeStyles.None, out var time)
+            ? new TimeOnly(time.Hour, time.Minute, time.Second)
+            : throw new MappingException($"run time '{up.Time}' is not a time (HH:mm:ss)");
+        target.IsAcceptingNewReferrals = up.IsAcceptingNewReferrals;
         target.CreatedAt = up.CreatedAt;
     }
 

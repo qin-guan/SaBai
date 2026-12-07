@@ -1,8 +1,13 @@
 -- Rows for the database-source import test, in project-sabai's schema (upstream-database-schema.sql).
 -- Ids start at 810000 so they do not meet the tRPC fixture (71xxxx-79xxxx) in the shared test database.
-INSERT INTO users (id, name, team, role) VALUES
-  ('8a000000-0000-4000-8000-000000000001', 'Dr Bopha', 'PN', 'doctor'),
-  ('8a000000-0000-4000-8000-000000000002', 'Nurse Kosal', 'PL', 'nurse');
+-- 0003 to 0005 are members the referrals point at; 0006 is referenced by nothing (no staff account is made).
+INSERT INTO users (id, name, team, role, year, remarks) VALUES
+  ('8a000000-0000-4000-8000-000000000001', 'Dr Bopha', 'PN', 'doctor', NULL, NULL),
+  ('8a000000-0000-4000-8000-000000000002', 'Nurse Kosal', 'PL', 'nurse', NULL, NULL),
+  ('8a000000-0000-4000-8000-000000000003', 'Member Sophea', 'PN', 'PN Head', '3', 'booth lead'),
+  ('8a000000-0000-4000-8000-000000000004', 'Member Dara', 'PN', NULL, NULL, NULL),
+  ('8a000000-0000-4000-8000-000000000005', 'Member Vanna', 'Other', NULL, NULL, NULL),
+  ('8a000000-0000-4000-8000-000000000006', 'Idle Volunteer', 'HE', NULL, '1', NULL);
 
 INSERT INTO village_codes (id, code, name, color_hex, is_visible, created_at, updated_at) VALUES
   (81001, 'DBV1', 'Database Village', '#225588', true, '2025-03-01 08:00:00', '2025-03-01 08:00:00'),
@@ -41,25 +46,65 @@ INSERT INTO diagnosis (id, details, category, consult_id) VALUES
   (870002, 'Type 2 diabetes', 'Endocrine', 860002),
   (870003, 'Something odd', 'Not A Category', 860002);
 
-INSERT INTO referrals (id, referred_for, referral_notes, referral_state, referral_outcome, consult_id, created_at) VALUES
-  (880001, 'Eye clinic', 'blurry vision', 'Outgoing', NULL, 860002, '2025-07-02 05:00:00');
+-- 899001: live, the mouth photo of dental 885001. 899002: soft-deleted, "mouth photo" of 885002 (not linked: upstream shows
+-- none either) and attached to visit 820002. 899003: live attachment of visit 820001. 899004: its patient was deleted.
+INSERT INTO files (id, patient_id, s3_key, content_type, file_name, description, is_deleted, created_at) VALUES
+  (899001, 810001, 'patients/810001/referral.pdf', 'application/pdf', 'referral.pdf', 'referral letter', false, '2025-07-01 06:00:00'),
+  (899002, 810002, 'patients/810002/old.pdf', 'application/pdf', 'old.pdf', '', true, '2025-07-02 06:00:00'),
+  (899003, 810001, 'patients/810001/xray.pdf', 'application/pdf', 'xray.pdf', 'X-ray', false, '2025-07-01 07:00:00'),
+  (899004, NULL, 'patients/orphan.pdf', 'application/pdf', 'orphan.pdf', '', false, '2025-07-01 08:00:00');
 
--- Two dental records for visit 820001: the later one (885002) is kept. 885003 has no visit.
+INSERT INTO dental_attachments (visit_id, file_id) VALUES
+  (820001, 899003),
+  (820002, 899002);
+
+INSERT INTO referral_partners (id, name, remarks, is_active, created_at, updated_at) VALUES
+  ('8b000000-0000-4000-8000-000000000001', 'Database Eye Hospital', 'ophthalmology', true, '2025-06-01 00:00:00', '2025-06-02 00:00:00');
+
+-- A past run (the API would refuse to create it) and a closed one on the same day.
+INSERT INTO referral_runs (id, date, time, is_accepting_new_referrals, created_at, updated_at) VALUES
+  (881001, '2025-07-05', '09:00:00', true, '2025-07-01 00:00:00', '2025-07-04 00:00:00'),
+  (881002, '2025-07-05', '13:30:00', false, '2025-07-01 00:00:00', '2025-07-04 00:00:00');
+
+-- 880001: every field set. 880002: the same consult, a second summary, state New, nothing else.
+-- 880003: Completed, on the other consult, no summary. Consult 860002 takes 880001's summary.
+INSERT INTO referrals (id, referred_for, referral_notes, referral_state, referral_outcome, consult_id, created_at,
+                       referred_to_id, referral_summary, updated_at, member_in_charge_id, guardians_contacted, class_of_service,
+                       description_of_service, patient_summary_from_screening, remarks_at_booth, referral_run_id,
+                       member_on_run_id, present_at_referral_party, follow_up, doctors_updated, amount_paid_usd,
+                       amount_paid_riels, member_who_paid_id) VALUES
+  (880001, 'Eye clinic', 'blurry vision', 'Seen', 'seen by the ophthalmologist', 860002, '2025-07-02 05:00:00',
+   '8b000000-0000-4000-8000-000000000001', '  Blurry vision, eye clinic  ', '2025-07-04 08:00:00',
+   '8a000000-0000-4000-8000-000000000003', 'No', 'ImagingDiagnostics',
+   'retinal scan', 'diabetic, 60 years', 'came with grandson', 881001,
+   '8a000000-0000-4000-8000-000000000004', true, true, true, 12.50,
+   50000, '8a000000-0000-4000-8000-000000000005'),
+  (880002, 'Dental', NULL, 'New', NULL, 860002, '2025-07-02 05:30:00',
+   NULL, 'Second summary', '2025-07-02 05:30:00', NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, false, false, false, NULL, NULL, NULL),
+  (880003, 'Chronic', 'follow up BP', 'Completed', NULL, 860001, '2025-07-01 06:00:00',
+   NULL, NULL, '2025-07-03 06:00:00', NULL, 'NotApplicable', 'ChronicManagement', NULL, NULL, NULL, 881002,
+   NULL, false, false, false, NULL, NULL, NULL);
+
+-- Unique per visit upstream (migration 0036). 885003 has no visit and fails.
 INSERT INTO dental (id, visit_id, previous_dental_visit, brushing_frequency, sugar_consumption, facial_symmetry, facial_swelling,
                     lymphadenopathy, mouth_opening, oral_hygiene, plaque, calculus, gingival_condition, caries, missing_teeth,
                     malocclusion, fluoride_status, fluoride_operator, fluoride_tooth_number, sdf_status, chief_complaint,
-                    image, created_at) VALUES
-  (885001, 820001, 'no', 'once', 'high', 'normal', false, 'absent', 'normal', 'poor', 'heavy', true, 'bleeding',
-   'cavitated', false, 'not suspected', 'not done', NULL, NULL, NULL, 'pain', NULL, '2025-07-01 02:00:00+00'),
-  (885002, 820001, 'yes', '3+ times', 'moderate', 'asymmetrical', true, 'not assessed', 'limited', 'fair', 'mild', false,
+                    referred_for, referral_priority, referral_notes, recommended_facility, image, mouth_photo_file_id,
+                    created_at) VALUES
+  (885001, 820001, 'yes', '3+ times', 'moderate', 'asymmetrical', true, 'not assessed', 'limited', 'fair', 'mild', false,
    'inflamed', 'non-cavitated', true, 'suspected', 'done', 'Dr Bopha', '11, 21', 'not done', 'toothache',
-   'dental/885002.jpg', '2025-07-01 02:30:00+00'),
+   'extraction', 'urgent', 'upper left molar', 'Database Dental Clinic', 'dental/885001.jpg', 899001,
+   '2025-07-01 02:30:00+00'),
+  (885002, 820002, 'no', 'once', 'high', 'normal', false, 'absent', 'normal', 'poor', 'heavy', true, 'bleeding',
+   'cavitated', false, 'not suspected', 'not done', NULL, NULL, NULL, 'pain',
+   'not referred', 'routine', NULL, NULL, NULL, 899002,
+   '2025-07-02 03:00:00+00'),
   (885003, NULL, 'unknown', 'never', 'low', NULL, NULL, NULL, NULL, 'good', 'none', NULL, 'healthy', 'absent', NULL,
-   NULL, NULL, NULL, NULL, NULL, NULL, NULL, '2025-07-03 00:00:00+00');
+   NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, '2025-07-03 00:00:00+00');
 
 INSERT INTO dental_diagnosis (id, dental_id, description) VALUES
-  (886001, 885002, 'Dental caries'),
-  (886002, 885002, 'Gingivitis');
+  (886001, 885001, 'Dental caries'),
+  (886002, 885001, 'Gingivitis');
 
 INSERT INTO medication_active_ingredients (id, name, unit_of_measurement, fall_below, remarks) VALUES
   (890001, 'Metformin', 'tablet', 100, NULL);
@@ -77,6 +122,9 @@ RESET app.bypass_triggers;
 INSERT INTO broadcasts (id, title, body, severity, created_by, created_at, published_at, attempts) VALUES
   (895001, 'Clinic opens', 'Doors open at 8', 'warning', '8a000000-0000-4000-8000-000000000001', '2025-07-01 00:00:00', '2025-07-01 00:00:05', 1);
 
-INSERT INTO files (id, patient_id, s3_key, content_type, file_name, description, is_deleted, created_at) VALUES
-  (899001, 810001, 'patients/810001/referral.pdf', 'application/pdf', 'referral.pdf', 'referral letter', false, '2025-07-01 06:00:00'),
-  (899002, 810001, 'patients/810001/old.pdf', 'application/pdf', 'old.pdf', '', true, '2025-07-01 06:00:00');
+-- Not importable: counted in the run's notes.
+INSERT INTO orders (id, consult_id, dosage_instructions, status, quantity) VALUES
+  (897001, 860001, '1 tablet daily', 'PENDING', 10);
+INSERT INTO order_items (order_id, stock_id) VALUES (897001, 890201);
+INSERT INTO stock_changes (id, stock_id, field, previous_value, new_value, user_id, created_at) VALUES
+  (898001, 890201, 'quantity', '210', '200', '8a000000-0000-4000-8000-000000000001', '2025-07-01 00:00:00');

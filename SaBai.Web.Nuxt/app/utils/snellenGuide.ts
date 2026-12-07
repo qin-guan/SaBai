@@ -88,26 +88,24 @@ export function acuityRank(value: string): number | null {
   return -Number(match[1]) * 100 + Number(match[2] ?? 0)
 }
 
-/** Formats a chart line plus letters over (+) or under (-), e.g. (9, -2) → "6/9-2". */
+/** Formats a chart line with letters missed (-), e.g. (9, -2) → "6/9-2". */
 export function formatReading(denominator: number, modifier = 0): string {
   const suffix = modifier > 0 ? `+${modifier}` : modifier < 0 ? `${modifier}` : ''
   return `6/${denominator}${suffix}`
 }
 
 /**
- * How many symbols may be recorded as missed on a line (`minus`) or read on the
- * next line (`plus`). More than half a line read counts as that line with
- * misses; half or less counts as extras on the line above — so the two never overlap.
+ * How many symbols may be recorded as missed on a line (`6/n-i`). The guide
+ * offers whole lines and minus adjustments only — capped so the patient still
+ * got more than half the line right.
  */
-export function modifierLimits(denominator: number): { minus: number, plus: number } {
+export function modifierLimits(denominator: number): { minus: number } {
   const index = CHART_LINES.findIndex(line => line.denominator === denominator)
   const line = CHART_LINES[index]
   if (!line)
-    return { minus: 0, plus: 0 }
-  const next = CHART_LINES[index + 1]
+    return { minus: 0 }
   return {
     minus: Math.min(2, Math.ceil(line.letters / 2) - 1),
-    plus: next ? Math.min(3, Math.floor(next.letters / 2)) : 0,
   }
 }
 

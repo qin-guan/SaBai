@@ -165,7 +165,7 @@ function applyGuide(values: Partial<GuideResults>) {
   <form v-else ref="formEl" novalidate aria-label="Vision record" @submit.prevent="submit"
     @keydown.enter="enterMovesToNextField">
     <DraftNotice :restored-at="draft.restoredAt.value" @discard="form = draft.discard()" />
-    <AppPanel title="Eyesight" description="Right eye first, then left (VA notation e.g. 6/9, 6/9+2, CF, HM, LP, NLP).">
+    <AppPanel title="Eyesight" description="Right eye first, then left (VA notation e.g. 6/9, 6/9-2, CF, HM, LP, NLP).">
       <template #actions>
         <Button variant="outline" size="sm" @click="guideOpen = true">
           <PhEye aria-hidden="true" /> Guided test

@@ -1,5 +1,7 @@
 import PatientTopMenuLayout from "@/components/layouts/PatientTopMenuLayout";
 import { PatientPhoto } from "@/components/PatientPhoto";
+import PatientDocuments from "@/components/patient-documents/PatientDocuments";
+import { DocumentList } from "@/components/patient-documents/ViewDocumentsModal";
 import PatientDetailSkeleton from "@/components/PatientDetailSkeleton";
 import { calculateAge } from "@/lib/utils/patient";
 import { useQuery } from "@tanstack/react-query";
@@ -133,6 +135,17 @@ export default function PatientPage() {
               </div>
             ))}
           </div>
+        </div>
+
+        {/* Attached files */}
+        <div className="bg-white rounded-xl shadow-sm border border-slate-200 p-6 mt-2">
+          <div className="mb-2 flex flex-wrap items-start justify-between gap-4">
+            <h2 className="text-xl font-semibold text-slate-900">
+              Attached files
+            </h2>
+            <PatientDocuments patientId={patient.id} />
+          </div>
+          <DocumentList patientId={patient.id} />
         </div>
 
         {/* Visits Section */}

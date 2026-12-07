@@ -1,3 +1,4 @@
+export { saBaiAPIEndpointsAnalyticsDailyGetEndpoint } from './saBaiAPIEndpointsAnalyticsDailyGetEndpoint'
 export { saBaiAPIEndpointsAuditLogsListGetEndpoint } from './saBaiAPIEndpointsAuditLogsListGetEndpoint'
 export { saBaiAPIEndpointsAuthAccountAuthenticatorPostEndpoint } from './saBaiAPIEndpointsAuthAccountAuthenticatorPostEndpoint'
 export { saBaiAPIEndpointsAuthAccountPasswordPostEndpoint } from './saBaiAPIEndpointsAuthAccountPasswordPostEndpoint'

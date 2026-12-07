@@ -3,6 +3,7 @@
 * Do not edit manually.
 */
 
+import { saBaiAPIEndpointsAnalyticsDailyGetEndpointHandler } from './saBaiAPIEndpointsAnalyticsDailyGetEndpoint'
 import { saBaiAPIEndpointsAuditLogsListGetEndpointHandler } from './saBaiAPIEndpointsAuditLogsListGetEndpoint'
 import { saBaiAPIEndpointsAuthAccountAuthenticatorPostEndpointHandler } from './saBaiAPIEndpointsAuthAccountAuthenticatorPostEndpoint'
 import { saBaiAPIEndpointsAuthAccountPasswordPostEndpointHandler } from './saBaiAPIEndpointsAuthAccountPasswordPostEndpoint'
@@ -186,6 +187,7 @@ import { saBaiAPIEndpointsVitalsGetEndpointHandler } from './saBaiAPIEndpointsVi
 import { saBaiAPIEndpointsVitalsListByPatientGetEndpointHandler } from './saBaiAPIEndpointsVitalsListByPatientGetEndpoint'
 import { saBaiAPIEndpointsVitalsUpdateByVisitPatchEndpointHandler } from './saBaiAPIEndpointsVitalsUpdateByVisitPatchEndpoint'
 import { saBaiAPIEndpointsVitalsUpdatePatchEndpointHandler } from './saBaiAPIEndpointsVitalsUpdatePatchEndpoint'
+import { saBaiAPIEndpointsAnalyticsDailyGetEndpointQueryFromSchema, saBaiAPIEndpointsAnalyticsDailyGetEndpointQueryToSchema, saBaiAPIEndpointsAnalyticsDailyGetEndpointQueryUtcOffsetMinutesSchema, saBaiAPIEndpointsAnalyticsDailyGetEndpointStatus200Schema } from '../zod/saBaiAPIEndpointsAnalyticsDailyGetEndpointSchema'
 import { saBaiAPIEndpointsAuditLogsListGetEndpointQueryActionSchema, saBaiAPIEndpointsAuditLogsListGetEndpointQueryBeforeSchema, saBaiAPIEndpointsAuditLogsListGetEndpointQueryEntityIdSchema, saBaiAPIEndpointsAuditLogsListGetEndpointQueryEntityTypeSchema, saBaiAPIEndpointsAuditLogsListGetEndpointQueryFromSchema, saBaiAPIEndpointsAuditLogsListGetEndpointQueryTakeSchema, saBaiAPIEndpointsAuditLogsListGetEndpointQueryToSchema, saBaiAPIEndpointsAuditLogsListGetEndpointQueryUserIdSchema, saBaiAPIEndpointsAuditLogsListGetEndpointStatus200Schema } from '../zod/saBaiAPIEndpointsAuditLogsListGetEndpointSchema'
 import { saBaiAPIEndpointsAuthAccountAuthenticatorPostEndpointStatus200Schema } from '../zod/saBaiAPIEndpointsAuthAccountAuthenticatorPostEndpointSchema'
 import { saBaiAPIEndpointsAuthAccountPasswordPostEndpointBodySchema, saBaiAPIEndpointsAuthAccountPasswordPostEndpointStatus204Schema } from '../zod/saBaiAPIEndpointsAuthAccountPasswordPostEndpointSchema'
@@ -378,6 +380,16 @@ export function getServer() {
     name: 'SaBai.API | v1',
     version: '1.0.0',
   })
+
+  server.registerTool("SaBaiAPIEndpointsAnalyticsDailyGetEndpoint", {
+    title: "Per-day clinic activity",
+    description: "How many patients were registered, checked in, and handled at each station (vitals, vision, dental, consult, pharmacy, referrals) on each day, plus diagnoses by category. Counts only, no patient data. Days start and end at `utcOffsetMinutes` east of UTC.",
+    outputSchema: z.object({ data: saBaiAPIEndpointsAnalyticsDailyGetEndpointStatus200Schema }),
+    inputSchema: z.object({ query: z.object({ "from": saBaiAPIEndpointsAnalyticsDailyGetEndpointQueryFromSchema, "to": saBaiAPIEndpointsAnalyticsDailyGetEndpointQueryToSchema, "utcOffsetMinutes": saBaiAPIEndpointsAnalyticsDailyGetEndpointQueryUtcOffsetMinutesSchema }) }),
+  }, async ({ query }, ctx) => {
+    return saBaiAPIEndpointsAnalyticsDailyGetEndpointHandler({ query }, ctx)
+  })
+
 
   server.registerTool("SaBaiAPIEndpointsAuditLogsListGetEndpoint", {
     title: "List audit log entries",

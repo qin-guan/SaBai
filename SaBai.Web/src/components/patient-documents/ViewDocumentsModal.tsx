@@ -45,7 +45,8 @@ function DocumentRow({ doc }: { doc: PatientDocument }) {
   );
 }
 
-function DocumentList({ patientId }: { patientId: string }) {
+/** The patient's documents, each linking to the file in a new tab. */
+export function DocumentList({ patientId }: { patientId: string }) {
   // Refetched on every open so newly uploaded documents show up.
   const {
     data: documents,

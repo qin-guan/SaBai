@@ -399,7 +399,7 @@ public sealed class DatabaseSourceImportTests(AppFixture fixture)
         var ct = CancellationToken.None;
         var upstream = await UpstreamConnectionStringAsync();
         using var host = await BuildServicesAsync();
-        await ImportDataAsync(host, upstream, ct);
+        var firstRun = await ImportDataAsync(host, upstream, ct);
         var pharmacist = await fixture.CreateApiClient().LoginAsync(ClinicApi.PharmacistEmail);
 
         // 897010 and 897011 are still pending upstream. The pharmacist dispenses one and cancels the other (if an earlier
@@ -431,7 +431,12 @@ public sealed class DatabaseSourceImportTests(AppFixture fixture)
 
         // Nothing was created or changed: the dispensed order is not pending again, the cancelled one reserves nothing,
         // and the batches keep the quantities SaBai's own dispensing and cancelling left (no units put back, none reserved).
-        await Assert.That(rerun["orders"].Created + rerun["orders"].Updated).IsEqualTo(0);
+        var why = $"first run orders: created {firstRun["orders"].Created}, updated {firstRun["orders"].Updated}, skipped {firstRun["orders"].Skipped}, failed {firstRun["orders"].Failed}; "
+            + $"re-run orders: created {rerun["orders"].Created}, updated {rerun["orders"].Updated}, skipped {rerun["orders"].Skipped}, failed {rerun["orders"].Failed}; "
+            + $"first failures: {string.Join(" | ", firstRun.Failures.Where(x => x.Entity == "orders").Select(x => $"{x.Key}: {x.Reason}"))}; "
+            + $"re-run failures: {string.Join(" | ", rerun.Failures.Where(x => x.Entity == "orders").Select(x => $"{x.Key}: {x.Reason}"))}; "
+            + $"first notes: {string.Join(" | ", firstRun.Notes.Where(x => x.Contains("order")))}; re-run notes: {string.Join(" | ", rerun.Notes.Where(x => x.Contains("order")))}";
+        await Assert.That(rerun["orders"].Created + rerun["orders"].Updated).IsEqualTo(0).Because(why);
         await Assert.That(rerun["stock"].Created + rerun["stock"].Updated).IsEqualTo(0);
         await Assert.That(rerun["orders"].Failed).IsEqualTo(4);
         await Assert.That(rerun.Notes.Any(x => x.StartsWith("RECONCILIATION PROBLEM"))).IsFalse();

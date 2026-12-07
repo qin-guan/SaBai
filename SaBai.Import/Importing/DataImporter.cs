@@ -35,6 +35,9 @@ public sealed class DataImporter(IServiceProvider services, ImportReport report,
     private readonly DateTimeOffset _now = DateTimeOffset.UtcNow;
     private int _emptyStock;
 
+    /// <summary>What the orders become; worked out first because the stock stage depends on it.</summary>
+    private OrderPlan _plan = OrderPlan.Empty;
+
     public async Task RunAsync(UpstreamSnapshot up, CancellationToken ct)
     {
         await using (var scope = services.CreateAsyncScope())
@@ -51,6 +54,7 @@ public sealed class DataImporter(IServiceProvider services, ImportReport report,
             report.Note(note);
         }
 
+        _plan = OrderPlanner.Plan(up);
         await UsersAsync(up, ct);
         await VillagesAsync(up.VillageCodes, ct);
         await PatientsAsync(up.Patients, up.Visits, ct);
@@ -217,11 +221,27 @@ public sealed class DataImporter(IServiceProvider services, ImportReport report,
             return Track(db, brand, isNew);
         }, ct);
 
+        // Orders that upstream has resolved since an earlier run (approved or cancelled while SaBai
+        // still has them pending) are resolved here first, so their reservations are released or
+        // dispensed before the stock stage adjusts quantities.
+        var existingOrders = await ReportOrderPlanAsync(up, ct);
+        await OrdersStageAsync(
+            [.. _plan.Orders.Where(x => x.Status != OrderStatus.Pending && existingOrders.GetValueOrDefault(Ids.Order(x.Id)) == OrderStatus.Pending)],
+            ct
+        );
+
         await StageAsync("stock", up.Stock, x => x.Id.ToString(), x => Ids.Stock(x.Id), (AppDbContext db, UpStock x, MedicationStock? stock) => ApplyStock(db, x, stock), ct);
         if (_emptyStock > 0)
         {
             report.Note($"{_emptyStock} upstream stock row(s) with quantity 0 (parents of split batches) not imported");
         }
+
+        // The batches exist now: orders take their reservations (and dispensings) from them.
+        await OrdersStageAsync(
+            [.. _plan.Orders.Where(x => !(x.Status != OrderStatus.Pending && existingOrders.GetValueOrDefault(Ids.Order(x.Id)) == OrderStatus.Pending))],
+            ct
+        );
+        await VerifyOrdersAsync(up, ct);
 
         var senders = up.Broadcasts.Where(x => x.CreatedBy is not null)
             .GroupBy(x => x.CreatedBy!.Value)
@@ -259,6 +279,8 @@ public sealed class DataImporter(IServiceProvider services, ImportReport report,
             .Concat(up.Broadcasts.Where(x => x.CreatedBy is not null).Select(x => x.CreatedBy!.Value))
             .Concat(up.Referrals.SelectMany(x => new[] { x.MemberInChargeId, x.MemberOnRunId, x.MemberWhoPaidId })
                 .Where(x => x is not null).Select(x => x!.Value))
+            // Who dispensed an approved order (from upstream's stock change log).
+            .Concat(_plan.Orders.Where(x => x.DispensedBy is not null).Select(x => x.DispensedBy!.Value))
             .Distinct()
             .ToList();
 
@@ -562,7 +584,12 @@ public sealed class DataImporter(IServiceProvider services, ImportReport report,
     private Outcome ApplyStock(AppDbContext db, UpStock x, MedicationStock? stock)
     {
         Require(Ids.Brand(x.MedicationBrandId), "brand", x.MedicationBrandId);
-        var (status, remarks, skip) = UpstreamMapper.MapStock(x);
+        // A row held by an order that is imported is not "reserved for an order we lost": the order
+        // reserves (or dispenses) it in the orders stage.
+        var role = _plan.ReservedStock.Contains(x.Id) ? UpstreamMapper.StockOrderRole.ReservedForImportedOrder
+            : _plan.DispensedStock.ContainsKey(x.Id) ? UpstreamMapper.StockOrderRole.DispensedForImportedOrder
+            : UpstreamMapper.StockOrderRole.None;
+        var (status, remarks, skip) = UpstreamMapper.MapStock(x, role);
         var id = Ids.Stock(x.Id);
         if (skip is not null)
         {
@@ -584,7 +611,10 @@ public sealed class DataImporter(IServiceProvider services, ImportReport report,
         {
             stock = MedicationStock.Create(id, Ids.Brand(x.MedicationBrandId), x.Quantity, x.Expiry, location, status, remarks);
             db.MedicationStocks.Add(stock);
-            db.StockChanges.AddRange(StockChangeLog.ForCreate(stock, _importUser, _now));
+            // A batch an approved order dispenses is logged as created when the order's units were set
+            // aside, so its dispensing row (written by the orders stage) is newer than its creation.
+            db.StockChanges.AddRange(StockChangeLog.ForCreate(stock, _importUser,
+                _plan.DispensedStock.TryGetValue(x.Id, out var createdAt) ? createdAt : _now));
             return Outcome.Created;
         }
 
@@ -593,14 +623,329 @@ public sealed class DataImporter(IServiceProvider services, ImportReport report,
         stock.Expiry = x.Expiry;
         stock.Location = location;
         stock.Remarks = remarks;
-        if (x.Quantity != stock.Quantity)
+        // What an imported order holds or handed out is the order's to change from here on: SaBai
+        // may have dispensed or cancelled it since (which moved this batch's quantity and reservation),
+        // so a re-run must not put the units back or reserve them again.
+        if (role == UpstreamMapper.StockOrderRole.None)
         {
-            stock.AdjustQuantity(x.Quantity - stock.Quantity);
+            if (x.Quantity != stock.Quantity)
+            {
+                stock.AdjustQuantity(x.Quantity - stock.Quantity);
+            }
+
+            stock.ChangeStatus(status);
         }
 
-        stock.ChangeStatus(status);
         db.StockChanges.AddRange(StockChangeLog.ForUpdate(before, stock, _importUser, _now));
         return Track(db, stock, isNew: false);
+    }
+
+    /// <summary>
+    /// Says what the orders become (summary, judgment calls, orders that cannot be imported, each
+    /// with its upstream id) and returns the status of those already in SaBai.
+    /// </summary>
+    private async Task<Dictionary<Guid, OrderStatus>> ReportOrderPlanAsync(UpstreamSnapshot up, CancellationToken ct)
+    {
+        if (up.Orders is null)
+        {
+            return [];
+        }
+
+        report.Fetched("orders", _plan.Total);
+        foreach (var (key, reason) in _plan.Failures)
+        {
+            report.Fail("orders", key, reason);
+            log($"    orders {key} failed: {reason}");
+        }
+
+        if (_plan.Total > 0)
+        {
+            var byStatus = _plan.Orders.GroupBy(x => x.Status).ToDictionary(g => g.Key, g => g.ToList());
+            var pending = byStatus.GetValueOrDefault(OrderStatus.Pending) ?? [];
+            var dispensed = byStatus.GetValueOrDefault(OrderStatus.Dispensed) ?? [];
+            var cancelled = byStatus.GetValueOrDefault(OrderStatus.Cancelled) ?? [];
+            report.Note(
+                $"orders: {pending.Count} pending ({pending.Sum(x => (long)x.Quantity)} unit(s) reserved on {pending.SelectMany(x => x.Allocations).Select(x => x.StockId).Distinct().Count()} batch(es)), "
+                    + $"{dispensed.Count} approved (imported as dispensed), {cancelled.Count} cancelled, {_plan.Failures.Count} not imported (see the failures)"
+            );
+            var estimated = _plan.Orders.Count(x => x.CreatedAtIsFallback);
+            if (estimated > 0)
+            {
+                report.Note(
+                    $"{estimated} order(s): upstream's orders table has no timestamp and no logged reservation was found (cancelled orders never have one: their rows went back on the shelf); "
+                        + "CreatedAt is the date of the order's consult"
+                );
+            }
+
+            var undated = dispensed.Count(x => x.DispensedAt is null);
+            if (undated > 0)
+            {
+                report.Note(
+                    $"{undated} approved order(s) have no logged dispensing (no stock_changes row moved their stock to dispensed, or this source cannot read it): "
+                        + "imported dispensed without DispensedAt and DispensedBy (the medication history shows their created date)"
+                );
+            }
+        }
+
+        var unbacked = up.Stock.Count(x => x.StockStatus == "reserved" && !_plan.ReservedStock.Contains(x.Id));
+        if (unbacked > 0)
+        {
+            report.Note(
+                $"{unbacked} reserved upstream stock row(s) belong to no order that could be imported: imported as active batches with the remark '{UpstreamMapper.ReservedRemark}'"
+            );
+        }
+
+        if (_plan.Orders.Count == 0)
+        {
+            return [];
+        }
+
+        await using var scope = services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        var ids = _plan.Orders.Select(x => Ids.Order(x.Id)).ToArray();
+        return await db.Orders.AsNoTracking().Where(x => ids.Contains(x.Id)).ToDictionaryAsync(x => x.Id, x => x.Status, ct);
+    }
+
+    /// <summary>
+    /// Orders and their allocations. A new order takes exactly the batches upstream reserved for it
+    /// (an order here is for an ingredient, but upstream already chose the rows, so the import does not
+    /// run SaBai's own earliest-expiry allocation): pending orders reserve them, approved orders then
+    /// dispense through <see cref="OrderLifecycle.Dispense"/> (which writes the order-tagged quantity rows
+    /// the medication history reads), cancelled orders reserve nothing. An order already in SaBai only
+    /// moves <em>forward</em>: pending here and approved or cancelled upstream is dispensed or cancelled
+    /// the way the API does it; anything else (still pending, or already dispensed or cancelled here) is
+    /// left exactly as SaBai has it.
+    /// </summary>
+    private Task OrdersStageAsync(IReadOnlyList<PlannedOrder> rows, CancellationToken ct)
+    {
+        if (rows.Count == 0)
+        {
+            return Task.CompletedTask;
+        }
+
+        var byId = rows.ToDictionary(x => Ids.Order(x.Id));
+        var existing = new Dictionary<Guid, Order>();
+        var batches = new Dictionary<Guid, MedicationStock>();
+        return StageAsync(
+            "orders",
+            rows,
+            x => x.Id.ToString(),
+            x => Ids.Order(x.Id),
+            (db, row) => Task.FromResult(ApplyOrder(db, row, existing.GetValueOrDefault(Ids.Order(row.Id)), batches)),
+            ct,
+            countFetched: false,
+            load: async (db, ids) =>
+            {
+                existing = await db.Orders.Include(x => x.Allocations).Where(x => ids.Contains(x.Id)).ToDictionaryAsync(x => x.Id, ct);
+                var stockIds = ids.SelectMany(id => byId[id].Allocations.Select(a => Ids.Stock(a.StockId)))
+                    .Concat(existing.Values.SelectMany(x => x.Allocations.Select(a => a.StockId)))
+                    .Distinct()
+                    .ToArray();
+                // Tracked next to the orders, so each allocation's Stock is the same instance the lifecycle changes.
+                batches = await db.MedicationStocks.Where(x => stockIds.Contains(x.Id)).ToDictionaryAsync(x => x.Id, ct);
+            }
+        );
+    }
+
+    private Outcome ApplyOrder(AppDbContext db, PlannedOrder planned, Order? order, IReadOnlyDictionary<Guid, MedicationStock> batches)
+    {
+        var id = Ids.Order(planned.Id);
+        if (order is not null)
+        {
+            return ResolveExistingOrder(db, planned, order);
+        }
+
+        Require(Ids.Consult(planned.ConsultId), "consult", planned.ConsultId);
+        Require(Ids.Ingredient(planned.IngredientId), "ingredient", planned.IngredientId);
+        var created = new Order
+        {
+            Id = id,
+            ConsultId = Ids.Consult(planned.ConsultId),
+            MedicationActiveIngredientId = Ids.Ingredient(planned.IngredientId),
+            DosageInstructions = planned.DosageInstructions.Trim(),
+            Status = planned.Status == OrderStatus.Cancelled ? OrderStatus.Cancelled : OrderStatus.Pending,
+            Quantity = planned.Quantity,
+            CreatedAt = planned.CreatedAt,
+        };
+        if (planned.Status == OrderStatus.Cancelled)
+        {
+            db.Orders.Add(created);
+            return Outcome.Created;
+        }
+
+        // Check every batch before changing any: a row that fails must leave nothing half reserved.
+        var held = new List<(MedicationStock Batch, int Units)>();
+        var batchesComeWithTheirStage = false;
+        foreach (var allocation in planned.Allocations)
+        {
+            var stockId = Ids.Stock(allocation.StockId);
+            if (!batches.TryGetValue(stockId, out var batch))
+            {
+                // A dry run wrote no batches: the order is fine if its stock stage row was.
+                if (dryRun && _present.Contains(stockId))
+                {
+                    batchesComeWithTheirStage = true;
+                    continue;
+                }
+
+                throw new MappingException($"its stock row {allocation.StockId} was not imported (see the stock failures); its units stay plain stock");
+            }
+
+            if (batch.StockStatus != StockStatus.Active)
+            {
+                throw new MappingException($"the batch of its stock row {allocation.StockId} is {batch.StockStatus} here, so units cannot be reserved on it");
+            }
+
+            if (allocation.Quantity > batch.AvailableQuantity)
+            {
+                throw new MappingException(
+                    $"the batch of its stock row {allocation.StockId} has {batch.AvailableQuantity} unreserved unit(s) here but the order holds {allocation.Quantity}"
+                );
+            }
+
+            held.Add((batch, allocation.Quantity));
+        }
+
+        if (batchesComeWithTheirStage)
+        {
+            return Outcome.Created;
+        }
+
+        foreach (var (batch, units) in held)
+        {
+            batch.Reserve(units);
+            created.Allocations.Add(new OrderAllocation { OrderId = id, Order = created, StockId = batch.Id, Stock = batch, Quantity = units });
+        }
+
+        db.Orders.Add(created);
+        if (planned.Status == OrderStatus.Dispensed)
+        {
+            Dispense(db, planned, created);
+        }
+
+        return Outcome.Created;
+    }
+
+    /// <summary>
+    /// Dispenses the way the API does (stock quantity rows tagged with the order), as the upstream user
+    /// who approved it and when, when upstream's log says; otherwise the import account, and the order
+    /// carries no dispense time or user rather than an invented one.
+    /// </summary>
+    private void Dispense(AppDbContext db, PlannedOrder planned, Order order)
+    {
+        Guid? by = planned.DispensedBy is { } user && _users.TryGetValue(user, out var staff) ? staff : null;
+        OrderLifecycle.Dispense(db, order, by ?? _importUser, planned.DispensedAt ?? planned.CreatedAt);
+        order.DispensedAt = planned.DispensedAt;
+        order.DispensedById = by;
+    }
+
+    private Outcome ResolveExistingOrder(AppDbContext db, PlannedOrder planned, Order order)
+    {
+        if (order.Status != OrderStatus.Pending)
+        {
+            // SaBai moved on (or agrees with upstream). Whatever upstream says, SaBai's state stays.
+            if (planned.Status != OrderStatus.Pending && planned.Status != order.Status)
+            {
+                report.Note(
+                    $"order {planned.Id}: {OrderLifecycle.OrderStatusName(planned.Status)} upstream but {OrderLifecycle.OrderStatusName(order.Status)} here; left as it is in SaBai"
+                );
+            }
+
+            return Outcome.Skipped;
+        }
+
+        switch (planned.Status)
+        {
+            case OrderStatus.Cancelled:
+                OrderLifecycle.Cancel(db, order);
+                return Outcome.Updated;
+            case OrderStatus.Dispensed:
+                var sameAllocations = order.Allocations.OrderBy(x => x.StockId).Select(x => (x.StockId, x.Quantity))
+                    .SequenceEqual(planned.Allocations.Select(x => (StockId: Ids.Stock(x.StockId), x.Quantity)).OrderBy(x => x.StockId));
+                if (!sameAllocations || order.Allocations.Any(x => x.Stock.ReservedQuantity < x.Quantity))
+                {
+                    report.Note(
+                        $"order {planned.Id}: approved upstream, but its allocations were changed in SaBai after the import; left pending here (dispense it in SaBai)"
+                    );
+                    return Outcome.Skipped;
+                }
+
+                Dispense(db, planned, order);
+                return Outcome.Updated;
+            default:
+                return Outcome.Skipped;
+        }
+    }
+
+    /// <summary>
+    /// After the orders: every imported batch must satisfy <c>0 &lt;= reserved &lt;= quantity</c> and
+    /// reserve exactly what the pending orders allocate on it, and every imported order's allocations
+    /// must add up to its quantity (none for a cancelled one). The API's own writes keep this true; this
+    /// proves the import did too. Anything that does not reconcile is noted.
+    /// </summary>
+    private async Task VerifyOrdersAsync(UpstreamSnapshot up, CancellationToken ct)
+    {
+        if (up.Orders is null && up.Stock.Count == 0)
+        {
+            return;
+        }
+
+        if (dryRun)
+        {
+            report.Note("order reconciliation: not checked in a dry run (nothing was written)");
+            return;
+        }
+
+        await using var scope = services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        var upstreamStock = up.Stock.ToDictionary(x => Ids.Stock(x.Id), x => x.Id);
+        var stockIds = upstreamStock.Keys.ToArray();
+        var batches = await db.MedicationStocks.AsNoTracking().Where(x => stockIds.Contains(x.Id))
+            .Select(x => new { x.Id, x.Quantity, x.ReservedQuantity }).ToListAsync(ct);
+        var held = await db.OrderAllocations.AsNoTracking().Where(x => stockIds.Contains(x.StockId) && x.Order.Status == OrderStatus.Pending)
+            .GroupBy(x => x.StockId).Select(g => new { StockId = g.Key, Units = g.Sum(x => x.Quantity) })
+            .ToDictionaryAsync(x => x.StockId, x => x.Units, ct);
+
+        var problems = new List<string>();
+        foreach (var batch in batches)
+        {
+            var allocated = held.GetValueOrDefault(batch.Id);
+            if (batch.Quantity < 0 || batch.ReservedQuantity < 0 || batch.ReservedQuantity > batch.Quantity)
+            {
+                problems.Add($"batch of upstream stock {upstreamStock[batch.Id]} ({batch.Id}): reserved {batch.ReservedQuantity} is outside 0..quantity {batch.Quantity}");
+            }
+            else if (batch.ReservedQuantity != allocated)
+            {
+                problems.Add($"batch of upstream stock {upstreamStock[batch.Id]} ({batch.Id}): {batch.ReservedQuantity} reserved but pending orders allocate {allocated}");
+            }
+        }
+
+        var orderIds = _plan.Orders.ToDictionary(x => Ids.Order(x.Id), x => x.Id);
+        var ids = orderIds.Keys.ToArray();
+        var orders = await db.Orders.AsNoTracking().Where(x => ids.Contains(x.Id))
+            .Select(x => new { x.Id, x.Status, x.Quantity, Units = x.Allocations.Sum(a => (int?)a.Quantity) ?? 0, Count = x.Allocations.Count() })
+            .ToListAsync(ct);
+        foreach (var order in orders)
+        {
+            if (order.Status == OrderStatus.Cancelled ? order.Count != 0 : order.Units != order.Quantity)
+            {
+                problems.Add(
+                    $"order {orderIds[order.Id]} ({order.Id}, {OrderLifecycle.OrderStatusName(order.Status)}): quantity {order.Quantity}, allocations add up to {order.Units} in {order.Count} row(s)"
+                );
+            }
+        }
+
+        foreach (var problem in problems)
+        {
+            report.Note($"RECONCILIATION PROBLEM, {problem}");
+        }
+
+        report.Note(
+            problems.Count == 0
+                ? $"order reconciliation: {batches.Count} imported batch(es) and {orders.Count} imported order(s) checked; reserved never exceeds quantity, "
+                    + "reservations equal what pending orders allocate, allocations add up to each order's quantity"
+                : $"order reconciliation: {problems.Count} problem(s) in {batches.Count} imported batch(es) and {orders.Count} imported order(s) (listed above)"
+        );
     }
 
     private void Require(Guid id, string what, object upstreamId)

@@ -42,6 +42,7 @@ public sealed class UpstreamClient : IDisposable
         Procedures.UsersList,
         Procedures.ReferralRunsList,
         Procedures.DentalByVisit,
+        Procedures.OrdersListPending,
     };
 
     public static class Procedures
@@ -64,6 +65,7 @@ public sealed class UpstreamClient : IDisposable
         public const string UsersList = "usersRouter.list";
         public const string ReferralRunsList = "referralRunsRouter.list";
         public const string DentalByVisit = "dentalRouter.getByVisitId";
+        public const string OrdersListPending = "ordersRouter.listPending";
     }
 
     internal static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);

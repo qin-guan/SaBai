@@ -15,7 +15,7 @@ public sealed class MappingException(string message) : Exception(message);
 /// </summary>
 public static class UpstreamMapper
 {
-    /// <summary>Remark added to batches that were reserved upstream (see README, pharmacy).</summary>
+    /// <summary>Remark added to batches that were reserved upstream for an order that is not imported (see README, pharmacy).</summary>
     public const string ReservedRemark =
         "[Imported: reserved upstream for an order that could not be imported]";
 
@@ -433,12 +433,26 @@ public static class UpstreamMapper
         target.Attempts = up.Attempts;
     }
 
+    /// <summary>Whether an order that is imported holds an upstream stock row (see <see cref="OrderPlanner"/>).</summary>
+    public enum StockOrderRole
+    {
+        /// <summary>No imported order refers to the row.</summary>
+        None,
+
+        /// <summary>A <c>reserved</c> row held by an imported pending order: its units are reserved on the batch.</summary>
+        ReservedForImportedOrder,
+
+        /// <summary>A <c>dispensed</c> row handed out by an imported approved order: its batch is dispensed (quantity 0) with the order's allocation.</summary>
+        DispensedForImportedOrder,
+    }
+
     /// <summary>What an upstream stock row becomes here.</summary>
     /// <returns>
     /// The status and remarks of the batch, or a reason to skip it: <c>dispensed</c> units have
-    /// left the shelf (dispensing here takes them off the batch's quantity).
+    /// left the shelf (dispensing here takes them off the batch's quantity), unless an imported
+    /// order dispensed them: then the batch is imported and the order's dispensing takes them off.
     /// </returns>
-    public static (StockStatus Status, string? Remarks, string? SkipReason) MapStock(UpStock up)
+    public static (StockStatus Status, string? Remarks, string? SkipReason) MapStock(UpStock up, StockOrderRole role = StockOrderRole.None)
     {
         if (up.Quantity < 0)
         {
@@ -450,13 +464,16 @@ public static class UpstreamMapper
             "active" => (StockStatus.Active, up.Remarks, null),
             "discarded" => (StockStatus.Discarded, up.Remarks, null),
             "donated" => (StockStatus.Donated, up.Remarks, null),
-            // Still on the shelf, but held for an upstream order that has no query route. The
-            // units become ordinary active stock here so pending orders can be re-entered.
+            // Held by an order that is imported: an active batch whose units the order reserves.
+            "reserved" when role == StockOrderRole.ReservedForImportedOrder => (StockStatus.Active, up.Remarks, null),
+            // Still on the shelf, but held for an upstream order that is not imported. The units
+            // become ordinary active stock here so pending orders can be re-entered.
             "reserved" => (
                 StockStatus.Active,
                 string.IsNullOrWhiteSpace(up.Remarks) ? ReservedRemark : $"{up.Remarks.Trim()} {ReservedRemark}",
                 null
             ),
+            "dispensed" when role == StockOrderRole.DispensedForImportedOrder => (StockStatus.Active, up.Remarks, null),
             "dispensed" => (StockStatus.Active, null, "dispensed upstream: the units are no longer on hand"),
             _ => throw new MappingException($"unknown stock status '{up.StockStatus}'"),
         };

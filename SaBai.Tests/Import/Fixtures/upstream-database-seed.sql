@@ -107,24 +107,77 @@ INSERT INTO dental_diagnosis (id, dental_id, description) VALUES
   (886002, 885001, 'Gingivitis');
 
 INSERT INTO medication_active_ingredients (id, name, unit_of_measurement, fall_below, remarks) VALUES
-  (890001, 'Metformin', 'tablet', 100, NULL);
+  (890001, 'Metformin', 'tablet', 100, NULL),
+  (890002, 'Amoxicillin', 'capsule', 50, NULL);
 INSERT INTO medication_brands (id, name, active_ingredient_id, remarks) VALUES
-  (890101, 'Glucophage', 890001, NULL);
+  (890101, 'Glucophage', 890001, NULL),
+  (890102, 'Generic Metformin', 890001, NULL),
+  (890103, 'Amoxil', 890002, NULL);
 -- The import's trigger would need a user; seeds bypass it as upstream's own seeds do.
+-- Statuses as upstream's orders router leaves them: reserved for a pending order, dispensed once approved,
+-- back to active when cancelled. A row is reserved whole (the last one is split), so its quantity is what it
+-- contributed to its order.
 SET app.bypass_triggers = 'true';
 INSERT INTO medication_stock (id, medication_brand_id, quantity, expiry, location, stock_status, remarks) VALUES
   (890201, 890101, 200, '2027-01-01 00:00:00', 'Shelf A', 'active', NULL),
+  -- 890202 + 890205: pending order 897001 (a multi-item order across two brands)
   (890202, 890101, 20, '2027-01-01 00:00:00', 'Shelf A', 'reserved', 'for order'),
   (890203, 890101, 0, '2027-01-01 00:00:00', 'Shelf A', 'active', 'split parent'),
-  (890204, 890101, 10, '2027-01-01 00:00:00', 'Shelf A', 'dispensed', NULL);
+  -- 890204: approved order 897002. 890206 + 890207: approved multi-item order 897003.
+  (890204, 890101, 10, '2027-01-01 00:00:00', 'Shelf A', 'dispensed', NULL),
+  (890205, 890102, 10, '2027-03-01 00:00:00', 'Shelf B', 'reserved', NULL),
+  (890206, 890101, 6, '2027-02-01 00:00:00', 'Shelf A', 'dispensed', NULL),
+  (890207, 890102, 4, '2027-03-01 00:00:00', 'Shelf B', 'dispensed', NULL),
+  -- 890208: was reserved for the cancelled order 897004 and is back on the shelf.
+  (890208, 890101, 15, '2027-02-01 00:00:00', 'Shelf A', 'active', 'back on the shelf'),
+  -- 890209: reserved, but no order refers to it. 890210: reserved for 897006, which does not add up.
+  (890209, 890101, 7, '2027-04-01 00:00:00', 'Shelf C', 'reserved', NULL),
+  (890210, 890101, 5, '2027-04-01 00:00:00', 'Shelf C', 'reserved', NULL),
+  -- 890220 / 890221: pending orders 897010 / 897011, which the tests dispense / cancel in SaBai after the import.
+  (890220, 890101, 12, '2027-05-01 00:00:00', 'Shelf D', 'reserved', NULL),
+  (890221, 890101, 9, '2027-05-01 00:00:00', 'Shelf D', 'reserved', NULL),
+  -- 890230 + 890231: reserved for 897008, whose rows are of two different ingredients.
+  (890230, 890103, 2, '2027-06-01 00:00:00', 'Shelf E', 'reserved', NULL),
+  (890231, 890101, 2, '2027-06-01 00:00:00', 'Shelf E', 'reserved', NULL);
 RESET app.bypass_triggers;
 
 INSERT INTO broadcasts (id, title, body, severity, created_by, created_at, published_at, attempts) VALUES
   (895001, 'Clinic opens', 'Doors open at 8', 'warning', '8a000000-0000-4000-8000-000000000001', '2025-07-01 00:00:00', '2025-07-01 00:00:05', 1);
 
--- Not importable: counted in the run's notes.
+-- Orders: 897001 pending (two items), 897002 and 897003 approved, 897004 cancelled; 897010 and 897011 pending
+-- (resolved in SaBai by the tests). 897005 to 897008 cannot be imported and are each reported: no items (legacy),
+-- items that add up to less than the order, an item another order holds, items of two ingredients.
 INSERT INTO orders (id, consult_id, dosage_instructions, status, quantity) VALUES
-  (897001, 860001, '1 tablet daily', 'PENDING', 10);
-INSERT INTO order_items (order_id, stock_id) VALUES (897001, 890201);
+  (897001, 860001, '1 tablet daily', 'PENDING', 30),
+  (897002, 860002, 'after meals', 'APPROVED', 10),
+  (897003, 860001, 'twice daily', 'APPROVED', 10),
+  (897004, 860001, 'as needed', 'CANCELLED', 15),
+  (897005, 860001, 'legacy order', 'PENDING', 5),
+  (897006, 860002, 'does not add up', 'PENDING', 8),
+  (897007, 860002, 'claimed twice', 'PENDING', 20),
+  (897008, 860001, 'two ingredients', 'PENDING', 4),
+  (897010, 860002, 'one tablet at night', 'PENDING', 12),
+  (897011, 860001, 'one capsule', 'PENDING', 9);
+INSERT INTO order_items (order_id, stock_id) VALUES
+  (897001, 890202), (897001, 890205),
+  (897002, 890204),
+  (897003, 890206), (897003, 890207),
+  (897004, 890208),
+  (897006, 890210),
+  (897007, 890202),
+  (897008, 890230), (897008, 890231),
+  (897010, 890220),
+  (897011, 890221);
+-- What the trigger of upstream's migration 0021 logged: the only place an order's time and user are recorded.
 INSERT INTO stock_changes (id, stock_id, field, previous_value, new_value, user_id, created_at) VALUES
-  (898001, 890201, 'quantity', '210', '200', '8a000000-0000-4000-8000-000000000001', '2025-07-01 00:00:00');
+  (898001, 890201, 'quantity', '210', '200', '8a000000-0000-4000-8000-000000000001', '2025-07-01 00:00:00'),
+  (898010, 890202, 'stock_status', 'active', 'reserved', '8a000000-0000-4000-8000-000000000001', '2025-07-01 03:10:00'),
+  (898011, 890205, 'stock_status', '', 'reserved', '8a000000-0000-4000-8000-000000000001', '2025-07-01 03:10:00'),
+  (898012, 890204, 'stock_status', 'active', 'reserved', '8a000000-0000-4000-8000-000000000001', '2025-07-01 03:20:00'),
+  (898013, 890204, 'stock_status', 'reserved', 'dispensed', '8a000000-0000-4000-8000-000000000002', '2025-07-01 09:00:00'),
+  (898014, 890206, 'stock_status', 'active', 'reserved', '8a000000-0000-4000-8000-000000000002', '2025-07-02 04:30:00'),
+  (898015, 890207, 'stock_status', 'active', 'reserved', '8a000000-0000-4000-8000-000000000002', '2025-07-02 04:30:00'),
+  (898016, 890206, 'stock_status', 'reserved', 'dispensed', '8a000000-0000-4000-8000-000000000001', '2025-07-02 10:00:00'),
+  (898017, 890207, 'stock_status', 'reserved', 'dispensed', '8a000000-0000-4000-8000-000000000001', '2025-07-02 10:00:00'),
+  (898018, 890208, 'stock_status', 'active', 'reserved', '8a000000-0000-4000-8000-000000000002', '2025-07-02 05:00:00'),
+  (898019, 890208, 'stock_status', 'reserved', 'active', '8a000000-0000-4000-8000-000000000002', '2025-07-02 06:00:00');

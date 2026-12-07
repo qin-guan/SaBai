@@ -279,6 +279,210 @@ public sealed class UpstreamMappingTests
     }
 
     [Test]
+    public async Task Stock_RowsHeldByAnImportedOrderAreImported_WithoutTheLostOrderRemark()
+    {
+        var stock = Rows<List<UpStock>>("medicationStockRouter.list").ToDictionary(x => x.Id);
+
+        var reserved = UpstreamMapper.MapStock(stock[790202], UpstreamMapper.StockOrderRole.ReservedForImportedOrder);
+        var dispensed = UpstreamMapper.MapStock(stock[790203], UpstreamMapper.StockOrderRole.DispensedForImportedOrder);
+
+        // The order reserves (or dispenses) the units, so the batch is plain active stock with upstream's remarks.
+        await Assert.That(reserved).IsEqualTo((StockStatus.Active, (string?)null, (string?)null));
+        await Assert.That(dispensed).IsEqualTo((StockStatus.Active, (string?)null, (string?)null));
+        // The role changes nothing for rows of other statuses.
+        await Assert.That(UpstreamMapper.MapStock(stock[790201], UpstreamMapper.StockOrderRole.None))
+            .IsEqualTo(UpstreamMapper.MapStock(stock[790201]));
+    }
+
+    private static readonly DateTimeOffset ConsultDate = DateTimeOffset.Parse("2025-06-01T03:30:00Z");
+
+    private static UpStock Row(int id, int brand, int quantity, string status) =>
+        new(id, brand, quantity, DateTimeOffset.Parse("2027-01-01T00:00:00Z"), "Shelf", status, null);
+
+    /// <summary>A snapshot with two ingredients (brands 1 and 2 of ingredient 10, brand 3 of ingredient 20) and two consults on visits 100 and 101.</summary>
+    private static UpstreamSnapshot OrderSnapshot(
+        IReadOnlyList<UpStock> stock,
+        IReadOnlyList<UpOrder> orders,
+        IReadOnlyList<UpOrderItem> items,
+        IReadOnlyList<UpStockStatusChange>? changes = null,
+        IReadOnlyList<UpConsult>? consults = null
+    ) =>
+        new()
+        {
+            VillageCodes = [], Patients = [], Visits = [], Vitals = [], Puberty = [], Eyesight = [], Referrals = [],
+            ReferralPartners = [], Ingredients = [], Broadcasts = [],
+            Consults = consults ?? [
+                new UpConsult(7, ConsultDate, null, null, null, null, Guid.Empty, 100, []),
+                new UpConsult(8, ConsultDate.AddDays(1), null, null, null, null, Guid.Empty, 101, []),
+            ],
+            Brands = [new UpBrand(1, "A", 10, null), new UpBrand(2, "B", 10, null), new UpBrand(3, "C", 20, null)],
+            Stock = stock, Orders = orders, OrderItems = items, StockStatusChanges = changes ?? [],
+        };
+
+    [Test]
+    public async Task OrderPlanner_MapsPendingApprovedAndCancelledOrders_WithTheirAllocationsAndTimes()
+    {
+        var user1 = Guid.NewGuid();
+        var user2 = Guid.NewGuid();
+        var reservedAt = DateTimeOffset.Parse("2025-06-01T04:00:00Z");
+        var dispensedAt = DateTimeOffset.Parse("2025-06-01T09:00:00Z");
+        var up = OrderSnapshot(
+            [Row(1, 1, 20, "reserved"), Row(2, 2, 10, "reserved"), Row(3, 1, 6, "dispensed"), Row(4, 1, 15, "active")],
+            [
+                new UpOrder(1, 7, "1 daily", "PENDING", 30),
+                new UpOrder(2, 7, "2 daily", "APPROVED", 6),
+                new UpOrder(3, 8, "as needed", "CANCELLED", 15),
+            ],
+            [new UpOrderItem(1, 1), new UpOrderItem(1, 2), new UpOrderItem(2, 3), new UpOrderItem(3, 4)],
+            [
+                new UpStockStatusChange(1, "active", "reserved", user1, reservedAt.AddMinutes(1)),
+                new UpStockStatusChange(2, "", "reserved", user1, reservedAt),
+                new UpStockStatusChange(3, "active", "reserved", user1, reservedAt),
+                new UpStockStatusChange(3, "reserved", "dispensed", user2, dispensedAt),
+            ]
+        );
+
+        var plan = OrderPlanner.Plan(up);
+
+        await Assert.That(plan.Failures).IsEmpty();
+        await Assert.That(plan.Total).IsEqualTo(3);
+        var pending = plan.Orders.Single(x => x.Id == 1);
+        await Assert.That(pending.Status).IsEqualTo(OrderStatus.Pending);
+        await Assert.That(pending.ConsultId).IsEqualTo(7);
+        await Assert.That(pending.IngredientId).IsEqualTo(10);
+        await Assert.That(pending.Quantity).IsEqualTo(30);
+        await Assert.That(pending.DosageInstructions).IsEqualTo("1 daily");
+        // Each row's quantity is what it contributes; the order is created when its first row was reserved.
+        await Assert.That(pending.Allocations).IsEquivalentTo(new[] { new PlannedAllocation(1, 20), new PlannedAllocation(2, 10) });
+        await Assert.That(pending.CreatedAt).IsEqualTo(reservedAt);
+        await Assert.That(pending.CreatedAtIsFallback).IsFalse();
+        var approved = plan.Orders.Single(x => x.Id == 2);
+        await Assert.That(approved.Status).IsEqualTo(OrderStatus.Dispensed);
+        await Assert.That(approved.DispensedAt).IsEqualTo(dispensedAt);
+        await Assert.That(approved.DispensedBy).IsEqualTo(user2);
+        await Assert.That(approved.Allocations).IsEquivalentTo(new[] { new PlannedAllocation(3, 6) });
+        // Its batch is logged as created no later than the order was.
+        await Assert.That(plan.DispensedStock[3]).IsEqualTo(reservedAt);
+        // A cancelled order holds nothing; its rows are back on the shelf. It has no time but its consult's.
+        var cancelled = plan.Orders.Single(x => x.Id == 3);
+        await Assert.That(cancelled.Status).IsEqualTo(OrderStatus.Cancelled);
+        await Assert.That(cancelled.Allocations).IsEmpty();
+        await Assert.That(cancelled.IngredientId).IsEqualTo(10);
+        await Assert.That(cancelled.CreatedAt).IsEqualTo(ConsultDate.AddDays(1));
+        await Assert.That(cancelled.CreatedAtIsFallback).IsTrue();
+        await Assert.That(plan.ReservedStock.Order().ToArray()).IsEquivalentTo(new[] { 1, 2 });
+        await Assert.That(plan.DispensedStock.Keys.ToArray()).IsEquivalentTo(new[] { 3 });
+    }
+
+    [Test]
+    public async Task OrderPlanner_WithoutALog_UsesTheConsultDate_AndLeavesTheDispensingUnknown()
+    {
+        var up = OrderSnapshot(
+            [Row(3, 1, 6, "dispensed")],
+            [new UpOrder(2, 7, "x", "APPROVED", 6)],
+            [new UpOrderItem(2, 3)]
+        );
+
+        var approved = OrderPlanner.Plan(up).Orders.Single();
+
+        await Assert.That(approved.CreatedAt).IsEqualTo(ConsultDate);
+        await Assert.That(approved.CreatedAtIsFallback).IsTrue();
+        await Assert.That(approved.DispensedAt).IsNull();
+        await Assert.That(approved.DispensedBy).IsNull();
+    }
+
+    [Test]
+    public async Task OrderPlanner_ReportsEachOrderThatDoesNotFit_WithItsReason_AndImportsTheRest()
+    {
+        var up = OrderSnapshot(
+            [
+                Row(1, 1, 20, "reserved"), Row(2, 1, 5, "reserved"), Row(3, 3, 2, "reserved"), Row(4, 2, 4, "active"),
+                Row(8, 1, 3, "reserved"), Row(6, 1, 0, "reserved"), Row(7, 1, 8, "reserved"),
+            ],
+            [
+                new UpOrder(1, 7, "ok", "PENDING", 20),
+                new UpOrder(2, 7, "legacy", "PENDING", 5),
+                new UpOrder(3, 7, "short", "PENDING", 9),
+                new UpOrder(4, 7, "claims the row of 1", "PENDING", 20),
+                new UpOrder(5, 7, "two ingredients", "PENDING", 7),
+                new UpOrder(6, 7, "row not reserved", "PENDING", 4),
+                new UpOrder(7, 7, "approved but still reserved", "APPROVED", 3),
+                new UpOrder(8, 7, "no such status", "SHIPPED", 3),
+                new UpOrder(9, 7, "no units", "PENDING", 0),
+                new UpOrder(10, 999, "consult is missing", "PENDING", 8),
+                new UpOrder(11, 7, "empty row", "PENDING", 1),
+                new UpOrder(12, 7, "row not returned", "PENDING", 1),
+                new UpOrder(13, 7, "wins the row after all", "PENDING", 8),
+            ],
+            [
+                new UpOrderItem(1, 1), new UpOrderItem(3, 2), new UpOrderItem(4, 1), new UpOrderItem(5, 1), new UpOrderItem(5, 3),
+                new UpOrderItem(6, 4), new UpOrderItem(7, 8), new UpOrderItem(8, 1), new UpOrderItem(9, 1), new UpOrderItem(10, 7),
+                new UpOrderItem(11, 6), new UpOrderItem(12, 99), new UpOrderItem(13, 7),
+            ]
+        );
+
+        var plan = OrderPlanner.Plan(up);
+
+        var failures = plan.Failures.ToDictionary(x => x.Key, x => x.Reason);
+        await Assert.That(plan.Orders.Select(x => x.Id).Order().ToArray()).IsEquivalentTo(new[] { 1, 13 });
+        await Assert.That(failures.Keys.Order().ToArray()).IsEquivalentTo(new[] { "10", "11", "12", "2", "3", "4", "5", "6", "7", "8", "9" }.Order().ToArray());
+        await Assert.That(failures["2"]).Contains("no order_items");
+        await Assert.That(failures["3"]).Contains("add up to 5 but the order is for 9");
+        await Assert.That(failures["4"]).Contains("already held by order 1");
+        await Assert.That(failures["5"]).Contains("2 different active ingredients");
+        await Assert.That(failures["6"]).Contains("'active'").And.Contains("'reserved'");
+        await Assert.That(failures["7"]).Contains("'reserved'").And.Contains("'dispensed'");
+        await Assert.That(failures["8"]).Contains("unknown order status 'SHIPPED'");
+        await Assert.That(failures["9"]).Contains("not positive");
+        await Assert.That(failures["10"]).Contains("consult 999");
+        await Assert.That(failures["11"]).Contains("has quantity 0");
+        await Assert.That(failures["12"]).Contains("stock row 99 was not returned");
+        // A failed order claims nothing: row 7 goes to order 13 (order 10 failed first), and 5/6 stay plain stock.
+        await Assert.That(plan.ReservedStock.Order().ToArray()).IsEquivalentTo(new[] { 1, 7 });
+        await Assert.That(plan.DispensedStock).IsEmpty();
+    }
+
+    [Test]
+    public async Task OrderPlanner_FromTheTrpcSource_FindsTheConsultThroughTheVisit_OnlyWhenThereIsOne()
+    {
+        var consults = new[]
+        {
+            new UpConsult(7, ConsultDate, null, null, null, null, Guid.Empty, 100, []),
+            new UpConsult(8, ConsultDate, null, null, null, null, Guid.Empty, 101, []),
+            new UpConsult(9, ConsultDate, null, null, null, null, Guid.Empty, 101, []),
+        };
+        var up = OrderSnapshot(
+            [Row(1, 1, 5, "reserved"), Row(2, 1, 6, "reserved"), Row(3, 1, 7, "reserved")],
+            [
+                new UpOrder(1, null, "one consult", "PENDING", 5, VisitId: 100),
+                new UpOrder(2, null, "two consults", "PENDING", 6, VisitId: 101),
+                new UpOrder(3, null, "no consult", "PENDING", 7, VisitId: 102),
+            ],
+            [new UpOrderItem(1, 1), new UpOrderItem(2, 2), new UpOrderItem(3, 3)],
+            consults: consults
+        );
+
+        var plan = OrderPlanner.Plan(up);
+
+        await Assert.That(plan.Orders.Single().ConsultId).IsEqualTo(7);
+        var failures = plan.Failures.ToDictionary(x => x.Key, x => x.Reason);
+        await Assert.That(failures["2"]).Contains("visit 101 has 2 consults").And.Contains("--upstream-db");
+        await Assert.That(failures["3"]).Contains("visit 102 has no consult");
+    }
+
+    [Test]
+    public async Task OrderPlanner_WithoutOrders_PlansNothing()
+    {
+        var up = OrderSnapshot([Row(1, 1, 5, "reserved")], [], []);
+        await Assert.That(OrderPlanner.Plan(new UpstreamSnapshot
+        {
+            VillageCodes = [], Patients = [], Visits = [], Vitals = [], Puberty = [], Eyesight = [], Referrals = [],
+            ReferralPartners = [], Ingredients = [], Broadcasts = [], Consults = [], Brands = [], Stock = up.Stock,
+        }).Total).IsEqualTo(0);
+        await Assert.That(OrderPlanner.Plan(up).ReservedStock).IsEmpty();
+    }
+
+    [Test]
     public async Task Broadcasts_UseSenderNameAndSeverity()
     {
         var up = Rows<List<UpBroadcast>>("broadcastsRouter.list").Single();

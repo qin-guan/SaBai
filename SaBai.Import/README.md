@@ -158,6 +158,7 @@ checks that a write inside the source's transaction is refused.
 | `child_vitals` | Imported as `ChildVitals` of the vitals record. |
 | `dental` + `dental_diagnosis` | The tRPC source reads them per visit through `dentalRouter.getByVisitId`; both import them as `DentalConsult` (see below). |
 | `medication_stock` | All rows, including quantity 0: a batch imported earlier is brought down to 0; an empty row not imported yet (a split parent) is not created (noted). |
+| `orders`, `order_items`, `stock_changes` | Every order (pending, approved, cancelled) with its consult, and when and by whom its stock was reserved and dispensed. The tRPC source reads only pending orders, without their consult or times. |
 | Upstream version | The database must be at upstream migration 0042 or newer (referral booth/party/money, runs, partners, summary, dental referral and mouth photo, attachments). An older one is refused with the list of missing columns instead of being imported without them. |
 | Timestamps | `timestamp without time zone` columns are taken as UTC, as upstream's Drizzle client does. |
 | Photos | Need `--cloudinary-url-prefix` (only the public id is stored). |
@@ -178,10 +179,11 @@ phase copies them with the patient's files (below), then sets `ImageFileId` and 
 `DentalAttachment` rows; see [Dental files](#dental-files). `dental.image` (a legacy text column) is
 not imported; the run counts the rows that have it.
 
-Still not imported from the database: `orders` / `order_items` (pending orders would have to be
-re-allocated against SaBai's reservation model; see Pharmacy) and `stock_changes` (SaBai writes
-its own creation log rows for imported batches). The run counts those rows in its notes, so the
-loss is visible. See [Unmapped upstream data](#unmapped-upstream-data).
+Orders (`orders`, `order_items`) are imported from both sources, with different reach: the database
+source reads every order, the tRPC source only the pending ones. See [Pharmacy](#pharmacy). Still not
+imported from the database: `stock_changes` (SaBai writes its own creation log rows for imported batches;
+the reservation and dispensing rows are used for the orders' times and users). The run counts those rows in
+its notes, so the loss is visible. See [Unmapped upstream data](#unmapped-upstream-data).
 
 ## Read-only guarantees
 
@@ -213,8 +215,10 @@ Enforced in code, not by convention:
    | `dentalRouter.getByVisitId` | `{ visitId }` per visit | dental consult, with diagnoses and the mouth photo's file id |
    | `referralRunsRouter.list` | — | referral runs (bus runs) |
    | `usersRouter.list` | — | staff names for the placeholder accounts (and `team`, counted only) |
+   | `ordersRouter.listPending` | — | pending orders with the stock rows they reserve (the only orders query upstream has) |
 
-   `filesRouter.listByPatientId`, `listByVisitId` and `dentalRouter.getByVisitId` also create presigned S3 GET links: that is a signature computed
+   `ordersRouter.listPending` is `protectedProcedure.query` whose helpers (`fetchPendingOrders`, `fetchReservedItems`,
+   `fetchVisitDiagnoses`) only select. `filesRouter.listByPatientId`, `listByVisitId` and `dentalRouter.getByVisitId` also create presigned S3 GET links: that is a signature computed
    locally by the AWS SDK (`getSignedUrl`), with no AWS call and nothing stored. No query was
    excluded for side effects; unused queries (`getById`s, `visitsRouter.hasRecentVisit`,
    `listWithLatestVisit`, ...) are simply not on the list. `patientsRouter.searchPatientsByPicture`
@@ -267,6 +271,7 @@ non-batched GET `/api/trpc/<procedure>?input=<url-encoded JSON>`. Upstream confi
 | `medication_active_ingredients` | `medicationActiveIngredientsRouter.list` | `MedicationActiveIngredient` | |
 | `medication_brands` | `medicationBrandRouter.list` | `MedicationBrand` | |
 | `medication_stock` | `medicationStockRouter.list` | `MedicationStock` | See Pharmacy. |
+| `orders` + `order_items` | `ordersRouter.listPending` (pending only; database source: both tables) | `Order` + `OrderAllocation` | See [Orders](#orders). |
 | `broadcasts` | `broadcastsRouter.list` | `Broadcast` | `CreatedBy` (an email here) = upstream sender name. |
 | `users` | `usersRouter.list` (names); ids via consults, broadcasts and referrals | `StaffUser` placeholders | See Users. |
 | `files` | `filesRouter.listByPatientId` (media) | `StoredFile` + RustFS object | Bytes downloaded from the presigned link, type checked from the bytes as `POST /files` does, stored as `<id>.<ext>`. |
@@ -340,22 +345,24 @@ writes no audit entries. `UpdatedAt` is the import time, as for any save.
 ### Pharmacy
 
 Upstream's model: a stock row has a status (`active`, `discarded`, `donated`, `reserved`,
-`dispensed`); placing an order (by active ingredient) splits stock rows and flips the reserved
-rows to `reserved`, recorded in `order_items`. SaBai's model: a batch has `Quantity` and
-`ReservedQuantity` (held by `OrderAllocation`s of pending orders), statuses active / discarded /
-donated only.
+`dispensed`). Placing an order (by active ingredient) reserves **whole stock rows** (the last one is
+split first: the parent goes to quantity 0, a `reserved` child gets the units taken and an `active`
+child the rest) and records them in `order_items`, so a reserved row's quantity is what it contributed
+to its order. Approving an order flips its rows to `dispensed` (quantity unchanged); cancelling flips
+them back to `active`. SaBai's model: a batch has `Quantity` (on hand) and `ReservedQuantity` (held by
+the `OrderAllocation`s of pending orders), statuses active / discarded / donated only, and dispensing
+takes the units off `Quantity`.
 
-**Upstream has no query for orders or order items** (`ordersRouter` only has the `create`
-mutation), so no orders can be imported, and therefore no reservations either: every imported
-batch has `ReservedQuantity = 0`, which keeps the check constraints and invariants trivially true.
-Mapping of stock rows:
+Mapping of stock rows (see [Orders](#orders) for what "held by an imported order" means):
 
 | Upstream status | Imported as |
 | --- | --- |
 | `active` | active batch, same quantity |
 | `discarded`, `donated` | batch with that status |
-| `reserved` | **active** batch with its quantity, remark `[Imported: reserved upstream for an order that could not be imported]` (judgment call: the units are still on the shelf; their order is lost, so pharmacists re-enter pending orders here and they reserve normally) |
-| `dispensed` | **not imported** (skipped, noted): the units have left the shelf; here dispensing takes units off the batch |
+| `reserved`, held by an imported **pending** order | **active** batch, `Quantity` = the row's quantity, upstream's remarks only; the order reserves the units (`ReservedQuantity` = `Quantity`, the batch is fully reserved, as the row was) |
+| `reserved`, no imported order holds it | **active** batch with its quantity and the remark `[Imported: reserved upstream for an order that could not be imported]` (judgment call: the units are still on the shelf, so pharmacists re-enter the order and it reserves normally; the failing order, if any, is reported with its reason) |
+| `dispensed`, handed out by an imported **approved** order | batch created with the row's quantity and dispensed by that order: `Quantity` 0, `ReservedQuantity` 0, the order's allocation records the units that left |
+| `dispensed`, no imported order | **not imported** (skipped, noted): the units have left the shelf and SaBai has no order to attach the dispensing to (this is what the tRPC source always does: it cannot read approved orders) |
 
 New batches go through `MedicationStock.Create` with the same `StockChangeLog.ForCreate` rows the
 API writes (by `upstream-import`); on a re-run changes go through `AdjustQuantity` / `ChangeStatus`
@@ -363,6 +370,83 @@ API writes (by `upstream-import`); on a re-run changes go through `AdjustQuantit
 `medicationStockRouter.list` leaves out rows with quantity 0 (parents of splits), so split lineage
 (`ParentStockId`) is not reconstructed, and a batch that dropped to 0 upstream after an earlier
 import is not updated.
+
+#### Orders
+
+**No double counting.** The stock stage and the orders stage agree by construction: the stock stage
+imports a held row with its full quantity and no reservation; the orders stage then reserves exactly
+that row's quantity (pending) or reserves and dispenses it (approved), so `Quantity` is counted once and
+`ReservedQuantity` equals what the pending orders allocate. Which rows are "held by an imported order"
+is decided before anything is written (`Importing/OrderPlanner.cs`, a pure function of the snapshot), so
+a row is never reserved by both a stock rule and an order.
+
+| Upstream | SaBai | Notes |
+| --- | --- | --- |
+| `orders.id` | `Order.Id` | Derived id (`DeterministicIds.Order`), so re-runs find the order. |
+| `orders.consult_id` | `Order.ConsultId` | The imported consult, and through it the visit, patient and doctor. The tRPC source reads `listPending`, which names the *visit*, so the consult is the visit's only consult; a visit with none or several is reported on that order (use `--upstream-db`). |
+| medication (not a column) | `Order.MedicationActiveIngredientId` | Upstream orders carry no ingredient; it is the active ingredient of the brand of the `order_items` stock rows (all rows must agree). |
+| `orders.quantity` | `Order.Quantity` | Must be positive and equal the sum of the allocations (pending, approved). |
+| `orders.dosage_instructions` | `Order.DosageInstructions` | Trimmed. |
+| — | `Order.Remarks` | Upstream has none; stays empty. |
+| `orders.status` `PENDING` | `Pending` | Every item row must be `reserved`. |
+| `APPROVED` | `Dispensed` | SaBai's name for it. Every item row must be `dispensed`. |
+| `CANCELLED` | `Cancelled`, no allocations | Its rows went back on the shelf (and may be reserved by another order since), so they only tell which ingredient it was for. |
+| `order_items` (order, stock row) | `OrderAllocation` (order, batch) with `Quantity` = the stock row's quantity | Upstream reserves whole rows, so a row's quantity is the amount it gave the order. The importer does **not** run SaBai's earliest-expiry allocation: the batches are the ones upstream chose. Items of cancelled orders are not copied (counted in a note). |
+| `stock_changes` row that moved an item row to `reserved` (earliest over the order's rows) | `Order.CreatedAt` | Upstream has no order timestamp. Database source: when its stock was reserved. Otherwise (tRPC source, cancelled orders, rows with no log row, e.g. seeded data) the **consult's date**; counted in a note. |
+| `stock_changes` row that moved an item row to `dispensed` (time, user) | `Order.DispensedAt`, `Order.DispensedById` (a placeholder staff account) | Unknown (no log row): left empty rather than invented (medication history then shows the created date); counted in a note. |
+| who placed the order | — | `Order` has no creator field; the consult's doctor is the ordering doctor. |
+
+**Dispensed orders.** Approved orders are created through the API's own `OrderLifecycle.Dispense`, so they
+get what a dispensing in SaBai gets: the batch's quantity leaves exactly once (the importer creates the
+batch with the row's quantity, reserves it for the order and dispenses it) and one `StockChange`
+quantity row per allocation, tagged with the order (`OrderId`), by the approving user at the
+dispensing time. Medication history therefore lists each dispensed order once, as the order (it
+excludes order-tagged rows from its adjustments). The batch's own creation rows are stamped at the time
+its units were set aside (never after the dispensing), so its change log reads created, then dispensed.
+
+**Re-runs never undo SaBai.** An order already in SaBai is only ever moved *forward*:
+pending here and approved / cancelled upstream is dispensed / cancelled the way the API does it (a
+dispensing is skipped, and noted, when a pharmacist has since changed the order's allocations, because the
+units would come off other batches than upstream's); in every other case (still pending, or already
+dispensed / cancelled in SaBai, whatever upstream says) the order, its allocations and its batches are left
+exactly as SaBai has them; a disagreement (dispensed here, cancelled upstream or the reverse) is noted.
+Batches held by an imported order keep the quantity and reservation SaBai left them with: a re-run
+updates only their expiry, location and remarks, so it never puts dispensed units back or reserves a
+cancelled order's units again. Orders upstream resolved since the last run are resolved *before* the stock
+stage, so a cancelled order's reservation is released before its row's new quantity is applied. A second
+run with unchanged data creates and updates nothing.
+
+**Orders that cannot be imported** are not silently dropped: each is a failure of entity `orders` with its
+upstream id and reason, the rest are imported (exit code 2). Reasons: unknown status, quantity not
+positive, no `order_items` (a legacy order: its medication is unknown), items of two different active
+ingredients, an item row missing from upstream's read, an item row whose status does not match the order
+(pending needs `reserved`, approved needs `dispensed`), items that do not add up to the order quantity
+(SaBai requires allocations to add up), an item row another order holds (the lowest order id keeps it),
+a consult that cannot be found (or, from the tRPC source, is not unambiguous). The stock rows of such an
+order are imported as plain active batches with the remark above, so no units are lost, only the link.
+
+**Consistency check.** After the orders, a real run (not `--dry-run`) checks the imported batches and orders
+and notes the result: every batch has `0 <= ReservedQuantity <= Quantity` and its `ReservedQuantity` equals
+what the pending orders allocate on it, and every imported order's allocations add up to its quantity (none
+for a cancelled one). A batch or order that does not reconcile is listed in a `RECONCILIATION PROBLEM`
+note with its upstream id.
+
+**Sources.** The database source reads every order. The tRPC source reads only
+`ordersRouter.listPending` (upstream has no other orders query): pending orders and their stock are imported,
+approved and cancelled orders (the history), dispensed stock rows and `stock_changes` are not, and every
+tRPC run prints a note saying so. An upstream without `ordersRouter.listPending` (404) imports no orders, with
+a note.
+
+**`stock_changes` are not imported**, a decision rather than a gap. SaBai writes its own creation and
+update rows in the same `SaveChanges` as a stock edit, and its history views read them by rules upstream's
+rows would break: `GET /medication-stock/{id}/changes` calls a row "created" when it carries the batch's
+earliest time and starts from nothing, and `GET /medication-history` lists every quantity row without an
+order as an adjustment, so a copied upstream history next to SaBai's own creation row would show every
+batch created twice with quantities that do not chain (SaBai's rows start from the quantity on hand
+*now*). Upstream's rows also describe split parents (quantity 0, not imported), statuses SaBai does not
+have (`reserved`, `dispensed`) and dispensings that changed no quantity. What matters for the orders is
+used: the time and user of each reservation and dispensing. The rest of upstream's stock history stays in
+upstream; the run counts the rows in a note.
 
 ### Faces and consent
 
@@ -406,15 +490,17 @@ it in its notes (`upstream X row(s) not imported: ...`) so the loss is visible.
 | Upstream | Why | Counted in the notes by |
 | --- | --- | --- |
 | `users.team`, `year`, `role`, `remarks`, `auth_user_id`, `created_at`, `updated_at` | SaBai's staff accounts (ASP.NET Identity) have no such fields; roles and sign-in are SaBai's own. | both (tRPC knows `team` only) |
-| `orders`, `order_items` | SaBai has `Order`/`OrderAllocation`, but reservations would have to be re-allocated against its quantity model; not done (see Pharmacy). | database only; no query route |
-| `stock_changes` | SaBai writes its own change log; upstream's history is not copied. | database only; no query route |
+| `order_items` of cancelled orders | SaBai keeps no allocations for a cancelled order (its reservation was released). | database only |
+| Orders that do not fit SaBai's model (no items, rows that disagree with the order, ...) | Each is reported as a failure with its reason; their stock is imported as plain active batches. See [Orders](#orders). | both (a failure per order) |
+| Approved and cancelled orders, `stock_changes`, the order's creator | The tRPC source has no query for the order history; `Order` has no creator field. See [Orders](#orders). | tRPC (said on every run) |
+| `stock_changes` | SaBai writes its own change log and its history views would double count upstream's; the time and user of each reservation and dispensing are used for the orders. See [Orders](#orders). | database only |
 | `updated_at` of `village_codes`, `referral_partners`, `referral_runs`, `referrals` | SaBai stamps `UpdatedAt` on every save. `created_at` is kept. | both |
 | `dental.image` | Legacy text column; SaBai's image is a file link (filled from `mouth_photo_file_id`). | database only |
 | Files whose patient was deleted upstream (`files.patient_id` null) | Unreachable from the patient loop. | database only |
 | `broadcasts.created_by` as an account link | Stored as the sender's name (SaBai keeps a string). | both |
 | Rekognition faceprints | Cannot be moved; faces are re-enrolled from the photos. | both |
 | `child_vitals` | Imported only by the database source (`vitalsRouter` does not return them). | tRPC |
-| Stock rows with quantity 0 (split parents), dispensed stock | See Pharmacy. | tRPC (quantity 0), both (dispensed) |
+| Stock rows with quantity 0 (split parents), dispensed stock no imported order dispensed | See Pharmacy. | tRPC (quantity 0), both (dispensed) |
 | Soft-deleted files | The database source imports them flagged deleted; the tRPC source never sees them. | tRPC |
 
 With the tRPC source the run also prints (every run) which of these that source cannot read.
@@ -432,7 +518,11 @@ created on the test Postgres server from `upstream-database-schema.sql` and
 `upstream-database-seed.sql` (both current to upstream migration 0042), with the upstream files
 bucket in the test RustFS, and also checks a dry run (writes nothing), the unmapped-data notes, the
 refusal of a database older than migration 0042, the read-only transaction and the
-row-level-security check. The face model finds no face in the generated test images, so that
+row-level-security check. The fixtures hold pending, approved (single and multi-item), cancelled and
+unimportable orders: the tests assert the orders, allocations, batch quantities and reservations, what the
+API shows for them (pharmacist queue, order list, stock list, medication history, a batch's change log),
+the second run, a dry run, a re-run after SaBai dispensed or cancelled imported orders, a re-run after upstream
+resolved orders (forward only), every failure path and the consistency check. The face model finds no face in the generated test images, so that
 test uses a fixed embedding stored in the real Qdrant.
 
 ```sh

@@ -1,3 +1,6 @@
+using System.Net;
+using System.Net.Http.Json;
+using System.Text.Json;
 using Amazon.S3;
 using Amazon.S3.Model;
 using Microsoft.EntityFrameworkCore;
@@ -36,8 +39,15 @@ public sealed class DatabaseSourceImportTests(AppFixture fixture)
     [
         "staff users", "village codes", "patients", "visits", "vitals", "puberty", "child vitals", "eyesight",
         "consults", "diagnoses", "dental", "referral partners", "referral runs", "referrals", "ingredients", "brands",
-        "stock", "broadcasts",
+        "stock", "orders", "broadcasts",
     ];
+
+    /// <summary>
+    /// Orders upstream has that cannot be imported, each reported on its own: 897005 has no items (legacy), 897006's
+    /// items add up to less than the order, 897007's item is held by 897001, 897008's items are of two ingredients.
+    /// </summary>
+    private static readonly (string, string)[] UnimportableOrders =
+        [("orders", "897005"), ("orders", "897006"), ("orders", "897007"), ("orders", "897008")];
 
     [Test]
     public async Task Import_FromUpstreamDatabase_BackfillsDataAndMedia_ThenASecondRunChangesNothing()
@@ -50,21 +60,37 @@ public sealed class DatabaseSourceImportTests(AppFixture fixture)
 
         var first = await RunAsync(host, upstream, bucket, images.BaseUrl, ct);
 
-        // Only the dental record without a visit fails; the other judgment calls are skips.
+        // The dental record without a visit and the four orders that do not fit fail; the other judgment calls are skips.
         await Assert.That(first.Data.Failures.Select(x => (x.Entity, x.Key)).ToArray())
-            .IsEquivalentTo(new[] { ("dental", "885003") });
+            .IsEquivalentTo(new[] { ("dental", "885003") }.Concat(UnimportableOrders).ToArray());
+        var reasons = first.Data.Failures.Where(x => x.Entity == "orders").ToDictionary(x => x.Key, x => x.Reason);
+        await Assert.That(reasons["897005"]).Contains("no order_items");
+        await Assert.That(reasons["897006"]).Contains("add up to 5 but the order is for 8");
+        await Assert.That(reasons["897007"]).Contains("already held by order 897001");
+        await Assert.That(reasons["897008"]).Contains("2 different active ingredients");
         await Assert.That(first.Media.Failures.Count).IsEqualTo(0);
         await Assert.That(first.Data["dental"].Fetched).IsEqualTo(3);
-        await Assert.That(first.Data["stock"].Fetched).IsEqualTo(4);
+        await Assert.That(first.Data["stock"].Fetched).IsEqualTo(14);
+        await Assert.That(first.Data["orders"].Fetched).IsEqualTo(10);
+        await Assert.That(first.Data["orders"].Failed).IsEqualTo(4);
         await Assert.That(first.Data["referrals"].Fetched).IsEqualTo(3);
         await Assert.That(first.Data["referral runs"].Fetched).IsEqualTo(2);
         await Assert.That(first.Data["referral partners"].Fetched).IsEqualTo(1);
         await Assert.That(first.Data.Notes.Any(x => x.Contains("quantity 0"))).IsTrue();
 
         // Data that has no SaBai counterpart is counted in the notes, not dropped silently.
-        await Assert.That(first.Data.Notes.Any(x => x.StartsWith("1 upstream orders row(s) not imported"))).IsTrue();
-        await Assert.That(first.Data.Notes.Any(x => x.StartsWith("1 upstream order_items row(s) not imported"))).IsTrue();
-        await Assert.That(first.Data.Notes.Any(x => x.StartsWith("1 upstream stock_changes row(s) not imported"))).IsTrue();
+        // Orders are imported now; what is left over is counted. stock_changes are not copied (README, Pharmacy).
+        await Assert.That(first.Data.Notes.Any(x => x.StartsWith("1 upstream order_items row(s) not imported: stock rows of cancelled orders"))).IsTrue();
+        await Assert.That(first.Data.Notes.Any(x => x.StartsWith("11 upstream stock_changes row(s) not imported"))).IsTrue();
+        await Assert.That(first.Data.Notes.Any(x => x.StartsWith("1 upstream orders row(s) not imported"))).IsFalse();
+        await Assert.That(first.Data.Notes).Contains(
+            "orders: 3 pending (51 unit(s) reserved on 4 batch(es)), 2 approved (imported as dispensed), 1 cancelled, 4 not imported (see the failures)");
+        // 897004 (cancelled), 897010 and 897011 (no logged reservation) are dated by their consult.
+        await Assert.That(first.Data.Notes.Any(x => x.StartsWith("3 order(s): upstream's orders table has no timestamp"))).IsTrue();
+        // 890209 (no order), 890210, 890230 and 890231 (their orders do not fit) stay plain stock with the remark.
+        await Assert.That(first.Data.Notes.Any(x => x.StartsWith("4 reserved upstream stock row(s) belong to no order that could be imported"))).IsTrue();
+        await Assert.That(first.Data.Notes.Any(x => x.StartsWith("order reconciliation:") && x.Contains("checked"))).IsTrue();
+        await Assert.That(first.Data.Notes.Any(x => x.StartsWith("RECONCILIATION PROBLEM"))).IsFalse();
         await Assert.That(first.Data.Notes.Any(x => x.StartsWith("1 upstream files with no patient row(s) not imported"))).IsTrue();
         await Assert.That(first.Data.Notes.Any(x => x.Contains("users.team: 6 upstream user(s)"))).IsTrue();
         await Assert.That(first.Data.Notes.Any(x => x.Contains("users.role: 3 upstream user(s)"))).IsTrue();
@@ -90,6 +116,8 @@ public sealed class DatabaseSourceImportTests(AppFixture fixture)
             var c = second.Data[entity];
             await Assert.That(c.Created + c.Updated).IsEqualTo(0);
         }
+
+        await Assert.That(second.Data["orders"].Failed).IsEqualTo(4);
 
         await Assert.That(second.Media[MediaImporter.Photos].Created).IsEqualTo(0);
         await Assert.That(second.Media[MediaImporter.Faces].Created).IsEqualTo(0);
@@ -117,7 +145,12 @@ public sealed class DatabaseSourceImportTests(AppFixture fixture)
         await Assert.That(result.Data["referrals"].Fetched).IsEqualTo(3);
         await Assert.That(result.Data["referrals"].Failed).IsEqualTo(0);
         await Assert.That(result.Data["referral runs"].Created + result.Data["referral runs"].Skipped).IsEqualTo(2);
-        await Assert.That(result.Data.Failures.Select(x => (x.Entity, x.Key)).ToArray()).IsEquivalentTo(new[] { ("dental", "885003") });
+        await Assert.That(result.Data.Failures.Select(x => (x.Entity, x.Key)).ToArray())
+            .IsEquivalentTo(new[] { ("dental", "885003") }.Concat(UnimportableOrders).ToArray());
+        // Orders are planned and checked like a real run (new or already there), but nothing is reserved or saved.
+        await Assert.That(result.Data["orders"].Fetched).IsEqualTo(10);
+        await Assert.That(result.Data["orders"].Created + result.Data["orders"].Skipped + result.Data["orders"].Updated).IsEqualTo(6);
+        await Assert.That(result.Data.Notes).Contains("order reconciliation: not checked in a dry run (nothing was written)");
         await Assert.That(result.Media[MediaImporter.DentalPhotos].Fetched).IsEqualTo(2);
         await Assert.That(result.Media[MediaImporter.DentalPhotos].Failed).IsEqualTo(0);
     }
@@ -191,6 +224,328 @@ public sealed class DatabaseSourceImportTests(AppFixture fixture)
             NpgsqlConnection.ClearAllPools();
             await ExecuteAsync(upstream, $"DROP OWNED BY {role}; DROP ROLE {role};");
         }
+    }
+
+    [Test]
+    public async Task ImportedOrders_ShowUpInTheApiAsAnOrderCreatedThroughItWould()
+    {
+        var ct = CancellationToken.None;
+        var upstream = await UpstreamConnectionStringAsync();
+        using var host = await BuildServicesAsync();
+        await ImportDataAsync(host, upstream, ct);
+        var pharmacist = await fixture.CreateApiClient().LoginAsync(ClinicApi.PharmacistEmail);
+
+        // The pharmacist queue: the pending order with both batches to take it from (earliest expiry first), its patient and diagnoses.
+        var queued = (await ImportedOrdersApi.FindInQueueAsync(pharmacist, Ids.Order(897001)))!;
+        await Assert.That(queued.Patient.GetProperty("name").GetString()).IsEqualTo("Keo Sreymom");
+        await Assert.That(queued.Patient.GetProperty("displayId").GetString()).StartsWith("DBV1");
+        await Assert.That(queued.Patient.GetProperty("villageCode").GetString()).IsEqualTo("DBV1");
+        await Assert.That(ClinicSetup.ReadGuid(queued.Visit, "visitId")).IsEqualTo(Ids.Visit(820001));
+        await Assert.That(queued.Visit.GetProperty("diagnoses").EnumerateArray().Select(x => x.GetProperty("details").GetString()))
+            .Contains("URTI");
+        await Assert.That(queued.Order.GetProperty("quantity").GetInt32()).IsEqualTo(30);
+        await Assert.That(queued.Order.GetProperty("medicationName").GetString()).IsEqualTo("Metformin");
+        await Assert.That(queued.Order.GetProperty("unitOfMeasurement").GetString()).IsEqualTo("tablet");
+        await Assert.That(queued.Order.GetProperty("dosageInstructions").GetString()).IsEqualTo("1 tablet daily");
+        var parts = queued.Order.GetProperty("allocations").EnumerateArray()
+            .Select(x => (ClinicSetup.ReadGuid(x, "stockId"), x.GetProperty("brandName").GetString(), x.GetProperty("location").GetString(), x.GetProperty("quantity").GetInt32()))
+            .ToArray();
+        await Assert.That(parts).IsEquivalentTo(new[]
+        {
+            (Ids.Stock(890202), (string?)"Glucophage", (string?)"Shelf A", 20),
+            (Ids.Stock(890205), (string?)"Generic Metformin", (string?)"Shelf B", 10),
+        });
+        // Approved, cancelled and unimportable orders are not pharmacy work.
+        foreach (var id in new[] { 897002, 897003, 897004, 897005, 897006, 897007, 897008 })
+        {
+            await Assert.That(await ImportedOrdersApi.FindInQueueAsync(pharmacist, Ids.Order(id))).IsNull();
+        }
+
+        // The order endpoints agree: status, links, times, what was handed out.
+        var dispensed = (await ImportedOrdersApi.GetOrderAsync(pharmacist, Ids.Order(897002)))!.Value;
+        await Assert.That(dispensed.GetProperty("status").GetString()).IsEqualTo("DISPENSED");
+        await Assert.That(ClinicSetup.ReadGuid(dispensed, "consultId")).IsEqualTo(Ids.Consult(860002));
+        await Assert.That(dispensed.GetProperty("dispensedAt").GetDateTimeOffset()).IsEqualTo(DateTimeOffset.Parse("2025-07-01T09:00:00Z"));
+        await Assert.That(dispensed.GetProperty("createdAt").GetDateTimeOffset()).IsEqualTo(DateTimeOffset.Parse("2025-07-01T03:20:00Z"));
+        var handedOut = dispensed.GetProperty("allocations").EnumerateArray().Single();
+        await Assert.That(ClinicSetup.ReadGuid(handedOut, "stockId")).IsEqualTo(Ids.Stock(890204));
+        await Assert.That(handedOut.GetProperty("quantity").GetInt32()).IsEqualTo(10);
+        var cancelled = (await ImportedOrdersApi.GetOrderAsync(pharmacist, Ids.Order(897004)))!.Value;
+        await Assert.That(cancelled.GetProperty("status").GetString()).IsEqualTo("CANCELLED");
+        await Assert.That(cancelled.GetProperty("allocations").GetArrayLength()).IsEqualTo(0);
+        await Assert.That(await ImportedOrdersApi.GetOrderAsync(pharmacist, Ids.Order(897005))).IsNull();
+        async Task<string[]> OrderIdsAsync(string status) =>
+            [.. (await pharmacist.GetFromJsonAsync<JsonElement>($"/orders?status={status}", ApiJson.Options)).EnumerateArray()
+                .Select(x => x.GetProperty("id").GetString()!)];
+        var imported = new[] { 897001, 897002, 897003, 897004 }.ToDictionary(x => x, x => Ids.Order(x).ToString());
+        await Assert.That((await OrderIdsAsync("DISPENSED")).Where(imported.Values.Contains).Order().ToArray())
+            .IsEquivalentTo(new[] { imported[897002], imported[897003] }.Order().ToArray());
+        await Assert.That((await OrderIdsAsync("CANCELLED")).Where(imported.Values.Contains).ToArray()).IsEquivalentTo(new[] { imported[897004] });
+        await Assert.That((await OrderIdsAsync("PENDING")).Where(imported.Values.Contains).ToArray()).IsEquivalentTo(new[] { imported[897001] });
+
+        // Stock reads: reserved units count against what can still be ordered; dispensed batches are empty and not listed.
+        async Task<(int, int, int)> Units(int stock)
+        {
+            var batch = (await ImportedOrdersApi.FindBatchAsync(pharmacist, Ids.Stock(stock)))!.Value;
+            return (batch.GetProperty("quantity").GetInt32(), batch.GetProperty("reservedQuantity").GetInt32(), batch.GetProperty("availableQuantity").GetInt32());
+        }
+
+        await Assert.That(await Units(890201)).IsEqualTo((200, 0, 200));
+        await Assert.That(await Units(890202)).IsEqualTo((20, 20, 0));
+        await Assert.That(await Units(890205)).IsEqualTo((10, 10, 0));
+        await Assert.That(await Units(890208)).IsEqualTo((15, 0, 15));
+        await Assert.That(await Units(890209)).IsEqualTo((7, 0, 7));
+        foreach (var gone in new[] { 890204, 890206, 890207, 890203 })
+        {
+            await Assert.That(await ImportedOrdersApi.FindBatchAsync(pharmacist, Ids.Stock(gone))).IsNull();
+        }
+
+        // Medication history lists each dispensed order once, as the order, and not again as a quantity adjustment.
+        var glucophage = await ImportedOrdersApi.HistoryAsync(pharmacist, Ids.Brand(890101));
+        var generic = await ImportedOrdersApi.HistoryAsync(pharmacist, Ids.Brand(890102));
+        List<(string Kind, string Actor, string Patient, int Change)> At(List<JsonElement> history, string time) =>
+            [.. history.Where(x => x.GetProperty("date").GetDateTimeOffset() == DateTimeOffset.Parse(time))
+                .Select(x => (x.GetProperty("kind").GetString()!, x.GetProperty("actorName").GetString()!, x.GetProperty("patientName").GetString()!, x.GetProperty("quantityChanged").GetInt32()))];
+        await Assert.That(At(glucophage, "2025-07-01T09:00:00Z")).IsEquivalentTo(new[] { ("order", "Nurse Kosal", "Lim Rithy", -10) });
+        await Assert.That(At(glucophage, "2025-07-02T10:00:00Z")).IsEquivalentTo(new[] { ("order", "Dr Bopha", "Keo Sreymom", -6) });
+        await Assert.That(At(generic, "2025-07-02T10:00:00Z")).IsEquivalentTo(new[] { ("order", "Dr Bopha", "Keo Sreymom", -4) });
+
+        // A batch's change log: entered at the time its units were set aside, then dispensed to the patient.
+        var log = await ImportedOrdersApi.ChangesAsync(pharmacist, Ids.Stock(890204));
+        var dispensing = log.Single(x => x.GetProperty("kind").GetString() == "dispensed");
+        await Assert.That(dispensing.GetProperty("quantityChange").GetInt32()).IsEqualTo(-10);
+        await Assert.That(dispensing.GetProperty("quantityAfter").GetInt32()).IsEqualTo(0);
+        await Assert.That(dispensing.GetProperty("userName").GetString()).IsEqualTo("Nurse Kosal");
+        await Assert.That(ClinicSetup.ReadGuid(dispensing.GetProperty("dispensing"), "orderId")).IsEqualTo(Ids.Order(897002));
+        await Assert.That(dispensing.GetProperty("dispensing").GetProperty("patientName").GetString()).IsEqualTo("Lim Rithy");
+        await Assert.That(log.Count(x => x.GetProperty("kind").GetString() == "created" && x.GetProperty("field").GetString() == "quantity")).IsEqualTo(1);
+        await Assert.That(log.Any(x => x.GetProperty("kind").GetString() is "adjustment" or "edit")).IsFalse();
+    }
+
+    [Test]
+    public async Task WhatSaBaiDidToAnImportedOrder_IsNeverUndoneByAReRun()
+    {
+        var ct = CancellationToken.None;
+        var upstream = await UpstreamConnectionStringAsync();
+        using var host = await BuildServicesAsync();
+        await ImportDataAsync(host, upstream, ct);
+        var pharmacist = await fixture.CreateApiClient().LoginAsync(ClinicApi.PharmacistEmail);
+
+        // 897010 and 897011 are still pending upstream. The pharmacist dispenses one and cancels the other (if an earlier
+        // session of this shared database already did, they are in that state).
+        async Task ResolveAsync(int order, string status)
+        {
+            var current = (await ImportedOrdersApi.GetOrderAsync(pharmacist, Ids.Order(order)))!.Value.GetProperty("status").GetString();
+            if (current == "PENDING")
+            {
+                var response = await pharmacist.PatchAsJsonAsync($"/orders/{Ids.Order(order)}", new { status }, ApiJson.Options);
+                response.EnsureSuccessStatusCode();
+            }
+        }
+
+        await ResolveAsync(897010, "DISPENSED");
+        await ResolveAsync(897011, "CANCELLED");
+        async Task<(int Orders, int Changes)> SnapshotAsync()
+        {
+            await using var scope = host.Services.CreateAsyncScope();
+            var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+            var stocks = new[] { Ids.Stock(890220), Ids.Stock(890221) };
+            return (await db.Orders.CountAsync(x => x.Id == Ids.Order(897010) || x.Id == Ids.Order(897011)),
+                await db.StockChanges.CountAsync(x => stocks.Contains(x.StockId)));
+        }
+
+        var before = await SnapshotAsync();
+
+        var rerun = await ImportDataAsync(host, upstream, ct);
+
+        // Nothing was created or changed: the dispensed order is not pending again, the cancelled one reserves nothing,
+        // and the batches keep the quantities SaBai's own dispensing and cancelling left (no units put back, none reserved).
+        await Assert.That(rerun["orders"].Created + rerun["orders"].Updated).IsEqualTo(0);
+        await Assert.That(rerun["stock"].Created + rerun["stock"].Updated).IsEqualTo(0);
+        await Assert.That(rerun["orders"].Failed).IsEqualTo(4);
+        await Assert.That(rerun.Notes.Any(x => x.StartsWith("RECONCILIATION PROBLEM"))).IsFalse();
+        await Assert.That(await SnapshotAsync()).IsEqualTo(before);
+        await using var scope = host.Services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        var dispensed = await db.Orders.Include(x => x.Allocations).SingleAsync(x => x.Id == Ids.Order(897010));
+        await Assert.That(dispensed.Status).IsEqualTo(OrderStatus.Dispensed);
+        await Assert.That(dispensed.DispensedById).IsNotNull();
+        await Assert.That(dispensed.Allocations.Select(x => (x.StockId, x.Quantity)).ToArray()).IsEquivalentTo(new[] { (Ids.Stock(890220), 12) });
+        var emptied = await db.MedicationStocks.SingleAsync(x => x.Id == Ids.Stock(890220));
+        await Assert.That((emptied.Quantity, emptied.ReservedQuantity)).IsEqualTo((0, 0));
+        var cancelled = await db.Orders.Include(x => x.Allocations).SingleAsync(x => x.Id == Ids.Order(897011));
+        await Assert.That(cancelled.Status).IsEqualTo(OrderStatus.Cancelled);
+        await Assert.That(cancelled.Allocations).IsEmpty();
+        var released = await db.MedicationStocks.SingleAsync(x => x.Id == Ids.Stock(890221));
+        await Assert.That((released.Quantity, released.ReservedQuantity)).IsEqualTo((9, 0));
+        await Assert.That(await ImportedOrdersApi.FindInQueueAsync(pharmacist, Ids.Order(897010))).IsNull();
+        await Assert.That(await ImportedOrdersApi.FindInQueueAsync(pharmacist, Ids.Order(897011))).IsNull();
+    }
+
+    [Test]
+    public async Task ReconciliationCheck_NotesABatchWhoseReservationDoesNotMatchItsOrders()
+    {
+        var ct = CancellationToken.None;
+        var upstream = await UpstreamConnectionStringAsync();
+        using var host = await BuildServicesAsync();
+        await ImportDataAsync(host, upstream, ct);
+        await SetReservedAsync(host, 890205, 9);
+        try
+        {
+            var report = await ImportDataAsync(host, upstream, ct);
+
+            // Reserved 9, but order 897001 allocates 10 of it: noted by the batch's upstream id, and the import left it alone.
+            await Assert.That(report.Notes.Any(x => x.StartsWith("RECONCILIATION PROBLEM") && x.Contains("upstream stock 890205")
+                && x.Contains("9 reserved but pending orders allocate 10"))).IsTrue();
+            await Assert.That(report.Notes.Count(x => x.StartsWith("RECONCILIATION PROBLEM"))).IsEqualTo(1);
+            await Assert.That(report.Notes.Any(x => x.StartsWith("order reconciliation: 1 problem(s)"))).IsTrue();
+        }
+        finally
+        {
+            await SetReservedAsync(host, 890205, 10);
+        }
+
+        var healthy = await ImportDataAsync(host, upstream, ct);
+        await Assert.That(healthy.Notes.Any(x => x.StartsWith("RECONCILIATION PROBLEM"))).IsFalse();
+    }
+
+    private static async Task SetReservedAsync(IHost host, int upstreamStock, int reserved)
+    {
+        await using var scope = host.Services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        var id = Ids.Stock(upstreamStock);
+        await db.Database.ExecuteSqlAsync($"""UPDATE "MedicationStocks" SET "ReservedQuantity" = {reserved} WHERE "Id" = {id}""");
+    }
+
+    [Test]
+    public async Task WhenUpstreamResolvesOrders_AReRunFollowsForward_ButOnlyWhereSaBaiHasNotMovedOn()
+    {
+        // A private upstream database with fresh ids, so nothing a session left in the shared SaBai database interferes.
+        var ct = CancellationToken.None;
+        var o = Random.Shared.Next(1_000, 900_000) * 20;
+        var name = $"sabai_import_upstream_forward_{o}";
+        var shared = await UpstreamConnectionStringAsync();
+        var server = new NpgsqlConnectionStringBuilder(shared) { Database = "postgres" }.ConnectionString;
+        await ExecuteAsync(server, $"CREATE DATABASE {name}");
+        var forward = new NpgsqlConnectionStringBuilder(server) { Database = name }.ConnectionString;
+        try
+        {
+            await ExecuteAsync(forward, await File.ReadAllTextAsync(Path.Combine(AppContext.BaseDirectory, "Import", "Fixtures", "upstream-database-schema.sql")));
+            const string doctor = "8a100000-0000-4000-8000-000000000001";
+            const string pharmacy = "8a100000-0000-4000-8000-000000000002";
+            string Reserve(int stock, string by, string at) =>
+                $"INSERT INTO stock_changes (stock_id, field, previous_value, new_value, user_id, created_at) VALUES ({o + stock}, 'stock_status', 'active', 'reserved', '{by}', '{at}');";
+            await ExecuteAsync(forward, $"""
+                INSERT INTO users (id, name) VALUES ('{doctor}', 'Forward Doctor'), ('{pharmacy}', 'Forward Pharmacist');
+                INSERT INTO village_codes (id, code, name, color_hex, is_visible, created_at, updated_at) VALUES ({o}, 'FWD{o}', 'Forward', '#111111', true, '2025-01-01', '2025-01-01');
+                INSERT INTO patients (id, name, gender, drug_allergy, date_of_birth, has_poor_card, has_bs2_card, has_sabai_card, patient_image_public_id)
+                  VALUES ({o + 1}, 'Forward Patient', 'male', '', '1990-01-01 00:00:00+00', false, false, false, '');
+                INSERT INTO visits (id, date, patient_id, village_code_id) VALUES ({o + 2}, '2025-08-01 01:00:00+00', {o + 1}, {o});
+                INSERT INTO consults (id, date, past_medical_history, consultation, treatment_plan, doctor_id, visit_id)
+                  VALUES ({o + 3}, '2025-08-01 02:00:00+00', 'none', 'cough', 'syrup', '{doctor}', {o + 2});
+                INSERT INTO medication_active_ingredients (id, name, unit_of_measurement, fall_below) VALUES ({o + 4}, 'Forward Drug', 'tablet', 1);
+                INSERT INTO medication_brands (id, name, active_ingredient_id) VALUES ({o + 5}, 'Forward Brand', {o + 4});
+                SET app.bypass_triggers = 'true';
+                -- a (6), b (4), c (5), d (3), f (3) are reserved for pending orders A to D and F; g is spare active stock.
+                INSERT INTO medication_stock (id, medication_brand_id, quantity, expiry, location, stock_status) VALUES
+                  ({o + 10}, {o + 5}, 6, '2027-01-01', 'A', 'reserved'), ({o + 11}, {o + 5}, 4, '2027-01-01', 'B', 'reserved'),
+                  ({o + 12}, {o + 5}, 5, '2027-01-01', 'C', 'reserved'), ({o + 13}, {o + 5}, 3, '2027-01-01', 'D', 'reserved'),
+                  ({o + 14}, {o + 5}, 3, '2027-01-01', 'F', 'reserved'), ({o + 15}, {o + 5}, 10, '2027-06-01', 'G', 'active');
+                RESET app.bypass_triggers;
+                INSERT INTO orders (id, consult_id, dosage_instructions, status, quantity) VALUES
+                  ({o + 20}, {o + 3}, 'A', 'PENDING', 6), ({o + 21}, {o + 3}, 'B', 'PENDING', 4), ({o + 22}, {o + 3}, 'C', 'PENDING', 5),
+                  ({o + 23}, {o + 3}, 'D', 'PENDING', 3), ({o + 24}, {o + 3}, 'F', 'PENDING', 3);
+                INSERT INTO order_items (order_id, stock_id) VALUES ({o + 20}, {o + 10}), ({o + 21}, {o + 11}), ({o + 22}, {o + 12}), ({o + 23}, {o + 13}), ({o + 24}, {o + 14});
+                {Reserve(10, doctor, "2025-08-01 02:10:00")}{Reserve(11, doctor, "2025-08-01 02:10:00")}{Reserve(12, doctor, "2025-08-01 02:10:00")}
+                {Reserve(13, doctor, "2025-08-01 02:10:00")}{Reserve(14, doctor, "2025-08-01 02:10:00")}
+                """);
+
+            using var host = await BuildServicesAsync();
+            var first = await ImportDataAsync(host, forward, ct);
+            await Assert.That(first.FailureCount).IsEqualTo(0);
+            await Assert.That(first["orders"].Created).IsEqualTo(5);
+
+            // SaBai moves on: D is dispensed, F is re-allocated to the spare batch g (both through the API).
+            var pharmacist = await fixture.CreateApiClient().LoginAsync(ClinicApi.PharmacistEmail);
+            (await pharmacist.PatchAsJsonAsync($"/orders/{Ids.Order(o + 23)}", new { status = "DISPENSED" }, ApiJson.Options)).EnsureSuccessStatusCode();
+            (await pharmacist.PutAsJsonAsync($"/orders/{Ids.Order(o + 24)}/allocations",
+                new { allocations = new[] { new { stockId = Ids.Stock(o + 15), quantity = 3 } } }, ApiJson.Options)).EnsureSuccessStatusCode();
+
+            // Upstream moves on: A approved (a's units leave), B cancelled and its row edited afterwards (4 -> 2),
+            // D and F approved too. C is still pending.
+            await ExecuteAsync(forward, $"""
+                SET app.bypass_triggers = 'true';
+                UPDATE medication_stock SET stock_status = 'dispensed' WHERE id IN ({o + 10}, {o + 13}, {o + 14});
+                UPDATE medication_stock SET stock_status = 'active', quantity = 2 WHERE id = {o + 11};
+                RESET app.bypass_triggers;
+                UPDATE orders SET status = 'APPROVED' WHERE id IN ({o + 20}, {o + 23}, {o + 24});
+                UPDATE orders SET status = 'CANCELLED' WHERE id = {o + 21};
+                INSERT INTO stock_changes (stock_id, field, previous_value, new_value, user_id, created_at) VALUES
+                  ({o + 10}, 'stock_status', 'reserved', 'dispensed', '{pharmacy}', '2025-08-02 03:00:00');
+                """);
+
+            var second = await ImportDataAsync(host, forward, ct);
+
+            // A and B moved forward; D (SaBai dispensed it first), C (still pending) and F (re-allocated in SaBai) did not.
+            await Assert.That(second.FailureCount).IsEqualTo(0);
+            await Assert.That(second["orders"].Updated).IsEqualTo(2);
+            await Assert.That(second["orders"].Created).IsEqualTo(0);
+            await Assert.That(second.Notes.Any(x => x.StartsWith($"order {o + 24}: approved upstream, but its allocations were changed in SaBai"))).IsTrue();
+            await Assert.That(second.Notes.Any(x => x.StartsWith("RECONCILIATION PROBLEM"))).IsFalse();
+            await using var scope = host.Services.CreateAsyncScope();
+            var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+            async Task<Order> OrderAsync(int offset) => await db.Orders.Include(x => x.Allocations).Include(x => x.DispensedBy).SingleAsync(x => x.Id == Ids.Order(o + offset));
+            async Task<(int, int)> UnitsAsync(int offset)
+            {
+                var batch = await db.MedicationStocks.AsNoTracking().SingleAsync(x => x.Id == Ids.Stock(o + offset));
+                return (batch.Quantity, batch.ReservedQuantity);
+            }
+
+            var a = await OrderAsync(20);
+            await Assert.That(a.Status).IsEqualTo(OrderStatus.Dispensed);
+            await Assert.That(a.DispensedAt).IsEqualTo(DateTimeOffset.Parse("2025-08-02T03:00:00Z"));
+            await Assert.That(a.DispensedBy!.Nickname).IsEqualTo("Forward Pharmacist");
+            await Assert.That(await UnitsAsync(10)).IsEqualTo((0, 0));
+            await Assert.That(await db.StockChanges.CountAsync(x => x.OrderId == a.Id)).IsEqualTo(1);
+            var b = await OrderAsync(21);
+            await Assert.That(b.Status).IsEqualTo(OrderStatus.Cancelled);
+            await Assert.That(b.Allocations).IsEmpty();
+            // Released first, then brought to upstream's edited 2 (the other way round it would break the reservation).
+            await Assert.That(await UnitsAsync(11)).IsEqualTo((2, 0));
+            var c = await OrderAsync(22);
+            await Assert.That(c.Status).IsEqualTo(OrderStatus.Pending);
+            await Assert.That(await UnitsAsync(12)).IsEqualTo((5, 5));
+            var d = await OrderAsync(23);
+            await Assert.That(d.Status).IsEqualTo(OrderStatus.Dispensed);
+            // A real account (the pharmacist's), not an import placeholder.
+            await Assert.That(d.DispensedBy!.PasswordHash).IsNotNull();
+            await Assert.That(await UnitsAsync(13)).IsEqualTo((0, 0));
+            await Assert.That(await db.StockChanges.CountAsync(x => x.OrderId == d.Id)).IsEqualTo(1);
+            var f = await OrderAsync(24);
+            await Assert.That(f.Status).IsEqualTo(OrderStatus.Pending);
+            await Assert.That(f.Allocations.Select(x => (x.StockId, x.Quantity)).ToArray()).IsEquivalentTo(new[] { (Ids.Stock(o + 15), 3) });
+            await Assert.That(await UnitsAsync(14)).IsEqualTo((3, 0));
+            await Assert.That(await UnitsAsync(15)).IsEqualTo((10, 3));
+
+            // And a third run has nothing left to do.
+            var third = await ImportDataAsync(host, forward, ct);
+            await Assert.That(third.FailureCount).IsEqualTo(0);
+            await Assert.That(third["orders"].Created + third["orders"].Updated).IsEqualTo(0);
+            await Assert.That(third["stock"].Created + third["stock"].Updated).IsEqualTo(0);
+        }
+        finally
+        {
+            NpgsqlConnection.ClearAllPools();
+            await ExecuteAsync(server, $"DROP DATABASE IF EXISTS {name} WITH (FORCE)");
+        }
+    }
+
+    private static async Task<ImportReport> ImportDataAsync(IHost host, string upstream, CancellationToken ct, bool dryRun = false)
+    {
+        using var source = new DatabaseUpstreamSource(upstream);
+        var data = new ImportReport();
+        await new DataImporter(host.Services, data, dryRun, _ => { }).RunAsync(await source.FetchSnapshotAsync(_ => { }, ct), ct);
+        return data;
     }
 
     private static async Task AssertImportedAsync(AppDbContext db, IServiceProvider services)
@@ -297,13 +652,41 @@ public sealed class DatabaseSourceImportTests(AppFixture fixture)
         await Assert.That((await db.Consults.SingleAsync(x => x.Id == Ids.Consult(860002))).ReferralSummary).IsEqualTo("Blurry vision, eye clinic");
         await Assert.That((await db.Consults.SingleAsync(x => x.Id == Ids.Consult(860001))).ReferralSummary).IsNull();
 
-        // Stock: reserved becomes active; dispensed and the empty split parent are left out.
-        var stock = await db.MedicationStocks.Where(x => x.MedicationBrandId == Ids.Brand(890101)).ToListAsync();
-        await Assert.That(stock.Select(x => x.Id).Order().ToArray())
-            .IsEquivalentTo(new[] { Ids.Stock(890201), Ids.Stock(890202) }.Order().ToArray());
-        await Assert.That(stock.Single(x => x.Id == Ids.Stock(890202)).Remarks).Contains(UpstreamMapper.ReservedRemark);
+        // Stock: every row but the empty split parent is a batch. Rows held by an imported order are active batches whose
+        // units the order reserves (pending) or dispensed (approved: quantity 0, the allocation records what left).
+        var stock = await db.MedicationStocks
+            .Where(x => new[] { Ids.Brand(890101), Ids.Brand(890102), Ids.Brand(890103) }.Contains(x.MedicationBrandId))
+            .ToDictionaryAsync(x => x.Id);
+        await Assert.That(stock.Keys.Order().ToArray()).IsEquivalentTo(
+            new[] { 890201, 890202, 890204, 890205, 890206, 890207, 890208, 890209, 890210, 890220, 890221, 890230, 890231 }
+                .Select(Ids.Stock).Order().ToArray());
+        await Assert.That(stock.ContainsKey(Ids.Stock(890203))).IsFalse();
+        await Assert.That(stock.Values.All(x => x.ReservedQuantity >= 0 && x.ReservedQuantity <= x.Quantity)).IsTrue();
+        await Assert.That(stock.Values.All(x => x.StockStatus == StockStatus.Active)).IsTrue();
+        // (quantity on hand, reserved)
+        var expectedUnits = new Dictionary<int, (int, int)>
+        {
+            [890201] = (200, 0), [890202] = (20, 20), [890205] = (10, 10), [890204] = (0, 0), [890206] = (0, 0), [890207] = (0, 0),
+            [890208] = (15, 0), [890209] = (7, 0), [890210] = (5, 0), [890230] = (2, 0), [890231] = (2, 0),
+        };
+        foreach (var (upstreamId, units) in expectedUnits)
+        {
+            await Assert.That((stock[Ids.Stock(upstreamId)].Quantity, stock[Ids.Stock(upstreamId)].ReservedQuantity)).IsEqualTo(units);
+        }
+
+        // Held by an imported order: upstream's remark only. Reserved for an order that is not imported: the remark says so.
+        await Assert.That(stock[Ids.Stock(890202)].Remarks).IsEqualTo("for order");
+        await Assert.That(stock[Ids.Stock(890205)].Remarks).IsNull();
+        foreach (var plain in new[] { 890209, 890210, 890230, 890231 })
+        {
+            await Assert.That(stock[Ids.Stock(plain)].Remarks).IsEqualTo(UpstreamMapper.ReservedRemark);
+        }
+
         // timestamp without time zone columns are taken as UTC.
-        await Assert.That(stock[0].Expiry).IsEqualTo(DateTimeOffset.Parse("2027-01-01T00:00:00Z"));
+        await Assert.That(stock[Ids.Stock(890201)].Expiry).IsEqualTo(DateTimeOffset.Parse("2027-01-01T00:00:00Z"));
+        await Assert.That(stock[Ids.Stock(890205)].MedicationBrandId).IsEqualTo(Ids.Brand(890102));
+
+        await AssertOrdersAsync(db);
 
         // Media: photo from <prefix>/<public id>, face with the recorded consent, the file from S3.
         await Assert.That(patient.PhotoStoredFileName).IsEqualTo($"patients/{patient.Id}/{Ids.PatientPhoto(810001):N}.png");
@@ -319,6 +702,70 @@ public sealed class DatabaseSourceImportTests(AppFixture fixture)
         await Assert.That(deleted.PatientId).IsEqualTo(Ids.Patient(810002));
         await Assert.That(await db.Files.AnyAsync(x => x.Id == Ids.File(899004))).IsFalse();
         await Assert.That((await db.Files.SingleAsync(x => x.Id == Ids.File(899003))).Description).IsEqualTo("X-ray");
+    }
+
+    private static async Task AssertOrdersAsync(AppDbContext db)
+    {
+        var imported = new[] { 897001, 897002, 897003, 897004, 897010, 897011 }.Select(Ids.Order).ToArray();
+        var orders = await db.Orders.Include(x => x.Allocations).Include(x => x.DispensedBy)
+            .Where(x => imported.Contains(x.Id)).ToDictionaryAsync(x => x.Id);
+        // The four that do not fit are not there.
+        var unimportable = new[] { 897005, 897006, 897007, 897008 }.Select(Ids.Order).ToArray();
+        await Assert.That(await db.Orders.AnyAsync(x => unimportable.Contains(x.Id))).IsFalse();
+        await Assert.That(orders.Count).IsEqualTo(6);
+        (Guid, int)[] Allocated(int id) =>
+            [.. orders[Ids.Order(id)].Allocations.OrderBy(x => x.StockId).Select(x => (x.StockId, x.Quantity))];
+        (Guid, int)[] Units(params (int Stock, int Quantity)[] rows) =>
+            [.. rows.Select(x => (Ids.Stock(x.Stock), x.Quantity)).OrderBy(x => x.Item1)];
+
+        // Pending, two items over two brands: the batches upstream reserved, created when its stock was reserved.
+        var pending = orders[Ids.Order(897001)];
+        await Assert.That(pending.Status).IsEqualTo(OrderStatus.Pending);
+        await Assert.That(pending.ConsultId).IsEqualTo(Ids.Consult(860001));
+        await Assert.That(pending.MedicationActiveIngredientId).IsEqualTo(Ids.Ingredient(890001));
+        await Assert.That(pending.Quantity).IsEqualTo(30);
+        await Assert.That(pending.DosageInstructions).IsEqualTo("1 tablet daily");
+        await Assert.That(pending.Remarks).IsNull();
+        await Assert.That(pending.CreatedAt).IsEqualTo(DateTimeOffset.Parse("2025-07-01T03:10:00Z"));
+        await Assert.That(pending.DispensedAt).IsNull();
+        await Assert.That(pending.DispensedById).IsNull();
+        await Assert.That(Allocated(897001)).IsEquivalentTo(Units((890202, 20), (890205, 10)));
+
+        // Approved becomes dispensed, with who and when upstream's stock log says.
+        var single = orders[Ids.Order(897002)];
+        await Assert.That(single.Status).IsEqualTo(OrderStatus.Dispensed);
+        await Assert.That(single.ConsultId).IsEqualTo(Ids.Consult(860002));
+        await Assert.That(single.DosageInstructions).IsEqualTo("after meals");
+        await Assert.That(single.CreatedAt).IsEqualTo(DateTimeOffset.Parse("2025-07-01T03:20:00Z"));
+        await Assert.That(single.DispensedAt).IsEqualTo(DateTimeOffset.Parse("2025-07-01T09:00:00Z"));
+        await Assert.That(single.DispensedBy!.Nickname).IsEqualTo("Nurse Kosal");
+        await Assert.That(Allocated(897002)).IsEquivalentTo(Units((890204, 10)));
+        var multi = orders[Ids.Order(897003)];
+        await Assert.That(multi.Status).IsEqualTo(OrderStatus.Dispensed);
+        await Assert.That(multi.CreatedAt).IsEqualTo(DateTimeOffset.Parse("2025-07-02T04:30:00Z"));
+        await Assert.That(multi.DispensedAt).IsEqualTo(DateTimeOffset.Parse("2025-07-02T10:00:00Z"));
+        await Assert.That(multi.DispensedBy!.Nickname).IsEqualTo("Dr Bopha");
+        await Assert.That(Allocated(897003)).IsEquivalentTo(Units((890206, 6), (890207, 4)));
+
+        // Cancelled: holds nothing (its rows are back on the shelf), dated by its consult.
+        var cancelled = orders[Ids.Order(897004)];
+        await Assert.That(cancelled.Status).IsEqualTo(OrderStatus.Cancelled);
+        await Assert.That(cancelled.Quantity).IsEqualTo(15);
+        await Assert.That(cancelled.Allocations).IsEmpty();
+        await Assert.That(cancelled.CreatedAt).IsEqualTo(DateTimeOffset.Parse("2025-07-01T03:00:00Z"));
+
+        // Dispensing wrote what the API writes: the batch's creation (from the time its units were set aside), then one
+        // quantity row per allocation tagged with the order, by the user who approved it at that time.
+        var rows = await db.StockChanges.Where(x => x.StockId == Ids.Stock(890204)).OrderBy(x => x.CreatedAt).ToListAsync();
+        var created = rows.Where(x => x.OrderId == null).ToList();
+        await Assert.That(created.Select(x => x.CreatedAt).Distinct().ToArray()).IsEquivalentTo(new[] { DateTimeOffset.Parse("2025-07-01T03:20:00Z") });
+        await Assert.That(created.Single(x => x.Field == StockChangeField.Quantity).NewValue).IsEqualTo("10");
+        var dispensing = rows.Single(x => x.OrderId == Ids.Order(897002));
+        await Assert.That((dispensing.Field, dispensing.PreviousValue, dispensing.NewValue)).IsEqualTo((StockChangeField.Quantity, "10", "0"));
+        await Assert.That(dispensing.CreatedAt).IsEqualTo(DateTimeOffset.Parse("2025-07-01T09:00:00Z"));
+        await Assert.That(dispensing.UserId).IsEqualTo(single.DispensedById);
+        await Assert.That(await db.StockChanges.CountAsync(x => x.OrderId == Ids.Order(897003))).IsEqualTo(2);
+        await Assert.That(await db.StockChanges.CountAsync(x => x.OrderId == Ids.Order(897001) || x.OrderId == Ids.Order(897004))).IsEqualTo(0);
     }
 
     private sealed record Result(ImportReport Data, ImportReport Media);
@@ -442,6 +889,13 @@ public sealed class DatabaseSourceImportTests(AppFixture fixture)
             ["attachments"] = await db.DentalAttachments.CountAsync(x => x.Id.CompareTo(end) < 0),
             ["files"] = await db.Files.CountAsync(x => x.Id.CompareTo(end) < 0),
             ["staff"] = await db.Users.CountAsync(x => x.Id.CompareTo(end) < 0),
+            ["stock"] = await db.MedicationStocks.CountAsync(x => x.Id.CompareTo(end) < 0),
+            ["stock changes"] = await db.StockChanges.CountAsync(x => x.StockId.CompareTo(end) < 0),
+            ["reserved units"] = await db.MedicationStocks.Where(x => x.Id.CompareTo(end) < 0).SumAsync(x => x.ReservedQuantity),
+            ["on hand units"] = await db.MedicationStocks.Where(x => x.Id.CompareTo(end) < 0).SumAsync(x => x.Quantity),
+            ["orders"] = await db.Orders.CountAsync(x => x.Id.CompareTo(end) < 0),
+            ["pending orders"] = await db.Orders.CountAsync(x => x.Id.CompareTo(end) < 0 && x.Status == OrderStatus.Pending),
+            ["allocations"] = await db.OrderAllocations.CountAsync(x => x.OrderId.CompareTo(end) < 0),
             ["consults with summary"] = await db.Consults.CountAsync(x => x.Id.CompareTo(end) < 0 && x.ReferralSummary != null),
             ["audit of imported rows"] = auditEntityIds.Count(x => Guid.TryParse(x, out var id) && id.CompareTo(end) < 0),
         };

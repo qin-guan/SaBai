@@ -176,6 +176,7 @@ public sealed class ReadOnlyGuardTests
             "medicationActiveIngredientsRouter.list",
             "medicationBrandRouter.list",
             "medicationStockRouter.list",
+            "ordersRouter.listPending",
             "patientsRouter.list",
             "pubertyRouter.getByVitalId",
             "referralPartnersRouter.list",

@@ -32,6 +32,21 @@ public sealed class UpstreamSnapshot
     /// <summary>Files attached to dental consultations (null: this source could not read them).</summary>
     public IReadOnlyList<UpDentalAttachment>? DentalAttachments { get; init; }
 
+    /// <summary>
+    /// Upstream orders (every status from the database source; only PENDING ones from the tRPC
+    /// source). Null: this source could not read orders at all (an upstream without the route).
+    /// </summary>
+    public IReadOnlyList<UpOrder>? Orders { get; init; }
+
+    /// <summary>The stock rows reserved for <see cref="Orders"/> (<c>order_items</c>).</summary>
+    public IReadOnlyList<UpOrderItem> OrderItems { get; init; } = [];
+
+    /// <summary>
+    /// When and by whom stock rows were reserved and dispensed (database source only; empty from the
+    /// tRPC source). Gives the orders their created and dispensed times.
+    /// </summary>
+    public IReadOnlyList<UpStockStatusChange> StockStatusChanges { get; init; } = [];
+
     /// <summary>Upstream <c>referral_runs</c> (bus runs). Empty when upstream has none or no such route.</summary>
     public IReadOnlyList<UpReferralRun> ReferralRuns { get; init; } = [];
 
@@ -52,8 +67,11 @@ public sealed class UpstreamSnapshot
     /// <summary>What the tRPC source cannot read, said on every run (the database source reads all of it).</summary>
     public static readonly IReadOnlyList<string> TrpcLimitations =
     [
-        "tRPC source: upstream has no query for child_vitals (child examination findings), orders, order_items or "
-            + "stock_changes, so those are not imported; use --upstream-db for child vitals (README, Known gaps)",
+        "tRPC source: upstream has no query for child_vitals (child examination findings), so they are not imported; "
+            + "use --upstream-db for child vitals (README, Known gaps)",
+        "tRPC source: upstream's only orders query is ordersRouter.listPending, so only PENDING orders (and the stock "
+            + "they reserve) are imported. Approved and cancelled orders (the order history), the dispensed stock rows "
+            + "they used and stock_changes cannot be read by this source and were skipped; use --upstream-db to import them",
         "tRPC source: stock rows with quantity 0, soft-deleted files and files without a patient are not returned by "
             + "upstream's queries, so they are not imported; use --upstream-db",
         "tRPC source: users are read through usersRouter.list (id, name, team); users.year, role, remarks and the "
@@ -69,6 +87,7 @@ public sealed class UpstreamSnapshot
             (P.ReferralRunsList, "referral runs (referrals are imported without their run)"),
             (P.ReferralPartnersList, "referral partners (referrals are imported without their partner)"),
             (P.DentalByVisit, "dental consultations"),
+            (P.OrdersListPending, "pending orders (the stock reserved for them is imported as plain active stock)"),
             (P.FilesByVisit, "dental attachments"),
         ];
         return routes.Where(x => upstream.IsUnavailable(x.Procedure))
@@ -113,6 +132,7 @@ public sealed class UpstreamSnapshot
         // Names for the placeholder staff accounts (an upstream without a users router leaves them null).
         var users = await List<UpUser>(P.UsersList);
         var broadcasts = await List<UpBroadcast>(P.BroadcastsList, new { since = 0 });
+        var pendingVisits = await List<UpPendingVisit>(P.OrdersListPending);
 
         // Per-visit records. The client's semaphore bounds how many run at once.
         log($"Fetching per-visit records for {visits.Count} visits...");
@@ -162,7 +182,17 @@ public sealed class UpstreamSnapshot
             DentalAttachments = upstream.IsUnavailable(P.FilesByVisit)
                 ? null
                 : [.. perVisit.SelectMany(x => x.dentalFiles.Select(f => new UpDentalAttachment(x.visitId, f.Id)))],
+            Orders = upstream.IsUnavailable(P.OrdersListPending) ? null : PendingOrders(pendingVisits),
+            OrderItems = [.. pendingVisits.SelectMany(v => v.Orders ?? []).SelectMany(o => (o.Items ?? []).Select(i => new UpOrderItem(o.Id, i.StockId)))],
             Notes = [.. TrpcLimitations, .. Unavailable(upstream)],
         };
     }
+
+    /// <summary>
+    /// <c>listPending</c> groups orders under their visit and names no consult: the importer finds it
+    /// through the visit.
+    /// </summary>
+    private static List<UpOrder> PendingOrders(IReadOnlyList<UpPendingVisit> visits) =>
+        [.. visits.SelectMany(v => (v.Orders ?? []).Select(o =>
+            new UpOrder(o.Id, null, o.DosageInstructions, "PENDING", o.Quantity, v.VisitId, o.ActiveIngredientName)))];
 }

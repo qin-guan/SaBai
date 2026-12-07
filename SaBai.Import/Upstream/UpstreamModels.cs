@@ -168,6 +168,44 @@ public sealed record UpStock(
     string? Remarks
 );
 
+/// <summary>
+/// An upstream <c>orders</c> row. The database source knows the consult; the tRPC source reads only
+/// <c>ordersRouter.listPending</c>, which names the visit instead (<see cref="VisitId"/>) and the
+/// ingredient by name; the importer then looks the consult up through the visit.
+/// </summary>
+public sealed record UpOrder(
+    int Id,
+    int? ConsultId,
+    string DosageInstructions,
+    string Status,
+    int Quantity,
+    int? VisitId = null,
+    string? ActiveIngredientName = null
+);
+
+/// <summary>An upstream <c>order_items</c> row: the stock row that was reserved for the order.</summary>
+public sealed record UpOrderItem(int OrderId, int StockId);
+
+/// <summary>
+/// A <c>stock_changes</c> row that moved a stock row into <c>reserved</c> or <c>dispensed</c>
+/// (database source only). The importer reads when and by whom, because <c>orders</c> has no
+/// timestamp or user of its own.
+/// </summary>
+public sealed record UpStockStatusChange(int StockId, string PreviousValue, string NewValue, Guid UserId, DateTimeOffset CreatedAt);
+
+/// <summary>One visit of <c>ordersRouter.listPending</c> (only what the import needs).</summary>
+public sealed record UpPendingVisit(int VisitId, IReadOnlyList<UpPendingOrder>? Orders);
+
+public sealed record UpPendingOrder(
+    int Id,
+    int Quantity,
+    string DosageInstructions,
+    string? ActiveIngredientName,
+    IReadOnlyList<UpPendingOrderItem>? Items
+);
+
+public sealed record UpPendingOrderItem(int StockId);
+
 public sealed record UpBroadcast(
     int Id,
     string Title,

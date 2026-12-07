@@ -200,9 +200,20 @@ summary (on the referral and on its consult), `referral_outcome` into **both** `
 `ReferralPartyResults` (upstream has one outcome column, SaBai two fields), every referral state by
 name, dental referral fields, the dental mouth photo (`ImageFileId`) and attachments
 (`DentalAttachment`), soft-deleted files (flagged deleted). A database older than migration 0042 is
-refused. The tRPC source reads the new data through four more allowlisted queries. Columns with no
-SaBai counterpart (users' team/year/role/remarks, orders, order items, stock changes, `updated_at`,
-legacy `dental.image`) are counted in each run's notes; see `SaBai.Import/README.md`, "Unmapped
-upstream data". When a port adds an upstream column or table, add it to the importer in the same change.
+refused. The tRPC source reads the new data through four more allowlisted queries. Orders are imported too, in
+the model of the decisions above (for an active ingredient, stock reserved when the order is placed, cancelling
+releases it, status `DISPENSED`): upstream's `orders` + `order_items` become `Order` + `OrderAllocation` on the
+batches upstream reserved (whole rows, so a row's quantity is its allocation), pending orders reserve them
+(`ReservedQuantity`), approved orders are created through `OrderLifecycle.Dispense` (quantity leaves once, rows
+tagged with the order, so medication history lists them once), cancelled orders hold nothing; created and
+dispensed times and the dispensing user come from upstream's stock change log (the consult's date when there is
+none). Each order that does not fit (no items, rows that do not add up, ...) is reported with its upstream id; a
+post-import check notes any batch or order that does not reconcile; a re-run only moves orders forward and never
+undoes what SaBai did (details in the README, "Pharmacy"). The database source reads every order; the tRPC source
+only `ordersRouter.listPending` (pending orders; it says so on every run). Upstream `stock_changes` are not copied
+(SaBai's history views would double count them; the README says why). Columns with no SaBai counterpart (users'
+team/year/role/remarks, `stock_changes`, `updated_at`, legacy `dental.image`) are counted in each run's notes; see
+`SaBai.Import/README.md`, "Unmapped upstream data". When a port adds an upstream column or table, add it to the
+importer in the same change.
 
 Reviewed through `3bc8948`. Later upstream merges are for the next run.

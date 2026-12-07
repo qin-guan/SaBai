@@ -64,6 +64,7 @@ public static class DeterministicIds
     public static Guid Ingredient(int id) => For("medication_active_ingredients", id);
     public static Guid Brand(int id) => For("medication_brands", id);
     public static Guid Stock(int id) => For("medication_stock", id);
+    public static Guid Order(int id) => For("orders", id);
     public static Guid Broadcast(int id) => For("broadcasts", id);
     public static Guid File(int id) => For("files", id);
     public static Guid User(Guid id) => For("users", id);

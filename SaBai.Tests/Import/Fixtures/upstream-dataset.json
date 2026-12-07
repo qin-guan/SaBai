@@ -99,7 +99,22 @@
     { "id": 790201, "medicationBrandId": 790101, "quantity": 200, "expiry": "2027-12-31T00:00:00.000Z", "location": "Shelf A", "stockStatus": "active", "remarks": null },
     { "id": 790202, "medicationBrandId": 790101, "quantity": 30, "expiry": "2027-06-30T00:00:00.000Z", "location": "Shelf A", "stockStatus": "reserved", "remarks": null },
     { "id": 790203, "medicationBrandId": 790101, "quantity": 10, "expiry": "2027-06-30T00:00:00.000Z", "location": "Shelf A", "stockStatus": "dispensed", "remarks": null },
-    { "id": 790204, "medicationBrandId": 790101, "quantity": 5, "expiry": "2025-01-31T00:00:00.000Z", "location": "Bin", "stockStatus": "discarded", "remarks": "Expired" }
+    { "id": 790204, "medicationBrandId": 790101, "quantity": 5, "expiry": "2025-01-31T00:00:00.000Z", "location": "Bin", "stockStatus": "discarded", "remarks": "Expired" },
+    { "id": 790205, "medicationBrandId": 790101, "quantity": 4, "expiry": "2027-06-30T00:00:00.000Z", "location": "Shelf B", "stockStatus": "reserved", "remarks": null }
+  ],
+  "ordersRouter.listPending": [
+    { "visitId": 720001, "visitDate": "2025-06-01T02:00:00.000Z", "patientId": 710001, "patientName": "Sok Dara", "patientImageUrl": null, "villageCode": "UPV1", "villageColorHex": "#336699",
+      "diagnoses": [ { "id": 770001, "details": "URTI", "category": "Respiratory" } ],
+      "orders": [
+        { "id": 797001, "quantity": 30, "dosageInstructions": "2 tablets three times a day", "activeIngredientName": "Import Paracetamol 500mg", "unitOfMeasurement": "tablets",
+          "items": [ { "stockId": 790202, "brandName": "Import Panadol", "expiry": "2027-06-30T00:00:00.000Z", "location": "Shelf A", "quantity": 30 } ] }
+      ] },
+    { "visitId": 720002, "visitDate": "2025-07-01T02:00:00.000Z", "patientId": 710001, "patientName": "Sok Dara", "patientImageUrl": null, "villageCode": "UPV2", "villageColorHex": "#aa3300",
+      "diagnoses": [],
+      "orders": [
+        { "id": 797002, "quantity": 4, "dosageInstructions": "1 tablet", "activeIngredientName": "Import Paracetamol 500mg", "unitOfMeasurement": "tablets",
+          "items": [ { "stockId": 790205, "brandName": "Import Panadol", "expiry": "2027-06-30T00:00:00.000Z", "location": "Shelf B", "quantity": 4 } ] }
+      ] }
   ],
   "broadcastsRouter.list": [
     { "id": 790301, "title": "Import: water supply", "body": "Boil water before use", "severity": "warning", "createdBy": "1f0c6a52-4e0b-4f5c-9d61-2b9a8d1c0001", "createdAt": "2025-06-01T01:00:00.000Z", "publishedAt": "2025-06-01T01:00:01.000Z", "attempts": 0, "senderName": "Dr Alice" }

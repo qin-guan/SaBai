@@ -1,6 +1,12 @@
 <script setup lang="ts">
-/** Read-only vitals and vision for the visit, shown beside the consult form. */
-const props = defineProps<{ patientId: string, visitId: string }>()
+/**
+ * Read-only vitals and vision for the visit, shown beside the consult form,
+ * with the remarks entered at registration / check-in.
+ */
+const props = defineProps<{ patientId: string, visitId: string, registrationRemarks?: string | null }>()
+
+// Visits cached before the field existed have none.
+const registrationRemarks = computed(() => registrationRemarksOf({ registrationRemarks: props.registrationRemarks }))
 
 const vitalsQuery = useVisitVitals(() => props.visitId)
 const eyesightQuery = useVisitEyesight(() => props.visitId)
@@ -96,6 +102,14 @@ const eyeRows = computed(() => {
             {{ show(vitals.urineTest) }}
           </p>
         </div>
+        <div class="border-b border-border px-2 py-1.5" data-testid="registration-remarks">
+          <p class="text-xs touch:text-xs font-semibold text-muted-foreground">
+            Registration remarks
+          </p>
+          <p class="whitespace-pre-wrap">
+            {{ show(registrationRemarks) }}
+          </p>
+        </div>
         <div class="px-2 py-1.5">
           <p class="text-xs touch:text-xs font-semibold text-muted-foreground">
             Additional Clinical Remarks
@@ -105,6 +119,14 @@ const eyeRows = computed(() => {
           </p>
         </div>
       </template>
+      <div v-if="!vitals && registrationRemarks" class="border-t border-border px-2 py-1.5" data-testid="registration-remarks">
+        <p class="text-xs touch:text-xs font-semibold text-muted-foreground">
+          Registration remarks
+        </p>
+        <p class="whitespace-pre-wrap">
+          {{ registrationRemarks }}
+        </p>
+      </div>
     </AppPanel>
     <AppPanel title="Vision" flush>
       <template #actions>

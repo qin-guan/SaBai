@@ -11,10 +11,14 @@ import { Label } from '@/components/ui/label'
 const image = defineModel<string | null>('image', { required: true })
 const emit = defineEmits<{ match: [] }>()
 
-const form = ref<PatientFormValues>(blankPatientForm())
-// The photo is not kept (too large for storage); the typed details are.
+// The photo is not kept (too large for storage); the typed details are. Registration remarks
+// go on the first visit, not the patient, so they are not part of the patient form's fields.
+type RegistrationFormValues = PatientFormValues & { registrationRemarks: string }
+const blankRegistration = (): RegistrationFormValues => ({ ...blankPatientForm(), registrationRemarks: '' })
+const form = ref<RegistrationFormValues>(blankRegistration())
 const draft = useFormDraft('register-patient', form)
-form.value = draft.resume(blankPatientForm())
+// A draft saved before the remarks field existed lacks it.
+form.value = { ...blankRegistration(), ...draft.resume(blankRegistration()) }
 const errors = ref<Partial<Record<keyof PatientFormValues, string>>>({})
 const formEl = ref<HTMLFormElement>()
 const { selectedVillageCodeId, selectedVillage } = useVillageCode()
@@ -90,6 +94,8 @@ async function submit() {
         tags: values.tags,
       },
       { villageCodeId: village.id, code: village.code, name: village.name, colorHex: village.colorHex },
+      undefined,
+      values.registrationRemarks,
     )
 
     let outcome
@@ -147,7 +153,7 @@ async function submit() {
       pendingCardNumber: outcome.queued,
     }
     image.value = null
-    form.value = blankPatientForm()
+    form.value = blankRegistration()
     consents.value = noConsents()
     draft.clear(form.value)
     errors.value = {}
@@ -206,6 +212,7 @@ useKeyShortcut('Escape', () => emit('match'), { enabled: () => !isSaving.value }
     <form ref="formEl" novalidate @submit.prevent="submit"
     @keydown.enter="enterMovesToNextField">
       <PatientFields v-model="form" :errors="errors" />
+      <RegistrationRemarksField v-model="form.registrationRemarks" class="mt-3" :disabled="isSaving" />
       <fieldset class="mt-3 border border-border">
         <legend class="sr-only">
           Consents given by the patient

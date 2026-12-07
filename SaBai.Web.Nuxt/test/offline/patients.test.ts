@@ -1,5 +1,5 @@
 import { QueryClient } from '@tanstack/vue-query'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import {
   newRegisterPatientVars,
   newStartVisitVars,
@@ -13,6 +13,21 @@ import {
   type PatientWithLatestVisitItem,
 } from '~/offline/mutations/patients'
 import { queryKeys } from '~/utils/api'
+
+// Capture the bodies the mutations send instead of calling the API.
+const created = vi.hoisted(() => ({ patient: [] as Array<Record<string, unknown>>, visit: [] as Array<Record<string, unknown>> }))
+vi.mock('@sabai/sdk/clients', async (importOriginal) => {
+  const actual = await importOriginal<Record<string, unknown>>()
+  const fake = (sink: Array<Record<string, unknown>>) => (opts: { body: Record<string, unknown> }) => {
+    sink.push(opts.body)
+    return { unwrap: async () => ({}) }
+  }
+  return {
+    ...actual,
+    saBaiAPIEndpointsPatientsCreatePostEndpoint: fake(created.patient),
+    saBaiAPIEndpointsVisitsCreatePostEndpoint: fake(created.visit),
+  }
+})
 
 const village = { villageCodeId: 'v1', code: 'PC', name: 'Phnom Chhat', colorHex: '#ff0000' }
 
@@ -119,6 +134,57 @@ describe('startVisit (optimistic)', () => {
     expect(worklist.patients[0]).toMatchObject({ id: 'p-old', lastVisitId: vars.id })
     startVisit.optimistic!(vars, qc)
     expect(qc.getQueryData<{ visits: unknown[] }>(queryKeys.patientVisits('p-old'))!.visits).toHaveLength(1)
+  })
+})
+
+describe('registration remarks', () => {
+  it('registration: the optimistic first visit carries trimmed remarks, blank becomes null', () => {
+    const qc = seededClient()
+    const vars = newRegisterPatientVars(fields, village, undefined, '  Walked 5 km  ')
+    expect(vars.registrationRemarks).toBe('Walked 5 km')
+    registerPatient.optimistic!(vars, qc)
+    const visits = qc.getQueryData<{ visits: Array<{ registrationRemarks?: string | null }> }>(queryKeys.patientVisits(vars.id))!
+    expect(visits.visits[0]!.registrationRemarks).toBe('Walked 5 km')
+
+    const blank = newRegisterPatientVars(fields, village, undefined, '   ')
+    expect(blank.registrationRemarks).toBeNull()
+  })
+
+  it('registration: sent in the create body, omitted when blank or missing from an older queued write', async () => {
+    const ctx = { headers: {}, replay: false }
+    await registerPatient.send(newRegisterPatientVars(fields, village, undefined, ' Walked 5 km '), ctx)
+    expect(created.patient.at(-1)).toMatchObject({ registrationRemarks: 'Walked 5 km' })
+    await registerPatient.send(newRegisterPatientVars(fields, village, undefined, '  '), ctx)
+    expect(created.patient.at(-1)!.registrationRemarks).toBeUndefined()
+    const { registrationRemarks: _drop, ...legacy } = newRegisterPatientVars(fields, village)
+    await registerPatient.send(legacy, ctx)
+    expect(created.patient.at(-1)!.registrationRemarks).toBeUndefined()
+  })
+
+  it('start visit: sent in the create body, omitted when blank, also on replay', async () => {
+    await startVisit.send(newStartVisitVars('p-old', 'Old Patient', village, ' Fever '), { headers: {}, replay: true })
+    expect(created.visit.at(-1)).toMatchObject({ patientId: 'p-old', registrationRemarks: 'Fever' })
+    await startVisit.send(newStartVisitVars('p-old', 'Old Patient', village, ''), { headers: {}, replay: false })
+    expect(created.visit.at(-1)!.registrationRemarks).toBeUndefined()
+  })
+
+  it('start visit: the optimistic visit carries the remarks', () => {
+    const qc = seededClient()
+    const vars = newStartVisitVars('p-old', 'Old Patient', village, ' Follow-up for fever ')
+    expect(vars.registrationRemarks).toBe('Follow-up for fever')
+    startVisit.optimistic!(vars, qc)
+    const visits = qc.getQueryData<{ visits: Array<{ id: string, registrationRemarks?: string | null }> }>(queryKeys.patientVisits('p-old'))!
+    expect(visits.visits[0]).toMatchObject({ id: vars.id, registrationRemarks: 'Follow-up for fever' })
+  })
+
+  it('start visit: no remarks gives null, and a queued write without the field still works', () => {
+    const qc = seededClient()
+    const vars = newStartVisitVars('p-old', 'Old Patient', village)
+    expect(vars.registrationRemarks).toBeNull()
+    const { registrationRemarks: _drop, ...legacy } = vars
+    startVisit.optimistic!(legacy, qc)
+    const visits = qc.getQueryData<{ visits: Array<{ registrationRemarks?: string | null }> }>(queryKeys.patientVisits('p-old'))!
+    expect(visits.visits[0]!.registrationRemarks).toBeNull()
   })
 })
 

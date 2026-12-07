@@ -28,6 +28,7 @@ import type {
 import { defineOfflineMutation, requestOptions } from '~/offline/defineOfflineMutation'
 import { CLINIC_STAFF_ROLES, registerOfflinePrefetch } from '~/offline/prefetch'
 import { apiConfig, queryKeys } from '~/utils/api'
+import { normalizeRegistrationRemarks } from '~/utils/registrationRemarks'
 import { uuidv7 } from '~/utils/uuid'
 
 /**
@@ -44,12 +45,13 @@ import { uuidv7 } from '~/utils/uuid'
 export type PatientDetail = SaBaiAPIEndpointsPatientsGetResponse & { tags?: string[] }
 export type PatientListItem = SaBaiAPIEndpointsPatientsListGetItem & { tags?: string[] }
 export type PatientWithLatestVisitItem = SaBaiAPIEndpointsPatientsWithLatestVisitGetItem & { tags?: string[] }
-export type PatientVisit = SaBaiAPIEndpointsPatientsVisitsGetItem
+/** `registrationRemarks` is optional: visits cached before the field existed lack it. */
+export type PatientVisit = Omit<SaBaiAPIEndpointsPatientsVisitsGetItem, 'registrationRemarks'> & { registrationRemarks?: string | null }
 export type PatientVisitJourney = SaBaiAPIEndpointsPatientsVisitJourney
 
 type PatientsList = { patients: PatientListItem[] }
 type PatientsWithLatestVisit = { patients: PatientWithLatestVisitItem[] }
-type PatientVisits = SaBaiAPIEndpointsPatientsVisitsGetResponse
+type PatientVisits = Omit<SaBaiAPIEndpointsPatientsVisitsGetResponse, 'visits'> & { visits: PatientVisit[] }
 
 /** Card number shown for a patient the server has not numbered yet. */
 const PENDING_CARD_NUMBER = 'NEW'
@@ -314,9 +316,11 @@ export interface RegisterPatientVars extends PatientFields {
   vitals?: SaBaiAPIEndpointsPatientsCreatePostVitalsRequest
   /** ISO time the registration was made (the optimistic visit date). */
   registeredAt: string
+  /** Optional notes from registration, stored on the first visit. Absent in writes queued before the field existed. */
+  registrationRemarks?: string | null
 }
 
-export function newRegisterPatientVars(fields: PatientFields, village: VisitVillage, vitals?: SaBaiAPIEndpointsPatientsCreatePostVitalsRequest): RegisterPatientVars {
+export function newRegisterPatientVars(fields: PatientFields, village: VisitVillage, vitals?: SaBaiAPIEndpointsPatientsCreatePostVitalsRequest, registrationRemarks?: string | null): RegisterPatientVars {
   return {
     ...fields,
     id: uuidv7(),
@@ -325,6 +329,7 @@ export function newRegisterPatientVars(fields: PatientFields, village: VisitVill
     village,
     vitals,
     registeredAt: new Date().toISOString(),
+    registrationRemarks: normalizeRegistrationRemarks(registrationRemarks),
   }
 }
 
@@ -367,6 +372,7 @@ function optimisticPatient(vars: RegisterPatientVars): { detail: PatientDetail, 
     villageColorHex: vars.village.colorHex,
     status: 'started',
     journey: blankJourney(),
+    registrationRemarks: normalizeRegistrationRemarks(vars.registrationRemarks),
   }
   return { detail, visit }
 }
@@ -412,6 +418,7 @@ export const registerPatient = defineOfflineMutation({
         villageCodeId: vars.village.villageCodeId,
         tags: vars.tags,
         vitals: vars.vitals,
+        registrationRemarks: normalizeRegistrationRemarks(vars.registrationRemarks) ?? undefined,
       },
     }).unwrap(),
   optimistic: applyRegistration,
@@ -505,10 +512,12 @@ export interface StartVisitVars {
    * server date it.
    */
   date: string
+  /** Optional notes from check-in. Absent in writes queued before the field existed. */
+  registrationRemarks?: string | null
 }
 
-export function newStartVisitVars(patientId: string, patientName: string, village: VisitVillage): StartVisitVars {
-  return { id: uuidv7(), patientId, patientName, village, date: new Date().toISOString() }
+export function newStartVisitVars(patientId: string, patientName: string, village: VisitVillage, registrationRemarks?: string | null): StartVisitVars {
+  return { id: uuidv7(), patientId, patientName, village, date: new Date().toISOString(), registrationRemarks: normalizeRegistrationRemarks(registrationRemarks) }
 }
 
 function optimisticVisit(vars: StartVisitVars): PatientVisit {
@@ -523,6 +532,7 @@ function optimisticVisit(vars: StartVisitVars): PatientVisit {
     villageColorHex: vars.village.colorHex,
     status: 'started',
     journey: blankJourney(),
+    registrationRemarks: normalizeRegistrationRemarks(vars.registrationRemarks),
   }
 }
 
@@ -541,6 +551,7 @@ export const startVisit = defineOfflineMutation({
         patientId: vars.patientId,
         villageCodeId: vars.village.villageCodeId,
         date: ctx.replay ? vars.date : undefined,
+        registrationRemarks: normalizeRegistrationRemarks(vars.registrationRemarks) ?? undefined,
       },
     }).unwrap(),
   optimistic: (vars, queryClient) => {

@@ -14,12 +14,12 @@ export function useStartVisit() {
   const { selectedVillageCodeId, selectedVillage, isLoading: villageLoading } = useVillageCode()
   const queryClient = useQueryClient()
   const { mutateAsync, isPending } = useOfflineMutation(startVisit)
-  const duplicate = ref<{ patientId: string, existingVisitDate: Date | null } | null>(null)
+  const duplicate = ref<{ patientId: string, existingVisitDate: Date | null, registrationRemarks: string | null } | null>(null)
   const isChecking = ref(false)
 
   const busy = computed(() => isChecking.value || isPending.value)
 
-  async function submit(patientId: string) {
+  async function submit(patientId: string, registrationRemarks: string | null = null) {
     const village = selectedVillage.value
     if (!village) {
       toast.error('Please select a village code before starting a visit.')
@@ -31,7 +31,7 @@ export function useStartVisit() {
         code: village.code,
         name: village.name,
         colorHex: village.colorHex,
-      })
+      }, registrationRemarks)
       notifySaved(await mutateAsync(vars), 'Visit started.')
       duplicate.value = null
       // Open vitals for the visit we just created, not whichever visit was cached.
@@ -59,7 +59,8 @@ export function useStartVisit() {
       ?.patients.find(p => p.id === patientId)?.lastVisitDate ?? null
   }
 
-  async function start(patientId: string) {
+  /** `registrationRemarks`: optional notes from check-in, saved on the new visit. */
+  async function start(patientId: string, registrationRemarks: string | null = null) {
     if (!selectedVillageCodeId.value) {
       toast.error('Please select a village code before starting a visit.')
       return
@@ -90,11 +91,12 @@ export function useStartVisit() {
       duplicate.value = {
         patientId,
         existingVisitDate: recent.existingVisitDate ? new Date(recent.existingVisitDate) : null,
+        registrationRemarks,
       }
       return
     }
 
-    await submit(patientId)
+    await submit(patientId, registrationRemarks)
   }
 
   return {
@@ -103,7 +105,7 @@ export function useStartVisit() {
     villageLoading,
     creating: isPending,
     duplicate,
-    confirm: () => duplicate.value && submit(duplicate.value.patientId),
+    confirm: () => duplicate.value && submit(duplicate.value.patientId, duplicate.value.registrationRemarks),
     cancel: () => (duplicate.value = null),
   }
 }

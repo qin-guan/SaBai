@@ -133,12 +133,38 @@ public sealed class DentalConsult : ITrackedEntity
 
     public StoredFile? ImageFile { get; set; }
 
+    /// <summary>Further files attached to the consultation (documents, X-rays), besides <see cref="ImageFile"/>.</summary>
+    public ICollection<DentalAttachment> Attachments { get; set; } = [];
+
     public DateTimeOffset UpdatedAt { get; set; }
 
     public Guid? UpdatedByUserId { get; set; }
 
     /// <summary>When the record was first saved; stamped by <c>AppDbContext</c>. Null for records from before it was tracked.</summary>
     public DateTimeOffset? RecordedAt { get; set; }
+}
+
+/// <summary>
+/// Links a file (shared <c>Files</c> table) to a dental consultation, so a consultation can
+/// hold several attached files. Removing the link does not delete the file.
+/// </summary>
+public sealed class DentalAttachment : ITrackedEntity
+{
+    public Guid Id { get; set; } = Guid.CreateVersion7();
+
+    public Guid DentalConsultId { get; set; }
+
+    public DentalConsult DentalConsult { get; set; } = null!;
+
+    public Guid FileId { get; set; }
+
+    public StoredFile File { get; set; } = null!;
+
+    public DateTimeOffset CreatedAt { get; set; }
+
+    public DateTimeOffset UpdatedAt { get; set; } = DateTimeOffset.UtcNow;
+
+    public Guid? UpdatedByUserId { get; set; }
 }
 
 public enum YesNoUnknown

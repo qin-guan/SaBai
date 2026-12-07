@@ -26,5 +26,9 @@ public sealed record Response(
     decimal? AmountPaidUsd,
     int? AmountPaidRiels,
     Guid? MemberWhoPaidId,
-    Guid? MemberOnRunId
+    Guid? MemberOnRunId,
+    string? ReferralSummary,
+    Guid? ReferralRunId,
+    DateOnly? RunDate,
+    TimeOnly? RunTime
 );

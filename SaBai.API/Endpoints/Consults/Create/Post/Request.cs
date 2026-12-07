@@ -18,6 +18,9 @@ public sealed record Request
 
     public string? ReferredFor { get; init; }
 
+    /// <summary>Short one-line summary of the referral (max 255 characters); trimmed, and blank is stored as null.</summary>
+    public string? ReferralSummary { get; init; }
+
     public string? ReferralNotes { get; init; }
 
     public string? Remarks { get; init; }

@@ -52,6 +52,10 @@ public class AppDbContext(DbContextOptions<AppDbContext> options)
 
     public DbSet<ReferralPartner> ReferralPartners => Set<ReferralPartner>();
 
+    public DbSet<ReferralRun> ReferralRuns => Set<ReferralRun>();
+
+    public DbSet<DentalAttachment> DentalAttachments => Set<DentalAttachment>();
+
     public DbSet<MedicationActiveIngredient> MedicationActiveIngredients =>
         Set<MedicationActiveIngredient>();
 
@@ -205,6 +209,12 @@ public class AppDbContext(DbContextOptions<AppDbContext> options)
                         break;
                     case ReferralPartner partner when partner.CreatedAt == default:
                         partner.CreatedAt = now;
+                        break;
+                    case ReferralRun run when run.CreatedAt == default:
+                        run.CreatedAt = now;
+                        break;
+                    case DentalAttachment attachment when attachment.CreatedAt == default:
+                        attachment.CreatedAt = now;
                         break;
                     case Tag tag:
                         if (tag.CreatedAt == default)
@@ -427,6 +437,21 @@ public class AppDbContext(DbContextOptions<AppDbContext> options)
             }
         });
 
+        modelBuilder.Entity<DentalAttachment>(entity =>
+        {
+            entity.HasIndex(x => new { x.DentalConsultId, x.FileId }).IsUnique();
+            entity
+                .HasOne(x => x.DentalConsult)
+                .WithMany(x => x.Attachments)
+                .HasForeignKey(x => x.DentalConsultId)
+                .OnDelete(DeleteBehavior.Cascade);
+            entity
+                .HasOne(x => x.File)
+                .WithMany()
+                .HasForeignKey(x => x.FileId)
+                .OnDelete(DeleteBehavior.Cascade);
+        });
+
         modelBuilder.Entity<PubertyAssessment>(entity =>
         {
             entity.HasIndex(x => x.VitalsId).IsUnique();
@@ -449,6 +474,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options)
 
         modelBuilder.Entity<Consult>(entity =>
         {
+            entity.Property(x => x.ReferralSummary).HasMaxLength(255);
             entity
                 .HasOne(x => x.Visit)
                 .WithMany(x => x.Consults)
@@ -476,8 +502,19 @@ public class AppDbContext(DbContextOptions<AppDbContext> options)
             entity.Property(x => x.Name).HasMaxLength(255);
         });
 
+        modelBuilder.Entity<ReferralRun>(entity =>
+        {
+            entity.HasIndex(x => new { x.Date, x.Time }).IsUnique();
+        });
+
         modelBuilder.Entity<Referral>(entity =>
         {
+            entity.Property(x => x.ReferralSummary).HasMaxLength(255);
+            entity
+                .HasOne(x => x.ReferralRun)
+                .WithMany(x => x.Referrals)
+                .HasForeignKey(x => x.ReferralRunId)
+                .OnDelete(DeleteBehavior.Restrict);
             entity.Property(x => x.ReferralState).HasConversion<string>().HasMaxLength(32);
             entity.Property(x => x.GuardiansContacted).HasConversion<string>().HasMaxLength(32);
             entity.Property(x => x.ClassOfService).HasConversion<string>().HasMaxLength(32);

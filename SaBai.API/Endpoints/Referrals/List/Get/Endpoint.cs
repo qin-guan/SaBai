@@ -42,6 +42,10 @@ public sealed class Endpoint(AppDbContext db) : EndpointWithoutRequest<List<Resp
                 x.AmountPaidRiels,
                 x.MemberWhoPaidId,
                 x.MemberOnRunId,
+                x.ReferralSummary,
+                x.ReferralRunId,
+                RunDate = x.ReferralRun == null ? (DateOnly?)null : x.ReferralRun.Date,
+                RunTime = x.ReferralRun == null ? (TimeOnly?)null : x.ReferralRun.Time,
             })
             .ToListAsync(ct);
 
@@ -70,7 +74,11 @@ public sealed class Endpoint(AppDbContext db) : EndpointWithoutRequest<List<Resp
                 x.AmountPaidUsd,
                 x.AmountPaidRiels,
                 x.MemberWhoPaidId,
-                x.MemberOnRunId
+                x.MemberOnRunId,
+                x.ReferralSummary,
+                x.ReferralRunId,
+                x.RunDate,
+                x.RunTime
             ))
             .ToList();
 

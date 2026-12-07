@@ -10,5 +10,9 @@ public sealed record Response(
     ReferralState ReferralState,
     string? ReferralOutcome,
     Guid ConsultId,
-    DateTimeOffset CreatedAt
+    DateTimeOffset CreatedAt,
+    string? ReferralSummary,
+    Guid? ReferralRunId,
+    DateOnly? RunDate,
+    TimeOnly? RunTime
 );

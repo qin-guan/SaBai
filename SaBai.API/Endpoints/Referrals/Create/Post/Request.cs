@@ -10,5 +10,11 @@ public sealed record Request
 
     public string ReferredFor { get; init; } = "";
 
+    /// <summary>Short one-line summary (max 255 characters); trimmed, and blank is stored as null.</summary>
+    public string? ReferralSummary { get; init; }
+
     public string? ReferralNotes { get; init; }
+
+    /// <summary>Bus run to schedule the referral on. Must exist and be accepting new referrals.</summary>
+    public Guid? ReferralRunId { get; init; }
 }

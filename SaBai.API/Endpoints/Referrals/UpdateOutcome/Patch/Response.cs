@@ -15,5 +15,6 @@ public sealed record Response(
     Guid DoctorId,
     Guid PatientId,
     string PatientName,
-    string DoctorNickname
+    string DoctorNickname,
+    string? ReferralSummary
 );

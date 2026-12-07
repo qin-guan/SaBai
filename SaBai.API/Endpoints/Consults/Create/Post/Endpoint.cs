@@ -102,6 +102,9 @@ public sealed class Endpoint(AppDbContext db) : Endpoint<Request, Response>
             Consultation = req.Consultation,
             TreatmentPlan = req.TreatmentPlan,
             ReferredFor = req.ReferredFor,
+            ReferralSummary = string.IsNullOrWhiteSpace(req.ReferralSummary)
+                ? null
+                : req.ReferralSummary.Trim(),
             ReferralNotes = req.ReferralNotes,
             Remarks = req.Remarks,
             DoctorId = doctorId,

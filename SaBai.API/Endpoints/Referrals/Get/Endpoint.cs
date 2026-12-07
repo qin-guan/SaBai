@@ -18,6 +18,7 @@ public sealed class Endpoint(AppDbContext db) : Endpoint<Request, Response>
     {
         var referral = await db
             .Referrals.AsNoTracking()
+            .Include(x => x.ReferralRun)
             .Include(x => x.Consult)
                 .ThenInclude(x => x.Doctor)
             .Include(x => x.Consult)
@@ -66,7 +67,11 @@ public sealed class Endpoint(AppDbContext db) : Endpoint<Request, Response>
                 referral.DoctorsUpdated,
                 referral.AmountPaidUsd,
                 referral.AmountPaidRiels,
-                referral.MemberWhoPaidId
+                referral.MemberWhoPaidId,
+                referral.ReferralSummary,
+                referral.ReferralRunId,
+                referral.ReferralRun?.Date,
+                referral.ReferralRun?.Time
             ),
             ct
         );

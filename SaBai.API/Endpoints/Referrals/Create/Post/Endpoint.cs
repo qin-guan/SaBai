@@ -29,11 +29,20 @@ public sealed class Endpoint(AppDbContext db) : Endpoint<Request, Response>
         );
         if (referral is null)
         {
+            if (req.ReferralRunId is Guid runId)
+            {
+                await ReferralRunRules.EnsureAcceptingAsync(db, runId, ct);
+            }
+
             referral = new Referral
             {
                 Id = req.Id ?? Guid.CreateVersion7(),
                 ReferredFor = req.ReferredFor.Trim(),
+                ReferralSummary = string.IsNullOrWhiteSpace(req.ReferralSummary)
+                    ? null
+                    : req.ReferralSummary.Trim(),
                 ReferralNotes = req.ReferralNotes,
+                ReferralRunId = req.ReferralRunId,
                 ReferralState = ReferralState.New,
                 ReferralOutcome = null,
                 ConsultId = req.ConsultId,
@@ -58,7 +67,11 @@ public sealed class Endpoint(AppDbContext db) : Endpoint<Request, Response>
                 x.Consult.DoctorId,
                 x.Consult.Visit.PatientId,
                 x.Consult.Visit.Patient.Name,
-                x.Consult.Doctor.Nickname
+                x.Consult.Doctor.Nickname,
+                x.ReferralSummary,
+                x.ReferralRunId,
+                x.ReferralRun == null ? null : x.ReferralRun.Date,
+                x.ReferralRun == null ? null : x.ReferralRun.Time
             ))
             .FirstAsync(ct);
 

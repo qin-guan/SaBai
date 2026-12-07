@@ -10,6 +10,7 @@ public sealed class Validator : Validator<Request>
     {
         RuleFor(x => x.Id).ClientId();
         RuleFor(x => x.VisitId).NotEmpty();
+        RuleFor(x => x.ReferralSummary).MaximumLength(255);
         RuleFor(x => x.Diagnoses).NotEmpty();
         RuleForEach(x => x.Diagnoses)
             .ChildRules(diagnosis =>

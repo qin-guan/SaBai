@@ -43,7 +43,8 @@ public sealed class Endpoint(AppDbContext db) : Endpoint<Request, Response>
                 x.Consult.DoctorId,
                 x.Consult.Visit.PatientId,
                 x.Consult.Visit.Patient.Name,
-                x.Consult.Doctor.Nickname
+                x.Consult.Doctor.Nickname,
+                x.ReferralSummary
             ))
             .FirstAsync(ct);
 

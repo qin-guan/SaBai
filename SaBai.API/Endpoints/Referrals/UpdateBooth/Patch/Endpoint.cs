@@ -87,7 +87,11 @@ public sealed class Endpoint(AppDbContext db) : Endpoint<Request, Get.Response>
                 x.DoctorsUpdated,
                 x.AmountPaidUsd,
                 x.AmountPaidRiels,
-                x.MemberWhoPaidId
+                x.MemberWhoPaidId,
+                x.ReferralSummary,
+                x.ReferralRunId,
+                x.ReferralRun == null ? null : x.ReferralRun.Date,
+                x.ReferralRun == null ? null : x.ReferralRun.Time
             ))
             .FirstAsync(ct);
 

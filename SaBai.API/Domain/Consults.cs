@@ -23,6 +23,9 @@ public sealed class Consult : ITrackedEntity
 
     public string? ReferredFor { get; set; }
 
+    /// <summary>Short one-line summary of the referral (max 255), stored trimmed; blank is null.</summary>
+    public string? ReferralSummary { get; set; }
+
     [PhiData]
     public string? ReferralNotes { get; set; }
 
@@ -102,6 +105,9 @@ public sealed class Referral : ITrackedEntity
 
     public required string ReferredFor { get; set; }
 
+    /// <summary>Short one-line summary of the referral (max 255), stored trimmed; blank is null.</summary>
+    public string? ReferralSummary { get; set; }
+
     [PhiData]
     public string? ReferralNotes { get; set; }
 
@@ -135,6 +141,11 @@ public sealed class Referral : ITrackedEntity
 
     public string? RemarksAtBooth { get; set; }
 
+    /// <summary>The bus run the patient goes out on; null until scheduled.</summary>
+    public Guid? ReferralRunId { get; set; }
+
+    public ReferralRun? ReferralRun { get; set; }
+
     // Referral party section
     public Guid? MemberOnRunId { get; set; }
 
@@ -156,4 +167,32 @@ public sealed class Referral : ITrackedEntity
     public Guid? MemberWhoPaidId { get; set; }
 
     public StaffUser? MemberWhoPaid { get; set; }
+}
+
+/// <summary>
+/// One bus run taking referred patients out to referral partners, at a set date and time
+/// during a clinic trip (for example 9am and 1pm on each clinic day). Date and time are plain
+/// local values with no time zone. Turn <see cref="IsAcceptingNewReferrals"/> off for past
+/// runs instead of deleting them: a run that still has referrals cannot be deleted.
+/// </summary>
+public sealed class ReferralRun : ITrackedEntity
+{
+    /// <summary>Times a run leaves on each clinic day when a day is added; runs can be edited afterwards.</summary>
+    public static readonly TimeOnly[] DefaultTimes = [new(9, 0), new(13, 0)];
+
+    public Guid Id { get; set; } = Guid.CreateVersion7();
+
+    public DateOnly Date { get; set; }
+
+    public TimeOnly Time { get; set; }
+
+    public bool IsAcceptingNewReferrals { get; set; } = true;
+
+    public DateTimeOffset CreatedAt { get; set; }
+
+    public DateTimeOffset UpdatedAt { get; set; } = DateTimeOffset.UtcNow;
+
+    public Guid? UpdatedByUserId { get; set; }
+
+    public ICollection<Referral> Referrals { get; set; } = [];
 }

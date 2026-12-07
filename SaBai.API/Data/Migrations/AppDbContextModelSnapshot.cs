@@ -329,6 +329,10 @@ namespace SaBai.API.Migrations
                     b.Property<string>("ReferralNotes")
                         .HasColumnType("text");
 
+                    b.Property<string>("ReferralSummary")
+                        .HasMaxLength(255)
+                        .HasColumnType("character varying(255)");
+
                     b.Property<string>("ReferredFor")
                         .HasColumnType("text");
 
@@ -354,6 +358,36 @@ namespace SaBai.API.Migrations
                     b.HasIndex("VisitId");
 
                     b.ToTable("Consults");
+                });
+
+            modelBuilder.Entity("SaBai.API.Domain.DentalAttachment", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("DentalConsultId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("FileId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("UpdatedByUserId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("FileId");
+
+                    b.HasIndex("DentalConsultId", "FileId")
+                        .IsUnique();
+
+                    b.ToTable("DentalAttachments");
                 });
 
             modelBuilder.Entity("SaBai.API.Domain.DentalConsult", b =>
@@ -1186,10 +1220,17 @@ namespace SaBai.API.Migrations
                     b.Property<string>("ReferralPartyResults")
                         .HasColumnType("text");
 
+                    b.Property<Guid?>("ReferralRunId")
+                        .HasColumnType("uuid");
+
                     b.Property<string>("ReferralState")
                         .IsRequired()
                         .HasMaxLength(32)
                         .HasColumnType("character varying(32)");
+
+                    b.Property<string>("ReferralSummary")
+                        .HasMaxLength(255)
+                        .HasColumnType("character varying(255)");
 
                     b.Property<string>("ReferredFor")
                         .IsRequired()
@@ -1216,6 +1257,8 @@ namespace SaBai.API.Migrations
                     b.HasIndex("MemberOnRunId");
 
                     b.HasIndex("MemberWhoPaidId");
+
+                    b.HasIndex("ReferralRunId");
 
                     b.HasIndex("ReferredToId");
 
@@ -1250,6 +1293,37 @@ namespace SaBai.API.Migrations
                     b.HasKey("Id");
 
                     b.ToTable("ReferralPartners");
+                });
+
+            modelBuilder.Entity("SaBai.API.Domain.ReferralRun", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateOnly>("Date")
+                        .HasColumnType("date");
+
+                    b.Property<bool>("IsAcceptingNewReferrals")
+                        .HasColumnType("boolean");
+
+                    b.Property<TimeOnly>("Time")
+                        .HasColumnType("time without time zone");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("UpdatedByUserId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Date", "Time")
+                        .IsUnique();
+
+                    b.ToTable("ReferralRuns");
                 });
 
             modelBuilder.Entity("SaBai.API.Domain.StaffPushSubscription", b =>
@@ -1753,6 +1827,25 @@ namespace SaBai.API.Migrations
                     b.Navigation("Visit");
                 });
 
+            modelBuilder.Entity("SaBai.API.Domain.DentalAttachment", b =>
+                {
+                    b.HasOne("SaBai.API.Domain.DentalConsult", "DentalConsult")
+                        .WithMany("Attachments")
+                        .HasForeignKey("DentalConsultId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("SaBai.API.Domain.StoredFile", "File")
+                        .WithMany()
+                        .HasForeignKey("FileId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("DentalConsult");
+
+                    b.Navigation("File");
+                });
+
             modelBuilder.Entity("SaBai.API.Domain.DentalConsult", b =>
                 {
                     b.HasOne("SaBai.API.Domain.StoredFile", "ImageFile")
@@ -1984,6 +2077,11 @@ namespace SaBai.API.Migrations
                         .HasForeignKey("MemberWhoPaidId")
                         .OnDelete(DeleteBehavior.Restrict);
 
+                    b.HasOne("SaBai.API.Domain.ReferralRun", "ReferralRun")
+                        .WithMany("Referrals")
+                        .HasForeignKey("ReferralRunId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.HasOne("SaBai.API.Domain.ReferralPartner", "ReferredTo")
                         .WithMany("Referrals")
                         .HasForeignKey("ReferredToId")
@@ -1996,6 +2094,8 @@ namespace SaBai.API.Migrations
                     b.Navigation("MemberOnRun");
 
                     b.Navigation("MemberWhoPaid");
+
+                    b.Navigation("ReferralRun");
 
                     b.Navigation("ReferredTo");
                 });
@@ -2105,6 +2205,11 @@ namespace SaBai.API.Migrations
                     b.Navigation("Referrals");
                 });
 
+            modelBuilder.Entity("SaBai.API.Domain.DentalConsult", b =>
+                {
+                    b.Navigation("Attachments");
+                });
+
             modelBuilder.Entity("SaBai.API.Domain.MedicationActiveIngredient", b =>
                 {
                     b.Navigation("Brands");
@@ -2139,6 +2244,11 @@ namespace SaBai.API.Migrations
                 });
 
             modelBuilder.Entity("SaBai.API.Domain.ReferralPartner", b =>
+                {
+                    b.Navigation("Referrals");
+                });
+
+            modelBuilder.Entity("SaBai.API.Domain.ReferralRun", b =>
                 {
                     b.Navigation("Referrals");
                 });

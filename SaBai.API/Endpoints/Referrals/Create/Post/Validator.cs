@@ -11,5 +11,7 @@ public sealed class Validator : Validator<Request>
         RuleFor(x => x.Id).ClientId();
         RuleFor(x => x.ConsultId).NotEmpty();
         RuleFor(x => x.ReferredFor).NotEmpty();
+        RuleFor(x => x.ReferralSummary).MaximumLength(255);
+        RuleFor(x => x.ReferralRunId).NotEmpty().When(x => x.ReferralRunId is not null);
     }
 }

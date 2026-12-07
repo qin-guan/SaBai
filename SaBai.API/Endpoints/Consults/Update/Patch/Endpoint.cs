@@ -47,6 +47,13 @@ public sealed class Endpoint(AppDbContext db) : Endpoint<Request, Response>
             consult.ReferredFor = req.ReferredFor;
         }
 
+        if (req.ReferralSummary is not null)
+        {
+            consult.ReferralSummary = string.IsNullOrWhiteSpace(req.ReferralSummary)
+                ? null
+                : req.ReferralSummary.Trim();
+        }
+
         if (req.ReferralNotes is not null)
         {
             consult.ReferralNotes = req.ReferralNotes;

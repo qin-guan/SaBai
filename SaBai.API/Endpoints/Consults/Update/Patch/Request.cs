@@ -20,6 +20,9 @@ public sealed record Request
 
     public string? ReferredFor { get; init; }
 
+    /// <summary>Short one-line summary (max 255 characters); trimmed. Blank clears it; omit to leave it unchanged.</summary>
+    public string? ReferralSummary { get; init; }
+
     public string? ReferralNotes { get; init; }
 
     public string? Remarks { get; init; }

@@ -1,0 +1,155 @@
+using System.Net.Http.Json;
+using System.Text.Json;
+using SaBai.Tests.Support;
+
+namespace SaBai.Tests.Consults;
+
+[ClassDataSource<AppFixture>(Shared = SharedType.PerTestSession)]
+public sealed class ReferralSummaryTests(AppFixture fixture)
+{
+    [Test]
+    public async Task CreateReferral_TrimsSummary_AndEveryReadReturnsIt()
+    {
+        var client = fixture.CreateApiClient();
+        await client.LoginAsync();
+        var consultId = await NewConsultAsync(client);
+
+        var created = await client.PostAsJsonAsync(
+            "/referrals",
+            new { consultId, referredFor = "Diagnostic", referralSummary = "  Chest X-ray  " },
+            ApiJson.Options
+        );
+        var createdBody = await created.Content.ReadFromJsonAsync<JsonElement>(ApiJson.Options);
+        var id = ClinicSetup.ReadGuid(createdBody, "id");
+
+        var fetched = await (await client.GetAsync($"/referrals/{id}")).Content.ReadFromJsonAsync<JsonElement>(ApiJson.Options);
+        var byConsult = await (await client.GetAsync($"/consults/{consultId}/referrals")).Content.ReadFromJsonAsync<List<JsonElement>>(ApiJson.Options);
+        var all = await (await client.GetAsync("/referrals")).Content.ReadFromJsonAsync<List<JsonElement>>(ApiJson.Options);
+        var stated = await client.PatchAsJsonAsync($"/referrals/{id}/state", new { id, referralState = "Seen" }, ApiJson.Options);
+        var statedBody = await stated.Content.ReadFromJsonAsync<JsonElement>(ApiJson.Options);
+        var booth = await client.PatchAsJsonAsync($"/referrals/{id}/booth", new { id, remarksAtBooth = "x" }, ApiJson.Options);
+        var boothBody = await booth.Content.ReadFromJsonAsync<JsonElement>(ApiJson.Options);
+
+        await Assert.That(created.StatusCode).IsEqualTo(HttpStatusCode.Created);
+        await Assert.That(createdBody.GetProperty("referralSummary").GetString()).IsEqualTo("Chest X-ray");
+        await Assert.That(fetched.GetProperty("referralSummary").GetString()).IsEqualTo("Chest X-ray");
+        await Assert.That(byConsult!.Single().GetProperty("referralSummary").GetString()).IsEqualTo("Chest X-ray");
+        await Assert.That(all!.Single(x => ClinicSetup.ReadGuid(x, "id") == id).GetProperty("referralSummary").GetString()).IsEqualTo("Chest X-ray");
+        await Assert.That(statedBody.GetProperty("referralSummary").GetString()).IsEqualTo("Chest X-ray");
+        await Assert.That(boothBody.GetProperty("referralSummary").GetString()).IsEqualTo("Chest X-ray");
+    }
+
+    [Test]
+    public async Task CreateReferral_BlankSummary_IsStoredAsNull()
+    {
+        var client = fixture.CreateApiClient();
+        await client.LoginAsync();
+        var consultId = await NewConsultAsync(client);
+
+        var created = await client.PostAsJsonAsync(
+            "/referrals",
+            new { consultId, referredFor = "Diagnostic", referralSummary = "   " },
+            ApiJson.Options
+        );
+        var body = await created.Content.ReadFromJsonAsync<JsonElement>(ApiJson.Options);
+
+        await Assert.That(created.StatusCode).IsEqualTo(HttpStatusCode.Created);
+        await Assert.That(body.GetProperty("referralSummary").ValueKind).IsEqualTo(JsonValueKind.Null);
+    }
+
+    [Test]
+    public async Task CreateReferral_SummaryOver255_ReturnsBadRequest()
+    {
+        var client = fixture.CreateApiClient();
+        await client.LoginAsync();
+        var consultId = await NewConsultAsync(client);
+
+        var ok = await client.PostAsJsonAsync(
+            "/referrals",
+            new { consultId, referredFor = "Diagnostic", referralSummary = new string('a', 255) },
+            ApiJson.Options
+        );
+        var tooLong = await client.PostAsJsonAsync(
+            "/referrals",
+            new { consultId, referredFor = "Diagnostic", referralSummary = new string('a', 256) },
+            ApiJson.Options
+        );
+
+        await Assert.That(ok.StatusCode).IsEqualTo(HttpStatusCode.Created);
+        await Assert.That(tooLong.StatusCode).IsEqualTo(HttpStatusCode.BadRequest);
+    }
+
+    [Test]
+    public async Task CreateConsult_StoresTrimmedSummary_AndUpdateCanChangeAndClearIt()
+    {
+        var client = fixture.CreateApiClient();
+        await client.LoginAsync();
+        var suffix = ClinicSetup.Suffix();
+        var villageId = await ClinicSetup.CreateVillageAsync(client, $"S{suffix}");
+        var (_, visitId) = await ClinicSetup.RegisterPatientAsync(client, villageId, $"Summary {suffix}");
+
+        var created = await client.PostAsJsonAsync(
+            "/consults",
+            new
+            {
+                visitId,
+                referredFor = "Diagnostic",
+                referralSummary = "  Blood panel ",
+                referralNotes = "fasting",
+                diagnoses = new[] { new { details = "cough", category = "Respiratory" } },
+            },
+            ApiJson.Options
+        );
+        var body = await created.Content.ReadFromJsonAsync<JsonElement>(ApiJson.Options);
+        var id = ClinicSetup.ReadGuid(body, "id");
+        var listed = await (await client.GetAsync($"/visits/{visitId}/consults")).Content.ReadFromJsonAsync<List<JsonElement>>(ApiJson.Options);
+        var changed = await client.PatchAsJsonAsync($"/consults/{id}", new { id, referralSummary = "Ultrasound" }, ApiJson.Options);
+        var changedBody = await changed.Content.ReadFromJsonAsync<JsonElement>(ApiJson.Options);
+        var cleared = await client.PatchAsJsonAsync($"/consults/{id}", new { id, referralSummary = "" }, ApiJson.Options);
+        var clearedBody = await cleared.Content.ReadFromJsonAsync<JsonElement>(ApiJson.Options);
+        var tooLong = await client.PatchAsJsonAsync($"/consults/{id}", new { id, referralSummary = new string('a', 256) }, ApiJson.Options);
+        var createdTooLong = await client.PostAsJsonAsync(
+            "/consults",
+            new
+            {
+                visitId,
+                referralSummary = new string('a', 256),
+                diagnoses = new[] { new { details = "cough" } },
+            },
+            ApiJson.Options
+        );
+
+        await Assert.That(created.StatusCode).IsEqualTo(HttpStatusCode.Created);
+        await Assert.That(body.GetProperty("referralSummary").GetString()).IsEqualTo("Blood panel");
+        await Assert.That(listed!.Single().GetProperty("referralSummary").GetString()).IsEqualTo("Blood panel");
+        await Assert.That(changedBody.GetProperty("referralSummary").GetString()).IsEqualTo("Ultrasound");
+        await Assert.That(clearedBody.GetProperty("referralSummary").ValueKind).IsEqualTo(JsonValueKind.Null);
+        await Assert.That(tooLong.StatusCode).IsEqualTo(HttpStatusCode.BadRequest);
+        await Assert.That(createdTooLong.StatusCode).IsEqualTo(HttpStatusCode.BadRequest);
+    }
+
+    [Test]
+    public async Task ConsultReads_IncludeIsEditLocked()
+    {
+        var client = fixture.CreateApiClient();
+        await client.LoginAsync();
+        var suffix = ClinicSetup.Suffix();
+        var villageId = await ClinicSetup.CreateVillageAsync(client, $"L{suffix}");
+        var (_, visitId) = await ClinicSetup.RegisterPatientAsync(client, villageId, $"Lock {suffix}");
+        var consultId = await ClinicSetup.CreateConsultAsync(client, visitId);
+
+        var fetched = await (await client.GetAsync($"/consults/{consultId}")).Content.ReadFromJsonAsync<JsonElement>(ApiJson.Options);
+        var listed = await (await client.GetAsync($"/visits/{visitId}/consults")).Content.ReadFromJsonAsync<List<JsonElement>>(ApiJson.Options);
+
+        await Assert.That(fetched.GetProperty("isEditLocked").GetBoolean()).IsFalse();
+        await Assert.That(listed!.Single().GetProperty("isEditLocked").GetBoolean()).IsFalse();
+    }
+
+    private static async Task<Guid> NewConsultAsync(HttpClient client)
+    {
+        var suffix = ClinicSetup.Suffix();
+        var villageId = await ClinicSetup.CreateVillageAsync(client, $"R{suffix}");
+        var (_, visitId) = await ClinicSetup.RegisterPatientAsync(client, villageId, $"Summary {suffix}");
+        return await ClinicSetup.CreateConsultAsync(client, visitId);
+    }
+}

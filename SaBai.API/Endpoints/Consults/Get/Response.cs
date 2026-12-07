@@ -11,11 +11,13 @@ public sealed record Response(
     string? Consultation,
     string? TreatmentPlan,
     string? ReferredFor,
+    string? ReferralSummary,
     string? ReferralNotes,
     string? Remarks,
     Guid DoctorId,
     string DoctorNickname,
-    IReadOnlyList<DiagnosisItem> Diagnoses
+    IReadOnlyList<DiagnosisItem> Diagnoses,
+    bool IsEditLocked
 )
 {
     public static Response From(Consult consult) =>
@@ -27,6 +29,7 @@ public sealed record Response(
             consult.Consultation,
             consult.TreatmentPlan,
             consult.ReferredFor,
+            consult.ReferralSummary,
             consult.ReferralNotes,
             consult.Remarks,
             consult.DoctorId,
@@ -35,7 +38,8 @@ public sealed record Response(
                 .. consult
                     .Diagnoses.OrderBy(x => x.Id)
                     .Select(x => new DiagnosisItem(x.Id, x.ConsultId, x.Details, x.Category)),
-            ]
+            ],
+            consult.IsEditLocked(DateTimeOffset.UtcNow)
         );
 }
 

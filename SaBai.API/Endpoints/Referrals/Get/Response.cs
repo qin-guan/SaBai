@@ -45,5 +45,11 @@ public sealed record Response(
     // Money section
     decimal? AmountPaidUsd,
     int? AmountPaidRiels,
-    Guid? MemberWhoPaidId
+    Guid? MemberWhoPaidId,
+    // Added later
+    string? ReferralSummary,
+    // Bus run the patient goes out on; all null while unscheduled
+    Guid? ReferralRunId,
+    DateOnly? RunDate,
+    TimeOnly? RunTime
 );

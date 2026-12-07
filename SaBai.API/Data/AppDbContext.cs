@@ -87,6 +87,10 @@ public class AppDbContext(DbContextOptions<AppDbContext> options)
 
     public DbSet<PatientTag> PatientTags => Set<PatientTag>();
 
+    public DbSet<SaBai.API.Sync.SyncOutboxEntry> SyncOutbox => Set<SaBai.API.Sync.SyncOutboxEntry>();
+
+    public DbSet<SaBai.API.Sync.SyncIdMap> SyncIdMap => Set<SaBai.API.Sync.SyncIdMap>();
+
     public override int SaveChanges(bool acceptAllChangesOnSuccess)
     {
         StampRecordedAt();
@@ -332,6 +336,25 @@ public class AppDbContext(DbContextOptions<AppDbContext> options)
             // Email is optional, but two accounts may not share one.
             entity.HasIndex(x => x.NormalizedEmail).HasDatabaseName("EmailIndex").IsUnique();
             entity.Property(x => x.Nickname).HasMaxLength(255);
+        });
+
+        modelBuilder.Entity<SaBai.API.Sync.SyncOutboxEntry>(entity =>
+        {
+            entity.ToTable("SyncOutbox");
+            entity.HasKey(x => x.Seq);
+            entity.Property(x => x.Seq).UseIdentityAlwaysColumn();
+            entity.Property(x => x.EntityType).HasMaxLength(64);
+            entity.Property(x => x.LastError).HasMaxLength(1000);
+            entity.HasIndex(x => x.NextAttemptAt);
+        });
+
+        modelBuilder.Entity<SaBai.API.Sync.SyncIdMap>(entity =>
+        {
+            entity.ToTable("SyncIdMap");
+            entity.HasKey(x => new { x.UpstreamTable, x.LocalId });
+            entity.Property(x => x.UpstreamTable).HasMaxLength(64);
+            entity.Property(x => x.UpstreamId).HasMaxLength(64);
+            entity.HasIndex(x => new { x.UpstreamTable, x.UpstreamId });
         });
 
         modelBuilder.Entity<VillageCode>(entity =>

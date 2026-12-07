@@ -1,7 +1,7 @@
 using System.Security.Cryptography;
 using System.Text;
 
-namespace SaBai.Import.Importing;
+namespace SaBai.API.Sync;
 
 /// <summary>
 /// Ids for imported rows, derived from the upstream table and upstream id. The same upstream row
@@ -37,6 +37,36 @@ public static class DeterministicIds
         bytes[6] = (byte)((bytes[6] & 0x0F) | 0x70); // version 7
         bytes[8] = (byte)((bytes[8] & 0x3F) | 0x80); // RFC 9562 variant
         return new Guid(bytes, bigEndian: true);
+    }
+
+    /// <summary>
+    /// The reverse of <see cref="For(string,int)"/>: the upstream serial id an imported row's id
+    /// was derived from, or false when <paramref name="id"/> was not derived from <paramref name="table"/>
+    /// (a row created in SaBai, which has the real creation time in its timestamp and so never matches).
+    /// </summary>
+    public static bool TryUpstreamId(string table, Guid id, out int upstreamId)
+    {
+        upstreamId = 0;
+        Span<byte> bytes = stackalloc byte[16];
+        if (!id.TryWriteBytes(bytes, bigEndian: true, out _))
+        {
+            return false;
+        }
+
+        long ms = 0;
+        for (var i = 0; i < 6; i++)
+        {
+            ms = (ms << 8) | bytes[i];
+        }
+
+        var offset = ms - Epoch.ToUnixTimeMilliseconds();
+        if (offset is < 0 or > int.MaxValue)
+        {
+            return false;
+        }
+
+        upstreamId = (int)offset;
+        return For(table, upstreamId) == id;
     }
 
     public static Guid For(string table, int upstreamId) =>

@@ -1,0 +1,582 @@
+using System.Reflection;
+using System.Text.Json.Serialization;
+using Microsoft.EntityFrameworkCore;
+using SaBai.API.Data;
+using SaBai.API.Domain;
+
+namespace SaBai.API.Sync;
+
+/// <summary>A column value for the upstream row, with the Postgres type to cast it to when it is an enum.</summary>
+public readonly record struct UpValue(object? Value, string? Cast = null);
+
+/// <summary>The columns of one upstream row, without its key.</summary>
+public sealed class UpRow : Dictionary<string, UpValue>
+{
+    public UpRow Set(string column, object? value, string? cast = null)
+    {
+        this[column] = new UpValue(value, cast);
+        return this;
+    }
+}
+
+public enum UpstreamKeyKind
+{
+    /// <summary>Serial integer: the sync allocates the id from the upstream sequence before the first write.</summary>
+    Int,
+
+    /// <summary>UUID (<c>referral_partners</c>), allocated by the sync.</summary>
+    Uuid,
+}
+
+/// <summary>How one SaBai entity type is written to its upstream table.</summary>
+public sealed class SyncTable
+{
+    public required string EntityType { get; init; }
+
+    public required string Table { get; init; }
+
+    public UpstreamKeyKind Key { get; init; } = UpstreamKeyKind.Int;
+
+    public required Func<AppDbContext, Guid, CancellationToken, Task<object?>> Load { get; init; }
+
+    public required Func<object, UpstreamSession, Task<UpRow>> Map { get; init; }
+
+    /// <summary>The id to try first for a new row (patients keep their card number), if it is free upstream.</summary>
+    public Func<object, int?>? PreferredId { get; init; }
+
+    /// <summary>Writes the rows that hang off the main row (join tables, child lists), after it.</summary>
+    public Func<object, UpstreamSession, string, Task>? After { get; init; }
+
+    /// <summary>Removes rows that hang off the main row before it is deleted.</summary>
+    public Func<UpstreamSession, string, Task>? BeforeDelete { get; init; }
+}
+
+/// <summary>
+/// The tables that are written back, by entity type, and the mapping of each from the SaBai
+/// model onto upstream's Drizzle schema: the reverse of <c>SaBai.Import</c>'s <c>UpstreamMapper</c>.
+/// </summary>
+/// <remarks>
+/// Not written back: staff accounts (upstream's <c>users</c> are tied to Supabase Auth; a row is
+/// only created there when a synced row needs one), stock change history (upstream's own trigger
+/// logs those), and everything SaBai added (audit log, tags, consents, push subscriptions, faces).
+/// </remarks>
+public static class UpstreamTables
+{
+    public const string Users = "users";
+
+    public static readonly IReadOnlyDictionary<string, SyncTable> ByEntityType = Build()
+        .ToDictionary(x => x.EntityType);
+
+    public static readonly IReadOnlyDictionary<string, SyncTable> ByTable = ByEntityType
+        .Values.ToDictionary(x => x.Table);
+
+    public static bool IsSynced(Type clrType) => ByEntityType.ContainsKey(clrType.Name);
+
+    private static SyncTable Entity<T>(
+        string table,
+        Func<T, UpstreamSession, Task<UpRow>> map,
+        UpstreamKeyKind key = UpstreamKeyKind.Int,
+        Func<IQueryable<T>, IQueryable<T>>? include = null,
+        Func<T, int?>? preferredId = null,
+        Func<T, UpstreamSession, string, Task>? after = null,
+        Func<UpstreamSession, string, Task>? beforeDelete = null
+    )
+        where T : class =>
+        new()
+        {
+            EntityType = typeof(T).Name,
+            Table = table,
+            Key = key,
+            Load = async (db, id, ct) =>
+            {
+                var query = db.Set<T>().IgnoreQueryFilters().AsNoTracking();
+                if (include is not null)
+                {
+                    query = include(query);
+                }
+
+                return await query.FirstOrDefaultAsync(x => EF.Property<Guid>(x, "Id") == id, ct);
+            },
+            Map = (entity, session) => map((T)entity, session),
+            PreferredId = preferredId is null ? null : entity => preferredId((T)entity),
+            After = after is null ? null : (entity, session, id) => after((T)entity, session, id),
+            BeforeDelete = beforeDelete,
+        };
+
+    private static IEnumerable<SyncTable> Build()
+    {
+        yield return Entity<VillageCode>(
+            "village_codes",
+            (x, s) =>
+                Task.FromResult(
+                    new UpRow()
+                        .Set("code", x.Code)
+                        .Set("name", x.Name)
+                        .Set("color_hex", x.ColorHex)
+                        .Set("is_visible", x.IsVisible)
+                        .Set("created_at", Ts(x.CreatedAt))
+                        .Set("updated_at", Ts(x.UpdatedAt))
+                )
+        );
+
+        yield return Entity<Patient>(
+            "patients",
+            (x, s) =>
+                Task.FromResult(
+                    new UpRow()
+                        .Set("name", x.Name)
+                        .Set("identification_number", x.IdentificationNumber)
+                        .Set("contact_no", x.ContactNo)
+                        .Set("gender", Label(x.Gender), "public.gender")
+                        .Set("drug_allergy", x.DrugAllergy)
+                        .Set("date_of_birth", Tz(x.DateOfBirth))
+                        .Set("has_poor_card", x.HasPoorCard)
+                        .Set("has_bs2_card", x.HasBS2Card)
+                        .Set("has_sabai_card", x.HasSabaiCard)
+                        // Upstream keeps a Cloudinary public id here and requires a value. A photo taken in
+                        // SaBai is an object key in RustFS, which upstream cannot show; it is kept so the
+                        // photo is not lost, and the column is empty when there is none.
+                        .Set("patient_image_public_id", x.PhotoStoredFileName ?? "")
+                        .Set("rekognition_face_id", x.LatestFaceId)
+                ),
+            preferredId: x => x.Number > 0 ? x.Number : null
+        );
+
+        yield return Entity<Visit>(
+            "visits",
+            async (x, s) =>
+                new UpRow()
+                    .Set("date", Tz(x.Date))
+                    .Set("patient_id", await s.IdAsync("patients", x.PatientId))
+                    .Set("village_code_id", await s.IdAsync("village_codes", x.VillageCodeId))
+        );
+
+        yield return Entity<Vitals>(
+            "vitals",
+            async (x, s) =>
+                new UpRow()
+                    .Set("visit_id", await s.IdAsync("visits", x.VisitId))
+                    .Set("height", x.Height)
+                    .Set("weight", x.Weight)
+                    .Set("temperature", x.Temperature)
+                    .Set("systolic", x.Systolic)
+                    .Set("diastolic", x.Diastolic)
+                    .Set("heart_rate", x.HeartRate)
+                    .Set("hemocue_count", x.HemocueCount)
+                    .Set("diabetes_mellitus", x.DiabetesMellitus)
+                    .Set("urine_test", x.UrineTest)
+                    .Set("blood_glucose_non_fasting", x.BloodGlucoseNonFasting)
+                    .Set("blood_glucose_fasting", x.BloodGlucoseFasting)
+                    .Set("hba1c", x.Hba1c)
+                    .Set("others", x.Others)
+        );
+
+        yield return Entity<PubertyAssessment>(
+            "puberty",
+            async (x, s) =>
+                new UpRow()
+                    .Set("vital_id", await s.IdAsync("vitals", x.VitalsId))
+                    .Set("pubarche", x.Pubarche)
+                    .Set("pubarche_age", x.PubarcheAge)
+                    .Set("thelarche", x.Thelarche)
+                    .Set("thelarche_age", x.ThelarcheAge)
+                    .Set("menarche", x.Menarche)
+                    .Set("menarche_age", x.MenarcheAge)
+                    .Set("voice_change", x.VoiceChange)
+                    .Set("voice_change_age", x.VoiceChangeAge)
+                    .Set("testicular_growth", x.TesticularGrowth)
+                    .Set("testicular_growth_age", x.TesticularGrowthAge)
+                    .Set("additional_notes", x.AdditionalNotes)
+        );
+
+        yield return Entity<ChildVitals>(
+            "child_vitals",
+            async (x, s) =>
+                new UpRow()
+                    .Set("vital_id", await s.IdAsync("vitals", x.VitalsId))
+                    .Set("gross_motor", x.GrossMotor)
+                    .Set("red_reflex", x.RedReflex)
+                    .Set("scoliosis", x.Scoliosis)
+                    .Set("pallor", x.Pallor)
+                    .Set("oral_cavity", x.OralCavity)
+                    .Set("heart", x.Heart)
+                    .Set("abdomen", x.Abdomen)
+                    .Set("lungs", x.Lungs)
+                    .Set("hernial_orifices", x.HernialOrifices)
+        );
+
+        yield return Entity<Eyesight>(
+            "eyesight",
+            async (x, s) =>
+                new UpRow()
+                    .Set("visit_id", await s.IdAsync("visits", x.VisitId))
+                    .Set("left_eye_degree", x.LeftEyeDegree)
+                    .Set("right_eye_degree", x.RightEyeDegree)
+                    .Set("left_eye_pinhole", x.LeftEyePinhole)
+                    .Set("right_eye_pinhole", x.RightEyePinhole)
+                    .Set("left_astigmatism", x.LeftAstigmatism)
+                    .Set("right_astigmatism", x.RightAstigmatism)
+                    .Set("comments", x.Comments)
+                    .Set("left_prescribed_glasses_degree", x.LeftPrescribedGlassesDegree)
+                    .Set("right_prescribed_glasses_degree", x.RightPrescribedGlassesDegree)
+        );
+
+        yield return Entity<Consult>(
+            "consults",
+            async (x, s) =>
+                new UpRow()
+                    .Set("date", Tz(x.Date))
+                    .Set("past_medical_history", x.PastMedicalHistory)
+                    .Set("consultation", x.Consultation)
+                    .Set("treatment_plan", x.TreatmentPlan)
+                    .Set("remarks", x.Remarks)
+                    .Set("doctor_id", await s.UuidAsync(Users, x.DoctorId))
+                    .Set("visit_id", await s.IdAsync("visits", x.VisitId))
+        );
+
+        yield return Entity<Diagnosis>(
+            "diagnosis",
+            async (x, s) =>
+                new UpRow()
+                    .Set("details", x.Details)
+                    .Set("category", x.Category is { } c ? Trunc(Label(c)) : null)
+                    .Set("consult_id", await s.IdAsync("consults", x.ConsultId))
+        );
+
+        yield return Entity<ReferralPartner>(
+            "referral_partners",
+            (x, s) =>
+                Task.FromResult(
+                    new UpRow()
+                        .Set("name", Trunc(x.Name))
+                        .Set("remarks", x.Remarks)
+                        .Set("is_active", x.IsActive)
+                        .Set("created_at", Ts(x.CreatedAt))
+                        .Set("updated_at", Ts(x.UpdatedAt))
+                ),
+            key: UpstreamKeyKind.Uuid
+        );
+
+        yield return Entity<ReferralRun>(
+            "referral_runs",
+            (x, s) =>
+                Task.FromResult(
+                    new UpRow()
+                        .Set("date", x.Date)
+                        .Set("time", x.Time)
+                        .Set("is_accepting_new_referrals", x.IsAcceptingNewReferrals)
+                        .Set("created_at", Ts(x.CreatedAt))
+                        .Set("updated_at", Ts(x.UpdatedAt))
+                )
+        );
+
+        yield return Entity<Referral>(
+            "referrals",
+            async (x, s) =>
+                new UpRow()
+                    .Set("referred_for", x.ReferredFor)
+                    .Set("referral_summary", x.ReferralSummary is null ? null : Trunc(x.ReferralSummary))
+                    .Set("referral_notes", x.ReferralNotes)
+                    .Set("referral_state", ReferralStateLabel(x.ReferralState), "public.referral_state")
+                    // SaBai keeps the booth's outcome and the party's results apart; upstream has one column.
+                    .Set("referral_outcome", x.ReferralPartyResults ?? x.ReferralOutcome)
+                    .Set("consult_id", await s.IdAsync("consults", x.ConsultId))
+                    .Set("created_at", Ts(x.CreatedAt))
+                    .Set("updated_at", Ts(x.UpdatedAt))
+                    .Set("referred_to_id", await s.UuidAsync("referral_partners", x.ReferredToId))
+                    .Set("member_in_charge_id", await s.UuidAsync(Users, x.MemberInChargeId))
+                    .Set("guardians_contacted", x.GuardiansContacted is { } g ? Label(g) : null, "public.guardians_contacted")
+                    .Set("class_of_service", x.ClassOfService is { } c ? Label(c) : null, "public.referral_service_class")
+                    .Set("description_of_service", x.DescriptionOfService)
+                    .Set("patient_summary_from_screening", x.PatientSummaryFromScreening)
+                    .Set("remarks_at_booth", x.RemarksAtBooth)
+                    .Set("referral_run_id", await s.IdAsync("referral_runs", x.ReferralRunId))
+                    .Set("member_on_run_id", await s.UuidAsync(Users, x.MemberOnRunId))
+                    .Set("present_at_referral_party", x.PresentAtReferralParty)
+                    .Set("follow_up", x.FollowUp)
+                    .Set("doctors_updated", x.DoctorsUpdated)
+                    .Set("amount_paid_usd", x.AmountPaidUsd)
+                    .Set("amount_paid_riels", x.AmountPaidRiels)
+                    .Set("member_who_paid_id", await s.UuidAsync(Users, x.MemberWhoPaidId))
+        );
+
+        yield return Entity<StoredFile>(
+            "files",
+            async (x, s) =>
+                new UpRow()
+                    .Set("patient_id", await s.IdAsync("patients", x.PatientId))
+                    .Set("s3_key", x.StoredFileName)
+                    .Set("content_type", ContentTypeOf(x.FileName))
+                    .Set("file_name", x.FileName)
+                    .Set("description", x.Description)
+                    .Set("is_deleted", x.IsDeleted)
+                    .Set("created_at", Ts(x.CreatedAt))
+        );
+
+        yield return Entity<DentalConsult>(
+            "dental",
+            async (x, s) => await MapDentalAsync(x, s),
+            include: q => q.Include(x => x.Attachments),
+            after: async (x, s, id) =>
+            {
+                var dentalId = int.Parse(id);
+                var visitId = await s.IdAsync("visits", x.VisitId);
+                await s.ExecuteAsync("DELETE FROM public.dental_diagnosis WHERE dental_id = @d", ("d", dentalId));
+                foreach (var diagnosis in x.Diagnoses.Where(d => !string.IsNullOrWhiteSpace(d)))
+                {
+                    await s.ExecuteAsync(
+                        "INSERT INTO public.dental_diagnosis (dental_id, description) VALUES (@d, @t)",
+                        ("d", dentalId),
+                        ("t", diagnosis.Trim())
+                    );
+                }
+
+                await s.ExecuteAsync("DELETE FROM public.dental_attachments WHERE visit_id = @v", ("v", visitId));
+                foreach (var fileId in x.Attachments.Select(a => a.FileId).Distinct())
+                {
+                    await s.ExecuteAsync(
+                        "INSERT INTO public.dental_attachments (visit_id, file_id) VALUES (@v, @f)",
+                        ("v", visitId),
+                        ("f", await s.IdAsync("files", fileId))
+                    );
+                }
+            },
+            beforeDelete: async (s, id) =>
+            {
+                await s.ExecuteAsync("DELETE FROM public.dental_diagnosis WHERE dental_id = @d", ("d", int.Parse(id)));
+            }
+        );
+
+        yield return Entity<MedicationActiveIngredient>(
+            "medication_active_ingredients",
+            (x, s) =>
+                Task.FromResult(
+                    new UpRow()
+                        .Set("name", Trunc(x.Name))
+                        .Set("unit_of_measurement", Trunc(x.UnitOfMeasurement))
+                        .Set("fall_below", x.FallBelow)
+                        .Set("remarks", x.Remarks)
+                )
+        );
+
+        yield return Entity<MedicationBrand>(
+            "medication_brands",
+            async (x, s) =>
+                new UpRow()
+                    .Set("name", Trunc(x.Name))
+                    .Set("active_ingredient_id", await s.IdAsync("medication_active_ingredients", x.ActiveIngredientId))
+                    .Set("remarks", x.Remarks)
+        );
+
+        // Quantity is what is on the shelf. Reservations (SaBai's ReservedQuantity) have no upstream
+        // column: upstream reserves a whole batch row by status, so they are not sent.
+        yield return Entity<MedicationStock>(
+            "medication_stock",
+            async (x, s) =>
+                new UpRow()
+                    .Set("medication_brand_id", await s.IdAsync("medication_brands", x.MedicationBrandId))
+                    .Set("quantity", x.Quantity)
+                    .Set("expiry", Ts(x.Expiry))
+                    .Set("location", Trunc(x.Location))
+                    .Set("stock_status", Label(x.StockStatus), "public.medication_status")
+                    .Set("remarks", x.Remarks)
+        );
+
+        yield return Entity<Order>(
+            "orders",
+            async (x, s) =>
+                new UpRow()
+                    .Set("consult_id", await s.IdAsync("consults", x.ConsultId))
+                    .Set("dosage_instructions", x.DosageInstructions)
+                    .Set("status", Label(x.Status), "public.order_status")
+                    .Set("quantity", x.Quantity),
+            include: q => q.Include(x => x.Allocations),
+            after: async (x, s, id) =>
+            {
+                var orderId = int.Parse(id);
+                await s.ExecuteAsync("DELETE FROM public.order_items WHERE order_id = @o", ("o", orderId));
+                foreach (var stockId in x.Allocations.Select(a => a.StockId).Distinct())
+                {
+                    await s.ExecuteAsync(
+                        "INSERT INTO public.order_items (order_id, stock_id) VALUES (@o, @s)",
+                        ("o", orderId),
+                        ("s", await s.IdAsync("medication_stock", stockId))
+                    );
+                }
+            },
+            beforeDelete: async (s, id) =>
+            {
+                await s.ExecuteAsync("DELETE FROM public.order_items WHERE order_id = @o", ("o", int.Parse(id)));
+            }
+        );
+
+        yield return Entity<Broadcast>(
+            "broadcasts",
+            (x, s) =>
+                Task.FromResult(
+                    new UpRow()
+                        .Set("title", Trunc(x.Title))
+                        .Set("body", x.Body)
+                        .Set("severity", Label(x.Severity), "public.broadcast_severity")
+                        // Upstream links the sender to a users row; SaBai only keeps the name.
+                        .Set("created_by", null)
+                        .Set("created_at", Ts(x.CreatedAt))
+                        .Set("published_at", x.PublishedAt is { } p ? Ts(p) : null)
+                        .Set("attempts", x.Attempts)
+                )
+        );
+    }
+
+    private static async Task<UpRow> MapDentalAsync(DentalConsult x, UpstreamSession s) =>
+        new UpRow()
+            .Set("visit_id", await s.IdAsync("visits", x.VisitId))
+            .Set("previous_dental_visit", YesNo(x.PreviousDentalVisit), "public.dental_yes_no_unknown")
+            .Set("extraction", x.Extraction)
+            .Set("previous_dental_treatment", YesNo(x.PreviousDentalTreatment), "public.dental_yes_no_unknown")
+            .Set("toothache", x.Toothache)
+            .Set("dental_trauma", x.DentalTrauma)
+            .Set("current_toothache", x.CurrentToothache)
+            .Set("tooth_sensitivity", x.ToothSensitivity)
+            .Set("bleeding_gums", x.BleedingGums)
+            .Set(
+                "brushing_frequency",
+                x.BrushingFrequency switch
+                {
+                    null => null,
+                    BrushingFrequency.Once => "once",
+                    BrushingFrequency.Twice => "twice",
+                    BrushingFrequency.ThreeOrMore => "3+ times",
+                    BrushingFrequency.Occasionally => "occasionally",
+                    BrushingFrequency.Never => "never",
+                    var other => throw new InvalidOperationException($"unknown brushing frequency {other}"),
+                },
+                "public.dental_brushing_frequency"
+            )
+            .Set("fluoride_toothpaste", YesNo(x.FluorideToothpaste), "public.dental_yes_no_unknown")
+            .Set("sugar_consumption", Lower(x.SugarConsumption), "public.dental_sugar_consumption")
+            .Set("other_dental_history", Trunc(x.OtherDentalHistory))
+            .Set("chief_complaint", Trunc(x.ChiefComplaint))
+            .Set("facial_symmetry", Lower(x.FacialSymmetry), "public.dental_facial_symmetry")
+            .Set("facial_swelling", IsPresent(x.FacialSwelling))
+            .Set(
+                "lymphadenopathy",
+                x.Lymphadenopathy switch
+                {
+                    null => null,
+                    Lymphadenopathy.NotAssessed => "not assessed",
+                    var v => v.ToString().ToLowerInvariant(),
+                },
+                "public.dental_absent_present_not_assessed"
+            )
+            .Set("mouth_opening", Lower(x.MouthOpening), "public.dental_normal_limited")
+            .Set("oral_hygiene", Lower(x.OralHygiene), "public.dental_oral_hygiene")
+            .Set("plaque", Lower(x.Plaque), "public.dental_plaque")
+            .Set("calculus", IsPresent(x.Calculus))
+            .Set("gingival_condition", Lower(x.GingivalCondition), "public.dental_gingival_condition")
+            .Set(
+                "caries",
+                x.Caries switch
+                {
+                    null => null,
+                    CariesStatus.NonCavitated => "non-cavitated",
+                    var v => v.ToString().ToLowerInvariant(),
+                },
+                "public.dental_caries"
+            )
+            .Set("missing_teeth", IsPresent(x.MissingTeeth))
+            .Set("fractured_teeth", IsPresent(x.FracturedTeeth))
+            .Set("mucosal_lesions", IsPresent(x.MucosalLesions))
+            .Set(
+                "malocclusion",
+                x.Malocclusion switch
+                {
+                    null => null,
+                    Malocclusion.NotSuspected => "not suspected",
+                    var v => v.ToString().ToLowerInvariant(),
+                },
+                "public.dental_malocclusion"
+            )
+            .Set("fluoride_status", Done(x.FluorideDone), "public.dental_done_not_done")
+            .Set("fluoride_operator", Trunc(x.FluorideOperator))
+            .Set("fluoride_tooth_number", Trunc(x.FluorideToothNumbers))
+            .Set("sealant_status", Done(x.SealantDone), "public.dental_done_not_done")
+            .Set("sealant_operator", Trunc(x.SealantOperator))
+            .Set("sealant_tooth_number", Trunc(x.SealantToothNumbers))
+            .Set("sdf_status", Done(x.SdfDone), "public.dental_done_not_done")
+            .Set("sdf_operator", Trunc(x.SdfOperator))
+            .Set("sdf_tooth_number", Trunc(x.SdfToothNumbers))
+            .Set("scaling_status", Done(x.ScalingDone), "public.dental_done_not_done")
+            .Set("scaling_operator", Trunc(x.ScalingOperator))
+            .Set("scaling_tooth_number", Trunc(x.ScalingToothNumbers))
+            .Set("remarks", Trunc(x.Remarks))
+            .Set(
+                "referred_for",
+                x.ReferredFor switch
+                {
+                    null => null,
+                    DentalReferralType.NotReferred => "not referred",
+                    var v => v.ToString().ToLowerInvariant(),
+                },
+                "public.dental_referral_reason"
+            )
+            .Set("referral_priority", Lower(x.ReferralPriority), "public.dental_referral_priority")
+            .Set("referral_notes", Trunc(x.ReferralNotes))
+            .Set("recommended_facility", Trunc(x.RecommendedFacility))
+            .Set("mouth_photo_file_id", await s.IdAsync("files", x.ImageFileId))
+            .Set("created_at", x.RecordedAt is { } r ? Tz(r) : null);
+
+    /// <summary>The enum's JSON name when it has one (<c>male</c>, <c>PENDING</c>, <c>Ear Nose Throat</c>), else its name.</summary>
+    public static string Label<T>(T value)
+        where T : struct, Enum =>
+        typeof(T).GetField(value.ToString())?.GetCustomAttribute<JsonStringEnumMemberNameAttribute>()?.Name
+        ?? value.ToString();
+
+    /// <summary>
+    /// Upstream has New, Seen and Completed. SaBai's older states fold into the nearest one so the
+    /// legacy app can still show them.
+    /// </summary>
+    public static string ReferralStateLabel(ReferralState state) =>
+        state switch
+        {
+            ReferralState.New or ReferralState.None => "New",
+            ReferralState.Seen or ReferralState.Outgoing => "Seen",
+            _ => "Completed",
+        };
+
+    private static string? Lower<T>(T? value)
+        where T : struct, Enum => value?.ToString().ToLowerInvariant();
+
+    private static string? YesNo(YesNoUnknown? value) => Lower(value);
+
+    private static bool? IsPresent(AbsentPresent? value) =>
+        value is null ? null : value == AbsentPresent.Present;
+
+    private static string? Done(bool? value) =>
+        value switch
+        {
+            null => null,
+            true => "done",
+            false => "not done",
+        };
+
+    /// <summary>Cuts text to upstream's <c>varchar(255)</c>.</summary>
+    public static string? Trunc(string? value) =>
+        value is { Length: > 255 } ? value[..255] : value;
+
+    /// <summary>For <c>timestamp with time zone</c> columns.</summary>
+    internal static DateTimeOffset Tz(DateTimeOffset value) => value.ToUniversalTime();
+
+    /// <summary>For <c>timestamp without time zone</c> columns, which upstream fills with UTC.</summary>
+    internal static DateTime Ts(DateTimeOffset value) =>
+        DateTime.SpecifyKind(value.UtcDateTime, DateTimeKind.Unspecified);
+
+    internal static string ContentTypeOf(string fileName) =>
+        Path.GetExtension(fileName).ToLowerInvariant() switch
+        {
+            ".pdf" => "application/pdf",
+            ".jpg" or ".jpeg" => "image/jpeg",
+            ".png" => "image/png",
+            ".docx" => "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+            _ => "application/octet-stream",
+        };
+}

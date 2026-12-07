@@ -1,3 +1,4 @@
+using SaBai.API.Sync;
 using Amazon.S3;
 using Amazon.S3.Model;
 using Microsoft.EntityFrameworkCore;
@@ -11,7 +12,7 @@ using SaBai.Import;
 using SaBai.Import.Importing;
 using SaBai.Import.Upstream;
 using SaBai.Tests.Support;
-using Ids = SaBai.Import.Importing.DeterministicIds;
+using Ids = SaBai.API.Sync.DeterministicIds;
 
 namespace SaBai.Tests.Import;
 

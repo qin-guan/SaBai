@@ -1,6 +1,7 @@
 using Amazon.S3;
 using FastEndpoints;
 using SaBai.API.Auth;
+using SaBai.API.Caching;
 using SaBai.API.Data;
 using SaBai.API.Storage;
 
@@ -10,6 +11,7 @@ public sealed class Endpoint(
     AppDbContext db,
     IAmazonS3 s3,
     RustFsSettings storage,
+    StoredObjectCache objects,
     ILogger<Endpoint> logger
 ) : Endpoint<Request>
 {
@@ -33,6 +35,7 @@ public sealed class Endpoint(
         await db.SaveChangesAsync(ct);
 
         await PatientPhoto.DeleteObjectAsync(s3, storage, key, logger, ct);
+        objects.Forget(key);
         await Send.NoContentAsync(ct);
     }
 }

@@ -24,6 +24,7 @@ export function useVillageCodesList(includeHidden: MaybeRefOrGetter<boolean>) {
   return useQuery({
     queryKey: computed(() => queryKeys.villageCodesList(toValue(includeHidden))),
     queryFn: ({ signal }) => fetchVillageCodes(toValue(includeHidden), signal),
+    staleTime: REFERENCE_DATA_STALE_MS,
   })
 }
 

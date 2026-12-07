@@ -32,6 +32,7 @@ export function useReferralRunsList(options: { enabled?: MaybeRefOrGetter<boolea
   return useQuery({
     queryKey: queryKeys.referralRuns(),
     queryFn: ({ signal }) => fetchReferralRuns(signal),
+    staleTime: REFERENCE_DATA_STALE_MS,
     enabled: computed(() => toValue(options.enabled) ?? true),
   })
 }

@@ -28,6 +28,7 @@ export function useReferralPartnersList() {
   return useQuery({
     queryKey: queryKeys.referralPartners(),
     queryFn: ({ signal }) => fetchReferralPartners(signal),
+    staleTime: REFERENCE_DATA_STALE_MS,
   })
 }
 

@@ -67,6 +67,7 @@ export function useMedicationBrands(options: { enabled?: MaybeRefOrGetter<boolea
   return useQuery({
     queryKey: queryKeys.medicationBrands(),
     queryFn: ({ signal }) => fetchMedicationBrands(signal),
+    staleTime: REFERENCE_DATA_STALE_MS,
     enabled: () => toValue(options.enabled) ?? true,
   })
 }
@@ -75,6 +76,7 @@ export function useMedicationBrandsWithIngredient() {
   return useQuery({
     queryKey: queryKeys.medicationBrandsWithIngredient(),
     queryFn: ({ signal }) => fetchMedicationBrandsWithIngredient(signal),
+    staleTime: REFERENCE_DATA_STALE_MS,
   })
 }
 
@@ -82,6 +84,7 @@ export function useMedicationIngredients() {
   return useQuery({
     queryKey: queryKeys.medicationIngredients(),
     queryFn: ({ signal }) => fetchMedicationIngredients(signal),
+    staleTime: REFERENCE_DATA_STALE_MS,
   })
 }
 

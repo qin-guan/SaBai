@@ -1,11 +1,14 @@
 using FastEndpoints;
 using Microsoft.EntityFrameworkCore;
 using SaBai.API.Auth;
+using SaBai.API.Caching;
 using SaBai.API.Data;
+using SaBai.API.Domain;
 
 namespace SaBai.API.Endpoints.VillageCodes.List.Get;
 
-public sealed class Endpoint(AppDbContext db) : Endpoint<Request, Response>
+public sealed class Endpoint(SharedReadCache cache, IServiceScopeFactory scopes)
+    : Endpoint<Request, Response>
 {
     public override void Configure()
     {
@@ -14,10 +17,23 @@ public sealed class Endpoint(AppDbContext db) : Endpoint<Request, Response>
         Summary(s => s.Summary = "List village codes");
     }
 
-    public override async Task HandleAsync(Request req, CancellationToken ct)
+    public override async Task HandleAsync(Request req, CancellationToken ct) =>
+        await Send.OkAsync(
+            await cache.GetOrReadAsync(
+                req.IncludeHidden ? "village-codes/all" : "village-codes",
+                [typeof(VillageCode)],
+                scopes,
+                (services, token) =>
+                    ReadAsync(services.GetRequiredService<AppDbContext>(), req.IncludeHidden, token),
+                ct
+            ),
+            ct
+        );
+
+    private static async Task<Response> ReadAsync(AppDbContext db, bool includeHidden, CancellationToken ct)
     {
         var query = db.VillageCodes.AsNoTracking().AsQueryable();
-        if (!req.IncludeHidden)
+        if (!includeHidden)
         {
             query = query.Where(x => x.IsVisible);
         }
@@ -36,6 +52,6 @@ public sealed class Endpoint(AppDbContext db) : Endpoint<Request, Response>
             ))
             .ToListAsync(ct);
 
-        await Send.OkAsync(new Response(codes), ct);
+        return new Response(codes);
     }
 }

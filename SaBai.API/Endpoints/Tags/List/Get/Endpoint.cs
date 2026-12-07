@@ -1,11 +1,14 @@
 using FastEndpoints;
 using Microsoft.EntityFrameworkCore;
 using SaBai.API.Auth;
+using SaBai.API.Caching;
 using SaBai.API.Data;
+using SaBai.API.Domain;
 
 namespace SaBai.API.Endpoints.Tags.List.Get;
 
-public sealed class Endpoint(AppDbContext db) : EndpointWithoutRequest<Response>
+public sealed class Endpoint(SharedReadCache cache, IServiceScopeFactory scopes)
+    : EndpointWithoutRequest<Response>
 {
     public override void Configure()
     {
@@ -14,7 +17,19 @@ public sealed class Endpoint(AppDbContext db) : EndpointWithoutRequest<Response>
         Summary(s => s.Summary = "List all known freeform tags");
     }
 
-    public override async Task HandleAsync(CancellationToken ct)
+    public override async Task HandleAsync(CancellationToken ct) =>
+        await Send.OkAsync(
+            await cache.GetOrReadAsync(
+                "tags",
+                [typeof(Tag)],
+                scopes,
+                (services, token) => ReadAsync(services.GetRequiredService<AppDbContext>(), token),
+                ct
+            ),
+            ct
+        );
+
+    private static async Task<Response> ReadAsync(AppDbContext db, CancellationToken ct)
     {
         var tags = await db
             .Tags.AsNoTracking()
@@ -22,6 +37,6 @@ public sealed class Endpoint(AppDbContext db) : EndpointWithoutRequest<Response>
             .Select(x => x.Name)
             .ToListAsync(ct);
 
-        await Send.OkAsync(new Response(tags), ct);
+        return new Response(tags);
     }
 }

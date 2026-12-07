@@ -1,16 +1,15 @@
 using Amazon.S3;
-using Amazon.S3.Model;
 using FastEndpoints;
 using Microsoft.EntityFrameworkCore;
 using SaBai.API.Auth;
+using SaBai.API.Caching;
 using SaBai.API.Data;
 using SaBai.API.Domain;
 using SaBai.API.Storage;
 
 namespace SaBai.API.Endpoints.Patients.Photo.Get;
 
-public sealed class Endpoint(AppDbContext db, IAmazonS3 s3, RustFsSettings storage)
-    : Endpoint<Request>
+public sealed class Endpoint(AppDbContext db, StoredObjectCache objects) : Endpoint<Request>
 {
     public override void Configure()
     {
@@ -21,9 +20,13 @@ public sealed class Endpoint(AppDbContext db, IAmazonS3 s3, RustFsSettings stora
 
     public override async Task HandleAsync(Request req, CancellationToken ct)
     {
+        // Only the photo's key is needed, not the whole patient row.
         var patient = await db
             .Patients.AsNoTracking()
-            .FirstOrNotFoundAsync(x => x.Id == req.Id, "Patient was not found.", ct);
+            .Where(x => x.Id == req.Id)
+            .Select(x => new { x.Id, x.PhotoStoredFileName })
+            .FirstOrDefaultAsync(ct)
+            ?? throw new NotFoundException("Patient was not found.");
 
         if (string.IsNullOrWhiteSpace(patient.PhotoStoredFileName))
         {
@@ -32,14 +35,9 @@ public sealed class Endpoint(AppDbContext db, IAmazonS3 s3, RustFsSettings stora
 
         try
         {
-            using var obj = await s3.GetObjectAsync(
-                new GetObjectRequest
-                {
-                    BucketName = storage.Bucket,
-                    Key = patient.PhotoStoredFileName,
-                },
-                ct
-            );
+            // Every new photo gets a new key, so the copy kept in memory is never out of date.
+            var photo = await objects.GetAsync(patient.PhotoStoredFileName, ct);
+            await using var content = photo.Content;
 
             // The key's extension was derived from the photo's bytes on upload.
             var contentType = FileSignatures.ContentTypeOfStored(patient.PhotoStoredFileName);
@@ -47,9 +45,9 @@ public sealed class Endpoint(AppDbContext db, IAmazonS3 s3, RustFsSettings stora
                 FileSignatures.DownloadContentSecurityPolicy;
 
             await Send.StreamAsync(
-                obj.ResponseStream,
+                content,
                 $"patient-{patient.Id}{Path.GetExtension(patient.PhotoStoredFileName)}",
-                obj.ContentLength,
+                photo.Length,
                 contentType,
                 cancellation: ct
             );

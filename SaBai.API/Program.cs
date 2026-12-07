@@ -7,6 +7,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using QuestPDF.Infrastructure;
 using SaBai.API.Auth;
+using SaBai.API.Caching;
 using SaBai.API.Data;
 using SaBai.API.Domain;
 using SaBai.API.FaceRecognition;
@@ -66,6 +67,14 @@ builder.Services.AddSingleton(sp => RustFsS3.Read(sp.GetRequiredService<IConfigu
 builder.Services.AddSingleton<Amazon.S3.IAmazonS3>(sp =>
     RustFsS3.CreateClient(sp.GetRequiredService<RustFsSettings>())
 );
+
+// In-memory caches that keep repeated reads off the database and the bucket: large list reads
+// shared by every user (invalidated by writes, see ChangeVersions) and photo/file bytes.
+builder.Services.Configure<CachingOptions>(builder.Configuration.GetSection(CachingOptions.SectionName));
+var changeVersions = new ChangeVersions();
+builder.Services.AddSingleton(changeVersions);
+builder.Services.AddSingleton<SharedReadCache>();
+builder.Services.AddSingleton<StoredObjectCache>();
 
 var auth =
     builder.Configuration.GetSection(AuthSettings.SectionName).Get<AuthSettings>()
@@ -166,7 +175,8 @@ builder.Services.AddHostedService<SaBai.API.Sync.UpstreamSyncWorker>();
 var syncInterceptor = new SaBai.API.Sync.SyncOutboxInterceptor(syncSignal, TimeProvider.System, upstreamSync.IsActive);
 builder.AddNpgsqlDbContext<AppDbContext>(
     connectionName: "sabai",
-    configureDbContextOptions: options => options.AddInterceptors(auditInterceptor, syncInterceptor)
+    configureDbContextOptions: options =>
+        options.AddInterceptors(auditInterceptor, syncInterceptor, new ChangeVersionInterceptor(changeVersions))
 );
 builder.AddQdrantClient("qdrant");
 builder.AddFaceRecognition();

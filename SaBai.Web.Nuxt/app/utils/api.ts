@@ -20,6 +20,14 @@ export const apiConfig = {
 };
 
 /**
+ * How long reference lists (village codes, tags, medication brands and
+ * ingredients, referral partners and runs) are used without asking the API
+ * again. They rarely change, and this device's own edits update them in the
+ * cache at once; edits made on other devices show up within this time.
+ */
+export const REFERENCE_DATA_STALE_MS = 5 * 60 * 1000;
+
+/**
  * Query keys. Prefix-based so related data can be invalidated together
  * (e.g. invalidating ["patients"] refreshes the list, details and visits).
  */

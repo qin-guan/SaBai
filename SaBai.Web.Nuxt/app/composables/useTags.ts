@@ -6,5 +6,6 @@ export function useTags() {
   return useQuery({
     queryKey: queryKeys.tags(),
     queryFn: ({ signal }) => fetchTags(signal),
+    staleTime: REFERENCE_DATA_STALE_MS,
   });
 }

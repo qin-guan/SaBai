@@ -9,7 +9,7 @@ import { notificationTargetUrl, parsePushPayload } from '../utils/pushPayload'
  * Service worker of the installed PWA:
  * 1. Precaches the app shell (JS, CSS, HTML, icons, fonts) via Workbox.
  * 2. Serves the cached shell for app routes when offline (never for `/api`).
- * 3. Caches patient photos (`StaleWhileRevalidate`) and static fonts (`CacheFirst`).
+ * 3. Caches patient photos (`StaleWhileRevalidate`), uploaded files and static fonts (`CacheFirst`).
  * 4. Handles Web Push notifications and notification clicks.
  *
  * API data is not cached here: the app keeps it in IndexedDB (app/offline).
@@ -47,20 +47,32 @@ registerRoute(
   }),
 )
 
-// Cache patient photos & uploaded file previews for offline viewing.
+// Patient photos and uploaded files, kept for offline viewing. Both routes share
+// one cache (and so one expiration policy), which is cleared on sign-out
+// (app/offline/runtime.ts).
+const patientMediaExpiration = new ExpirationPlugin({
+  maxEntries: 250,
+  maxAgeSeconds: 7 * 24 * 60 * 60,
+})
+
+// A patient's photo can be replaced under the same URL, so show the cached one and refresh it.
 registerRoute(
   ({ url, request }) =>
-    request.method === 'GET'
-    && (/^\/api\/patients\/[^/]+\/photo$/.test(url.pathname)
-      || /^\/api\/files\/[^/]+\/content$/.test(url.pathname)),
+    request.method === 'GET' && /^\/api\/patients\/[^/]+\/photo$/.test(url.pathname),
   new StaleWhileRevalidate({
     cacheName: 'sabai-patient-media',
-    plugins: [
-      new ExpirationPlugin({
-        maxEntries: 250,
-        maxAgeSeconds: 7 * 24 * 60 * 60,
-      }),
-    ],
+    plugins: [patientMediaExpiration],
+  }),
+)
+
+// A file's content never changes after upload (a new upload is a new file id), so a
+// cached copy is served without asking the API again.
+registerRoute(
+  ({ url, request }) =>
+    request.method === 'GET' && /^\/api\/files\/[^/]+\/content$/.test(url.pathname),
+  new CacheFirst({
+    cacheName: 'sabai-patient-media',
+    plugins: [patientMediaExpiration],
   }),
 )
 

@@ -434,6 +434,7 @@ public sealed class DatabaseSourceImportTests(AppFixture fixture)
         var why = $"first run orders: created {firstRun["orders"].Created}, updated {firstRun["orders"].Updated}, skipped {firstRun["orders"].Skipped}, failed {firstRun["orders"].Failed}; "
             + $"re-run orders: created {rerun["orders"].Created}, updated {rerun["orders"].Updated}, skipped {rerun["orders"].Skipped}, failed {rerun["orders"].Failed}; "
             + $"first failures: {string.Join(" | ", firstRun.Failures.Where(x => x.Entity == "orders").Select(x => $"{x.Key}: {x.Reason}"))}; "
+            + $"first stock failures: {string.Join(" | ", firstRun.Failures.Where(x => x.Entity != "orders").Select(x => $"{x.Entity} {x.Key}: {x.Reason}"))}; "
             + $"re-run failures: {string.Join(" | ", rerun.Failures.Where(x => x.Entity == "orders").Select(x => $"{x.Key}: {x.Reason}"))}; "
             + $"first notes: {string.Join(" | ", firstRun.Notes.Where(x => x.Contains("order")))}; re-run notes: {string.Join(" | ", rerun.Notes.Where(x => x.Contains("order")))}";
         await Assert.That(rerun["orders"].Created + rerun["orders"].Updated).IsEqualTo(0).Because(why);

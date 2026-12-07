@@ -436,6 +436,8 @@ public sealed class DatabaseSourceImportTests(AppFixture fixture)
             + $"first failures: {string.Join(" | ", firstRun.Failures.Where(x => x.Entity == "orders").Select(x => $"{x.Key}: {x.Reason}"))}; "
             + $"first stock failures: {string.Join(" | ", firstRun.Failures.Where(x => x.Entity != "orders").Select(x => $"{x.Entity} {x.Key}: {x.Reason}"))}; "
             + $"re-run failures: {string.Join(" | ", rerun.Failures.Where(x => x.Entity == "orders").Select(x => $"{x.Key}: {x.Reason}"))}; "
+            + $"first stock: created {firstRun["stock"].Created}, updated {firstRun["stock"].Updated}, skipped {firstRun["stock"].Skipped}, failed {firstRun["stock"].Failed}, fetched {firstRun["stock"].Fetched}; "
+            + $"first stock notes: {string.Join(" | ", firstRun.Notes.Where(x => x.StartsWith("stock") || x.Contains("empty") || x.Contains("dispensed")))}; "
             + $"first notes: {string.Join(" | ", firstRun.Notes.Where(x => x.Contains("order")))}; re-run notes: {string.Join(" | ", rerun.Notes.Where(x => x.Contains("order")))}";
         await Assert.That(rerun["orders"].Created + rerun["orders"].Updated).IsEqualTo(0).Because(why);
         await Assert.That(rerun["stock"].Created + rerun["stock"].Updated).IsEqualTo(0);

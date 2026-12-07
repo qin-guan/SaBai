@@ -25,6 +25,16 @@ describe("orderableIngredients", () => {
     ]);
   });
 
+  it("lists medicines alphabetically whatever the case or the order they arrive in", () => {
+    const mixed = [
+      { ingredientId: "z", ingredientName: "zinc", unitOfMeasurement: "tablet", availableQuantity: 1 },
+      { ingredientId: "c", ingredientName: "Cetirizine", unitOfMeasurement: "tablet", availableQuantity: 1 },
+      { ingredientId: "a", ingredientName: "amoxicillin", unitOfMeasurement: "capsule", availableQuantity: 1 },
+      { ingredientId: "b", ingredientName: "Bisacodyl", unitOfMeasurement: "tablet", availableQuantity: 1 },
+    ];
+    expect(orderableIngredients(mixed).map((o) => o.name)).toEqual(["amoxicillin", "Bisacodyl", "Cetirizine", "zinc"]);
+  });
+
   it("takes off what other lines of the same form ask for", () => {
     const options = orderableIngredients(rows, { staged: new Map([["p", 15]]) });
     expect(options.find((o) => o.ingredientId === "p")!.remaining).toBe(5);

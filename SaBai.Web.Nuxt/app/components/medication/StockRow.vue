@@ -32,13 +32,15 @@ const canSplit = computed(() => props.item.availableQuantity > 0)
 const expiry = computed(() => batchExpiryFlag(props.item))
 const expiryText = computed(() => expiryNote(props.item.expiry))
 const inactive = computed(() => props.item.stockStatus !== 'active')
+/** Strength written in the remarks is shown beside the name (saved data is unchanged). */
+const display = computed(() => stockMedicineDisplay(props.item.brandName, props.item.remarks))
 const label = computed(() => `${props.item.brandName} at ${props.item.location}`)
 </script>
 
 <template>
   <TableRow :data-stock-id="item.id" :class="inactive && 'text-muted-foreground'">
     <TableCell data-stack="title" class="min-w-32">
-      <span :class="props.repeatedBrand ? 'md:font-normal md:text-muted-foreground' : 'font-semibold'">{{ item.brandName }}</span>
+      <span :class="props.repeatedBrand ? 'md:font-normal md:text-muted-foreground' : 'font-semibold'">{{ display.name }}</span>
       <span class="font-normal text-muted-foreground md:hidden"> · {{ item.location }}</span>
     </TableCell>
     <TableCell data-label="Location" class="min-w-28 max-md:hidden!">
@@ -75,8 +77,8 @@ const label = computed(() => `${props.item.brandName} at ${props.item.location}`
     <TableCell data-label="Status">
       <StockStatusBadge :status="item.stockStatus" />
     </TableCell>
-    <TableCell data-label="Remarks" class="max-w-56 min-w-24 whitespace-normal" :class="!item.remarks && 'max-md:hidden!'">
-      <span class="line-clamp-2 text-xs touch:text-sm" :title="item.remarks ?? undefined">{{ item.remarks }}</span>
+    <TableCell data-label="Remarks" class="max-w-56 min-w-24 whitespace-normal" :class="!display.remarks && 'max-md:hidden!'">
+      <span class="line-clamp-2 text-xs touch:text-sm" :title="display.remarks || undefined">{{ display.remarks }}</span>
     </TableCell>
     <TableCell data-stack="actions">
       <div class="flex justify-end gap-1">

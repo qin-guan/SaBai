@@ -51,4 +51,21 @@ describe("dental form mapping", () => {
     expect(body.remarks).toBe("note");
     expect(body.diagnoses).toEqual(["a"]);
   });
+
+  it("round-trips the mouth photo id so a save never clears it", () => {
+    const photo = "0192e0c0-0000-7000-8000-000000000001";
+    const values = toDentalFormValues({ imageFileId: photo } as unknown as DentalResponse);
+    expect(values.imageFileId).toBe(photo);
+    expect((toDentalRequest(values) as Record<string, unknown>).imageFileId).toBe(photo);
+  });
+
+  it("sends no mouth photo as null, also for older cached records and drafts without the field", () => {
+    const fresh = toDentalFormValues({ chiefComplaint: "x" } as unknown as DentalResponse);
+    expect(fresh.imageFileId).toBe("");
+    expect((toDentalRequest(fresh) as Record<string, unknown>).imageFileId).toBeNull();
+
+    const draft = { ...fresh };
+    delete draft.imageFileId;
+    expect((toDentalRequest(draft) as Record<string, unknown>).imageFileId).toBeNull();
+  });
 });

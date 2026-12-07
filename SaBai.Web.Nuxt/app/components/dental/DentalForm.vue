@@ -21,6 +21,7 @@ const SECTIONS = [
   { id: 'treatment-provided', title: 'Treatment Provided', tab: 'Treatment Provided' },
   { id: 'referral', title: 'Referral', tab: 'Referral' },
   { id: 'remarks', title: 'Remarks', tab: 'Remarks' },
+  { id: 'mouth-photo', title: 'Mouth Photo', tab: 'Mouth Photo' },
   { id: 'attachments', title: 'Attachments', tab: 'Attachments' },
 ] as const
 
@@ -43,7 +44,9 @@ watch([data, isLoading], () => {
     return
   const values = toDentalFormValues(data.value)
   load(values)
-  form.value = draft.resume(values)
+  const resumed = draft.resume(values)
+  // A draft saved before the mouth photo existed has no id: keep the saved photo.
+  form.value = { ...resumed, imageFileId: resumed.imageFileId ?? values.imageFileId }
 }, { immediate: true })
 
 function addDiagnosis() {
@@ -246,7 +249,11 @@ const extraIds = { brushingFrequency: useId(), sugarConsumption: useId(), referr
         </FormField>
       </AppPanel>
 
-      <AppPanel :id="SECTIONS[7].id" :step="8" :title="SECTIONS[7].title" description="X-rays, photos and reports for this consultation.">
+      <AppPanel :id="SECTIONS[7].id" :step="8" :title="SECTIONS[7].title" description="A photo of the patient's mouth.">
+        <MouthPhotoSection v-model="form.imageFileId" :patient-id="props.patientId" :saved-file-id="data?.imageFileId" />
+      </AppPanel>
+
+      <AppPanel :id="SECTIONS[8].id" :step="9" :title="SECTIONS[8].title" description="X-rays, photos and reports for this consultation.">
         <DentalAttachments :visit-id="props.visitId" :patient-id="props.patientId" :saved="!!data?.id" />
       </AppPanel>
     </div>

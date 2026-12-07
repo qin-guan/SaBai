@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { formatFileSize, MAX_UPLOAD_BYTES, uploadFileError } from '~/utils/attachments'
+import { formatFileSize, imageFileError, MAX_UPLOAD_BYTES, uploadFileError } from '~/utils/attachments'
 
 describe('uploadFileError', () => {
   it('accepts PDF, JPEG, PNG and DOCX up to 25 MB', () => {
@@ -26,5 +26,25 @@ describe('formatFileSize', () => {
     // The API types the size as a bigint.
     expect(formatFileSize(BigInt(3072))).toBe('3 KB')
     expect(formatFileSize(-1)).toBe('')
+  })
+})
+
+describe('imageFileError', () => {
+  it('accepts JPEG and PNG up to 25 MB', () => {
+    for (const name of ['mouth.jpg', 'mouth.JPEG', 'mouth.png'])
+      expect(imageFileError({ name, size: 1000 })).toBeNull()
+    expect(imageFileError({ name: 'big.png', size: MAX_UPLOAD_BYTES })).toBeNull()
+  })
+
+  it('refuses documents and other files that uploadFileError would take', () => {
+    expect(imageFileError({ name: 'report.pdf', size: 10 })).toContain('Only JPEG and PNG')
+    expect(imageFileError({ name: 'report.docx', size: 10 })).toContain('Only JPEG and PNG')
+    expect(imageFileError({ name: 'noext', size: 10 })).toContain('Only JPEG and PNG')
+  })
+
+  it('says why an image is refused', () => {
+    expect(imageFileError({ name: 'empty.png', size: 0 })).toContain('empty')
+    expect(imageFileError({ name: 'big.png', size: MAX_UPLOAD_BYTES + 1 })).toContain('too large')
+    expect(imageFileError({ name: '  ', size: 10 })).toContain('no name')
   })
 })

@@ -3,7 +3,7 @@
 SaBai is a port of [NUS-Project-SaBai/project-sabai](https://github.com/NUS-Project-SaBai/project-sabai).
 Merges to upstream `dev` are ported here daily.
 
-Last synced upstream commit: `3bc8948`
+Last synced upstream commit: `d1415de` (upstream `main`, which now contains `dev`; sync from `main` from here on)
 
 ## Mapping upstream changes
 
@@ -231,4 +231,21 @@ owner chose not to add one). Migration `VisitRegistrationRemarks`. The importer 
 `visits.registration_remarks` (database source; optional, a 0042 database still imports with a
 note) and the field from `visitsRouter.list` (tRPC), and never overwrites remarks already in SaBai.
 
-Reviewed through `3bc8948`. Later upstream merges are for the next run.
+Reviewed through `3bc8948`.
+
+## Upstream `main` after `dev` (Dec 7, 2026)
+
+Upstream now merges `dev` into `main` and also commits to `main` directly, so the sync follows `main`
+(`d1415de`). Ported: #521 (Snellen guide records 6/n-i; the Nuxt chart now has upstream's 10 lines and
+fixed E directions), #518 (mouth photo: take a photo or upload an image, in both frontends; Nuxt had no
+mouth photo at all), #512 (identification number optional on patient forms), #511 (medicine strength
+shown beside the name on the stock page), #510 (medicines in the order picker are alphabetical),
+the taller consult notes field, and #522 (registration remarks, merged upstream identical to the PR
+head that was ported earlier). #517 (dental referral placeholders) was already present.
+
+Fixed while doing this: neither `SaBai.Web` (before) nor the Nuxt dental form sent `imageFileId` on save,
+and `PUT /visits/{id}/dental` replaces the record, so saving a dental record cleared a mouth photo
+set elsewhere. Both now round-trip it. A Nuxt dental save that was queued *before* this change still
+lacks the id and will clear the photo when it replays.
+
+Reviewed through `d1415de`. Later upstream merges are for the next run.

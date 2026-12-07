@@ -340,7 +340,7 @@ const guard = useUnsavedChangesGuard(isDirty, {
           <Textarea :id="id" v-model="form.pastMedicalHistory" :rows="3" placeholder="Type the patient's past medical history here..." />
         </FormField>
         <FormField v-slot="{ id }" label="Consultation">
-          <Textarea :id="id" v-model="form.consultation" :rows="4" placeholder="Type your consultation here..." />
+          <Textarea :id="id" v-model="form.consultation" :rows="8" placeholder="Type your consultation here..." />
         </FormField>
 
         <fieldset class="flex flex-col gap-2">

@@ -206,6 +206,8 @@ export type TextName =
 export type DentalFormValues = Record<YesNoName | ChoiceName | TextName, string> &
   Record<`${TreatmentKey}${"Done" | "Date" | "Operator" | "ToothNumbers"}`, string> & {
     diagnoses: { value: string }[];
+    /** The mouth photo's file id ("" = none). Old drafts do not have it. */
+    imageFileId?: string;
   };
 
 type DentalRequest = SaBaiAPIEndpointsDentalUpsertByVisitPutRequest;
@@ -249,6 +251,7 @@ export function toDentalFormValues(data?: DentalResponse | null): DentalFormValu
       values[`${key}${field}`] = (record[`${key}${field}`] as string | null | undefined) ?? "";
     }
   }
+  values.imageFileId = data?.imageFileId ?? "";
   values.diagnoses = ((data?.diagnoses as string[] | undefined) ?? []).map((value) => ({ value }));
   return values as DentalFormValues;
 }
@@ -267,6 +270,8 @@ export function toDentalRequest(values: DentalFormValues): DentalRequest {
       body[`${key}${field}`] = values[`${key}${field}`].trim() || null;
     }
   }
+  // The PUT replaces the whole record: the photo's id is always sent back, or the API would clear it.
+  body.imageFileId = values.imageFileId?.trim() || null;
   body.diagnoses = values.diagnoses.map((d) => d.value.trim()).filter((d) => d.length > 0);
   return body as DentalRequest;
 }

@@ -210,3 +210,34 @@ export function countStock(groups: readonly StockIngredientGroup[], now: Date = 
   }
   return counts;
 }
+
+/**
+ * A stock row's name and remarks for display: a single strength written in the
+ * remarks ("25mg", "125mg/5ml") is shown beside the name and taken out of the
+ * remarks. Saved names and remarks are never changed. Multiple or conflicting
+ * strengths are left as they are rather than guessing which applies.
+ */
+export function stockMedicineDisplay(name: string, remarks: string | null | undefined): { name: string; remarks: string } {
+  const strengthPattern
+    = /(?<![\w./+-])\d+(?:\.\d+)?\s*(?:mcg|[µμ]g|mg|g)(?:\s*\/\s*(?:\d+(?:\.\d+)?\s*)?(?:ml|l|g))?\b(?!\s*\/)/gi;
+  const strengths = remarks?.match(strengthPattern) ?? [];
+  const existing = name.match(strengthPattern) ?? [];
+  const strength = strengths[0];
+  const compact = (value: string) => value.replace(/\s/g, "").toLowerCase();
+  if (
+    !strength
+    || strengths.length !== 1
+    || existing.length > 1
+    || (existing.length && compact(existing[0]!) !== compact(strength))
+  ) {
+    return { name, remarks: remarks ?? "" };
+  }
+  return {
+    name: existing.length ? name : `${name} (${strength})`,
+    remarks: (remarks ?? "")
+      .replace(strength, "")
+      .replace(/\(\s*\)/g, "")
+      .replace(/^[\s,;:-]+|[\s,;:-]+$/g, "")
+      .trim(),
+  };
+}

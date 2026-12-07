@@ -9,6 +9,7 @@ import {
   filterStockGroups,
   formatExpiryDate,
   groupStockByIngredient,
+  stockMedicineDisplay,
 } from "~/utils/stockView";
 
 const now = new Date("2026-11-22T12:00:00Z");
@@ -125,5 +126,33 @@ describe("filterStockGroups and countStock", () => {
 
   it("returns everything, untouched, without a filter", () => {
     expect(filterStockGroups(groups, {}, now)).toEqual(groups);
+  });
+});
+
+describe("stockMedicineDisplay", () => {
+  it.each([
+    ["25mg", "Drug (25mg)", ""],
+    ["100mg; keep dry", "Drug (100mg)", "keep dry"],
+    ["Keep dry, 2.5 mg", "Drug (2.5 mg)", "Keep dry"],
+    ["(25mg)", "Drug (25mg)", ""],
+    ["125mg/5ml; suspension", "Drug (125mg/5ml)", "suspension"],
+    ["25MCG", "Drug (25MCG)", ""],
+    [null, "Drug", ""],
+    [undefined, "Drug", ""],
+    ["Keep dry", "Drug", "Keep dry"],
+    ["25mg or 50mg", "Drug", "25mg or 50mg"],
+    ["25-50mg", "Drug", "25-50mg"],
+    ["25/50mg", "Drug", "25/50mg"],
+    ["25mg/kg", "Drug", "25mg/kg"],
+  ])("formats %j without changing the source record", (remarks, name, remaining) => {
+    expect(stockMedicineDisplay("Drug", remarks)).toEqual({ name, remarks: remaining });
+  });
+
+  it("does not duplicate a strength already in the name", () => {
+    expect(stockMedicineDisplay("Drug (25mg)", "25 mg; keep dry")).toEqual({ name: "Drug (25mg)", remarks: "keep dry" });
+  });
+
+  it("keeps conflicting strengths as they are", () => {
+    expect(stockMedicineDisplay("Drug (50mg)", "25mg")).toEqual({ name: "Drug (50mg)", remarks: "25mg" });
   });
 });

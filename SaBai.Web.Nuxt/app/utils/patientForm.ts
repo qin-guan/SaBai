@@ -13,9 +13,9 @@ export interface PatientFormValues {
   tags: string[]
 }
 
+/** The required demographic fields. The identification number is optional (the API allows leaving it out). */
 const LABELS: Record<string, string> = {
   name: 'Name',
-  identificationNumber: 'Identification Number',
   contactNo: 'Contact Number',
   gender: 'Gender',
   drugAllergy: 'Drug Allergy',
@@ -35,7 +35,7 @@ export const blankPatientForm = (): PatientFormValues => ({
   tags: [],
 })
 
-/** Every demographic field is required (same rule as SaBai.Web: "Missing <label>!"). */
+/** Every demographic field but the identification number is required ("Missing <label>!"). */
 export function validatePatientForm(values: PatientFormValues) {
   const errors: Partial<Record<keyof PatientFormValues, string>> = {}
   for (const key of Object.keys(LABELS) as (keyof PatientFormValues)[]) {

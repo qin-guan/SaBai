@@ -10,7 +10,9 @@ import { Button } from '@/components/ui/button'
  * Capture stays disabled until the browser delivers a live stream.
  */
 const image = defineModel<string | null>({ default: null })
-const props = withDefaults(defineProps<{ size?: number, autoOpenCamera?: boolean, headGuide?: boolean }>(), {
+const props = withDefaults(defineProps<{ size?: number, autoOpenCamera?: boolean, headGuide?: boolean, label?: string, required?: boolean }>(), {
+  label: 'Photo',
+  required: true,
   size: 250,
   autoOpenCamera: true,
   headGuide: true,
@@ -104,7 +106,7 @@ useKeyShortcut('t', openCamera, { enabled: () => !cameraIsOpen.value && !image.v
 <template>
   <div ref="root" class="flex w-full flex-col items-center gap-2">
     <p class="text-xs font-semibold touch:text-sm">
-      Photo<span class="text-destructive" aria-hidden="true">*</span>
+      {{ props.label }}<span v-if="props.required" class="text-destructive" aria-hidden="true">*</span>
     </p>
     <div
       class="relative flex aspect-square w-full items-center justify-center overflow-hidden border border-border bg-muted"

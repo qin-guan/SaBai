@@ -1,0 +1,164 @@
+<script setup lang="ts">
+import { PhCamera, PhUploadSimple } from '@phosphor-icons/vue'
+import { toast } from 'vue-sonner'
+import { Button } from '@/components/ui/button'
+import { fileContentUrl, useUploadPatientImage } from '@/composables/useDentalAttachments'
+import { IMAGE_ACCEPT, IMAGE_TYPES_HINT } from '@/utils/attachments'
+
+/**
+ * The dental consultation's mouth photo: take one with the camera or upload a
+ * JPEG/PNG. Either way the image is uploaded for the patient straight away
+ * (`POST /files`, so it also shows in the patient's files) and its id goes into
+ * the form (`v-model`), which links it when the consultation is saved.
+ * Uploading needs a connection; the saved photo is shown from the cache offline
+ * only if the browser already has the image.
+ */
+const imageFileId = defineModel<string | undefined>({ default: '' })
+const props = defineProps<{
+  patientId?: string
+  /** The photo id saved on the consultation, to tell when the shown photo is not saved yet. */
+  savedFileId?: string | null
+}>()
+
+const { isOnline } = useSyncState()
+const upload = useUploadPatientImage(() => props.patientId)
+const uploading = upload.isPending
+
+const showCamera = ref(false)
+const captured = ref<string | null>(null)
+const fileInput = ref<HTMLInputElement>()
+/** The just-chosen image, shown from memory until the record is saved. */
+const pendingUrl = ref<string | null>(null)
+const failedToShow = ref(false)
+
+const unsaved = computed(() => !!imageFileId.value && imageFileId.value !== (props.savedFileId ?? ''))
+const src = computed(() => pendingUrl.value ?? (imageFileId.value ? fileContentUrl(imageFileId.value) : null))
+const blockedReason = computed(() => isOnline.value ? null : 'Adding a photo needs a connection to the server.')
+
+function setPending(file: File) {
+  if (pendingUrl.value)
+    URL.revokeObjectURL(pendingUrl.value)
+  pendingUrl.value = URL.createObjectURL(file)
+}
+onBeforeUnmount(() => {
+  if (pendingUrl.value)
+    URL.revokeObjectURL(pendingUrl.value)
+})
+watch(imageFileId, () => { failedToShow.value = false })
+
+async function send(file: File) {
+  try {
+    const uploaded = await upload.mutateAsync({ file, description: 'Mouth photo' })
+    imageFileId.value = uploaded.id
+    setPending(file)
+    return true
+  }
+  catch (error) {
+    toast.error(getApiErrorMessage(error, 'The photo could not be uploaded.'))
+    return false
+  }
+}
+
+async function onPick(event: Event) {
+  const input = event.target as HTMLInputElement
+  const file = input.files?.[0]
+  input.value = ''
+  if (!file || uploading.value)
+    return
+  if (blockedReason.value) {
+    toast.warning(blockedReason.value)
+    return
+  }
+  const problem = imageFileError(file)
+  if (problem) {
+    toast.error(problem)
+    return
+  }
+  if (await send(file))
+    toast.success('Photo added. Save the consultation to attach it.')
+}
+
+watch(captured, async (dataUrl) => {
+  if (!dataUrl)
+    return
+  const done = async () => {
+    captured.value = null
+    showCamera.value = false
+  }
+  if (blockedReason.value) {
+    toast.warning(blockedReason.value)
+    await done()
+    return
+  }
+  const ok = await send(await dataUrlToFile(dataUrl, 'mouth-photo'))
+  if (ok)
+    toast.success('Photo added. Save the consultation to attach it.')
+  await done()
+})
+
+function openCamera() {
+  if (blockedReason.value) {
+    toast.warning(blockedReason.value)
+    return
+  }
+  showCamera.value = true
+}
+</script>
+
+<template>
+  <div class="flex flex-col gap-3">
+    <div class="flex flex-col items-center gap-2">
+      <div
+        v-if="src && !failedToShow"
+        class="flex w-full max-w-sm items-center justify-center border border-border bg-muted"
+      >
+        <img :src="src" alt="Mouth photo" class="max-h-72 w-full object-contain" data-mouth-photo @error="failedToShow = true">
+      </div>
+      <p v-else-if="src" class="text-sm text-muted-foreground touch:text-sm" role="status">
+        A photo is attached but cannot be shown right now.
+      </p>
+      <p v-else class="text-sm text-muted-foreground" data-mouth-photo-empty>
+        No photo yet.
+      </p>
+      <p v-if="unsaved" class="text-xs text-warning touch:text-sm" role="status">
+        Save the dental consultation to attach this photo.
+      </p>
+    </div>
+
+    <WebcamCapture
+      v-if="showCamera"
+      v-model="captured"
+      label="Mouth photo"
+      :required="false"
+      :head-guide="false"
+      :size="320"
+    />
+
+    <div class="flex flex-wrap justify-center gap-2">
+      <Button v-if="!showCamera" type="button" variant="success" :disabled="uploading" @click="openCamera">
+        <PhCamera aria-hidden="true" /> {{ imageFileId ? 'Retake photo' : 'Take photo' }}
+      </Button>
+      <Button v-else type="button" variant="outline" :disabled="uploading" @click="showCamera = false; captured = null">
+        Cancel camera
+      </Button>
+      <input
+        ref="fileInput"
+        type="file"
+        class="sr-only"
+        tabindex="-1"
+        :accept="IMAGE_ACCEPT"
+        aria-label="Choose an image for the mouth photo"
+        @change="onPick"
+      >
+      <Button type="button" variant="outline" :disabled="uploading" @click="blockedReason ? toast.warning(blockedReason) : fileInput?.click()">
+        <PhUploadSimple aria-hidden="true" /> {{ uploading ? 'Uploading…' : 'Upload image' }}
+      </Button>
+    </div>
+    <p class="text-center text-xs text-muted-foreground touch:text-sm">
+      Take one with the camera or upload an image ({{ IMAGE_TYPES_HINT }}). It is also kept in the patient's files.
+    </p>
+    <p v-if="blockedReason" class="text-center text-xs text-muted-foreground touch:text-sm" role="status">
+      {{ blockedReason }}
+    </p>
+  </div>
+</template>

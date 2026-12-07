@@ -11,9 +11,9 @@ const model = defineModel<PatientFormValues>({ required: true })
 const props = defineProps<{ errors: Partial<Record<keyof PatientFormValues, string>> }>()
 
 const textFields = [
-  { key: 'name', label: 'Name', type: 'text', autocomplete: 'off' },
-  { key: 'identificationNumber', label: 'Identification Number', type: 'text', autocomplete: 'off' },
-  { key: 'contactNo', label: 'Contact Number', type: 'tel', autocomplete: 'off' },
+  { key: 'name', label: 'Name', type: 'text', autocomplete: 'off', required: true },
+  { key: 'identificationNumber', label: 'Identification Number', type: 'text', autocomplete: 'off', required: false },
+  { key: 'contactNo', label: 'Contact Number', type: 'tel', autocomplete: 'off', required: true },
 ] as const
 
 const cards = [
@@ -30,7 +30,7 @@ const cards = [
       :key="f.key"
       v-slot="{ id, describedby, invalid }"
       :label="f.label"
-      required
+      :required="f.required"
       :error="props.errors[f.key]"
     >
       <Input

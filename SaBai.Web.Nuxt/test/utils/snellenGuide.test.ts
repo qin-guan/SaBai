@@ -38,11 +38,19 @@ describe('readings', () => {
     }
   })
 
+  it('matches the clinic chart: ten lines, largest first, with fixed E directions', () => {
+    expect(CHART_LINES.map(line => line.denominator)).toEqual([120, 60, 36, 24, 18, 15, 12, 9, 7.5, 6])
+    expect(CHART_LINES.map(line => line.directions.length)).toEqual([1, 3, 4, 5, 5, 5, 5, 6, 7, 7])
+    expect(CHART_LINES.find(line => line.denominator === 9)!.directions).toEqual(['up', 'left', 'right', 'up', 'right', 'down'])
+  })
+
   it('limits missed letters so more than half the line was still read', () => {
     expect(modifierLimits(6).minus).toBe(2)
     expect(modifierLimits(9).minus).toBe(2)
-    expect(modifierLimits(18).minus).toBe(1)
-    expect(modifierLimits(36).minus).toBe(0)
+    expect(modifierLimits(7.5).minus).toBe(2)
+    expect(modifierLimits(18).minus).toBe(2)
+    expect(modifierLimits(60).minus).toBe(1)
+    expect(modifierLimits(36).minus).toBe(1)
     expect(modifierLimits(120)).toEqual({ minus: 0 })
   })
 

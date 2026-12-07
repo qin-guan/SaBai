@@ -99,6 +99,15 @@ describe('registerPatient (optimistic)', () => {
     expect(qc.getQueryData<string[]>(queryKeys.tags())).toEqual(['diabetic', 'Elderly'])
   })
 
+  it('registers without an identification number (blank or spaces become none)', () => {
+    for (const blank of ['', '   ']) {
+      const qc = seededClient()
+      const vars = newRegisterPatientVars({ ...fields, identificationNumber: blank }, village)
+      registerPatient.optimistic!(vars, qc)
+      expect(qc.getQueryData<PatientDetail>(queryKeys.patient(vars.id))!.identificationNumber).toBeNull()
+    }
+  })
+
   it('is idempotent', () => {
     const qc = seededClient()
     const vars = newRegisterPatientVars(fields, village)

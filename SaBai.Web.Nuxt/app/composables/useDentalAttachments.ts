@@ -10,7 +10,7 @@ import {
 import type { SaBaiAPIEndpointsDentalAttachmentsAttachmentResponse } from '@sabai/sdk/types'
 import { apiConfig, queryKeys } from '~/utils/api'
 import { getApiErrorStatus } from '~/utils/apiErrors'
-import { uploadFileError } from '~/utils/attachments'
+import { imageFileError, uploadFileError } from '~/utils/attachments'
 
 export type DentalAttachment = SaBaiAPIEndpointsDentalAttachmentsAttachmentResponse
 
@@ -89,5 +89,34 @@ export function useRemoveDentalAttachment(visitId: MaybeRefOrGetter<string>) {
       await saBaiAPIEndpointsDentalAttachmentsRemoveDeleteEndpoint({ ...apiConfig, path: { visitId: toValue(visitId), fileId } }).unwrap()
     },
     onSuccess: () => queryClient.invalidateQueries({ queryKey: queryKeys.dentalAttachments(toValue(visitId)) }),
+  })
+}
+
+export interface UploadedImage {
+  id: string
+  fileName: string
+}
+
+/**
+ * Uploads a JPEG/PNG for the patient (`POST /files`) and returns its id, for a
+ * form to link on save (the dental mouth photo). Needs a connection: file bytes
+ * are not queued.
+ */
+export function useUploadPatientImage(patientId: MaybeRefOrGetter<string | undefined>) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: async ({ file, description }: AttachDentalFileInput): Promise<UploadedImage> => {
+      const problem = imageFileError(file)
+      if (problem) throw new Error(problem)
+      const patient = toValue(patientId)
+      if (!patient) throw new Error('The patient is not known yet. Reload the page and try again.')
+      const [uploaded] = await saBaiAPIEndpointsFilesCreatePostEndpoint({
+        ...apiConfig,
+        body: { patientId: patient, files: [file], descriptions: [description?.trim() ?? ''] },
+      }).unwrap()
+      if (!uploaded) throw new Error('The file was not stored. Try again.')
+      return { id: uploaded.id, fileName: file.name }
+    },
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: queryKeys.patientFiles(toValue(patientId) ?? '') }),
   })
 }

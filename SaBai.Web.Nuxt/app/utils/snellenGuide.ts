@@ -9,23 +9,27 @@
 
 export type GuideEye = 'right' | 'left'
 
+export type ChartDirection = 'up' | 'right' | 'down' | 'left'
+
 export interface ChartLine {
   /** Snellen denominator: the line is recorded as `6/<denominator>`. */
   denominator: number
-  /** Symbols drawn on the line. Printed charts differ; this drives the picture and the +/- limits. */
-  letters: number
+  /** E orientations on the clinic's printed chart, from left to right. */
+  directions: readonly ChartDirection[]
 }
 
-/** Lines of the 6 m tumbling-E chart, largest first. */
+/** Lines of the 6 m tumbling-E chart, largest first (the clinic's printed chart, as in upstream). */
 export const CHART_LINES: readonly ChartLine[] = [
-  { denominator: 120, letters: 1 },
-  { denominator: 60, letters: 1 },
-  { denominator: 36, letters: 2 },
-  { denominator: 24, letters: 3 },
-  { denominator: 18, letters: 4 },
-  { denominator: 12, letters: 5 },
-  { denominator: 9, letters: 6 },
-  { denominator: 6, letters: 7 },
+  { denominator: 120, directions: ['down'] },
+  { denominator: 60, directions: ['left', 'right', 'down'] },
+  { denominator: 36, directions: ['right', 'left', 'down', 'up'] },
+  { denominator: 24, directions: ['left', 'down', 'right', 'up', 'right'] },
+  { denominator: 18, directions: ['down', 'right', 'left', 'down', 'left'] },
+  { denominator: 15, directions: ['up', 'right', 'down', 'up', 'right'] },
+  { denominator: 12, directions: ['left', 'up', 'down', 'left', 'up'] },
+  { denominator: 9, directions: ['up', 'left', 'right', 'up', 'right', 'down'] },
+  { denominator: 7.5, directions: ['left', 'up', 'right', 'down', 'left', 'down', 'up'] },
+  { denominator: 6, directions: ['down', 'right', 'up', 'left', 'right', 'down', 'left'] },
 ]
 
 /** Pinhole is checked when the eye reads worse than this line. */
@@ -105,7 +109,7 @@ export function modifierLimits(denominator: number): { minus: number } {
   if (!line)
     return { minus: 0 }
   return {
-    minus: Math.min(2, Math.ceil(line.letters / 2) - 1),
+    minus: Math.min(2, Math.ceil(line.directions.length / 2) - 1),
   }
 }
 

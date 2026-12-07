@@ -43,3 +43,21 @@ export function uploadFileError(file: { name: string, size: number }): string | 
     return `${name} - Only PDF, JPEG, PNG and DOCX files can be uploaded.`
   return null
 }
+
+/** Extensions for an image picked for the dental mouth photo: JPEG or PNG. */
+export const IMAGE_EXTENSIONS = ['.jpg', '.jpeg', '.png'] as const
+
+/** For an `<input type="file" accept>` that takes images only. */
+export const IMAGE_ACCEPT = IMAGE_EXTENSIONS.join(',')
+
+export const IMAGE_TYPES_HINT = 'JPEG or PNG, up to 25 MB'
+
+/** Like `uploadFileError`, but only JPEG and PNG images are allowed. */
+export function imageFileError(file: { name: string, size: number }): string | null {
+  const name = file.name.trim()
+  const lower = name.toLowerCase()
+  // A nameless file gets the shared message; a document (PDF, DOCX) is allowed there but not here.
+  if (name && !IMAGE_EXTENSIONS.some(extension => lower.endsWith(extension)))
+    return `${name} - Only JPEG and PNG images can be used.`
+  return uploadFileError(file)
+}

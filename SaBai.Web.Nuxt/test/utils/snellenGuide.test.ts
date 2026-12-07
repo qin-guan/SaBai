@@ -15,10 +15,10 @@ import {
 const run = (...events: GuideEvent[]) => events.reduce(guideAdvance, GUIDE_START)
 
 describe('readings', () => {
-  it('formats lines with letters over and under', () => {
+  it('formats lines with letters missed', () => {
     expect(formatReading(9)).toBe('6/9')
     expect(formatReading(9, -2)).toBe('6/9-2')
-    expect(formatReading(12, 1)).toBe('6/12+1')
+    expect(formatReading(12, -1)).toBe('6/12-1')
   })
 
   it('orders readings from best to worst', () => {
@@ -30,17 +30,20 @@ describe('readings', () => {
 
   it('only offers readings the form accepts', () => {
     for (const { denominator } of CHART_LINES) {
-      const { minus, plus } = modifierLimits(denominator)
-      for (let m = -minus; m <= plus; m++) {
+      const { minus } = modifierLimits(denominator)
+      for (let m = -minus; m <= 0; m++) {
         expect(visualAcuitySchema.safeParse(formatReading(denominator, m)).success).toBe(true)
         expect(pinholeSchema.safeParse(formatReading(denominator, m)).success).toBe(true)
       }
     }
   })
 
-  it('has no extra letters past the last line and no misses on a one-letter line', () => {
-    expect(modifierLimits(6).plus).toBe(0)
-    expect(modifierLimits(120)).toEqual({ minus: 0, plus: 0 })
+  it('limits missed letters so more than half the line was still read', () => {
+    expect(modifierLimits(6).minus).toBe(2)
+    expect(modifierLimits(9).minus).toBe(2)
+    expect(modifierLimits(18).minus).toBe(1)
+    expect(modifierLimits(36).minus).toBe(0)
+    expect(modifierLimits(120)).toEqual({ minus: 0 })
   })
 
   it('asks for a pinhole only when it can help', () => {

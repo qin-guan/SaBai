@@ -14,7 +14,7 @@
 It then copies patient photos from Cloudinary, enrols faces in SaBai's face search (Qdrant), and
 copies patient files from upstream's S3.
 
-**Nothing is ever changed upstream.** See [Read-only guarantees](#read-only-guarantees) and
+**The importer never changes anything upstream.** (Ongoing changes made in SaBai are sent back by the separate, optional write-back in `SaBai.API/Sync`; see its README.) See [Read-only guarantees](#read-only-guarantees) and
 [Database source](#database-source).
 
 It writes into SaBai through the API's own code (`SaBai.API` is referenced, not copied): EF Core

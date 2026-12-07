@@ -109,6 +109,8 @@ watch(
   { immediate: true },
 )
 
+const P3_FIELD_CLASS = 'border-destructive bg-destructive-subtle text-destructive font-semibold'
+
 const patientAge = computed(() => {
   const atDate = new Date(props.visitDate)
   const dob = new Date(props.patient.dateOfBirth)
@@ -123,6 +125,11 @@ const pubertyFormErrors = computed(() => (showPubertyPanel.value ? pubertyErrors
 
 const chartHeight = computed(() => (form.value.height ? Number.parseFloat(form.value.height) : null))
 const chartWeight = computed(() => (form.value.weight ? Number.parseFloat(form.value.weight) : null))
+
+const chartGender = computed(() => (props.patient.gender === 'female' ? 'female' : 'male'))
+// Highlighted when below the 3rd percentile of the CDC chart for the patient's age and gender.
+const heightBelowP3 = computed(() => isBelowP3('height', chartGender.value, patientAge.value, chartHeight.value))
+const weightBelowP3 = computed(() => isBelowP3('weight', chartGender.value, patientAge.value, chartWeight.value))
 
 const bloodPressureStatus = computed(() =>
   form.value.systolic !== '' && form.value.diastolic !== ''
@@ -296,10 +303,12 @@ const chartRows = computed(() => 6 + (showChildPanel.value ? 1 : 0) + (showPuber
     <AppPanel title="Body Measurements" description="General physical measurements.">
       <div class="grid grid-cols-2 items-end gap-3 lg:grid-cols-4">
         <FormField v-slot="{ id }" label="Height (cm)">
-          <NumericInput :id="id" v-model="form.height" unit="cm" step="0.1" />
+          <NumericInput :id="id" v-model="form.height" unit="cm" step="0.1" :class="heightBelowP3 && P3_FIELD_CLASS" />
+          <p v-if="heightBelowP3" class="text-xs font-semibold text-destructive touch:text-sm" role="status">Below 3rd percentile</p>
         </FormField>
         <FormField v-slot="{ id }" label="Weight (kg)">
-          <NumericInput :id="id" v-model="form.weight" unit="kg" step="0.01" />
+          <NumericInput :id="id" v-model="form.weight" unit="kg" step="0.01" :class="weightBelowP3 && P3_FIELD_CLASS" />
+          <p v-if="weightBelowP3" class="text-xs font-semibold text-destructive touch:text-sm" role="status">Below 3rd percentile</p>
         </FormField>
         <FormField v-slot="{ id }" label="Body Temperature (°C)">
           <NumericInput :id="id" v-model="form.temperature" unit="°C" step="0.1" />
@@ -448,7 +457,7 @@ const chartRows = computed(() => 6 + (showChildPanel.value ? 1 : 0) + (showPuber
         collapsible
         collapse-key="growth-chart"
       >
-        <HeightWeightChart :age="patientAge" :height="chartHeight" :weight="chartWeight" :gender="props.patient.gender === 'female' ? 'female' : 'male'" />
+        <HeightWeightChart :age="patientAge" :height="chartHeight" :weight="chartWeight" :gender="chartGender" />
       </AppPanel>
     </div>
 

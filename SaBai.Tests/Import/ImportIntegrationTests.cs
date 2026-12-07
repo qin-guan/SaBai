@@ -1,3 +1,4 @@
+using SaBai.API.Sync;
 using System.Data.Common;
 using System.Text.Json.Nodes;
 using Amazon.S3;
@@ -10,7 +11,7 @@ using SaBai.API.Storage;
 using SaBai.Import.Importing;
 using SaBai.Import.Upstream;
 using SaBai.Tests.Support;
-using Ids = SaBai.Import.Importing.DeterministicIds;
+using Ids = SaBai.API.Sync.DeterministicIds;
 
 namespace SaBai.Tests.Import;
 

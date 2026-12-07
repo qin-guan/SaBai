@@ -1548,6 +1548,66 @@ namespace SaBai.API.Migrations
                     b.ToTable("Files", (string)null);
                 });
 
+            modelBuilder.Entity("SaBai.API.Sync.SyncIdMap", b =>
+                {
+                    b.Property<string>("UpstreamTable")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<Guid>("LocalId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("UpstreamId")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.HasKey("UpstreamTable", "LocalId");
+
+                    b.HasIndex("UpstreamTable", "UpstreamId");
+
+                    b.ToTable("SyncIdMap", (string)null);
+                });
+
+            modelBuilder.Entity("SaBai.API.Sync.SyncOutboxEntry", b =>
+                {
+                    b.Property<long>("Seq")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityAlwaysColumn(b.Property<long>("Seq"));
+
+                    b.Property<int>("Attempts")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("EntityId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("EntityType")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<bool>("IsDelete")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("LastError")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)");
+
+                    b.Property<DateTimeOffset>("NextAttemptAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Seq");
+
+                    b.HasIndex("NextAttemptAt");
+
+                    b.ToTable("SyncOutbox", (string)null);
+                });
+
             modelBuilder.Entity("SaBai.API.Domain.Tag", b =>
                 {
                     b.Property<Guid>("Id")

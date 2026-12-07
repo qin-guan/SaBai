@@ -151,9 +151,22 @@ builder.Services.AddHttpContextAccessor();
 builder.Services.TryAddSingleton(TimeProvider.System);
 builder.Services.AddScoped<AuditTrail>();
 var auditInterceptor = new AuditInterceptor(new HttpContextAccessor(), TimeProvider.System);
+
+// Temporary backwards compatibility: every change is also written to the legacy Supabase
+// database (see SaBai.API/Sync). Off unless UpstreamSync:Enabled and a connection string are set.
+builder.Services.Configure<SaBai.API.Sync.UpstreamSyncOptions>(
+    builder.Configuration.GetSection(SaBai.API.Sync.UpstreamSyncOptions.Section)
+);
+var upstreamSync =
+    builder.Configuration.GetSection(SaBai.API.Sync.UpstreamSyncOptions.Section).Get<SaBai.API.Sync.UpstreamSyncOptions>()
+    ?? new SaBai.API.Sync.UpstreamSyncOptions();
+var syncSignal = new SaBai.API.Sync.SyncSignal();
+builder.Services.AddSingleton(syncSignal);
+builder.Services.AddHostedService<SaBai.API.Sync.UpstreamSyncWorker>();
+var syncInterceptor = new SaBai.API.Sync.SyncOutboxInterceptor(syncSignal, TimeProvider.System, upstreamSync.IsActive);
 builder.AddNpgsqlDbContext<AppDbContext>(
     connectionName: "sabai",
-    configureDbContextOptions: options => options.AddInterceptors(auditInterceptor)
+    configureDbContextOptions: options => options.AddInterceptors(auditInterceptor, syncInterceptor)
 );
 builder.AddQdrantClient("qdrant");
 builder.AddFaceRecognition();

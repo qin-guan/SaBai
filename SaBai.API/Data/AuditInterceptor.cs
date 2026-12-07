@@ -41,6 +41,8 @@ public sealed class AuditInterceptor(IHttpContextAccessor http, TimeProvider clo
         typeof(AuditLogEntry),
         typeof(AuditFieldChange),
         typeof(DataProtectionKey),
+        typeof(SaBai.API.Sync.SyncOutboxEntry),
+        typeof(SaBai.API.Sync.SyncIdMap),
     ];
 
     /// <summary>Columns that change on every Identity write and say nothing to a reader.</summary>

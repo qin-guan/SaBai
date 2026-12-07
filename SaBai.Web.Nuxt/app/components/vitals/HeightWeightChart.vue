@@ -19,6 +19,9 @@ const CHART_CONFIG = {
   female: { src: '/girlhwgraph.png', xOrigin: 115, xStep: 22.67, weightOrigin: 742, weightScale: 4.25, heightOrigin: 593, heightScale: 4.25 },
 } as const
 
+const heightLow = computed(() => isBelowP3('height', props.gender, props.age, props.height))
+const weightLow = computed(() => isBelowP3('weight', props.gender, props.age, props.weight))
+
 const canvas = ref<HTMLCanvasElement>()
 
 const hasValues = computed(
@@ -54,14 +57,19 @@ function drawCross(ctx: CanvasRenderingContext2D, cx: number, cy: number, color:
   ctx.stroke()
 }
 
-function drawLabel(ctx: CanvasRenderingContext2D, cx: number, cy: number, text: string, color: string, crossSize = 3) {
-  const W = 75
+function drawLabel(ctx: CanvasRenderingContext2D, cx: number, cy: number, text: string, color: string, crossSize = 3, highlight = false) {
+  const W = highlight ? 100 : 75
   const H = 25
   const x = cx + crossSize
   const y = cy - crossSize - H / 2
-  ctx.fillStyle = 'rgba(255, 255, 255, 0.75)'
+  ctx.fillStyle = highlight ? 'rgba(253, 236, 234, 0.95)' : 'rgba(255, 255, 255, 0.75)'
   drawRoundedRect(ctx, x, y, W, H, 5)
   ctx.fill()
+  if (highlight) {
+    ctx.strokeStyle = '#b42318'
+    ctx.lineWidth = 2
+    ctx.stroke()
+  }
   ctx.fillStyle = color
   ctx.font = '14px "Atkinson Hyperlegible Next", "Noto Sans Khmer", Arial, sans-serif'
   ctx.fillText(text, x + 5, cy - crossSize)
@@ -77,6 +85,8 @@ watchEffect((onCleanup) => {
   if (!el || !ctx)
     return
   const { age, height, weight, gender } = props
+  const lowHeight = heightLow.value
+  const lowWeight = weightLow.value
   const plot = inRange.value
   const config = CHART_CONFIG[gender]
   // age axis starts at 2, weight axis at 10 kg, height axis at 80 cm
@@ -93,9 +103,9 @@ watchEffect((onCleanup) => {
     if (!plot)
       return
     drawCross(ctx, xPixel, weightPixel, 'red')
-    drawLabel(ctx, xPixel, weightPixel, `${weight} kg`, 'red')
+    drawLabel(ctx, xPixel, weightPixel, `${weight} kg${lowWeight ? ' ⚠<3rd' : ''}`, 'red', 3, lowWeight)
     drawCross(ctx, xPixel, heightPixel, 'blue')
-    drawLabel(ctx, xPixel, heightPixel, `${height} cm`, 'blue')
+    drawLabel(ctx, xPixel, heightPixel, `${height} cm${lowHeight ? ' ⚠<3rd' : ''}`, 'blue', 3, lowHeight)
   }
   onCleanup(() => (image.onload = null))
 })
@@ -108,6 +118,11 @@ watchEffect((onCleanup) => {
     </template>
     <template v-else-if="!inRange">
       The chart starts at {{ MIN_HEIGHT_CM }} cm and {{ MIN_WEIGHT_KG }} kg, so these values are not plotted.
+    </template>
+    <template v-else-if="heightLow || weightLow">
+      <strong class="text-destructive">Below the 3rd percentile:
+        {{ [heightLow && 'height', weightLow && 'weight'].filter(Boolean).join(' and ') }}.</strong>
+      Plotted {{ props.height }} cm and {{ props.weight }} kg at age {{ props.age }}.
     </template>
     <template v-else>
       Plotted {{ props.height }} cm and {{ props.weight }} kg at age {{ props.age }}.

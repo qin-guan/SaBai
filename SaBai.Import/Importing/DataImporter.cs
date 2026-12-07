@@ -1,9 +1,10 @@
+using SaBai.API.Sync;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using SaBai.API.Data;
 using SaBai.API.Domain;
 using SaBai.Import.Upstream;
-using Ids = SaBai.Import.Importing.DeterministicIds;
+using Ids = SaBai.API.Sync.DeterministicIds;
 
 namespace SaBai.Import.Importing;
 

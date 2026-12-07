@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
 using SaBai.API.Data;
 using SaBai.API.Domain;
 
@@ -9,8 +10,44 @@ namespace SaBai.API.Push;
 public sealed record PushResult(int Sent, int Removed, int Failed);
 
 /// <summary>Sends a notification to staff devices and forgets devices that are gone.</summary>
-public sealed class PushNotifier(AppDbContext db, PushSender sender)
+public sealed class PushNotifier(
+    AppDbContext db,
+    PushSender sender,
+    IOptions<PushSettings> settings,
+    ILogger<PushNotifier> logger
+)
 {
+    /// <summary>
+    /// Notifies every device of every staff user holding <paramref name="role"/>. Does nothing
+    /// when push is not configured, and never throws: a failed notification must not fail the
+    /// request that triggered it.
+    /// </summary>
+    public async Task NotifyRoleAsync(string role, PushNotification notification, CancellationToken ct)
+    {
+        if (!settings.Value.IsEnabled)
+        {
+            return;
+        }
+
+        try
+        {
+            var userIds =
+                from ur in db.UserRoles
+                join r in db.Roles on ur.RoleId equals r.Id
+                where r.Name == role
+                select ur.UserId;
+            await NotifyAsync(
+                db.PushSubscriptions.Where(x => userIds.Contains(x.StaffUserId)),
+                notification,
+                ct
+            );
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            logger.LogWarning(ex, "Could not notify role {Role}", role);
+        }
+    }
+
     /// <summary>Notifies every device of one staff user.</summary>
     public Task<PushResult> NotifyUserAsync(
         Guid staffUserId,

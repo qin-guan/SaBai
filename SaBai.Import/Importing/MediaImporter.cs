@@ -1,3 +1,4 @@
+using SaBai.API.Sync;
 using Amazon.S3;
 using Amazon.S3.Model;
 using Microsoft.EntityFrameworkCore;
@@ -9,7 +10,7 @@ using SaBai.API.Endpoints.Patients;
 using SaBai.API.FaceRecognition;
 using SaBai.API.Storage;
 using SaBai.Import.Upstream;
-using Ids = SaBai.Import.Importing.DeterministicIds;
+using Ids = SaBai.API.Sync.DeterministicIds;
 
 namespace SaBai.Import.Importing;
 

@@ -1,6 +1,7 @@
 using FastEndpoints;
 using FluentValidation;
 using SaBai.API.Data;
+using SaBai.API.Domain;
 
 namespace SaBai.API.Endpoints.Patients.Create.Post;
 
@@ -11,6 +12,11 @@ public sealed class Validator : Validator<Request>
         RuleFor(x => x.Id).ClientId();
         RuleFor(x => x.VisitId).ClientId();
         RuleFor(x => x.VitalsId).ClientId();
+        RuleFor(x => x.RegistrationRemarks)
+            .Must(VisitRemarks.IsWithinLimit)
+            .WithMessage(
+                $"Registration remarks must be {VisitRemarks.MaxLength} characters or fewer."
+            );
         RuleFor(x => x.Name).NotEmpty().MaximumLength(255);
         RuleFor(x => x.IdentificationNumber).MaximumLength(255);
         RuleFor(x => x.ContactNo).MaximumLength(255);

@@ -39,6 +39,9 @@ public sealed record Request
 
     /// <summary>Id for the vitals recorded with the registration, chosen by the client; generated when omitted. Ignored without <see cref="Vitals"/>.</summary>
     public Guid? VitalsId { get; init; }
+
+    /// <summary>Optional notes from registration, stored on the visit opened with it: trimmed, at most 2000 characters, blank stored as null.</summary>
+    public string? RegistrationRemarks { get; init; }
 }
 
 /// <summary>Optional vitals captured during registration.</summary>

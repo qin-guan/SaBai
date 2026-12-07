@@ -33,7 +33,11 @@ public sealed record UpPatient(
     string? PatientImageUrl
 );
 
-public sealed record UpVisit(int Id, DateTimeOffset Date, int PatientId, int VillageCodeId);
+/// <summary>
+/// <paramref name="RegistrationRemarks"/> is upstream's <c>visits.registration_remarks</c> (migration 0043); null
+/// when blank or when the upstream does not have it.
+/// </summary>
+public sealed record UpVisit(int Id, DateTimeOffset Date, int PatientId, int VillageCodeId, string? RegistrationRemarks = null);
 
 public sealed record UpVitals(
     int Id,

@@ -36,6 +36,7 @@ public sealed class Endpoint(AppDbContext db) : Endpoint<Request, Response>
                 VillageName = x.VillageCode.Name,
                 VillageColorHex = x.VillageCode.ColorHex,
                 x.Status,
+                x.RegistrationRemarks,
             })
             .ToListAsync(ct);
         var journeys = await VisitJourney.ForVisitsAsync(
@@ -55,7 +56,8 @@ public sealed class Endpoint(AppDbContext db) : Endpoint<Request, Response>
                 x.VillageName,
                 x.VillageColorHex,
                 x.Status,
-                journeys.GetValueOrDefault(x.Id, VisitJourney.Empty)
+                journeys.GetValueOrDefault(x.Id, VisitJourney.Empty),
+                x.RegistrationRemarks
             ))
             .ToList();
 

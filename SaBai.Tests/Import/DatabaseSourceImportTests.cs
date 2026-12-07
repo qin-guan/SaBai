@@ -183,6 +183,76 @@ public sealed class DatabaseSourceImportTests(AppFixture fixture)
     }
 
     [Test]
+    public async Task ARerun_FillsEmptyRegistrationRemarks_ButNeverOverwritesRemarksEnteredInSaBai()
+    {
+        var ct = CancellationToken.None;
+        var upstream = await UpstreamConnectionStringAsync();
+        await using var images = await FakeMediaHost.StartAsync();
+        using var host = await BuildServicesAsync();
+        var bucket = await UploadUpstreamFileAsync(host.Services);
+        await RunAsync(host, upstream, bucket, images.BaseUrl, ct);
+
+        var withUpstreamRemarks = Ids.Visit(820001);
+        var blankUpstream = Ids.Visit(820002);
+        try
+        {
+            await using (var scope = host.Services.CreateAsyncScope())
+            {
+                var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+                // Staff cleared the first and wrote their own on the second (upstream has none for it).
+                await db.Visits.Where(x => x.Id == withUpstreamRemarks).ExecuteUpdateAsync(s => s.SetProperty(x => x.RegistrationRemarks, (string?)null), ct);
+                await db.Visits.Where(x => x.Id == blankUpstream).ExecuteUpdateAsync(s => s.SetProperty(x => x.RegistrationRemarks, "Entered in SaBai"), ct);
+            }
+
+            var rerun = await RunAsync(host, upstream, bucket, images.BaseUrl, ct);
+
+            await Assert.That(rerun.Data["visits"].Updated).IsEqualTo(1);
+            await using var check = host.Services.CreateAsyncScope();
+            var read = check.ServiceProvider.GetRequiredService<AppDbContext>();
+            await Assert.That(await read.Visits.Where(x => x.Id == withUpstreamRemarks).Select(x => x.RegistrationRemarks).SingleAsync(ct))
+                .IsEqualTo("Came with grandmother; walked 2 hours");
+            await Assert.That(await read.Visits.Where(x => x.Id == blankUpstream).Select(x => x.RegistrationRemarks).SingleAsync(ct))
+                .IsEqualTo("Entered in SaBai");
+        }
+        finally
+        {
+            await using var scope = host.Services.CreateAsyncScope();
+            var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+            await db.Visits.Where(x => x.Id == blankUpstream).ExecuteUpdateAsync(s => s.SetProperty(x => x.RegistrationRemarks, (string?)null), ct);
+        }
+    }
+
+    [Test]
+    public async Task AnUpstreamDatabaseWithoutMigration0043_StillImports_AndSaysVisitsHaveNoRemarks()
+    {
+        const string old = "sabai_import_upstream_0042_fixture";
+        var upstream = await UpstreamConnectionStringAsync();
+        var server = new NpgsqlConnectionStringBuilder(upstream) { Database = "postgres" }.ConnectionString;
+        await ExecuteAsync(server, $"DROP DATABASE IF EXISTS {old} WITH (FORCE)");
+        await ExecuteAsync(server, $"CREATE DATABASE {old}");
+        var oldDatabase = new NpgsqlConnectionStringBuilder(server) { Database = old }.ConnectionString;
+        try
+        {
+            await ExecuteAsync(oldDatabase, await File.ReadAllTextAsync(Path.Combine(AppContext.BaseDirectory, "Import", "Fixtures", "upstream-database-schema.sql")));
+            await ExecuteAsync(oldDatabase, "ALTER TABLE visits DROP COLUMN registration_remarks");
+            await ExecuteAsync(oldDatabase, "INSERT INTO village_codes (id, code, name, color_hex) VALUES (1, 'OLD', 'Old', '#000000')");
+            await ExecuteAsync(oldDatabase, "INSERT INTO patients (id, name, gender, drug_allergy, date_of_birth, has_poor_card, has_bs2_card, has_sabai_card, patient_image_public_id) VALUES (1, 'Old Patient', 'male', '', '1990-01-01', false, false, false, '')");
+            await ExecuteAsync(oldDatabase, "INSERT INTO visits (id, date, patient_id, village_code_id) VALUES (1, '2025-01-01 00:00:00+00', 1, 1)");
+            using var source = new DatabaseUpstreamSource(oldDatabase);
+
+            var snapshot = await source.FetchSnapshotAsync(_ => { }, CancellationToken.None);
+
+            await Assert.That(snapshot.Visits.Single().RegistrationRemarks).IsNull();
+            await Assert.That(snapshot.Notes.Any(x => x.Contains("visits.registration_remarks") && x.Contains("0043"))).IsTrue();
+        }
+        finally
+        {
+            NpgsqlConnection.ClearAllPools();
+            await ExecuteAsync(server, $"DROP DATABASE IF EXISTS {old} WITH (FORCE)");
+        }
+    }
+
+    [Test]
     public async Task ReadOnlyTransaction_RefusesWrites()
     {
         using var source = new DatabaseUpstreamSource(await UpstreamConnectionStringAsync());
@@ -568,6 +638,11 @@ public sealed class DatabaseSourceImportTests(AppFixture fixture)
         await Assert.That(vitals.ChildVitals!.OralCavity).IsEqualTo("caries");
         await Assert.That(vitals.ChildVitals.Pallor).IsEqualTo(false);
         await Assert.That(vitals.Puberty!.ThelarcheAge).IsEqualTo(9);
+
+        // Registration remarks (upstream #522) are trimmed; blank ones are empty.
+        await Assert.That((await db.Visits.SingleAsync(x => x.Id == Ids.Visit(820001))).RegistrationRemarks)
+            .IsEqualTo("Came with grandmother; walked 2 hours");
+        await Assert.That((await db.Visits.SingleAsync(x => x.Id == Ids.Visit(820002))).RegistrationRemarks).IsNull();
 
         // Dental (one per visit upstream): history, examination, treatment, referral and the photo.
         var dental = await db.DentalConsults.Include(x => x.Attachments).SingleAsync(x => x.VisitId == Ids.Visit(820001));

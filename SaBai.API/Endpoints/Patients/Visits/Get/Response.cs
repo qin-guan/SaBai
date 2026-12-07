@@ -14,5 +14,6 @@ public sealed record Item(
     string VillageName,
     string VillageColorHex,
     string Status,
-    VisitJourney Journey
+    VisitJourney Journey,
+    string? RegistrationRemarks
 );

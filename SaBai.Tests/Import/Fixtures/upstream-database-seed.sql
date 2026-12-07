@@ -19,9 +19,9 @@ INSERT INTO patients (id, name, identification_number, contact_no, gender, drug_
    'image/upload/v1700000101/p810001', 'rk-face-810001'),
   (810002, 'Lim Rithy', '', NULL, 'male', '', '1965-11-20 00:00:00+00', false, true, false, '', NULL);
 
-INSERT INTO visits (id, date, patient_id, village_code_id) VALUES
-  (820001, '2025-07-01 01:00:00+00', 810001, 81001),
-  (820002, '2025-07-02 02:00:00+00', 810002, 81002);
+INSERT INTO visits (id, date, patient_id, village_code_id, registration_remarks) VALUES
+  (820001, '2025-07-01 01:00:00+00', 810001, 81001, '  Came with grandmother; walked 2 hours  '),
+  (820002, '2025-07-02 02:00:00+00', 810002, 81002, '   ');
 
 INSERT INTO vitals (id, height, weight, temperature, systolic, diastolic, heart_rate, hemocue_count, diabetes_mellitus,
                     urine_test, blood_glucose_non_fasting, blood_glucose_fasting, hba1c, others, visit_id) VALUES

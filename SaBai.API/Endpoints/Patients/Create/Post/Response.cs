@@ -25,5 +25,6 @@ public sealed record Response(
     Guid? VitalsId,
     bool HasPhoto,
     bool HasFace,
-    IReadOnlyList<string> Tags
+    IReadOnlyList<string> Tags,
+    string? RegistrationRemarks
 );

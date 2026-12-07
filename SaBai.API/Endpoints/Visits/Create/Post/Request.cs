@@ -14,4 +14,7 @@ public sealed record Request
     public DateTimeOffset? Date { get; init; }
 
     public string? Status { get; init; }
+
+    /// <summary>Optional notes from registration or check-in, trimmed (at most 2000 characters); blank is stored as null. Ignored when resending a create for an existing visit.</summary>
+    public string? RegistrationRemarks { get; init; }
 }

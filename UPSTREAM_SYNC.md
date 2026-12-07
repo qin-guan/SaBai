@@ -216,4 +216,19 @@ team/year/role/remarks, `stock_changes`, `updated_at`, legacy `dental.image`) ar
 `SaBai.Import/README.md`, "Unmapped upstream data". When a port adds an upstream column or table, add it to the
 importer in the same change.
 
+Upstream #522 (registration remarks on visit check-in) was ported **ahead of its upstream merge**
+(PR head `b5f3d12`, migration 0043): when it merges, do not redo it. Visits have a nullable
+`RegistrationRemarks` (`Domain/Visit.cs`; trimmed, blank stored as null, at most 2000 characters in
+the API, which upstream does not cap; the column is unbounded `text`). It is accepted on
+`POST /patients` (stored on the visit that registration opens) and `POST /visits` (returning
+patient, and the scan-face "link existing patient" flow, which also uses `POST /visits`), and
+returned as `registrationRemarks` by `GET /visits`, `GET /visits/{id}`, `POST /visits`,
+`PATCH /visits/{id}`, `GET /patients/{id}/visits`, `GET /patient-consult` and `GET /patient-records`
+(and by the `POST /patients` response). A resent create with the same client id returns the stored
+record and never alters its remarks. No update endpoint takes it: `PATCH /visits/{id}` leaves it
+alone (upstream's `visitsRouter.update` does accept it, but nothing in upstream's UI uses it; the
+owner chose not to add one). Migration `VisitRegistrationRemarks`. The importer reads
+`visits.registration_remarks` (database source; optional, a 0042 database still imports with a
+note) and the field from `visitsRouter.list` (tRPC), and never overwrites remarks already in SaBai.
+
 Reviewed through `3bc8948`. Later upstream merges are for the next run.

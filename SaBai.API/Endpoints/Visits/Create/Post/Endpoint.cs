@@ -49,6 +49,7 @@ public sealed class Endpoint(AppDbContext db) : Endpoint<Request, Response>
                 Status = string.IsNullOrWhiteSpace(req.Status)
                     ? Visit.StartedStatus
                     : req.Status.Trim(),
+                RegistrationRemarks = VisitRemarks.Normalize(req.RegistrationRemarks),
             };
             db.Visits.Add(visit);
             await db.SaveChangesAsync(ct);
@@ -65,7 +66,8 @@ public sealed class Endpoint(AppDbContext db) : Endpoint<Request, Response>
                 village.Code,
                 village.Name,
                 village.ColorHex,
-                visit.Status
+                visit.Status,
+                visit.RegistrationRemarks
             ),
             cancellation: ct
         );

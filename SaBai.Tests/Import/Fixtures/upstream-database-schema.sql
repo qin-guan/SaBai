@@ -600,7 +600,8 @@ CREATE TABLE IF NOT EXISTS "public"."visits" (
     "id" integer NOT NULL,
     "date" timestamp with time zone DEFAULT "now"() NOT NULL,
     "patient_id" integer NOT NULL,
-    "village_code_id" integer NOT NULL
+    "village_code_id" integer NOT NULL,
+    "registration_remarks" text
 );
 
 CREATE SEQUENCE IF NOT EXISTS "public"."visits_id_seq"

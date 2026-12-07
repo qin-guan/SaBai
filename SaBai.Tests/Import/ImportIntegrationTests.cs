@@ -307,6 +307,11 @@ public sealed class ImportIntegrationTests(AppFixture fixture)
         var hidden = await db.VillageCodes.SingleAsync(x => x.Id == Ids.VillageCode(71002));
         await Assert.That(hidden.IsVisible).IsFalse();
 
+        // Registration remarks (upstream #522) come from visitsRouter.list, trimmed; null stays empty.
+        await Assert.That((await db.Visits.SingleAsync(x => x.Id == Ids.Visit(720001))).RegistrationRemarks).IsEqualTo("Walk-in without a card");
+        await Assert.That((await db.Visits.SingleAsync(x => x.Id == Ids.Visit(720002))).RegistrationRemarks).IsEqualTo("Referred by the village chief");
+        await Assert.That((await db.Visits.SingleAsync(x => x.Id == Ids.Visit(720003))).RegistrationRemarks).IsNull();
+
         var vitals = await db.Vitals.Include(x => x.Puberty).SingleAsync(x => x.VisitId == Ids.Visit(720001));
         await Assert.That(vitals.Height).IsEqualTo(120.50m);
         await Assert.That(vitals.Puberty!.PubarcheAge).IsEqualTo(11);

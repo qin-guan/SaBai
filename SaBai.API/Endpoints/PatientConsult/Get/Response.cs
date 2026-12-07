@@ -8,7 +8,8 @@ public sealed record Response(
     VitalsItem? Vitals,
     DateTimeOffset VisitDate,
     IReadOnlyList<ConsultItem> Consults,
-    IReadOnlyList<PrescriptionItem> Prescriptions
+    IReadOnlyList<PrescriptionItem> Prescriptions,
+    string? RegistrationRemarks
 );
 
 /// <summary>Patient identity shown on a visit chart.</summary>

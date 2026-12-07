@@ -68,6 +68,7 @@ public sealed class Endpoint(AppDbContext db) : Endpoint<Request, Response>
             VillageCodeId = village.Id,
             Date = now,
             Status = Visit.StartedStatus,
+            RegistrationRemarks = VisitRemarks.Normalize(req.RegistrationRemarks),
         };
         if (req.Vitals is not null)
         {
@@ -111,7 +112,8 @@ public sealed class Endpoint(AppDbContext db) : Endpoint<Request, Response>
             visit.Vitals?.Id,
             false,
             false,
-            tags
+            tags,
+            visit.RegistrationRemarks
         );
     }
 
@@ -125,7 +127,13 @@ public sealed class Endpoint(AppDbContext db) : Endpoint<Request, Response>
             .Visits.AsNoTracking()
             .Where(x => x.PatientId == patient.Id)
             .OrderBy(x => x.Date)
-            .Select(x => new { x.Id, x.Date, VitalsId = (Guid?)x.Vitals!.Id })
+            .Select(x => new
+            {
+                x.Id,
+                x.Date,
+                VitalsId = (Guid?)x.Vitals!.Id,
+                x.RegistrationRemarks,
+            })
             .ToListAsync(ct);
         // Only the same registration may be answered this way: it names the visit it opened
         // (or, without one, the same person), otherwise the id belongs to someone else.
@@ -172,7 +180,8 @@ public sealed class Endpoint(AppDbContext db) : Endpoint<Request, Response>
             visit?.VitalsId,
             patient.PhotoStoredFileName is not null,
             patient.LatestFaceId is not null,
-            tags
+            tags,
+            visit?.RegistrationRemarks
         );
     }
 

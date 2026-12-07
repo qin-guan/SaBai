@@ -76,7 +76,15 @@ public sealed class DatabaseUpstreamSource : IUpstreamSource, IDisposable
             FROM patients ORDER BY id
             """;
 
-        public const string Visits = "SELECT id, date::timestamptz, patient_id, village_code_id FROM visits ORDER BY id";
+        public const string Visits =
+            "SELECT id, date::timestamptz, patient_id, village_code_id, registration_remarks FROM visits ORDER BY id";
+
+        /// <summary>
+        /// <see cref="Visits"/> for a database older than upstream's migration 0043, which has no
+        /// <c>registration_remarks</c> column.
+        /// </summary>
+        public const string VisitsWithoutRemarks =
+            "SELECT id, date::timestamptz, patient_id, village_code_id, NULL::text FROM visits ORDER BY id";
 
         public const string Vitals =
             """
@@ -269,11 +277,19 @@ public sealed class DatabaseUpstreamSource : IUpstreamSource, IDisposable
         "dental.referral_notes", "dental.recommended_facility",
     ];
 
+    /// <summary>
+    /// Columns added after migration 0042 that the import can do without. A database that lacks one
+    /// still imports (the value is absent), and the run's notes say so.
+    /// </summary>
+    internal static readonly string[] OptionalColumns = ["visits.registration_remarks"];
+
     public Task<UpstreamSnapshot> FetchSnapshotAsync(Action<string> log, CancellationToken ct) =>
         ReadOnlyAsync(async (conn, tx) =>
         {
             log("Reading upstream database (read-only transaction)...");
             await CheckTablesAsync(conn, tx, ct);
+            var optionalColumns = await QueryAsync(conn, tx, Sql.ExistingColumns, r => r.GetString(0), ct, OptionalColumns);
+            var hasRemarks = optionalColumns.Contains("visits.registration_remarks");
 
             async Task<List<T>> List<T>(string name, string sql, Func<DbDataReader, T> map)
             {
@@ -285,7 +301,8 @@ public sealed class DatabaseUpstreamSource : IUpstreamSource, IDisposable
             var villages = await List("village_codes", Sql.VillageCodes, r => new UpVillageCode(
                 r.GetInt32(0), r.GetString(1), r.GetString(2), r.GetString(3), r.GetBoolean(4), Time(r, 5), Time(r, 6)));
             var patients = await List("patients", Sql.Patients, ReadPatient);
-            var visits = await List("visits", Sql.Visits, r => new UpVisit(r.GetInt32(0), Time(r, 1), r.GetInt32(2), r.GetInt32(3)));
+            var visits = await List("visits", hasRemarks ? Sql.Visits : Sql.VisitsWithoutRemarks, r => new UpVisit(
+                r.GetInt32(0), Time(r, 1), r.GetInt32(2), r.GetInt32(3), Str(r, 4)));
             var vitals = await List("vitals", Sql.Vitals, r => new UpVitals(
                 r.GetInt32(0), Str(r, 1), Str(r, 2), Str(r, 3), Int(r, 4), Int(r, 5), Int(r, 6), Str(r, 7), Bool(r, 8),
                 Str(r, 9), Str(r, 10), Str(r, 11), Str(r, 12), Str(r, 13), r.GetInt32(14)));
@@ -335,6 +352,13 @@ public sealed class DatabaseUpstreamSource : IUpstreamSource, IDisposable
             var notes = new List<string>();
             AddCount(notes, unmapped.CancelledItems, "order_items", "stock rows of cancelled orders: SaBai keeps no allocations for a cancelled order (its reservation was released, and upstream put those rows back on the shelf)");
             AddCount(notes, unmapped.Changes, "stock_changes", "upstream's stock change history is not copied: SaBai writes its own creation log rows for imported batches and its history views would double count both (the time and user of each reservation and dispensing are used for the orders; see README, Pharmacy)");
+            if (!hasRemarks)
+            {
+                notes.Add(
+                    "upstream database has no visits.registration_remarks column (it is older than upstream's migration 0043): "
+                        + "visits are imported without registration remarks; migrate it and re-run to fill them in");
+            }
+
             AddCount(notes, unmapped.Orphans, "files with no patient", "files whose patient was deleted upstream (not reachable from the patient loop)");
 
             return new UpstreamSnapshot

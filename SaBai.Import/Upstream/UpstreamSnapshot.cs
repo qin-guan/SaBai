@@ -74,6 +74,8 @@ public sealed class UpstreamSnapshot
             + "they used and stock_changes cannot be read by this source and were skipped; use --upstream-db to import them",
         "tRPC source: stock rows with quantity 0, soft-deleted files and files without a patient are not returned by "
             + "upstream's queries, so they are not imported; use --upstream-db",
+        "tRPC source: visits' registration remarks are read from visitsRouter.list (upstream #522); an upstream that "
+            + "predates it returns none, so visits are then imported without them (the database source reports a missing column)",
         "tRPC source: users are read through usersRouter.list (id, name, team); users.year, role, remarks and the "
             + "auth link are not returned and have no SaBai counterpart anyway",
     ];

@@ -49,6 +49,11 @@ public static class UpstreamMapper
         target.PatientId = DeterministicIds.Patient(up.PatientId);
         target.VillageCodeId = villageCodeId;
         target.Date = up.Date;
+        // Remarks entered in SaBai are never overwritten: a re-run only fills an empty value.
+        if (string.IsNullOrWhiteSpace(target.RegistrationRemarks))
+        {
+            target.RegistrationRemarks = VisitRemarks.Normalize(up.RegistrationRemarks);
+        }
     }
 
     public static void Apply(UpVitals up, Vitals target, DateTimeOffset visitDate)

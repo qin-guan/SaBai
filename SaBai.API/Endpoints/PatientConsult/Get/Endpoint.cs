@@ -67,7 +67,8 @@ public sealed class Endpoint(AppDbContext db) : Endpoint<Request, Response>
                 MapVitals(visit.Vitals),
                 visit.Date,
                 consults,
-                prescriptions
+                prescriptions,
+                visit.RegistrationRemarks
             ),
             ct
         );

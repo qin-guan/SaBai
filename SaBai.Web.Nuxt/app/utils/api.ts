@@ -44,6 +44,7 @@ export const queryKeys = {
   consults: (visitId: string | number) => ["consults", visitId] as const,
   consult: (id: string | number) => ["consult", id] as const,
   dental: (visitId: string | number) => ["dental", visitId] as const,
+  patientFiles: (patientId: string | number) => ["patient-files", patientId] as const,
   dentalAttachments: (visitId: string | number) => ["dental-attachments", visitId] as const,
   villageCodes: () => ["village-codes"] as const,
   villageCodesList: (includeHidden: boolean) => ["village-codes", includeHidden] as const,

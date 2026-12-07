@@ -140,6 +140,8 @@ useHead({ title: () => `${patient.value?.name ?? 'Patient'} · Sa'Bai` })
             </ol>
           </AppPanel>
 
+          <PatientFilesPanel :patient-id="patient.id" />
+
           <PatientPrivacyPanel :patient-id="patient.id" />
         </div>
 

@@ -10,7 +10,7 @@ public sealed class Endpoint(AppDbContext db) : Endpoint<Request, Response>
     public override void Configure()
     {
         Get("/vitals/{VitalsId}/child-vitals");
-        Roles(StaffRoles.NurseWork);
+        Roles(StaffRoles.VitalsRead);
         Summary(s => s.Summary = "Get child vitals for a vitals record");
     }
 

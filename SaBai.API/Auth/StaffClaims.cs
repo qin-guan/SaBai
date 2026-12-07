@@ -40,6 +40,8 @@ public static class StaffRoles
     public static readonly string[] RegistrationWork = [Admin, Member, Registration];
     public static readonly string[] DoctorWork = [Admin, Member, Doctor];
     public static readonly string[] NurseWork = [Admin, Member, Nurse];
+    /// <summary>Reading a visit's vitals and child vitals: the nurse who records them and the doctor who consults on them.</summary>
+    public static readonly string[] VitalsRead = [Admin, Member, Doctor, Nurse];
     public static readonly string[] PharmacyWork = [Admin, Member, Pharmacist];
     public static readonly string[] OrderWork = [Admin, Member, Doctor, Pharmacist];
     public static readonly string[] DentalWork = [Admin, Member, Dentist];

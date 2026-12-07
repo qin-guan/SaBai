@@ -10,6 +10,23 @@ const mocks = vi.hoisted(() => ({
   createConsult: vi.fn(),
   createOrder: vi.fn(),
   updateConsult: vi.fn(),
+  createReferral: vi.fn(),
+  runs: [
+    {
+      id: "run-open",
+      date: "2999-01-01",
+      time: "09:00:00",
+      isAcceptingNewReferrals: true,
+      referralCount: 0,
+    },
+    {
+      id: "run-closed",
+      date: "2999-01-01",
+      time: "13:00:00",
+      isAcceptingNewReferrals: false,
+      referralCount: 3,
+    },
+  ],
   availability: [
     {
       ingredientId: "ing-para",
@@ -37,6 +54,14 @@ vi.mock("@sabai/sdk/hooks", async (importOriginal) => {
     saBaiAPIEndpointsConsultsUpdatePatchEndpointMutationOptions: () => ({
       mutationKey: ["consults-update"],
       mutationFn: (variables: unknown) => mocks.updateConsult(variables),
+    }),
+    saBaiAPIEndpointsReferralsCreatePostEndpointMutationOptions: () => ({
+      mutationKey: ["referrals-create"],
+      mutationFn: (variables: unknown) => mocks.createReferral(variables),
+    }),
+    saBaiAPIEndpointsReferralRunsListGetEndpointQueryOptions: () => ({
+      queryKey: ["referral-runs"],
+      queryFn: () => Promise.resolve(mocks.runs),
     }),
     saBaiAPIEndpointsOrdersCreatePostEndpointMutationOptions: () => ({
       mutationKey: ["orders-create"],
@@ -79,6 +104,7 @@ describe("ConsultForm", () => {
 
     mocks.createConsult.mockResolvedValue({ id: "consult-1" });
     mocks.createOrder.mockResolvedValue({ id: "order-1" });
+    mocks.createReferral.mockResolvedValue({ id: "referral-1" });
   });
 
   /** Opens the order modal and stages an order through it. */
@@ -293,6 +319,156 @@ describe("ConsultForm", () => {
     });
   });
 
+  describe("referral", () => {
+    async function chooseReferral(user: ReturnType<typeof userEvent.setup>) {
+      await user.selectOptions(
+        screen.getByRole("combobox", { name: "Referred for" }),
+        "Diagnostic",
+      );
+    }
+
+    test("shows the summary, notes and run picker only once a referral type is chosen", async () => {
+      const user = userEvent.setup();
+      renderForm();
+
+      expect(
+        screen.getByRole("combobox", { name: "Referred for" }),
+      ).toHaveValue("Not Referred");
+      expect(
+        screen.queryByLabelText("Referral Summary"),
+      ).not.toBeInTheDocument();
+      expect(screen.queryByLabelText("Bus Run")).not.toBeInTheDocument();
+
+      await chooseReferral(user);
+
+      expect(screen.getByLabelText("Referral Summary")).toHaveAttribute(
+        "maxlength",
+        "255",
+      );
+      expect(screen.getByLabelText("Referral Notes")).toBeInTheDocument();
+      expect(screen.getByLabelText("Bus Run")).toHaveValue("none");
+    });
+
+    test("lists only runs accepting new referrals as choosable", async () => {
+      const user = userEvent.setup();
+      renderForm();
+      await chooseReferral(user);
+
+      const picker = screen.getByLabelText("Bus Run");
+      expect(
+        await within(picker).findByRole("option", {
+          name: "Tue 1 Jan 2999 · 9:00 AM",
+        }),
+      ).toBeEnabled();
+      expect(
+        within(picker).getByRole("option", {
+          name: "Tue 1 Jan 2999 · 1:00 PM (closed)",
+        }),
+      ).toBeDisabled();
+      expect(
+        within(picker).getByRole("option", { name: "Not scheduled" }),
+      ).toBeEnabled();
+    });
+
+    test("saves the consult with the summary, then opens the referral on the chosen run", async () => {
+      const user = userEvent.setup();
+      renderForm();
+
+      await fillValidForm(user);
+      await chooseReferral(user);
+      await user.type(screen.getByLabelText("Referral Summary"), "Chest X-ray");
+      await user.type(screen.getByLabelText("Referral Notes"), "Cough");
+      const picker = screen.getByLabelText("Bus Run");
+      await within(picker).findByRole("option", {
+        name: "Tue 1 Jan 2999 · 9:00 AM",
+      });
+      await user.selectOptions(picker, "run-open");
+      await user.click(screen.getByRole("button", { name: "Save Consult" }));
+
+      await waitFor(() =>
+        expect(mocks.createReferral).toHaveBeenCalledTimes(1),
+      );
+      expect(mocks.createConsult.mock.calls[0][0].body).toMatchObject({
+        referredFor: "Diagnostic",
+        referralSummary: "Chest X-ray",
+        referralNotes: "Cough",
+      });
+      expect(mocks.createReferral).toHaveBeenCalledWith({
+        body: {
+          consultId: "consult-1",
+          referredFor: "Diagnostic",
+          referralSummary: "Chest X-ray",
+          referralNotes: "Cough",
+          referralRunId: "run-open",
+        },
+      });
+      expect(
+        await screen.findByText("Referral submitted!"),
+      ).toBeInTheDocument();
+    });
+
+    test("an unscheduled referral is sent without a run", async () => {
+      const user = userEvent.setup();
+      renderForm();
+
+      await fillValidForm(user);
+      await chooseReferral(user);
+      await user.click(screen.getByRole("button", { name: "Save Consult" }));
+
+      await waitFor(() =>
+        expect(mocks.createReferral).toHaveBeenCalledTimes(1),
+      );
+      expect(
+        mocks.createReferral.mock.calls[0][0].body.referralRunId,
+      ).toBeUndefined();
+    });
+
+    test("no referral is opened when the consult is not referred", async () => {
+      const user = userEvent.setup();
+      renderForm();
+
+      await fillValidForm(user);
+      await user.click(screen.getByRole("button", { name: "Save Consult" }));
+
+      await waitFor(() => expect(mocks.createConsult).toHaveBeenCalledTimes(1));
+      expect(mocks.createReferral).not.toHaveBeenCalled();
+    });
+
+    test("keeps the consult and shows the API's message when the referral fails", async () => {
+      const user = userEvent.setup();
+      mocks.createReferral.mockRejectedValue({
+        status: 409,
+        data: { detail: "This referral run is not accepting new referrals." },
+      });
+      renderForm();
+
+      await fillValidForm(user);
+      await chooseReferral(user);
+      await user.click(screen.getByRole("button", { name: "Save Consult" }));
+
+      expect(
+        await screen.findByText(
+          "Consult saved, but the referral could not be created: This referral run is not accepting new referrals.. Create it again from the referrals page.",
+        ),
+      ).toBeInTheDocument();
+      expect(mocks.createConsult).toHaveBeenCalledTimes(1);
+      expect(screen.queryByText("Referral submitted!")).not.toBeInTheDocument();
+    });
+
+    test("still places orders after the referral", async () => {
+      const user = userEvent.setup();
+      renderForm();
+
+      await stageOrder(user, /^Paracetamol/, "10", "2 tablets daily");
+      await fillValidForm(user);
+      await chooseReferral(user);
+      await user.click(screen.getByRole("button", { name: "Save Consult" }));
+
+      await waitFor(() => expect(mocks.createOrder).toHaveBeenCalledTimes(1));
+      expect(mocks.createReferral).toHaveBeenCalledTimes(1);
+    });
+  });
+
   describe("editing", () => {
     const consult = {
       id: "consult-1",
@@ -325,6 +501,58 @@ describe("ConsultForm", () => {
       );
       return onCancelEdit;
     }
+
+    test("a consult that was not referred shows no referral block", () => {
+      renderEdit();
+
+      expect(screen.queryByText("Referral")).not.toBeInTheDocument();
+      expect(
+        screen.queryByLabelText("Referral Summary"),
+      ).not.toBeInTheDocument();
+    });
+
+    test("a referred consult shows its summary and notes, and saves them", async () => {
+      const user = userEvent.setup();
+      mocks.updateConsult.mockResolvedValue({});
+      const referred = {
+        ...consult,
+        referredFor: "Diagnostic",
+        referralSummary: "Chest X-ray",
+        referralNotes: "Cough",
+      } as unknown as React.ComponentProps<
+        typeof ConsultForm
+      >["editingConsult"];
+      renderWithQueryClient(
+        <>
+          <Toaster />
+          <ConsultForm visitId={VISIT_ID} editingConsult={referred} />
+        </>,
+      );
+
+      expect(screen.getByText("Referred for: Diagnostic")).toBeInTheDocument();
+      expect(screen.getByLabelText("Referral Summary")).toHaveValue(
+        "Chest X-ray",
+      );
+      expect(screen.getByLabelText("Referral Notes")).toHaveValue("Cough");
+      // the run is scheduled from the referral, not from the consult
+      expect(screen.queryByLabelText("Bus Run")).not.toBeInTheDocument();
+      expect(
+        screen.queryByRole("combobox", { name: "Referred for" }),
+      ).not.toBeInTheDocument();
+
+      await user.clear(screen.getByLabelText("Referral Summary"));
+      await user.type(screen.getByLabelText("Referral Summary"), "CT scan");
+      await user.click(screen.getByRole("button", { name: "Save Changes" }));
+
+      await waitFor(() => expect(mocks.updateConsult).toHaveBeenCalledTimes(1));
+      const { body } = mocks.updateConsult.mock.calls[0][0];
+      expect(body).toMatchObject({
+        referralSummary: "CT scan",
+        referralNotes: "Cough",
+      });
+      expect(body).not.toHaveProperty("referredFor");
+      expect(mocks.createReferral).not.toHaveBeenCalled();
+    });
 
     test("prefills the text and diagnoses, hides orders", () => {
       renderEdit();

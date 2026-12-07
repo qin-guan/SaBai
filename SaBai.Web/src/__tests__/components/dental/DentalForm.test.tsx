@@ -28,6 +28,10 @@ vi.mock("@sabai/sdk/hooks", async (importOriginal) => {
           ? Promise.resolve(mocks.saved)
           : Promise.reject(new Error("not found")),
     }),
+    saBaiAPIEndpointsDentalAttachmentsListGetEndpointQueryOptions: () => ({
+      queryKey: ["dental-attachments"],
+      queryFn: () => Promise.resolve([]),
+    }),
     saBaiAPIEndpointsDentalUpsertByVisitPutEndpointMutationOptions: () => ({
       mutationFn: (vars: unknown) => {
         mocks.put(vars);
@@ -186,5 +190,44 @@ describe("DentalForm", () => {
 
     await waitFor(() => expect(mocks.put).toHaveBeenCalled());
     expect(mocks.put.mock.calls[0][0].body.imageFileId).toBe(FILE_ID);
+  });
+
+  it("asks for the consultation to be saved before attachments can be added", async () => {
+    // Given - a visit with no dental consultation yet
+    renderWithQueryClient(
+      <DentalForm visitId={VISIT_ID} patientId={PATIENT_ID} />,
+    );
+
+    // Then - the attachments card says to save first and upload is off
+    expect(
+      await screen.findByText(/Save the dental consultation first/),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Upload Attachment" }),
+    ).toBeDisabled();
+  });
+
+  it("enables attachments once the consultation is saved", async () => {
+    // Given - a saved dental consultation
+    mocks.saved = {
+      id: DENTAL_ID,
+      visitId: VISIT_ID,
+      diagnoses: [],
+      updatedAt: "2026-11-02T00:00:00Z",
+    };
+    renderWithQueryClient(
+      <DentalForm visitId={VISIT_ID} patientId={PATIENT_ID} />,
+    );
+
+    // Then - the upload button is on and there is no save-first notice
+    expect(
+      await screen.findByText("No attachments for this consultation."),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Upload Attachment" }),
+    ).toBeEnabled();
+    expect(
+      screen.queryByText(/Save the dental consultation first/),
+    ).not.toBeInTheDocument();
   });
 });

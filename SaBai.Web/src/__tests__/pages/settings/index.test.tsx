@@ -15,4 +15,13 @@ describe("SettingsPage", () => {
       "/settings/village-codes",
     );
   });
+
+  it("links to the referral runs page", () => {
+    render(<SettingsPage />);
+
+    expect(screen.getByRole("link", { name: "Referral Runs" })).toHaveAttribute(
+      "href",
+      "/settings/referral-runs",
+    );
+  });
 });

@@ -1,6 +1,12 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { saBaiAPIEndpointsFilesCreatePostEndpoint } from "@sabai/sdk/clients";
-import { saBaiAPIEndpointsFilesListGetEndpointQueryKey } from "@sabai/sdk/hooks";
+import {
+  saBaiAPIEndpointsDentalAttachmentsAddPostEndpoint,
+  saBaiAPIEndpointsFilesCreatePostEndpoint,
+} from "@sabai/sdk/clients";
+import {
+  saBaiAPIEndpointsDentalAttachmentsListGetEndpointQueryKey,
+  saBaiAPIEndpointsFilesListGetEndpointQueryKey,
+} from "@sabai/sdk/hooks";
 import { apiConfig } from "@/lib/api/config";
 import { getApiErrorMessage } from "@/lib/api/errors";
 
@@ -27,8 +33,13 @@ export class UploadFailedError extends Error {
  * file is sent in its own request, so one failure doesn't stop the rest. Resolves with each
  * uploaded file and its new file id; if any file failed, the mutation instead errors with every
  * failure.
+ *
+ * With `visitId`, each uploaded file is also attached to that visit's dental consultation
+ * (`POST /visits/{visitId}/dental/attachments`, which needs the consultation saved first). A
+ * file that uploaded but could not be attached counts as failed, with the reason; it stays in
+ * the patient's documents.
  */
-export function useUploadPatientFiles(patientId: string) {
+export function useUploadPatientFiles(patientId: string, visitId?: string) {
   const queryClient = useQueryClient();
 
   const uploadOne = async ({ file, description }: FileToUpload) => {
@@ -41,6 +52,21 @@ export function useUploadPatientFiles(patientId: string) {
       },
       throwOnError: true,
     }).unwrap();
+
+    if (visitId) {
+      try {
+        await saBaiAPIEndpointsDentalAttachmentsAddPostEndpoint({
+          ...apiConfig,
+          path: { visitId },
+          body: { fileId: created.id },
+          throwOnError: true,
+        });
+      } catch (error) {
+        throw new Error(
+          `uploaded to the patient's documents but not attached: ${getApiErrorMessage(error, "attaching failed")}`,
+        );
+      }
+    }
     return created.id;
   };
 
@@ -70,6 +96,13 @@ export function useUploadPatientFiles(patientId: string) {
       await queryClient.invalidateQueries({
         queryKey: saBaiAPIEndpointsFilesListGetEndpointQueryKey(),
       });
+      if (visitId) {
+        await queryClient.invalidateQueries({
+          queryKey: saBaiAPIEndpointsDentalAttachmentsListGetEndpointQueryKey({
+            path: { visitId },
+          }),
+        });
+      }
     },
   });
 }

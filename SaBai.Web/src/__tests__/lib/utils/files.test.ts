@@ -1,5 +1,5 @@
 import { MAX_FILE_SIZE_BYTES } from "@/lib/constants/files";
-import { dataUrlToFile, getFileError } from "@/lib/utils/files";
+import { dataUrlToFile, formatFileSize, getFileError } from "@/lib/utils/files";
 import { failureMessage } from "@/components/patient-documents/useUploadPatientFiles";
 
 describe("getFileError", () => {
@@ -57,5 +57,14 @@ describe("dataUrlToFile", () => {
 
   it("falls back to image/jpeg without a mime header", () => {
     expect(dataUrlToFile("x,aGk=", "a.jpg").type).toBe("image/jpeg");
+  });
+});
+
+describe("formatFileSize", () => {
+  it("uses bytes, KB and MB, accepting the API's bigint", () => {
+    expect(formatFileSize(512)).toBe("512 B");
+    expect(formatFileSize(1536)).toBe("1.5 KB");
+    expect(formatFileSize(3 * 1024 * 1024)).toBe("3.0 MB");
+    expect(formatFileSize(BigInt(2048))).toBe("2.0 KB");
   });
 });

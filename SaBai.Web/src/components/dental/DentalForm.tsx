@@ -22,6 +22,7 @@ import { apiConfig } from "@/lib/api/config";
 import { getApiErrorMessage, getApiErrorStatus } from "@/lib/api/errors";
 import LoadingSpinner from "@/components/LoadingSpinner";
 import { Button } from "@/components/interactive/Button/Button";
+import { DentalAttachments } from "./DentalAttachments";
 import { MouthPhotoSection } from "./MouthPhotoSection";
 import {
   BRUSHING_FREQUENCY,
@@ -156,6 +157,7 @@ const SECTIONS = [
   { id: "dental-history", title: "Dental History", tab: "Dental History" },
   { id: "chief-complaint", title: "Chief Complaint", tab: null },
   { id: "mouth-photo", title: "Mouth Photo", tab: null },
+  { id: "attachments", title: "Attachments", tab: null },
   {
     id: "clinical-examination",
     title: "Clinical Examination",
@@ -351,9 +353,14 @@ function DiagnosisList() {
 
 function DentalFields({
   patientId,
+  visitId,
+  isSaved,
   savedImageFileId,
 }: {
   patientId: string;
+  visitId: string;
+  /** Whether this visit's dental consultation has been saved (attachments need it). */
+  isSaved: boolean;
   savedImageFileId: string;
 }) {
   return (
@@ -418,6 +425,14 @@ function DentalFields({
       </Card>
 
       <Card index={3}>
+        <DentalAttachments
+          patientId={patientId}
+          visitId={visitId}
+          isSaved={isSaved}
+        />
+      </Card>
+
+      <Card index={4}>
         <h3 className="mb-2 text-xs font-bold uppercase tracking-wide text-slate-500">
           A. Extraoral examination
         </h3>
@@ -436,11 +451,11 @@ function DentalFields({
         </div>
       </Card>
 
-      <Card index={4}>
+      <Card index={5}>
         <DiagnosisList />
       </Card>
 
-      <Card index={5}>
+      <Card index={6}>
         <div className="divide-y divide-slate-100">
           {TREATMENTS.map(({ key, label }) => (
             <div
@@ -473,7 +488,7 @@ function DentalFields({
         </div>
       </Card>
 
-      <Card index={6}>
+      <Card index={7}>
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
           <ChipGroup
             name="referredFor"
@@ -498,7 +513,7 @@ function DentalFields({
         </div>
       </Card>
 
-      <Card index={7}>
+      <Card index={8}>
         <DentalRemarks />
       </Card>
     </div>
@@ -611,6 +626,8 @@ export function DentalForm({
         <SectionTabs />
         <DentalFields
           patientId={patientId}
+          visitId={visitId}
+          isSaved={!!data}
           savedImageFileId={data?.imageFileId ?? ""}
         />
         <div className="mt-6 flex items-center justify-between gap-4">

@@ -23,6 +23,8 @@ import { ReferralMoneySection } from "@/components/referrals/ReferralMoneySectio
 import ReferralsLayout from "@/components/referrals/ReferralsLayout";
 import PatientDocuments from "@/components/patient-documents/PatientDocuments";
 import { ReferralStateDropdown } from "@/components/referrals/ReferralStateDropdown";
+import { ReferralPdfButton } from "@/components/referrals/ReferralPdfButton";
+import { ReferralRunDropdown } from "@/components/referrals/ReferralRunDropdown";
 import { apiConfig } from "@/lib/api/config";
 import { getApiErrorMessage } from "@/lib/api/errors";
 import { usePatientDisplayId } from "@/lib/context/PatientsContext";
@@ -110,7 +112,11 @@ function ReferralDetailsPage() {
         title="Referral Details"
         description="Viewing Referral Details"
         actions={
-          <PatientDocuments patientId={referral.patientId} showTakePhoto />
+          // One equal-width column, like the PatientDocuments buttons it holds.
+          <div className="flex w-full flex-col gap-2 sm:w-auto">
+            <ReferralPdfButton referralId={referral.id} />
+            <PatientDocuments patientId={referral.patientId} showTakePhoto />
+          </div>
         }
       />
 
@@ -136,6 +142,14 @@ function ReferralDetailsPage() {
               <ReferralStateDropdown
                 referralId={referral.id}
                 referralState={referral.referralState}
+              />
+            </div>
+          </DetailRow>
+          <DetailRow label="Bus Run">
+            <div className="max-w-xs">
+              <ReferralRunDropdown
+                referralId={referral.id}
+                referralRunId={referral.referralRunId}
               />
             </div>
           </DetailRow>

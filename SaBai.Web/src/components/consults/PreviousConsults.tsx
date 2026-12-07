@@ -4,7 +4,7 @@ import clsx from "clsx";
 import toast from "react-hot-toast";
 import { HiOutlinePencilSquare } from "react-icons/hi2";
 import type { ConsultDto } from "@/lib/mappers/consult.mapper";
-import { isWithinConsultEditWindow } from "@/lib/utils/consult";
+import { isReferred } from "@/lib/constants/referralCategories";
 import { apiConfig } from "@/lib/api/config";
 import LoadingSpinner from "@/components/LoadingSpinner";
 import { formatVisitDate } from "@/lib/utils/visit";
@@ -32,8 +32,8 @@ const LOCKED_REASON =
 
 /**
  * A card for one saved consult: its date, notes, and diagnoses. The Edit
- * button is greyed out (and explains why on click) once the 24-hour edit
- * window has passed; the API enforces the same window.
+ * button is greyed out (and explains why on click) once the API reports the
+ * consult as locked (`isEditLocked`, its 24-hour edit window has passed).
  */
 function ConsultCard({
   consult,
@@ -44,7 +44,7 @@ function ConsultCard({
   editingId: string | null;
   onEdit: (consult: ConsultDto) => void;
 }) {
-  const editable = isWithinConsultEditWindow(consult.date);
+  const editable = !consult.isEditLocked;
   const isBeingEdited = editingId === consult.id;
 
   return (
@@ -97,6 +97,13 @@ function ConsultCard({
 
       <Field label="Plan" value={consult.treatmentPlan} />
       <Field label="Remarks" value={consult.remarks} />
+      {isReferred(consult.referredFor) && (
+        <>
+          <Field label="Referred For" value={consult.referredFor} />
+          <Field label="Referral Summary" value={consult.referralSummary} />
+          <Field label="Referral Notes" value={consult.referralNotes} />
+        </>
+      )}
     </article>
   );
 }

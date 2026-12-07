@@ -11,3 +11,15 @@ export function isFutureDate(value: string, now: Date = new Date()): boolean {
     now.getFullYear() * 10000 + (now.getMonth() + 1) * 100 + now.getDate();
   return year * 10000 + month * 100 + day > today;
 }
+
+/** Today's local calendar day as `YYYY-MM-DD`. */
+export function todayIso(now: Date = new Date()): string {
+  const pad = (n: number) => n.toString().padStart(2, "0");
+  return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+}
+
+/** True when a `YYYY-MM-DD` day is before today, comparing local calendar days. */
+export function isPastDate(value: string, now: Date = new Date()): boolean {
+  // Zero-padded YYYY-MM-DD strings sort chronologically.
+  return /^\d{4}-\d{2}-\d{2}$/.test(value) && value < todayIso(now);
+}

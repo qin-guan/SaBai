@@ -1,4 +1,9 @@
-import { FormProvider, useFieldArray, useForm } from "react-hook-form";
+import {
+  FormProvider,
+  useFieldArray,
+  useForm,
+  useWatch,
+} from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
@@ -9,25 +14,36 @@ import {
   saBaiAPIEndpointsMedicationStockByIngredientGetEndpointQueryKey,
   saBaiAPIEndpointsMedicationStockWithBrandGetEndpointQueryKey,
   saBaiAPIEndpointsOrdersCreatePostEndpointMutationOptions,
+  saBaiAPIEndpointsReferralRunsListGetEndpointQueryKey,
+  saBaiAPIEndpointsReferralsCreatePostEndpointMutationOptions,
+  saBaiAPIEndpointsReferralsListGetEndpointQueryKey,
 } from "@sabai/sdk/hooks";
 import { useState } from "react";
 import toast from "react-hot-toast";
 import { HiOutlineTrash } from "react-icons/hi2";
 import { apiConfig } from "@/lib/api/config";
 import { getApiErrorMessage } from "@/lib/api/errors";
+import { RHFInput } from "@/components/interactive/RHF/RHFInput";
 import { RHFTextArea } from "@/components/interactive/RHF/RHFTextArea";
 import { RHFDropdown } from "@/components/interactive/RHF/RHFDropdown";
 import { Button } from "@/components/interactive/Button/Button";
 import { IsRequiredStar } from "@/components/IsRequiredStar";
+import { ReferralRunField } from "@/components/referrals/ReferralRunField";
+import { DIAGNOSIS_CATEGORY_OPTIONS } from "@/lib/constants/consults";
 import {
-  DIAGNOSIS_CATEGORY_OPTIONS,
-  DiagnosisCategory,
-} from "@/lib/constants/consults";
+  isReferred,
+  NOT_REFERRED,
+  REFERRAL_CATEGORY_OPTIONS,
+  REFERRAL_SUMMARY_MAX_LENGTH,
+} from "@/lib/constants/referralCategories";
 import {
   toConsultEditValues,
   toConsultUpdateBody,
+  toCreateConsultBody,
+  toCreateReferralBody,
   type ConsultDto,
 } from "@/lib/mappers/consult.mapper";
+import { NO_RUN } from "@/lib/utils/referralRun";
 import OrderModal from "./OrderModal";
 
 /**
@@ -49,6 +65,18 @@ const consultFormSchema = z.object({
       }),
     )
     .min(1, "At least one diagnosis is required"),
+  referredFor: z.string(),
+  referralSummary: z
+    .string()
+    .trim()
+    .max(
+      REFERRAL_SUMMARY_MAX_LENGTH,
+      `Referral summary must be ${REFERRAL_SUMMARY_MAX_LENGTH} characters or fewer`,
+    )
+    .optional(),
+  referralNotes: z.string().optional(),
+  // A run id, or NO_RUN to leave the referral unscheduled.
+  referralRunId: z.string(),
   // Orders are checked in OrderModal and again by the server when placed.
   orders: z.array(
     z.object({
@@ -69,6 +97,10 @@ const BLANK_CONSULT: ConsultFormValues = {
   treatmentPlan: "",
   remarks: "",
   diagnoses: [{ details: "", category: "" }],
+  referredFor: NOT_REFERRED,
+  referralSummary: "",
+  referralNotes: "",
+  referralRunId: NO_RUN,
   orders: [],
 };
 
@@ -78,8 +110,9 @@ const BLANK_CONSULT: ConsultFormValues = {
  *
  * @param visitId - The visit this consult belongs to.
  * @param drugAllergy - The patient's drug allergies, shown when ordering medication.
- * @param editingConsult - When set, the form edits this consult's text instead
- *   of creating one. Text and diagnoses are editable; orders and referrals
+ * @param editingConsult - When set, the form edits this consult instead of
+ *   creating one. Text, diagnoses and (for a referred consult) the referral
+ *   summary and notes are editable; orders, the referral type and its bus run
  *   are not.
  * @param onCancelEdit - Called when editing is cancelled or the update succeeds.
  */
@@ -102,6 +135,8 @@ export function ConsultForm({
       : BLANK_CONSULT,
   });
   const { control, handleSubmit } = methods;
+  const referredFor = useWatch({ control, name: "referredFor" });
+  const showReferralFields = isReferred(referredFor);
 
   const { fields, append, remove } = useFieldArray({
     control,
@@ -125,6 +160,9 @@ export function ConsultForm({
   );
   const updateConsult = useMutation(
     saBaiAPIEndpointsConsultsUpdatePatchEndpointMutationOptions(apiConfig),
+  );
+  const createReferral = useMutation(
+    saBaiAPIEndpointsReferralsCreatePostEndpointMutationOptions(apiConfig),
   );
   const createOrder = useMutation(
     saBaiAPIEndpointsOrdersCreatePostEndpointMutationOptions(apiConfig),
@@ -165,22 +203,33 @@ export function ConsultForm({
     let consult;
     try {
       consult = await createConsult.mutateAsync({
-        body: {
-          visitId,
-          pastMedicalHistory: data.pastMedicalHistory || undefined,
-          consultation: data.consultation || undefined,
-          treatmentPlan: data.treatmentPlan || undefined,
-          remarks: data.remarks || undefined,
-          diagnoses: data.diagnoses.map((d) => ({
-            details: d.details,
-            category: d.category as DiagnosisCategory,
-          })),
-        },
+        body: toCreateConsultBody(data, visitId),
       });
     } catch (error) {
       setIsSaving(false);
       toast.error(getApiErrorMessage(error, "Failed to save consult."));
       return;
+    }
+
+    // The referral is opened against the saved consult, with its bus run if one
+    // was chosen. If it fails (e.g. the run closed meanwhile) the consult stays.
+    let referralError: string | null = null;
+    const referralBody = toCreateReferralBody(data, consult.id);
+    if (referralBody) {
+      try {
+        await createReferral.mutateAsync({ body: referralBody });
+        queryClient.invalidateQueries({
+          queryKey: saBaiAPIEndpointsReferralsListGetEndpointQueryKey(),
+        });
+        queryClient.invalidateQueries({
+          queryKey: saBaiAPIEndpointsReferralRunsListGetEndpointQueryKey(),
+        });
+      } catch (error) {
+        referralError = getApiErrorMessage(
+          error,
+          "the referral could not be created",
+        );
+      }
     }
 
     // Orders are placed one at a time against the saved consult; the server
@@ -228,6 +277,16 @@ export function ConsultForm({
       );
     } else {
       toast.success("Consult has been saved successfully!");
+    }
+    if (referralBody) {
+      if (referralError) {
+        toast.error(
+          `Consult saved, but the referral could not be created: ${referralError}. Create it again from the referrals page.`,
+          { duration: 10000 },
+        );
+      } else {
+        toast.success("Referral submitted!");
+      }
     }
 
     methods.reset(BLANK_CONSULT);
@@ -369,6 +428,42 @@ export function ConsultForm({
                 </button>
               </div>
             ))}
+          </section>
+        )}
+
+        {(!isEditing || showReferralFields) && (
+          <section className="space-y-4">
+            <h3 className="text-sm font-semibold text-slate-700">Referral</h3>
+            {isEditing ? (
+              <p className="text-sm text-slate-600">
+                Referred for: {referredFor}
+              </p>
+            ) : (
+              <RHFDropdown
+                name="referredFor"
+                label="Referred for"
+                dropdownOptions={REFERRAL_CATEGORY_OPTIONS}
+                placeholder="Not Referred"
+              />
+            )}
+            {showReferralFields && (
+              <>
+                <RHFInput
+                  name="referralSummary"
+                  label="Referral Summary"
+                  type="text"
+                  maxLength={REFERRAL_SUMMARY_MAX_LENGTH}
+                  placeholder="e.g. Chest X-ray"
+                />
+                <RHFTextArea
+                  name="referralNotes"
+                  label="Referral Notes"
+                  rows={3}
+                  placeholder="Type your referral notes here..."
+                />
+                {!isEditing && <ReferralRunField />}
+              </>
+            )}
           </section>
         )}
 

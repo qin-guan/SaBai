@@ -32,3 +32,11 @@ export function dataUrlToFile(dataUrl: string, filename: string): File {
   const bytes = toBytes(base64);
   return new File([bytes], filename, { type: mimeType });
 }
+
+/** A file size for people: "512 B", "1.5 KB", "3.2 MB". */
+export function formatFileSize(bytes: number | bigint): string {
+  const size = Number(bytes);
+  if (size < 1024) return `${size} B`;
+  if (size < 1024 * 1024) return `${(size / 1024).toFixed(1)} KB`;
+  return `${(size / (1024 * 1024)).toFixed(1)} MB`;
+}

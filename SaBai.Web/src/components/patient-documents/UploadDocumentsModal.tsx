@@ -16,13 +16,18 @@ const isSameFile = (a: File, b: File) =>
 /** Picks files with descriptions and uploads them. Failed files stay in the list to retry. */
 export default function UploadDocumentsModal({
   patientId,
+  visitId,
+  title = "Upload Document",
   onClose,
 }: {
   patientId: string;
+  /** Also attach each file to this visit's dental consultation. */
+  visitId?: string;
+  title?: string;
   onClose: () => void;
 }) {
   const [selected, setSelected] = useState<SelectedFile[]>([]);
-  const upload = useUploadPatientFiles(patientId);
+  const upload = useUploadPatientFiles(patientId, visitId);
   const isUploading = upload.isPending;
 
   // Rejects invalid files before they are uploaded, and skips files already in the list.
@@ -64,7 +69,7 @@ export default function UploadDocumentsModal({
 
   return (
     <Modal
-      title="Upload Document"
+      title={title}
       // Closing mid-upload would hide any failure message.
       onClose={() => !isUploading && onClose()}
       maxWidthClassName="max-w-2xl"

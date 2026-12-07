@@ -17,6 +17,7 @@ export type ReferralOverview = Pick<
   | "villageCode"
   | "villageColorHex"
   | "referredFor"
+  | "referralSummary"
   | "referralNotes"
 > & {
   /** The patient's display code (village code + number); not part of the referral. */
@@ -96,6 +97,13 @@ export function ReferralOverviewSection({
           )}
         </DetailRow>
         <DetailRow label="Referral Type">{referral.referredFor}</DetailRow>
+        <DetailRow label="Referral Summary">
+          {referral.referralSummary ? (
+            <p className="wrap-break-word">{referral.referralSummary}</p>
+          ) : (
+            <Placeholder text="No summary entered" />
+          )}
+        </DetailRow>
         <DetailRow label="Referral Notes">
           {referral.referralNotes ? (
             <p className="whitespace-pre-wrap">{referral.referralNotes}</p>

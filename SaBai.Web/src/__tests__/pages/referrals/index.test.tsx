@@ -1,3 +1,4 @@
+import userEvent from "@testing-library/user-event";
 import { cleanup, screen, within } from "@testing-library/react";
 import ReferralsPage from "@/pages/referrals";
 import {
@@ -36,6 +37,10 @@ const MOCK_REFERRALS = [
   {
     id: "11111111-0000-4000-8000-000000000011",
     referredFor: "Chronic",
+    referralSummary: "Chest X-ray",
+    referralRunId: "r0000000-0000-4000-8000-000000000001",
+    runDate: "2026-12-08",
+    runTime: "09:00:00",
     referralNotes: "Follow up",
     referralState: "New",
     referralOutcome: null,
@@ -53,6 +58,10 @@ const MOCK_REFERRALS = [
   {
     id: "22222222-0000-4000-8000-000000000010",
     referredFor: "Acute",
+    referralSummary: null,
+    referralRunId: null,
+    runDate: null,
+    runTime: null,
     referralNotes: null,
     referralState: "Seen",
     referralOutcome: null,
@@ -149,5 +158,70 @@ describe("ReferralsPage", () => {
     expect(
       within(rows[1]).getByRole("combobox", { name: "Referral status" }),
     ).toHaveValue("Seen");
+  });
+
+  it("shows each referral's summary and bus run, or that it is not scheduled", async () => {
+    // Given - one referral with a summary and run, one without
+    renderWithQueryClient(<ReferralsPage />);
+    await screen.findByRole("table");
+    const rows = getBodyRows();
+
+    // Then - the first shows both, the second only that it is unscheduled
+    const first = within(rows[0]);
+    expect(first.getByText("Chest X-ray")).toBeInTheDocument();
+    expect(
+      first.getByText("Bus run: Tue 8 Dec 2026 · 9:00 AM"),
+    ).toBeInTheDocument();
+    const second = within(rows[1]);
+    expect(second.getByText("Bus run: Not scheduled")).toBeInTheDocument();
+    expect(second.queryByText("Chest X-ray")).not.toBeInTheDocument();
+  });
+
+  it("has a PDF download button on every referral", async () => {
+    renderWithQueryClient(<ReferralsPage />);
+    await screen.findByRole("table");
+
+    for (const row of getBodyRows()) {
+      expect(
+        within(row).getByRole("button", { name: "Download Referral PDF" }),
+      ).toBeInTheDocument();
+    }
+  });
+
+  it("groups referrals by bus run in the By bus run view", async () => {
+    const user = userEvent.setup();
+    // Given - a completed referral on a run, plus the two above
+    mocks.list.data = [
+      ...MOCK_REFERRALS,
+      {
+        ...MOCK_REFERRALS[0],
+        id: "33333333-0000-4000-8000-000000000012",
+        patientName: "Done Dan",
+        referralState: "Completed",
+      },
+    ];
+    renderWithQueryClient(<ReferralsPage />);
+    await screen.findByRole("table");
+
+    // When - the bus run view is chosen
+    await user.click(screen.getByRole("button", { name: "By bus run" }));
+
+    // Then - the scheduled day and run, and the unscheduled group, show
+    expect(
+      screen.getByRole("heading", { name: "Tue 8 Dec 2026" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", { name: "9:00 AM · 1 referral" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", { name: "Not scheduled · 1 referral" }),
+    ).toBeInTheDocument();
+    // and the completed referral no longer needs a run
+    expect(screen.queryByText("Done Dan")).not.toBeInTheDocument();
+    expect(screen.getAllByText("Alice Tan").length).toBeGreaterThan(0);
+
+    // When - the list view is chosen again
+    await user.click(screen.getByRole("button", { name: "List" }));
+    expect(screen.getByRole("table")).toBeInTheDocument();
   });
 });

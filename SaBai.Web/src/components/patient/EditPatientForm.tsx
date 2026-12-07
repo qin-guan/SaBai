@@ -74,7 +74,8 @@ export default function EditPatientForm({
         path: { id: patient.id },
         body: {
           name: data.name,
-          identificationNumber: data.identificationNumber,
+          // Blank clears the saved number (the API stores it as null).
+          identificationNumber: data.identificationNumber.trim(),
           contactNo: data.contactNo,
           gender: data.gender,
           dateOfBirth: new Date(data.dateOfBirth).toISOString(),
@@ -144,7 +145,6 @@ export default function EditPatientForm({
             name="identificationNumber"
             label="Identification Number"
             type="text"
-            isRequired
           />
           <RHFInput
             name="contactNo"

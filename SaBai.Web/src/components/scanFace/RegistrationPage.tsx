@@ -67,7 +67,7 @@ export default function RegistrationPage({
       patient = await createMutation.mutateAsync({
         body: {
           name: data.name,
-          identificationNumber: data.identificationNumber,
+          identificationNumber: data.identificationNumber.trim() || undefined,
           contactNo: data.contactNo,
           gender: data.gender,
           dateOfBirth: new Date(data.dateOfBirth).toISOString(),
@@ -126,7 +126,6 @@ export default function RegistrationPage({
             name="identificationNumber"
             label="Identification Number"
             type="text"
-            isRequired
           />
           <RHFInput
             name="contactNo"

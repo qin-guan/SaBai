@@ -867,4 +867,33 @@ describe("MedicationStockPage", () => {
       expect(screen.getByText("Panadol")).toBeInTheDocument();
     });
   });
+
+  it("shows the remark strength beside the ingredient while editing and saving the original remarks", async () => {
+    mocks.stock.data = [{ ...MOCK_STOCK[0], remarks: "100mg; keep dry" }];
+    const user = userEvent.setup();
+    const screen = renderPage();
+
+    expect(
+      screen.getByRole("cell", { name: "Paracetamol (100mg)" }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("cell", { name: "keep dry" })).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "Edit" }));
+    expect(screen.getByDisplayValue("100mg; keep dry")).toBeInTheDocument();
+    await user.clear(document.querySelector('input[name="location"]')!);
+    await user.type(
+      document.querySelector('input[name="location"]')!,
+      "Shelf 2",
+    );
+    await user.click(screen.getByRole("button", { name: "Save" }));
+
+    await waitFor(() => expect(mocks.update).toHaveBeenCalled());
+    const variables = mocks.update.mock.calls[0][0] as {
+      body: { location: string; remarks: string };
+    };
+    expect(variables.body).toMatchObject({
+      location: "Shelf 2",
+      remarks: "100mg; keep dry",
+    });
+  });
 });

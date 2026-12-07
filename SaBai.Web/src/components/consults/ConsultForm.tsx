@@ -318,7 +318,7 @@ export function ConsultForm({
           <RHFTextArea
             name="consultation"
             label="Consultation"
-            rows={4}
+            rows={8}
             placeholder="Type your consultation here..."
           />
         </section>

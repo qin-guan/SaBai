@@ -4,7 +4,10 @@ import LoadingSpinner from "@/components/LoadingSpinner";
 import CreateModal from "@/components/medication-stock/CreateModal";
 import SplittingModal from "@/components/medication-stock/SplittingModal";
 import SearchInput from "@/components/interactive/inputs/SearchInput";
-import { filterStock } from "@/lib/utils/medication-stock";
+import {
+  filterStock,
+  stockMedicineDisplay,
+} from "@/lib/utils/medication-stock";
 import TableCell from "@/components/TableCell";
 import TableHeader from "@/components/TableHeader";
 import TableRow from "@/components/TableRow";
@@ -205,6 +208,7 @@ function Row({
   });
 
   const { isDirty } = form.formState;
+  const display = stockMedicineDisplay(item.ingredientName, item.remarks);
 
   // Expired batches are skipped when orders reserve stock, so flag them.
   // The time is read once on mount, as render must not read the clock.
@@ -260,7 +264,7 @@ function Row({
       <FormProvider {...form}>
         <TableCell>
           <span className="text-sm font-medium text-slate-900">
-            {item.ingredientName}
+            {display.name}
           </span>
         </TableCell>
         <TableCell>
@@ -334,7 +338,7 @@ function Row({
               isEditing={isEditing}
               name="remarks"
               type="text"
-              value={form.getValues().remarks}
+              value={display.remarks}
               label=""
               multiline
             />

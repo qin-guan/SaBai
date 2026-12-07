@@ -2,11 +2,12 @@ import { useState } from "react";
 import { createPortal } from "react-dom";
 import Image from "next/image";
 import { useFormContext, useWatch } from "react-hook-form";
-import { HiOutlineCamera } from "react-icons/hi2";
+import { HiOutlineArrowUpTray, HiOutlineCamera } from "react-icons/hi2";
 import { Button } from "@/components/interactive/Button/Button";
 import TakePhotoModal, {
   type UploadedPhoto,
 } from "@/components/patient-documents/TakePhotoModal";
+import UploadPhotoModal from "@/components/patient-documents/UploadPhotoModal";
 import { apiConfig } from "@/lib/api/config";
 
 /** Where to show the form's photo from: the just-taken image until saved, then the file's content URL. */
@@ -20,7 +21,7 @@ export function mouthPhotoSrc(
 }
 
 /**
- * Takes the mouth photo and shows the current one. The photo uploads as a patient document
+ * Takes or uploads the mouth photo and shows the current one. The photo uploads as a patient document
  * straight away (`POST /files`); its id goes into the form's `imageFileId`, which links it on save.
  *
  * Must be rendered inside a `FormProvider` whose values include `imageFileId` ("" = no photo).
@@ -35,7 +36,7 @@ export function MouthPhotoSection({
 }) {
   const { control, setValue } = useFormContext<{ imageFileId: string }>();
   const imageFileId = useWatch({ control, name: "imageFileId" });
-  const [isCameraOpen, setIsCameraOpen] = useState(false);
+  const [openModal, setOpenModal] = useState<"camera" | "upload" | null>(null);
   const [pending, setPending] = useState<UploadedPhoto | null>(null);
 
   // Ids whose content failed to load, e.g. the file was deleted from the patient's documents.
@@ -67,7 +68,7 @@ export function MouthPhotoSection({
         <p className="text-sm text-slate-500">
           {src
             ? "This photo is no longer available. It may have been deleted from the patient's documents."
-            : "No photo taken yet."}
+            : "No photo yet."}
         </p>
       )}
       {isUnsaved && (
@@ -75,21 +76,40 @@ export function MouthPhotoSection({
           Save the dental consultation to attach this photo.
         </p>
       )}
-      <Button
-        colour="emerald"
-        title={imageFileId !== "" ? "Retake Photo" : "Take Photo"}
-        icon={<HiOutlineCamera className="h-5 w-5" />}
-        onClick={() => setIsCameraOpen(true)}
-      />
+      <div className="flex w-full max-w-xs flex-col gap-2">
+        <Button
+          colour="emerald"
+          title={imageFileId !== "" ? "Retake Photo" : "Take Photo"}
+          icon={<HiOutlineCamera className="h-5 w-5" />}
+          onClick={() => setOpenModal("camera")}
+        />
+        <Button
+          colour="emerald"
+          title="Upload Image"
+          icon={<HiOutlineArrowUpTray className="h-5 w-5" />}
+          onClick={() => setOpenModal("upload")}
+        />
+      </div>
       {/* Portalled out of the dental <form> so Enter in the description box doesn't submit it. */}
-      {isCameraOpen &&
+      {openModal === "camera" &&
         createPortal(
           <TakePhotoModal
             patientId={patientId}
             title="Take Mouth Photo"
             defaultDescription="Mouth photo"
             onUploaded={onUploaded}
-            onClose={() => setIsCameraOpen(false)}
+            onClose={() => setOpenModal(null)}
+          />,
+          document.body,
+        )}
+      {openModal === "upload" &&
+        createPortal(
+          <UploadPhotoModal
+            patientId={patientId}
+            title="Upload Mouth Photo"
+            defaultDescription="Mouth photo"
+            onUploaded={onUploaded}
+            onClose={() => setOpenModal(null)}
           />,
           document.body,
         )}

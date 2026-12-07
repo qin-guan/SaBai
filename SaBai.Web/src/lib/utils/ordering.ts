@@ -22,7 +22,7 @@ export function remainingFor(
   return Math.max(0, ingredient.availableQuantity - staged);
 }
 
-/** Dropdown options: every ingredient, out-of-stock ones listed but disabled. */
+/** Dropdown options: every ingredient, out-of-stock ones listed but disabled. Alphabetical, so staff can find a medicine. */
 export function ingredientOptions(
   ingredients: readonly IngredientAvailability[],
   stagedOrders: readonly Pick<
@@ -30,7 +30,14 @@ export function ingredientOptions(
     "activeIngredientId" | "quantity"
   >[],
 ) {
-  return ingredients.map((ingredient) => {
+  const sorted = [...ingredients].sort(
+    (a, b) =>
+      a.ingredientName
+        .toLowerCase()
+        .localeCompare(b.ingredientName.toLowerCase()) ||
+      a.ingredientId.localeCompare(b.ingredientId),
+  );
+  return sorted.map((ingredient) => {
     const remaining = remainingFor(ingredient, stagedOrders);
     return {
       value: ingredient.ingredientId,

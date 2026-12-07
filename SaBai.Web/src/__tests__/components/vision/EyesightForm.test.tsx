@@ -63,4 +63,36 @@ describe("EyesightForm guided test", () => {
     expect(screen.getByLabelText("Left Eye Visual Acuity")).toHaveValue("");
     expect(screen.queryByText("Guided vision test")).not.toBeInTheDocument();
   });
+
+  test("records missed symbols as 6/n-i and never offers plus", async () => {
+    const user = userEvent.setup();
+    render(
+      <Wrapper>
+        <EyesightForm visitId="v1" visitSelect="v1" />
+      </Wrapper>,
+    );
+
+    await user.click(
+      await screen.findByRole("button", { name: "Guided test" }),
+    );
+    await user.click(
+      await screen.findByRole("button", { name: "Start with the right eye" }),
+    );
+    await user.click(screen.getByRole("button", { name: "Line 6/15" }));
+    expect(
+      screen.queryByRole("radio", { name: /\+.*on next line/ }),
+    ).not.toBeInTheDocument();
+    await user.click(screen.getByRole("radio", { name: "Missed 2" }));
+    await user.click(screen.getByRole("button", { name: "Record 6/15-2" }));
+    await user.click(screen.getByRole("button", { name: "Line 6/7.5" }));
+    await user.click(screen.getByRole("button", { name: "Record 6/7.5" }));
+    await user.click(screen.getByRole("button", { name: "Skip this eye" }));
+    await user.click(screen.getByRole("button", { name: "Fill in the form" }));
+
+    await waitFor(() =>
+      expect(screen.getByLabelText("Right Eye Visual Acuity")).toHaveValue(
+        "6/15-2",
+      ),
+    );
+  });
 });

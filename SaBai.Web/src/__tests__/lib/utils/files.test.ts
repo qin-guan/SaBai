@@ -1,5 +1,11 @@
 import { MAX_FILE_SIZE_BYTES } from "@/lib/constants/files";
-import { dataUrlToFile, formatFileSize, getFileError } from "@/lib/utils/files";
+import {
+  dataUrlToFile,
+  fileToDataUrl,
+  formatFileSize,
+  getFileError,
+  getImageFileError,
+} from "@/lib/utils/files";
 import { failureMessage } from "@/components/patient-documents/useUploadPatientFiles";
 
 describe("getFileError", () => {
@@ -66,5 +72,33 @@ describe("formatFileSize", () => {
     expect(formatFileSize(1536)).toBe("1.5 KB");
     expect(formatFileSize(3 * 1024 * 1024)).toBe("3.0 MB");
     expect(formatFileSize(BigInt(2048))).toBe("2.0 KB");
+  });
+});
+
+describe("getImageFileError", () => {
+  it("accepts JPEG and PNG within the size limit", () => {
+    expect(getImageFileError(1024, "image/jpeg")).toBeNull();
+    expect(getImageFileError(MAX_FILE_SIZE_BYTES, "image/png")).toBeNull();
+  });
+
+  it("rejects empty, oversized and non-image files", () => {
+    expect(getImageFileError(0, "image/png")).toBe("File is empty");
+    expect(getImageFileError(MAX_FILE_SIZE_BYTES + 1, "image/png")).toBe(
+      "File is too large!",
+    );
+    for (const type of ["application/pdf", "image/gif", undefined]) {
+      expect(getImageFileError(10, type)).toBe(
+        "Only JPEG and PNG images are allowed",
+      );
+    }
+  });
+});
+
+describe("fileToDataUrl", () => {
+  it("reads a file as a data URL", async () => {
+    const file = new File(["hi"], "a.png", { type: "image/png" });
+    await expect(fileToDataUrl(file)).resolves.toBe(
+      "data:image/png;base64,aGk=",
+    );
   });
 });

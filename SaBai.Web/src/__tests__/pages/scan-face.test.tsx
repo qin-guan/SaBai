@@ -716,6 +716,44 @@ describe("ScanFacePage", () => {
       expect.objectContaining({ body: expect.anything() }),
     );
   });
+
+  it("registers without an identification number and omits it from the request", async () => {
+    const user = userEvent.setup();
+    window.localStorage.setItem(
+      "villageCodeState",
+      JSON.stringify({ selectedVillageCodeId: 1 }),
+    );
+    mocks.villageCodes.data = VILLAGE_CODES;
+    mocks.createPatient.mockImplementation(() => new Promise(() => {}));
+
+    const { container } = renderWithQueryClient(
+      <VillageCodeProvider>
+        <ScanFacePage />
+        <Toaster />
+      </VillageCodeProvider>,
+    );
+
+    await user.click(screen.getByRole("button", { name: "Capture" }));
+    await screen.findByText("Face matches");
+    await user.click(
+      screen.getByRole("button", { name: "Register New Patient" }),
+    );
+    await fillValidRegistrationForm(container);
+    const idInput = container.querySelector(
+      'input[name="identificationNumber"]',
+    )!;
+    await user.clear(idInput);
+    await user.type(idInput, "   ");
+
+    await user.click(
+      screen.getByRole("button", { name: "Create New Patient" }),
+    );
+
+    await waitFor(() => expect(mocks.createPatient).toHaveBeenCalled());
+    const body = mocks.createPatient.mock.calls[0][0].body;
+    expect(body.identificationNumber).toBeUndefined();
+  });
+
   describe("registration remarks", () => {
     const MATCH = {
       id: 42,

@@ -184,6 +184,9 @@ describe("DentalForm", () => {
     expect(
       screen.getByRole("button", { name: /Retake Photo/ }),
     ).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: /Upload Image/ }),
+    ).toBeInTheDocument();
     await user.click(
       screen.getByRole("button", { name: /Save Dental Consultation/ }),
     );

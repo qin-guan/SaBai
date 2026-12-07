@@ -226,10 +226,10 @@ public sealed class DataImporter(IServiceProvider services, ImportReport report,
         // still has them pending) are resolved here first, so their reservations are released or
         // dispensed before the stock stage adjusts quantities.
         var existingOrders = await ReportOrderPlanAsync(up, ct);
-        await OrdersStageAsync(
-            [.. _plan.Orders.Where(x => x.Status != OrderStatus.Pending && existingOrders.GetValueOrDefault(Ids.Order(x.Id)) == OrderStatus.Pending)],
-            ct
-        );
+        // "Pending here" means the order exists here and is pending. (GetValueOrDefault would read an order that
+        // is not in SaBai yet as Pending, the enum's default, and send it through this stage before its batches exist.)
+        bool IsPendingHere(PlannedOrder x) => existingOrders.TryGetValue(Ids.Order(x.Id), out var status) && status == OrderStatus.Pending;
+        await OrdersStageAsync([.. _plan.Orders.Where(x => x.Status != OrderStatus.Pending && IsPendingHere(x))], ct);
 
         await StageAsync("stock", up.Stock, x => x.Id.ToString(), x => Ids.Stock(x.Id), (AppDbContext db, UpStock x, MedicationStock? stock) => ApplyStock(db, x, stock), ct);
         if (_emptyStock > 0)
@@ -238,10 +238,7 @@ public sealed class DataImporter(IServiceProvider services, ImportReport report,
         }
 
         // The batches exist now: orders take their reservations (and dispensings) from them.
-        await OrdersStageAsync(
-            [.. _plan.Orders.Where(x => !(x.Status != OrderStatus.Pending && existingOrders.GetValueOrDefault(Ids.Order(x.Id)) == OrderStatus.Pending))],
-            ct
-        );
+        await OrdersStageAsync([.. _plan.Orders.Where(x => !(x.Status != OrderStatus.Pending && IsPendingHere(x)))], ct);
         await VerifyOrdersAsync(up, ct);
 
         var senders = up.Broadcasts.Where(x => x.CreatedBy is not null)

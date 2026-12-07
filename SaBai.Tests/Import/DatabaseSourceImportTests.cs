@@ -432,6 +432,9 @@ public sealed class DatabaseSourceImportTests(AppFixture fixture)
 
         // Nothing was created or changed: the dispensed order is not pending again, the cancelled one reserves nothing,
         // and the batches keep the quantities SaBai's own dispensing and cancelling left (no units put back, none reserved).
+        // The four orders that cannot be imported fail on every run. No other order may fail on the first one,
+        // whether the database is empty (approved orders then need their batches first) or not.
+        await Assert.That(firstRun["orders"].Failed).IsEqualTo(4);
         var why = $"first run orders: created {firstRun["orders"].Created}, updated {firstRun["orders"].Updated}, skipped {firstRun["orders"].Skipped}, failed {firstRun["orders"].Failed}; "
             + $"re-run orders: created {rerun["orders"].Created}, updated {rerun["orders"].Updated}, skipped {rerun["orders"].Skipped}, failed {rerun["orders"].Failed}; "
             + $"first failures: {string.Join(" | ", firstRun.Failures.Where(x => x.Entity == "orders").Select(x => $"{x.Key}: {x.Reason}"))}; "

@@ -30,4 +30,5 @@ export const saBaiAPIEndpointsPatientsCreatePostResponseSchema = z.object({
   hasPhoto: z.boolean(),
   hasFace: z.boolean(),
   tags: systemCollectionsGenericIReadOnlyListOfSystemStringSchema,
+  registrationRemarks: z.string().nullable(),
 })

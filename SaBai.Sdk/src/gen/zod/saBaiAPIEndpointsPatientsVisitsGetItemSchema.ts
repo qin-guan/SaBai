@@ -17,4 +17,5 @@ export const saBaiAPIEndpointsPatientsVisitsGetItemSchema = z.object({
   villageColorHex: z.string(),
   status: z.string(),
   journey: saBaiAPIEndpointsPatientsVisitJourneySchema,
+  registrationRemarks: z.string().nullable(),
 })

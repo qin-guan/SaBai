@@ -32,6 +32,7 @@ export function createSaBaiAPIEndpointsPatientsCreatePostResponse<TData extends 
     hasPhoto: faker.datatype.boolean(),
     hasFace: faker.datatype.boolean(),
     tags: createSystemCollectionsGenericIReadOnlyListOfSystemString(),
+    registrationRemarks: faker.string.alpha(),
   }
   return {
     ...defaultFakeData,

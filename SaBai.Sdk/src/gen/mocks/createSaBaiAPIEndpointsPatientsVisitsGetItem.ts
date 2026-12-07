@@ -19,6 +19,7 @@ export function createSaBaiAPIEndpointsPatientsVisitsGetItem<TData extends Parti
     villageColorHex: faker.string.alpha(),
     status: faker.string.alpha(),
     journey: createSaBaiAPIEndpointsPatientsVisitJourney(),
+    registrationRemarks: faker.string.alpha(),
   }
   return {
     ...defaultFakeData,

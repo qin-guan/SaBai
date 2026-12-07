@@ -33,4 +33,5 @@ export type SaBaiAPIEndpointsVisitsGetResponse = {
   villageName: string;
   villageColorHex: string;
   status: string;
+  registrationRemarks: string | null;
 };

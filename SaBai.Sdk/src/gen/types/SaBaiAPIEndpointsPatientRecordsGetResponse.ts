@@ -19,4 +19,5 @@ export type SaBaiAPIEndpointsPatientRecordsGetResponse = {
   visitDate: string;
   consults: SystemCollectionsGenericIReadOnlyListOfSaBaiAPIEndpointsPatientRecordsGetConsultItem;
   prescriptions: SystemCollectionsGenericIReadOnlyListOfSaBaiAPIEndpointsPatientRecordsGetPrescriptionItem;
+  registrationRemarks: string | null;
 };

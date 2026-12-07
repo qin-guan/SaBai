@@ -24,4 +24,5 @@ export const saBaiAPIEndpointsPatientsCreatePostRequestSchema = z.object({
   vitals: z.union([z.null(), saBaiAPIEndpointsPatientsCreatePostVitalsRequestSchema.strict()]).optional(),
   visitId: z.uuid().nullish(),
   vitalsId: z.uuid().nullish(),
+  registrationRemarks: z.string().nullish(),
 })

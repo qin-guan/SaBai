@@ -26,6 +26,7 @@ export function createSaBaiAPIEndpointsPatientsCreatePostRequest<TData extends P
     vitals: faker.helpers.arrayElement([null, createSaBaiAPIEndpointsPatientsCreatePostVitalsRequest()]),
     visitId: faker.string.uuid(),
     vitalsId: faker.string.uuid(),
+    registrationRemarks: faker.string.alpha(),
   }
   return {
     ...defaultFakeData,

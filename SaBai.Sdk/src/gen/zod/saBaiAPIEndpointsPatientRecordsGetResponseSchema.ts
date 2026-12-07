@@ -15,4 +15,5 @@ export const saBaiAPIEndpointsPatientRecordsGetResponseSchema = z.object({
   visitDate: z.iso.datetime(),
   consults: systemCollectionsGenericIReadOnlyListOfSaBaiAPIEndpointsPatientRecordsGetConsultItemSchema,
   prescriptions: systemCollectionsGenericIReadOnlyListOfSaBaiAPIEndpointsPatientRecordsGetPrescriptionItemSchema,
+  registrationRemarks: z.string().nullable(),
 })

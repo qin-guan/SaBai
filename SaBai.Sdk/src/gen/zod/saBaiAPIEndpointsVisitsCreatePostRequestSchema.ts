@@ -11,4 +11,5 @@ export const saBaiAPIEndpointsVisitsCreatePostRequestSchema = z.object({
   villageCodeId: z.uuid().min(1),
   date: z.iso.datetime().nullish(),
   status: z.string().nullish(),
+  registrationRemarks: z.string().nullish(),
 })

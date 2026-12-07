@@ -31,4 +31,5 @@ export type SaBaiAPIEndpointsVisitsCreatePostRequest = {
    */
   date?: string | null;
   status?: string | null;
+  registrationRemarks?: string | null;
 };

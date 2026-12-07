@@ -64,4 +64,5 @@ export type SaBaiAPIEndpointsPatientsCreatePostResponse = {
   hasPhoto: boolean;
   hasFace: boolean;
   tags: SystemCollectionsGenericIReadOnlyListOfSystemString;
+  registrationRemarks: string | null;
 };

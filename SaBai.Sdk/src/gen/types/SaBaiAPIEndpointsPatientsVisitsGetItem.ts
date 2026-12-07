@@ -36,4 +36,5 @@ export type SaBaiAPIEndpointsPatientsVisitsGetItem = {
   villageColorHex: string;
   status: string;
   journey: SaBaiAPIEndpointsPatientsVisitJourney;
+  registrationRemarks: string | null;
 };

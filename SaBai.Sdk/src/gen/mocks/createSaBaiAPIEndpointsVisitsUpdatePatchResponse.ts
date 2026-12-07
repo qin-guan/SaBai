@@ -17,6 +17,7 @@ export function createSaBaiAPIEndpointsVisitsUpdatePatchResponse<TData extends P
     villageName: faker.string.alpha(),
     villageColorHex: faker.string.alpha(),
     status: faker.string.alpha(),
+    registrationRemarks: faker.string.alpha(),
   }
   return {
     ...defaultFakeData,

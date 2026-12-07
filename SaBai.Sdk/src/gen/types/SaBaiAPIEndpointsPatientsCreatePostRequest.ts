@@ -68,4 +68,5 @@ export type SaBaiAPIEndpointsPatientsCreatePostRequest = {
    * @type string | undefined
    */
   vitalsId?: string | null;
+  registrationRemarks?: string | null;
 };

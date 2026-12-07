@@ -15,4 +15,5 @@ export const saBaiAPIEndpointsVisitsGetResponseSchema = z.object({
   villageName: z.string(),
   villageColorHex: z.string(),
   status: z.string(),
+  registrationRemarks: z.string().nullable(),
 })

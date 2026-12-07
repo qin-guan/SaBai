@@ -13,6 +13,7 @@ export function createSaBaiAPIEndpointsVisitsCreatePostRequest<TData extends Par
     villageCodeId: faker.string.uuid(),
     date: faker.date.anytime().toISOString(),
     status: faker.string.alpha(),
+    registrationRemarks: faker.string.alpha(),
   }
   return {
     ...defaultFakeData,

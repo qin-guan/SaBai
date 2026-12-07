@@ -17,6 +17,7 @@ export function createSaBaiAPIEndpointsPatientConsultGetResponse<TData extends P
     visitDate: faker.date.anytime().toISOString(),
     consults: createSystemCollectionsGenericIReadOnlyListOfSaBaiAPIEndpointsPatientConsultGetConsultItem(),
     prescriptions: createSystemCollectionsGenericIReadOnlyListOfSaBaiAPIEndpointsPatientConsultGetPrescriptionItem(),
+    registrationRemarks: faker.string.alpha(),
   }
   return {
     ...defaultFakeData,

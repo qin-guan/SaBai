@@ -21,6 +21,11 @@ import { patientPhotoQueryKey } from "@/lib/api/patientPhoto";
 import { useVillageCode } from "@/lib/context/VillageCodeContext";
 import useDebounce from "@/hooks/useDebounce";
 import { createPatientSearch } from "@/lib/utils/patient-search";
+import {
+  REGISTRATION_REMARKS_MAX_LENGTH,
+  normalizeRegistrationRemarks,
+} from "@/lib/constants/registration";
+import { RegistrationRemarksField } from "./RegistrationRemarksField";
 
 /**
  * Fallback when face matching does not find a returning patient: search for
@@ -37,6 +42,7 @@ export default function LinkExistingPatient({
   setMode: React.Dispatch<React.SetStateAction<Mode>>;
 }) {
   const [searchText, setSearchText] = useState("");
+  const [registrationRemarks, setRegistrationRemarks] = useState("");
   const debouncedSearchText = useDebounce(searchText, 300);
   const [duplicateVisitConfirmation, setDuplicateVisitConfirmation] = useState<{
     patientId: string;
@@ -56,12 +62,22 @@ export default function LinkExistingPatient({
       if (!selectedVillageCodeId) {
         throw new Error("Please select a village code before submitting.");
       }
+      const remarks = normalizeRegistrationRemarks(registrationRemarks);
+      if (remarks && remarks.length > REGISTRATION_REMARKS_MAX_LENGTH) {
+        throw new Error(
+          `Registration Remarks must be at most ${REGISTRATION_REMARKS_MAX_LENGTH} characters.`,
+        );
+      }
       // Faces first: a photo without a usable face (or without biometric
       // consent) is rejected before anything is replaced or a visit opened.
       await replacePatientPhotoAndFace(patientId, imgDetails);
       await saBaiAPIEndpointsVisitsCreatePostEndpoint({
         ...apiConfig,
-        body: { patientId, villageCodeId: selectedVillageCodeId },
+        body: {
+          patientId,
+          villageCodeId: selectedVillageCodeId,
+          ...(remarks && { registrationRemarks: remarks }),
+        },
         throwOnError: true,
       }).unwrap();
       return patientId;
@@ -127,6 +143,7 @@ export default function LinkExistingPatient({
           queryKey: patientPhotoQueryKey(patientId),
         });
         setDuplicateVisitConfirmation(null);
+        setRegistrationRemarks("");
         setImgDetails(null);
         setMode(Mode.MATCHING);
       },
@@ -216,13 +233,18 @@ export default function LinkExistingPatient({
         Search by patient name or ID. Updating a face replaces their photo and
         creates a visit.
       </p>
-      <div className="max-w-xl">
+      <div className="max-w-xl space-y-4">
         <SearchInput
           searchText={searchText}
           setSearchText={setSearchText}
           placeholder="Search by name or ID"
           className="w-full"
           inputClassName="w-full px-3 py-2"
+        />
+        <RegistrationRemarksField
+          value={registrationRemarks}
+          onChange={setRegistrationRemarks}
+          disabled={isBusy}
         />
       </div>
       {renderResults()}

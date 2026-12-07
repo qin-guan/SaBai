@@ -54,6 +54,32 @@ describe("VisitSummaryPanel", () => {
     expect(screen.getByText("Yes")).toHaveClass("text-red-600");
   });
 
+  it("shows registration remarks next to the clinical remarks", async () => {
+    mocks.vitals = { height: 170, weight: 65, others: "None" };
+
+    renderWithQueryClient(
+      <VisitSummaryPanel
+        visitId={VISIT_ID}
+        registrationRemarks="Came with a cough"
+      />,
+    );
+
+    expect(await screen.findByText("Registration Remarks")).toBeInTheDocument();
+    expect(screen.getByText("Came with a cough")).toBeInTheDocument();
+    expect(screen.getByText("Additional Clinical Remarks")).toBeInTheDocument();
+  });
+
+  it("shows a dash for null registration remarks", async () => {
+    mocks.vitals = { height: 170, weight: 65 };
+
+    renderWithQueryClient(
+      <VisitSummaryPanel visitId={VISIT_ID} registrationRemarks={null} />,
+    );
+
+    const label = await screen.findByText("Registration Remarks");
+    expect(label.nextElementSibling).toHaveTextContent("-");
+  });
+
   it("shows empty states when nothing is recorded", async () => {
     renderWithQueryClient(<VisitSummaryPanel visitId={VISIT_ID} />);
 

@@ -716,6 +716,164 @@ describe("ScanFacePage", () => {
       expect.objectContaining({ body: expect.anything() }),
     );
   });
+  describe("registration remarks", () => {
+    const MATCH = {
+      id: 42,
+      name: "Jane Doe",
+      displayId: "V00042",
+      villageCode: "V0",
+      villageColorHex: null,
+      hasPhoto: false,
+      similarity: 0.9,
+    };
+
+    function setup() {
+      window.localStorage.setItem(
+        "villageCodeState",
+        JSON.stringify({ selectedVillageCodeId: 1 }),
+      );
+      mocks.villageCodes.data = VILLAGE_CODES;
+      return renderWithQueryClient(
+        <VillageCodeProvider>
+          <ScanFacePage />
+          <Toaster />
+        </VillageCodeProvider>,
+      );
+    }
+
+    it("sends trimmed remarks when registering a new patient", async () => {
+      const user = userEvent.setup();
+      const { container } = setup();
+      await user.click(screen.getByRole("button", { name: "Capture" }));
+      await screen.findByText("Face matches");
+      await user.click(
+        screen.getByRole("button", { name: "Register New Patient" }),
+      );
+      await fillValidRegistrationForm(container);
+      await user.type(
+        screen.getByLabelText("Registration Remarks"),
+        "  Needs follow up  ",
+      );
+      await user.click(
+        screen.getByRole("button", { name: "Create New Patient" }),
+      );
+
+      await waitFor(() => expect(mocks.createPatient).toHaveBeenCalledTimes(1));
+      expect(
+        mocks.createPatient.mock.calls[0][0].body.registrationRemarks,
+      ).toBe("Needs follow up");
+    });
+
+    it("omits blank remarks when registering a new patient", async () => {
+      const user = userEvent.setup();
+      const { container } = setup();
+      await user.click(screen.getByRole("button", { name: "Capture" }));
+      await screen.findByText("Face matches");
+      await user.click(
+        screen.getByRole("button", { name: "Register New Patient" }),
+      );
+      await fillValidRegistrationForm(container);
+      await user.type(screen.getByLabelText("Registration Remarks"), "   ");
+      await user.click(
+        screen.getByRole("button", { name: "Create New Patient" }),
+      );
+
+      await waitFor(() => expect(mocks.createPatient).toHaveBeenCalledTimes(1));
+      expect(mocks.createPatient.mock.calls[0][0].body).not.toHaveProperty(
+        "registrationRemarks",
+      );
+    });
+
+    it("blocks registration when remarks exceed 2000 characters", async () => {
+      const user = userEvent.setup();
+      const { container } = setup();
+      await user.click(screen.getByRole("button", { name: "Capture" }));
+      await screen.findByText("Face matches");
+      await user.click(
+        screen.getByRole("button", { name: "Register New Patient" }),
+      );
+      await fillValidRegistrationForm(container);
+      await user.click(screen.getByLabelText("Registration Remarks"));
+      await user.paste("a".repeat(2001));
+      await user.click(
+        screen.getByRole("button", { name: "Create New Patient" }),
+      );
+
+      expect(
+        await screen.findByText(/must be at most 2000 characters/),
+      ).toBeInTheDocument();
+      expect(mocks.createPatient).not.toHaveBeenCalled();
+    });
+
+    it("sends trimmed remarks with a returning patient's visit and clears them", async () => {
+      const user = userEvent.setup();
+      mocks.searchMatches = [MATCH];
+      setup();
+      await user.click(screen.getByRole("button", { name: "Capture" }));
+      await user.type(
+        await screen.findByLabelText("Registration Remarks"),
+        " Follow-up visit ",
+      );
+      await user.click(screen.getByRole("button", { name: "Select" }));
+
+      await waitFor(() => expect(mocks.createVisit).toHaveBeenCalledTimes(1));
+      expect(mocks.createVisit).toHaveBeenCalledWith(
+        expect.objectContaining({
+          body: {
+            patientId: 42,
+            villageCodeId: 1,
+            registrationRemarks: "Follow-up visit",
+          },
+        }),
+      );
+      await waitFor(() =>
+        expect(screen.getByLabelText("Registration Remarks")).toHaveValue(""),
+      );
+    });
+
+    it("keeps the remarks through the duplicate visit confirmation", async () => {
+      const user = userEvent.setup();
+      mocks.searchMatches = [MATCH];
+      mocks.hasRecentVisit.mockResolvedValue({
+        hasRecentVisit: true,
+        existingVisitDate: "2026-10-28T08:00:00Z",
+      });
+      setup();
+      await user.click(screen.getByRole("button", { name: "Capture" }));
+      await user.type(
+        await screen.findByLabelText("Registration Remarks"),
+        "Note",
+      );
+      await user.click(screen.getByRole("button", { name: "Select" }));
+      await user.click(await screen.findByRole("button", { name: "Confirm" }));
+
+      await waitFor(() => expect(mocks.createVisit).toHaveBeenCalledTimes(1));
+      expect(mocks.createVisit).toHaveBeenCalledWith(
+        expect.objectContaining({
+          body: expect.objectContaining({ registrationRemarks: "Note" }),
+        }),
+      );
+    });
+
+    it("omits blank remarks on a returning patient's visit", async () => {
+      const user = userEvent.setup();
+      mocks.searchMatches = [MATCH];
+      setup();
+      await user.click(screen.getByRole("button", { name: "Capture" }));
+      await user.type(
+        await screen.findByLabelText("Registration Remarks"),
+        "   ",
+      );
+      await user.click(screen.getByRole("button", { name: "Select" }));
+
+      await waitFor(() => expect(mocks.createVisit).toHaveBeenCalledTimes(1));
+      expect(mocks.createVisit.mock.calls[0][0].body).toEqual({
+        patientId: 42,
+        villageCodeId: 1,
+      });
+    });
+  });
+
   describe("link existing patient", () => {
     const JANE = {
       id: "p-1",
@@ -774,6 +932,28 @@ describe("ScanFacePage", () => {
       expect(mocks.createVisit).toHaveBeenCalledWith(
         expect.objectContaining({
           body: { patientId: "p-1", villageCodeId: 1 },
+        }),
+      );
+    });
+
+    it("sends trimmed remarks with the visit created after the face update", async () => {
+      const user = await openLinkExisting();
+      await user.type(
+        screen.getByLabelText("Registration Remarks"),
+        "  Moved village  ",
+      );
+      await user.click(
+        await screen.findByRole("button", { name: "Update face" }),
+      );
+
+      await waitFor(() => expect(mocks.createVisit).toHaveBeenCalledTimes(1));
+      expect(mocks.createVisit).toHaveBeenCalledWith(
+        expect.objectContaining({
+          body: {
+            patientId: "p-1",
+            villageCodeId: 1,
+            registrationRemarks: "Moved village",
+          },
         }),
       );
     });

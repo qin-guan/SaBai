@@ -10,6 +10,11 @@ import { getApiErrorMessage } from "@/lib/api/errors";
 import { setPatientPhotoAndFace } from "@/lib/api/patientEnrollment";
 import { RHFInput } from "@/components/interactive/RHF/RHFInput";
 import { RHFDropdown } from "@/components/interactive/RHF/RHFDropdown";
+import { RHFTextArea } from "@/components/interactive/RHF/RHFTextArea";
+import {
+  REGISTRATION_REMARKS_MAX_LENGTH,
+  normalizeRegistrationRemarks,
+} from "@/lib/constants/registration";
 import { Mode } from "@/types/scan";
 import { useVillageCode } from "@/lib/context/VillageCodeContext";
 import { Button } from "@/components/interactive/Button/Button";
@@ -25,6 +30,7 @@ export type PatientForm = {
   hasPoorCard: boolean;
   hasBS2Card: boolean;
   hasSabaiCard: boolean;
+  registrationRemarks?: string;
 };
 
 export default function RegistrationPage({
@@ -55,6 +61,7 @@ export default function RegistrationPage({
       return;
     }
 
+    const remarks = normalizeRegistrationRemarks(data.registrationRemarks);
     let patient;
     try {
       patient = await createMutation.mutateAsync({
@@ -70,6 +77,7 @@ export default function RegistrationPage({
           hasSabaiCard: data.hasSabaiCard,
           toGetReport: false,
           villageCodeId: selectedVillageCodeId,
+          ...(remarks && { registrationRemarks: remarks }),
         },
       });
     } catch (error) {
@@ -149,6 +157,18 @@ export default function RegistrationPage({
             registerOptions={{
               validate: (value: string) =>
                 !isFutureDate(value) || "Date of Birth cannot be in the future",
+            }}
+          />
+          <RHFTextArea
+            name="registrationRemarks"
+            label="Registration Remarks"
+            rows={3}
+            placeholder="Optional notes from registration"
+            registerOptions={{
+              validate: (value?: string) =>
+                (value ?? "").trim().length <=
+                  REGISTRATION_REMARKS_MAX_LENGTH ||
+                `Registration Remarks must be at most ${REGISTRATION_REMARKS_MAX_LENGTH} characters`,
             }}
           />
           <div className="rounded-lg border border-gray-200 bg-gray-50 divide-y divide-gray-200">

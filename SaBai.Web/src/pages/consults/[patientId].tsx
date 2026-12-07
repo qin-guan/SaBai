@@ -59,6 +59,10 @@ function ConsultsPage() {
   });
   const visits = visitsData?.visits;
 
+  const selectedVisit = visits?.find(
+    (visit) => visit.id.toString() === selectedVisitId,
+  );
+
   // Auto-select the visit when there is only one.
   useEffect(() => {
     if (visits && visits.length === 1) {
@@ -134,7 +138,10 @@ function ConsultsPage() {
             {selectedVisitId ? (
               <div className="grid grid-cols-1 lg:h-[calc(100vh-280px)] lg:grid-cols-2">
                 <aside className="min-w-0 overflow-y-auto p-6 lg:border-r lg:border-slate-100">
-                  <VisitSummaryPanel visitId={selectedVisitId} />
+                  <VisitSummaryPanel
+                    visitId={selectedVisitId}
+                    registrationRemarks={selectedVisit?.registrationRemarks}
+                  />
                   <PreviousConsults
                     visitId={selectedVisitId}
                     editingId={editingConsult?.id ?? null}

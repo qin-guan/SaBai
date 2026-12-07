@@ -14,7 +14,7 @@ After a patient's picture is in the camera view, clicking the 'Capture' button a
 
 A loading spinner appears while the application searches for patients matching the current picture taken. 
 - If there are no matching patients, the screen shows 'No matches found' and a purple 'Register New Patient' appears on the bottom left corner. Clicking the button displays a registration form on the screen. See [Registering New Patients](#registering-new-patients) for more information.
-- If there are matching patients, the screen shows 'Found matches:' and a table with the matching patients. The table displays the ID, photo, name, and an actions column, which will, in the future, contain a button that creates a visit. A button appears on the bottom left of the screen with text 'Register New Patient Instead' for false matches.
+- If there are matching patients, the screen shows 'Found matches:' and a table with the matching patients. The table displays the ID, photo, name, and an actions column, which will, in the future, contain a button that creates a visit. A button appears on the bottom left of the screen with text 'Register New Patient Instead' for false matches. Optional Registration Remarks (up to 2000 characters) can be entered above the matches; they are saved on the visit that is created. The same field appears when linking an existing patient.
 
 ## Registering New Patients 
 
@@ -32,6 +32,7 @@ Fields:
 - Has POOR Card? (Checkbox, default 'no')
 - Has BS2 Card? (Checkbox, default 'no')
 - Has Sabai Card? (Checkbox, default 'yes')
+- Registration Remarks (optional free text for the first visit, up to 2000 characters)
 
 Clicking "Create New Patient" with any field missing/without any image captured should display an error.
 

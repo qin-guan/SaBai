@@ -18,6 +18,11 @@ import { getApiErrorMessage } from "@/lib/api/errors";
 import { dataUrlToFile } from "@/lib/api/patientPhoto";
 import { useVillageCode } from "@/lib/context/VillageCodeContext";
 import { paths } from "@/utils/paths";
+import {
+  REGISTRATION_REMARKS_MAX_LENGTH,
+  normalizeRegistrationRemarks,
+} from "@/lib/constants/registration";
+import { RegistrationRemarksField } from "./RegistrationRemarksField";
 
 /**
  * Searches the Qdrant face index for patients matching the captured photo and
@@ -38,6 +43,7 @@ export default function MatchingPatients({
     existingVisitDate: Date | null;
   } | null>(null);
   const [isCheckingDuplicate, setIsCheckingDuplicate] = useState(false);
+  const [registrationRemarks, setRegistrationRemarks] = useState("");
 
   const search = useQuery({
     queryKey: ["patient-face-search", imgDetails],
@@ -59,10 +65,20 @@ export default function MatchingPatients({
       if (!selectedVillageCodeId) {
         throw new Error("Please select a village code first.");
       }
+      const remarks = normalizeRegistrationRemarks(registrationRemarks);
+      if (remarks && remarks.length > REGISTRATION_REMARKS_MAX_LENGTH) {
+        throw new Error(
+          `Registration Remarks must be at most ${REGISTRATION_REMARKS_MAX_LENGTH} characters.`,
+        );
+      }
 
       return saBaiAPIEndpointsVisitsCreatePostEndpoint({
         ...apiConfig,
-        body: { patientId, villageCodeId: selectedVillageCodeId },
+        body: {
+          patientId,
+          villageCodeId: selectedVillageCodeId,
+          ...(remarks && { registrationRemarks: remarks }),
+        },
         throwOnError: true,
       }).unwrap();
     },
@@ -71,6 +87,7 @@ export default function MatchingPatients({
   const submitCreateVisit = async (patientId: string) => {
     try {
       await createVisit.mutateAsync(patientId);
+      setRegistrationRemarks("");
       setDuplicateVisitConfirmation(null);
       router.push(paths.vitalsDetail(patientId));
     } catch (error) {
@@ -152,6 +169,16 @@ export default function MatchingPatients({
         <div className="flex flex-col items-center gap-3 py-8 text-center">
           <MdPersonSearch className="text-gray-300" size={64} />
           <p className="text-sm text-gray-500">No matching patients found.</p>
+        </div>
+      )}
+
+      {matches.length > 0 && (
+        <div className="mt-4 max-w-xl">
+          <RegistrationRemarksField
+            value={registrationRemarks}
+            onChange={setRegistrationRemarks}
+            disabled={isCheckingDuplicate || createVisit.isPending}
+          />
         </div>
       )}
 

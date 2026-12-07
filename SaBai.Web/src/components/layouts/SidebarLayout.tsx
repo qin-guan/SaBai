@@ -9,7 +9,6 @@ import { MdMonitorHeart } from "react-icons/md";
 import { FaStethoscope, FaTooth } from "react-icons/fa";
 import { PiSignOutFill } from "react-icons/pi";
 import { IoMdMenu, IoMdNotificationsOutline } from "react-icons/io";
-import { IoStatsChartOutline } from "react-icons/io5";
 import { LuScanFace } from "react-icons/lu";
 import { GiMedicines, GiNotebook } from "react-icons/gi";
 import { HiOutlineArrowTrendingUp } from "react-icons/hi2";
@@ -104,11 +103,6 @@ function SidebarNavButtons({ onNavigate }: SidebarNavButtonsProps) {
       name: "Orders",
       href: paths.orders(),
       icon: GiNotebook,
-    },
-    {
-      name: "Analytics",
-      href: paths.analytics(),
-      icon: IoStatsChartOutline,
     },
     {
       name: "Notifications",

@@ -21,7 +21,6 @@ export const paths = {
   medicationActiveIngredients: () => "/medication-active-ingredients",
   orders: () => "/orders",
   notifications: () => "/notifications",
-  analytics: () => "/analytics",
   settings: () => "/settings",
   settingsVillageCodes: () => "/settings/village-codes",
   settingsReferralPartners: () => "/settings/referral-partners",

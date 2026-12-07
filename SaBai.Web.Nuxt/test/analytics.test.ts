@@ -8,7 +8,7 @@ import {
   rangeError,
   toIsoDate,
   type DayStats,
-} from "@/lib/utils/analytics";
+} from "~/utils/analytics";
 
 const day = (date: string, n: number): DayStats => ({
   date,

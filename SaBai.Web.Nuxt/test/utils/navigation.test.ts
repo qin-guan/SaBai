@@ -95,7 +95,7 @@ describe('sidebar', () => {
       ['Stations', ['Vitals', 'Vision', 'Consult', 'Dental']],
       ['Pharmacy', ['Stock', 'Orders']],
       ['Referrals', ['Referral list', 'PN bills']],
-      ['Admin', ['Settings']],
+      ['Admin', ['Analytics', 'Settings']],
     ])
     expect(ALL_NAV_ITEMS).toEqual(NAV_GROUPS.flatMap(group => group.items))
   })

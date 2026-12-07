@@ -40,6 +40,7 @@ export const paths = {
     const qs = query.toString();
     return qs ? `/orders?${qs}` : "/orders";
   },
+  analytics: () => "/analytics",
   settings: () => "/settings",
   settingsSync: () => "/settings/sync",
   settingsNotifications: () => "/settings/notifications",

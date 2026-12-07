@@ -149,7 +149,7 @@ changed (each through its own endpoint, so only changed parts are sent).
 Five sections, defined once in `app/utils/navigation.ts` (`NAV_GROUPS`):
 **Patients** (Scan face, Patient list), **Stations** (Vitals, Vision, Consult,
 Dental), **Pharmacy** (Stock, Orders), **Referrals** (Referral list, PN bills)
-and **Admin** (Settings, with its pages nested). Sidebar labels are sentence
+and **Admin** (Analytics, and Settings with its pages nested). Sidebar labels are sentence
 case (`navLabel`); a page keeps its own title (`name`), which is what universal
 search lists. Stock also stands for the brands and active-ingredients routes
 (`alsoActiveOn`), and the pharmacy filter of the patient list is no longer a

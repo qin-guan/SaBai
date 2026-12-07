@@ -3,6 +3,7 @@ import type { RouteLocationNormalizedLoaded } from 'vue-router'
 import {
   PhArrowUpRight,
   PhArrowsClockwise,
+  PhChartBar,
   PhBell,
   PhBus,
   PhClockCounterClockwise,
@@ -124,7 +125,11 @@ export const MY_ACCOUNT_PAGE: NavItem = { name: 'My Account', href: paths.accoun
 
 export const CHANGELOG_PAGE: NavItem = { name: 'Changelog', href: paths.changelog(), icon: PhNewspaper, keywords: 'changelog updates releases news whats new history recent changes', description: "Recent updates and improvements to Project Sa'bai." }
 
+/** Counts per day for each station, for the roles allowed to see them (the API decides). */
+export const ANALYTICS_PAGE: NavItem = { name: 'Analytics', href: paths.analytics(), icon: PhChartBar, keywords: 'analytics statistics stats daily counts per day numbers patients seen stations vitals vision dental consults referrals diagnoses dispensed report csv export' }
+
 export const ADMIN_NAV_ITEMS: NavItem[] = [
+  ANALYTICS_PAGE,
   { name: 'Settings', href: paths.settings(), icon: PhGear, keywords: 'configuration admin', children: SETTINGS_PAGES },
 ]
 

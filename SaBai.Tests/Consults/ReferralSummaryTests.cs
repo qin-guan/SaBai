@@ -129,6 +129,34 @@ public sealed class ReferralSummaryTests(AppFixture fixture)
     }
 
     [Test]
+    public async Task UpdateConsultSummary_AlsoUpdatesItsReferrals()
+    {
+        var client = fixture.CreateApiClient();
+        await client.LoginAsync();
+        var consultId = await NewConsultAsync(client);
+        var created = await client.PostAsJsonAsync(
+            "/referrals",
+            new { consultId, referredFor = "Diagnostic", referralSummary = "Chest X-ray" },
+            ApiJson.Options
+        );
+        var id = ClinicSetup.ReadGuid(await created.Content.ReadFromJsonAsync<JsonElement>(ApiJson.Options), "id");
+
+        var changed = await client.PatchAsJsonAsync($"/consults/{consultId}", new { referralSummary = "  Abdominal ultrasound " }, ApiJson.Options);
+        var afterChange = await (await client.GetAsync($"/referrals/{id}")).Content.ReadFromJsonAsync<JsonElement>(ApiJson.Options);
+        var untouched = await client.PatchAsJsonAsync($"/consults/{consultId}", new { consultation = "other text" }, ApiJson.Options);
+        var afterUntouched = await (await client.GetAsync($"/referrals/{id}")).Content.ReadFromJsonAsync<JsonElement>(ApiJson.Options);
+        var cleared = await client.PatchAsJsonAsync($"/consults/{consultId}", new { referralSummary = "   " }, ApiJson.Options);
+        var afterClear = await (await client.GetAsync($"/referrals/{id}")).Content.ReadFromJsonAsync<JsonElement>(ApiJson.Options);
+
+        await Assert.That(changed.StatusCode).IsEqualTo(HttpStatusCode.OK);
+        await Assert.That(afterChange.GetProperty("referralSummary").GetString()).IsEqualTo("Abdominal ultrasound");
+        await Assert.That(untouched.StatusCode).IsEqualTo(HttpStatusCode.OK);
+        await Assert.That(afterUntouched.GetProperty("referralSummary").GetString()).IsEqualTo("Abdominal ultrasound");
+        await Assert.That(cleared.StatusCode).IsEqualTo(HttpStatusCode.OK);
+        await Assert.That(afterClear.GetProperty("referralSummary").ValueKind).IsEqualTo(JsonValueKind.Null);
+    }
+
+    [Test]
     public async Task ConsultReads_IncludeIsEditLocked()
     {
         var client = fixture.CreateApiClient();

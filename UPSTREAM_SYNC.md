@@ -165,7 +165,8 @@ Ported into `SaBai.Web` (and the API/Nuxt where noted):
   batch highlight.
 - #497 referral summary: nullable `ReferralSummary` (255, trimmed, blank to null) on `Referral`
   and `Consult`, accepted on consult create/update and `POST /referrals`, returned on every read.
-  Both frontends show it. Editing a consult's summary does not change the `Referral` row.
+  Both frontends show it. Editing a consult's summary through `PATCH /consults/{id}` also updates the
+  summary on that consult's referrals (owner's choice), so the two copies never differ.
 - #418/#420/#421 referral runs: `ReferralRun` entity (date, time, accepting new referrals, unique
   date and time), `GET/POST/PUT/DELETE /referral-runs`, `POST /referral-runs/days` (09:00 and
   13:00), `POST /referrals` takes `referralRunId`, `PATCH /referrals/{id}/run`; referral reads carry

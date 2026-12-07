@@ -20,6 +20,7 @@ public sealed class Endpoint(AppDbContext db) : Endpoint<Request, Response>
         var consult = await db
             .Consults.Include(x => x.Doctor)
             .Include(x => x.Diagnoses)
+            .Include(x => x.Referrals)
             .FirstOrNotFoundAsync(x => x.Id == req.Id, "Consult was not found.", ct);
 
         if (consult.IsEditLocked(DateTimeOffset.UtcNow))
@@ -52,6 +53,11 @@ public sealed class Endpoint(AppDbContext db) : Endpoint<Request, Response>
             consult.ReferralSummary = string.IsNullOrWhiteSpace(req.ReferralSummary)
                 ? null
                 : req.ReferralSummary.Trim();
+            // The referrals list shows the referral's own copy, so keep it in step with the consult's.
+            foreach (var referral in consult.Referrals)
+            {
+                referral.ReferralSummary = consult.ReferralSummary;
+            }
         }
 
         if (req.ReferralNotes is not null)

@@ -4,6 +4,8 @@
 */
 
 import type { SaBaiAPIDomainReferralStateKey } from './SaBaiAPIDomainReferralState'
+import type { SystemNullableOfSystemDateOnly } from './SystemNullableOfSystemDateOnly'
+import type { SystemNullableOfSystemTimeOnly } from './SystemNullableOfSystemTimeOnly'
 
 export type SaBaiAPIEndpointsReferralsListByConsultGetResponse = {
   /**
@@ -28,4 +30,13 @@ export type SaBaiAPIEndpointsReferralsListByConsultGetResponse = {
    * @type string
    */
   createdAt: string;
+  referralSummary: string | null;
+  /**
+   * @description
+   * Format: `uuid`
+   * @type string
+   */
+  referralRunId: string | null;
+  runDate: null | SystemNullableOfSystemDateOnly;
+  runTime: null | SystemNullableOfSystemTimeOnly;
 };

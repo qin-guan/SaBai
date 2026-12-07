@@ -48,4 +48,5 @@ export type SaBaiAPIEndpointsReferralsUpdateOutcomePatchResponse = {
   patientId: string;
   patientName: string;
   doctorNickname: string;
+  referralSummary: string | null;
 };

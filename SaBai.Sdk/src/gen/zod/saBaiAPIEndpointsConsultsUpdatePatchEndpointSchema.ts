@@ -4,6 +4,7 @@
 */
 
 import * as z from 'zod'
+import { fastEndpointsProblemDetailsSchema } from './fastEndpointsProblemDetailsSchema'
 import { saBaiAPIEndpointsConsultsUpdatePatchRequestSchema } from './saBaiAPIEndpointsConsultsUpdatePatchRequestSchema'
 import { saBaiAPIEndpointsConsultsUpdatePatchResponseSchema } from './saBaiAPIEndpointsConsultsUpdatePatchResponseSchema'
 
@@ -11,13 +12,15 @@ export const saBaiAPIEndpointsConsultsUpdatePatchEndpointPathIdSchema = z.uuid()
 
 export const saBaiAPIEndpointsConsultsUpdatePatchEndpointStatus200Schema = saBaiAPIEndpointsConsultsUpdatePatchResponseSchema
 
+export const saBaiAPIEndpointsConsultsUpdatePatchEndpointStatus400Schema = fastEndpointsProblemDetailsSchema.describe('RFC9457 compatible problem details/ error response class. this can be used by configuring startup like so:\n```app.UseFastEndpoints(c =&gt; c.Errors.UseProblemDetails())```')
+
 export const saBaiAPIEndpointsConsultsUpdatePatchEndpointStatus401Schema = z.unknown()
 
 export const saBaiAPIEndpointsConsultsUpdatePatchEndpointStatus403Schema = z.unknown()
 
 export const saBaiAPIEndpointsConsultsUpdatePatchEndpointResponseSchema = saBaiAPIEndpointsConsultsUpdatePatchEndpointStatus200Schema
 
-export const saBaiAPIEndpointsConsultsUpdatePatchEndpointErrorSchema = z.union([saBaiAPIEndpointsConsultsUpdatePatchEndpointStatus401Schema, saBaiAPIEndpointsConsultsUpdatePatchEndpointStatus403Schema])
+export const saBaiAPIEndpointsConsultsUpdatePatchEndpointErrorSchema = z.union([saBaiAPIEndpointsConsultsUpdatePatchEndpointStatus400Schema, saBaiAPIEndpointsConsultsUpdatePatchEndpointStatus401Schema, saBaiAPIEndpointsConsultsUpdatePatchEndpointStatus403Schema])
 
 export const saBaiAPIEndpointsConsultsUpdatePatchEndpointBodySchema = saBaiAPIEndpointsConsultsUpdatePatchRequestSchema
 

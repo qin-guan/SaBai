@@ -5,6 +5,8 @@
 
 import type { SaBaiAPIEndpointsReferralsCreatePostResponse } from '../types/SaBaiAPIEndpointsReferralsCreatePostResponse'
 import { createSaBaiAPIDomainReferralState } from './createSaBaiAPIDomainReferralState'
+import { createSystemNullableOfSystemDateOnly } from './createSystemNullableOfSystemDateOnly'
+import { createSystemNullableOfSystemTimeOnly } from './createSystemNullableOfSystemTimeOnly'
 import { fakerEN as faker } from '@faker-js/faker'
 
 export function createSaBaiAPIEndpointsReferralsCreatePostResponse<TData extends Partial<SaBaiAPIEndpointsReferralsCreatePostResponse> = object>(data?: TData) {
@@ -21,6 +23,10 @@ export function createSaBaiAPIEndpointsReferralsCreatePostResponse<TData extends
     patientId: faker.string.uuid(),
     patientName: faker.string.alpha(),
     doctorNickname: faker.string.alpha(),
+    referralSummary: faker.string.alpha(),
+    referralRunId: faker.string.uuid(),
+    runDate: faker.helpers.arrayElement([null, createSystemNullableOfSystemDateOnly()]),
+    runTime: faker.helpers.arrayElement([null, createSystemNullableOfSystemTimeOnly()]),
   }
   return {
     ...defaultFakeData,

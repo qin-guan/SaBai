@@ -24,6 +24,12 @@ export type SaBaiAPIEndpointsConsultsCreatePostRequest = {
   consultation?: string | null;
   treatmentPlan?: string | null;
   referredFor?: string | null;
+  /**
+   * @minLength 0
+   * @maxLength 255
+   * @type string | undefined
+   */
+  referralSummary?: string | null;
   referralNotes?: string | null;
   remarks?: string | null;
   diagnoses: SystemCollectionsGenericIReadOnlyListOfSaBaiAPIEndpointsConsultsCreatePostDiagnosisInput;

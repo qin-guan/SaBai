@@ -6,6 +6,8 @@
 import type { SaBaiAPIDomainGuardiansContactedKey } from './SaBaiAPIDomainGuardiansContacted'
 import type { SaBaiAPIDomainReferralServiceClassKey } from './SaBaiAPIDomainReferralServiceClass'
 import type { SaBaiAPIDomainReferralStateKey } from './SaBaiAPIDomainReferralState'
+import type { SystemNullableOfSystemDateOnly } from './SystemNullableOfSystemDateOnly'
+import type { SystemNullableOfSystemTimeOnly } from './SystemNullableOfSystemTimeOnly'
 
 export type SaBaiAPIEndpointsReferralsGetResponse = {
   /**
@@ -120,4 +122,13 @@ export type SaBaiAPIEndpointsReferralsGetResponse = {
    * @type string
    */
   memberWhoPaidId: string | null;
+  referralSummary: string | null;
+  /**
+   * @description
+   * Format: `uuid`
+   * @type string
+   */
+  referralRunId: string | null;
+  runDate: null | SystemNullableOfSystemDateOnly;
+  runTime: null | SystemNullableOfSystemTimeOnly;
 };

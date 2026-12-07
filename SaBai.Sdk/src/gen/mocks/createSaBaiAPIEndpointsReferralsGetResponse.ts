@@ -7,6 +7,8 @@ import type { SaBaiAPIEndpointsReferralsGetResponse } from '../types/SaBaiAPIEnd
 import { createSaBaiAPIDomainGuardiansContacted } from './createSaBaiAPIDomainGuardiansContacted'
 import { createSaBaiAPIDomainReferralServiceClass } from './createSaBaiAPIDomainReferralServiceClass'
 import { createSaBaiAPIDomainReferralState } from './createSaBaiAPIDomainReferralState'
+import { createSystemNullableOfSystemDateOnly } from './createSystemNullableOfSystemDateOnly'
+import { createSystemNullableOfSystemTimeOnly } from './createSystemNullableOfSystemTimeOnly'
 import { fakerEN as faker } from '@faker-js/faker'
 
 export function createSaBaiAPIEndpointsReferralsGetResponse<TData extends Partial<SaBaiAPIEndpointsReferralsGetResponse> = object>(data?: TData) {
@@ -48,6 +50,10 @@ export function createSaBaiAPIEndpointsReferralsGetResponse<TData extends Partia
     amountPaidUsd: faker.number.float(),
     amountPaidRiels: faker.number.int(),
     memberWhoPaidId: faker.string.uuid(),
+    referralSummary: faker.string.alpha(),
+    referralRunId: faker.string.uuid(),
+    runDate: faker.helpers.arrayElement([null, createSystemNullableOfSystemDateOnly()]),
+    runTime: faker.helpers.arrayElement([null, createSystemNullableOfSystemTimeOnly()]),
   }
   return {
     ...defaultFakeData,

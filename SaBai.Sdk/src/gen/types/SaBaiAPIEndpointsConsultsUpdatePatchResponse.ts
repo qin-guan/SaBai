@@ -28,6 +28,7 @@ export type SaBaiAPIEndpointsConsultsUpdatePatchResponse = {
   consultation: string | null;
   treatmentPlan: string | null;
   referredFor: string | null;
+  referralSummary: string | null;
   referralNotes: string | null;
   remarks: string | null;
   /**

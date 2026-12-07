@@ -28,6 +28,7 @@ export type SaBaiAPIEndpointsConsultsGetResponse = {
   consultation: string | null;
   treatmentPlan: string | null;
   referredFor: string | null;
+  referralSummary: string | null;
   referralNotes: string | null;
   remarks: string | null;
   /**
@@ -38,4 +39,5 @@ export type SaBaiAPIEndpointsConsultsGetResponse = {
   doctorId: string;
   doctorNickname: string;
   diagnoses: SystemCollectionsGenericIReadOnlyListOfSaBaiAPIEndpointsConsultsGetDiagnosisItem;
+  isEditLocked: boolean;
 };

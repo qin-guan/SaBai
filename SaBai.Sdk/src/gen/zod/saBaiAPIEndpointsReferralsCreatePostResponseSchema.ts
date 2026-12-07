@@ -5,6 +5,8 @@
 
 import * as z from 'zod'
 import { saBaiAPIDomainReferralStateSchema } from './saBaiAPIDomainReferralStateSchema'
+import { systemNullableOfSystemDateOnlySchema } from './systemNullableOfSystemDateOnlySchema'
+import { systemNullableOfSystemTimeOnlySchema } from './systemNullableOfSystemTimeOnlySchema'
 
 export const saBaiAPIEndpointsReferralsCreatePostResponseSchema = z.object({
   id: z.uuid(),
@@ -19,4 +21,8 @@ export const saBaiAPIEndpointsReferralsCreatePostResponseSchema = z.object({
   patientId: z.uuid(),
   patientName: z.string(),
   doctorNickname: z.string(),
+  referralSummary: z.string().nullable(),
+  referralRunId: z.uuid().nullable(),
+  runDate: z.union([z.null(), systemNullableOfSystemDateOnlySchema]),
+  runTime: z.union([z.null(), systemNullableOfSystemTimeOnlySchema]),
 })

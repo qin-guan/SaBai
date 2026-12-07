@@ -4,7 +4,7 @@
 */
 
 import type { RequestConfig, ResponseErrorConfig } from '../.kubb/client'
-import type { SaBaiAPIEndpointsConsultsUpdatePatchEndpointOptions, SaBaiAPIEndpointsConsultsUpdatePatchEndpointStatus200, SaBaiAPIEndpointsConsultsUpdatePatchEndpointStatus401, SaBaiAPIEndpointsConsultsUpdatePatchEndpointStatus403 } from '../types/SaBaiAPIEndpointsConsultsUpdatePatchEndpoint'
+import type { SaBaiAPIEndpointsConsultsUpdatePatchEndpointOptions, SaBaiAPIEndpointsConsultsUpdatePatchEndpointStatus200, SaBaiAPIEndpointsConsultsUpdatePatchEndpointStatus400, SaBaiAPIEndpointsConsultsUpdatePatchEndpointStatus401, SaBaiAPIEndpointsConsultsUpdatePatchEndpointStatus403 } from '../types/SaBaiAPIEndpointsConsultsUpdatePatchEndpoint'
 import { saBaiAPIEndpointsConsultsUpdatePatchEndpoint } from '../clients/saBaiAPIEndpointsConsultsUpdatePatchEndpoint'
 import { mutationOptions } from '@tanstack/react-query'
 
@@ -12,7 +12,7 @@ export const saBaiAPIEndpointsConsultsUpdatePatchEndpointMutationKey = () => [{ 
 
 export function saBaiAPIEndpointsConsultsUpdatePatchEndpointMutationOptions<TContext = unknown>(config: Partial<Omit<RequestConfig, 'path' | 'query' | 'body' | 'headers' | 'url'>> = {}) {
   const mutationKey = saBaiAPIEndpointsConsultsUpdatePatchEndpointMutationKey()
-  return mutationOptions<SaBaiAPIEndpointsConsultsUpdatePatchEndpointStatus200, ResponseErrorConfig<SaBaiAPIEndpointsConsultsUpdatePatchEndpointStatus401 | SaBaiAPIEndpointsConsultsUpdatePatchEndpointStatus403>, SaBaiAPIEndpointsConsultsUpdatePatchEndpointOptions, TContext>({
+  return mutationOptions<SaBaiAPIEndpointsConsultsUpdatePatchEndpointStatus200, ResponseErrorConfig<SaBaiAPIEndpointsConsultsUpdatePatchEndpointStatus400 | SaBaiAPIEndpointsConsultsUpdatePatchEndpointStatus401 | SaBaiAPIEndpointsConsultsUpdatePatchEndpointStatus403>, SaBaiAPIEndpointsConsultsUpdatePatchEndpointOptions, TContext>({
     mutationKey,
     mutationFn: async({ path, body }) => {
       return saBaiAPIEndpointsConsultsUpdatePatchEndpoint({ ...config, path, body, throwOnError: true }).unwrap()

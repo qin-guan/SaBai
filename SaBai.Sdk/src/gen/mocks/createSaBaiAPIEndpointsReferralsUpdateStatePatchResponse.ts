@@ -21,6 +21,7 @@ export function createSaBaiAPIEndpointsReferralsUpdateStatePatchResponse<TData e
     patientId: faker.string.uuid(),
     patientName: faker.string.alpha(),
     doctorNickname: faker.string.alpha(),
+    referralSummary: faker.string.alpha(),
   }
   return {
     ...defaultFakeData,

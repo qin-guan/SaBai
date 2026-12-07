@@ -14,9 +14,11 @@ export const saBaiAPIEndpointsConsultsListByVisitGetResponseSchema = z.object({
   consultation: z.string().nullable(),
   treatmentPlan: z.string().nullable(),
   referredFor: z.string().nullable(),
+  referralSummary: z.string().nullable(),
   referralNotes: z.string().nullable(),
   remarks: z.string().nullable(),
   doctorId: z.uuid(),
   doctorNickname: z.string(),
   diagnoses: systemCollectionsGenericIReadOnlyListOfSaBaiAPIEndpointsConsultsListByVisitGetDiagnosisItemSchema,
+  isEditLocked: z.boolean(),
 })

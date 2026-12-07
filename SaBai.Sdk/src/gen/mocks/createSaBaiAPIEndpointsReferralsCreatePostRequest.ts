@@ -11,7 +11,9 @@ export function createSaBaiAPIEndpointsReferralsCreatePostRequest<TData extends 
     id: faker.string.uuid(),
     consultId: faker.string.uuid(),
     referredFor: faker.string.alpha({ length: 1 }),
+    referralSummary: faker.string.alpha({ length: { min: 0, max: 255 } }),
     referralNotes: faker.string.alpha(),
+    referralRunId: faker.string.uuid(),
   }
   return {
     ...defaultFakeData,

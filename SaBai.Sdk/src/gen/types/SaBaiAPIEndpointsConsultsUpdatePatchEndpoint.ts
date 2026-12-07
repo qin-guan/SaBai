@@ -3,6 +3,7 @@
 * Do not edit manually.
 */
 
+import type { FastEndpointsProblemDetails } from './FastEndpointsProblemDetails'
 import type { SaBaiAPIEndpointsConsultsUpdatePatchRequest } from './SaBaiAPIEndpointsConsultsUpdatePatchRequest'
 import type { SaBaiAPIEndpointsConsultsUpdatePatchResponse } from './SaBaiAPIEndpointsConsultsUpdatePatchResponse'
 
@@ -16,6 +17,13 @@ export type SaBaiAPIEndpointsConsultsUpdatePatchEndpointPath = {
 };
 
 export type SaBaiAPIEndpointsConsultsUpdatePatchEndpointStatus200 = SaBaiAPIEndpointsConsultsUpdatePatchResponse;
+
+/**
+ * @description RFC9457 compatible problem details/ error response class. this can be used by configuring startup like so:
+ * ```app.UseFastEndpoints(c =&gt; c.Errors.UseProblemDetails())```
+ * @type object
+ */
+export type SaBaiAPIEndpointsConsultsUpdatePatchEndpointStatus400 = FastEndpointsProblemDetails;
 
 export type SaBaiAPIEndpointsConsultsUpdatePatchEndpointStatus401 = unknown;
 
@@ -32,6 +40,7 @@ export type SaBaiAPIEndpointsConsultsUpdatePatchEndpointOptions = {
 
 export type SaBaiAPIEndpointsConsultsUpdatePatchEndpointResponses = {
   '200': SaBaiAPIEndpointsConsultsUpdatePatchEndpointStatus200;
+  '400': SaBaiAPIEndpointsConsultsUpdatePatchEndpointStatus400;
   '401': SaBaiAPIEndpointsConsultsUpdatePatchEndpointStatus401;
   '403': SaBaiAPIEndpointsConsultsUpdatePatchEndpointStatus403;
 };

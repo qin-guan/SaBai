@@ -16,6 +16,7 @@ export function createSaBaiAPIEndpointsConsultsCreatePostRequest<TData extends P
     consultation: faker.string.alpha(),
     treatmentPlan: faker.string.alpha(),
     referredFor: faker.string.alpha(),
+    referralSummary: faker.string.alpha({ length: { min: 0, max: 255 } }),
     referralNotes: faker.string.alpha(),
     remarks: faker.string.alpha(),
     diagnoses: createSystemCollectionsGenericIReadOnlyListOfSaBaiAPIEndpointsConsultsCreatePostDiagnosisInput(),

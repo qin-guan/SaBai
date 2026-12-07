@@ -14,6 +14,7 @@ export const saBaiAPIEndpointsConsultsCreatePostRequestSchema = z.object({
   consultation: z.string().nullish(),
   treatmentPlan: z.string().nullish(),
   referredFor: z.string().nullish(),
+  referralSummary: z.string().min(0).max(255).nullish(),
   referralNotes: z.string().nullish(),
   remarks: z.string().nullish(),
   diagnoses: systemCollectionsGenericIReadOnlyListOfSaBaiAPIEndpointsConsultsCreatePostDiagnosisInputSchema,

@@ -3,7 +3,7 @@
 * Do not edit manually.
 */
 
-import type { SaBaiAPIEndpointsConsultsUpdatePatchEndpointResponse, SaBaiAPIEndpointsConsultsUpdatePatchEndpointStatus401, SaBaiAPIEndpointsConsultsUpdatePatchEndpointStatus403, SaBaiAPIEndpointsConsultsUpdatePatchEndpointBody } from '../types/SaBaiAPIEndpointsConsultsUpdatePatchEndpoint'
+import type { SaBaiAPIEndpointsConsultsUpdatePatchEndpointResponse, SaBaiAPIEndpointsConsultsUpdatePatchEndpointStatus400, SaBaiAPIEndpointsConsultsUpdatePatchEndpointStatus401, SaBaiAPIEndpointsConsultsUpdatePatchEndpointStatus403, SaBaiAPIEndpointsConsultsUpdatePatchEndpointBody } from '../types/SaBaiAPIEndpointsConsultsUpdatePatchEndpoint'
 import type { HttpResponseResolver } from 'msw/http'
 import type { DefaultBodyType } from 'msw'
 import { http, HttpResponse } from 'msw/http'
@@ -13,6 +13,15 @@ export function saBaiAPIEndpointsConsultsUpdatePatchEndpointHandlerResponse200(d
     status: 200,
     headers: {
       'Content-Type': 'application/json'
+    },
+  })
+}
+
+export function saBaiAPIEndpointsConsultsUpdatePatchEndpointHandlerResponse400(data: SaBaiAPIEndpointsConsultsUpdatePatchEndpointStatus400) {
+  return new HttpResponse<string>(JSON.stringify(data), {
+    status: 400,
+    headers: {
+      'Content-Type': 'application/problem+json'
     },
   })
 }

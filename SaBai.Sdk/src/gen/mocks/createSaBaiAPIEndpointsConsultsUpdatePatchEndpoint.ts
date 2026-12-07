@@ -3,7 +3,8 @@
 * Do not edit manually.
 */
 
-import type { SaBaiAPIEndpointsConsultsUpdatePatchEndpointBody, SaBaiAPIEndpointsConsultsUpdatePatchEndpointPath, SaBaiAPIEndpointsConsultsUpdatePatchEndpointResponse, SaBaiAPIEndpointsConsultsUpdatePatchEndpointStatus200 } from '../types/SaBaiAPIEndpointsConsultsUpdatePatchEndpoint'
+import type { SaBaiAPIEndpointsConsultsUpdatePatchEndpointBody, SaBaiAPIEndpointsConsultsUpdatePatchEndpointPath, SaBaiAPIEndpointsConsultsUpdatePatchEndpointResponse, SaBaiAPIEndpointsConsultsUpdatePatchEndpointStatus200, SaBaiAPIEndpointsConsultsUpdatePatchEndpointStatus400 } from '../types/SaBaiAPIEndpointsConsultsUpdatePatchEndpoint'
+import { createFastEndpointsProblemDetails } from './createFastEndpointsProblemDetails'
 import { createSaBaiAPIEndpointsConsultsUpdatePatchRequest } from './createSaBaiAPIEndpointsConsultsUpdatePatchRequest'
 import { createSaBaiAPIEndpointsConsultsUpdatePatchResponse } from './createSaBaiAPIEndpointsConsultsUpdatePatchResponse'
 import { fakerEN as faker } from '@faker-js/faker'
@@ -26,6 +27,13 @@ export function createSaBaiAPIEndpointsConsultsUpdatePatchEndpointStatus200(data
 }
 
 /**
+ * @description Bad Request
+ */
+export function createSaBaiAPIEndpointsConsultsUpdatePatchEndpointStatus400(data?: Partial<SaBaiAPIEndpointsConsultsUpdatePatchEndpointStatus400>): SaBaiAPIEndpointsConsultsUpdatePatchEndpointStatus400 {
+  return createFastEndpointsProblemDetails(data) as SaBaiAPIEndpointsConsultsUpdatePatchEndpointStatus400
+}
+
+/**
  * @description Unauthorized
  */
 export function createSaBaiAPIEndpointsConsultsUpdatePatchEndpointStatus401() {
@@ -44,5 +52,5 @@ export function createSaBaiAPIEndpointsConsultsUpdatePatchEndpointBody(data?: Pa
 }
 
 export function createSaBaiAPIEndpointsConsultsUpdatePatchEndpointResponse(data?: Partial<SaBaiAPIEndpointsConsultsUpdatePatchEndpointResponse>): SaBaiAPIEndpointsConsultsUpdatePatchEndpointResponse {
-  return (data ?? faker.helpers.arrayElement([createSaBaiAPIEndpointsConsultsUpdatePatchEndpointStatus200(), createSaBaiAPIEndpointsConsultsUpdatePatchEndpointStatus401(), createSaBaiAPIEndpointsConsultsUpdatePatchEndpointStatus403()])) as SaBaiAPIEndpointsConsultsUpdatePatchEndpointResponse
+  return (data ?? faker.helpers.arrayElement([createSaBaiAPIEndpointsConsultsUpdatePatchEndpointStatus200(), createSaBaiAPIEndpointsConsultsUpdatePatchEndpointStatus400(), createSaBaiAPIEndpointsConsultsUpdatePatchEndpointStatus401(), createSaBaiAPIEndpointsConsultsUpdatePatchEndpointStatus403()])) as SaBaiAPIEndpointsConsultsUpdatePatchEndpointResponse
 }

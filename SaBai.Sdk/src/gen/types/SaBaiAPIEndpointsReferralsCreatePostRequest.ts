@@ -22,5 +22,17 @@ export type SaBaiAPIEndpointsReferralsCreatePostRequest = {
    * @type string
    */
   referredFor: string;
+  /**
+   * @minLength 0
+   * @maxLength 255
+   * @type string | undefined
+   */
+  referralSummary?: string | null;
   referralNotes?: string | null;
+  /**
+   * @description
+   * Format: `uuid`
+   * @type string | undefined
+   */
+  referralRunId?: string | null;
 };

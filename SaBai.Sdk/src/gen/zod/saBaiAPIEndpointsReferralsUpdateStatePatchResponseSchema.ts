@@ -19,4 +19,5 @@ export const saBaiAPIEndpointsReferralsUpdateStatePatchResponseSchema = z.object
   patientId: z.uuid(),
   patientName: z.string(),
   doctorNickname: z.string(),
+  referralSummary: z.string().nullable(),
 })

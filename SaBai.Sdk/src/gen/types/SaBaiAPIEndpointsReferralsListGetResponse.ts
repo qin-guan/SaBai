@@ -5,6 +5,8 @@
 
 import type { SaBaiAPIDomainReferralStateKey } from './SaBaiAPIDomainReferralState'
 import type { SystemCollectionsGenericIReadOnlyListOfSystemString } from './SystemCollectionsGenericIReadOnlyListOfSystemString'
+import type { SystemNullableOfSystemDateOnly } from './SystemNullableOfSystemDateOnly'
+import type { SystemNullableOfSystemTimeOnly } from './SystemNullableOfSystemTimeOnly'
 
 export type SaBaiAPIEndpointsReferralsListGetResponse = {
   /**
@@ -88,4 +90,13 @@ export type SaBaiAPIEndpointsReferralsListGetResponse = {
    * @type string
    */
   memberOnRunId: string | null;
+  referralSummary: string | null;
+  /**
+   * @description
+   * Format: `uuid`
+   * @type string
+   */
+  referralRunId: string | null;
+  runDate: null | SystemNullableOfSystemDateOnly;
+  runTime: null | SystemNullableOfSystemTimeOnly;
 };

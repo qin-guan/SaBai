@@ -6,6 +6,8 @@
 import * as z from 'zod'
 import { saBaiAPIDomainReferralStateSchema } from './saBaiAPIDomainReferralStateSchema'
 import { systemCollectionsGenericIReadOnlyListOfSystemStringSchema } from './systemCollectionsGenericIReadOnlyListOfSystemStringSchema'
+import { systemNullableOfSystemDateOnlySchema } from './systemNullableOfSystemDateOnlySchema'
+import { systemNullableOfSystemTimeOnlySchema } from './systemNullableOfSystemTimeOnlySchema'
 
 export const saBaiAPIEndpointsReferralsListGetResponseSchema = z.object({
   id: z.uuid(),
@@ -29,4 +31,8 @@ export const saBaiAPIEndpointsReferralsListGetResponseSchema = z.object({
   amountPaidRiels: z.int32().nullable(),
   memberWhoPaidId: z.uuid().nullable(),
   memberOnRunId: z.uuid().nullable(),
+  referralSummary: z.string().nullable(),
+  referralRunId: z.uuid().nullable(),
+  runDate: z.union([z.null(), systemNullableOfSystemDateOnlySchema]),
+  runTime: z.union([z.null(), systemNullableOfSystemTimeOnlySchema]),
 })

@@ -16,11 +16,13 @@ export function createSaBaiAPIEndpointsConsultsGetResponse<TData extends Partial
     consultation: faker.string.alpha(),
     treatmentPlan: faker.string.alpha(),
     referredFor: faker.string.alpha(),
+    referralSummary: faker.string.alpha(),
     referralNotes: faker.string.alpha(),
     remarks: faker.string.alpha(),
     doctorId: faker.string.uuid(),
     doctorNickname: faker.string.alpha(),
     diagnoses: createSystemCollectionsGenericIReadOnlyListOfSaBaiAPIEndpointsConsultsGetDiagnosisItem(),
+    isEditLocked: faker.datatype.boolean(),
   }
   return {
     ...defaultFakeData,

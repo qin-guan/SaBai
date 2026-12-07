@@ -285,4 +285,44 @@ describe("VitalsForm", () => {
 
     expect(await screen.findByText("HTN")).toBeInTheDocument();
   });
+  describe("low growth warning", () => {
+    const LOW_MESSAGE =
+      "Height and weight are both below the growth chart range. Please review these measurements.";
+
+    async function typeHeightWeight(height: string, weight: string) {
+      const user = userEvent.setup();
+      await user.type(await screen.findByLabelText("Height (cm)"), height);
+      await user.type(await screen.findByLabelText("Weight (kg)"), weight);
+    }
+
+    beforeEach(() => {
+      // Age 6 at the visit, so the growth chart section is shown
+      mocks.patient.data = {
+        ...MOCK_PATIENT,
+        dateOfBirth: new Date("2018-01-01"),
+      };
+    });
+
+    test("warns when both height and weight are below the chart range", async () => {
+      renderPage();
+      await typeHeightWeight("70", "8");
+
+      expect(await screen.findByRole("alert")).toHaveTextContent(LOW_MESSAGE);
+    });
+
+    test("does not warn when only one measurement is below range", async () => {
+      renderPage();
+      await typeHeightWeight("70", "12");
+
+      expect(screen.queryByText(LOW_MESSAGE)).not.toBeInTheDocument();
+    });
+
+    test("does not warn outside the chart's age range", async () => {
+      mocks.patient.data = MOCK_PATIENT;
+      renderPage();
+      await typeHeightWeight("70", "8");
+
+      expect(screen.queryByText(LOW_MESSAGE)).not.toBeInTheDocument();
+    });
+  });
 });

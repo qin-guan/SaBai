@@ -5,12 +5,14 @@ export default function SearchInput({
   searchText,
   setSearchText,
   placeholder = "Search patients...",
+  ariaLabel,
   className,
   inputClassName,
 }: {
   searchText: string;
   setSearchText: (text: string) => void;
   placeholder?: string;
+  ariaLabel?: string;
   className?: string;
   inputClassName?: string;
 }) {
@@ -30,6 +32,7 @@ export default function SearchInput({
           }
         }}
         placeholder={placeholder}
+        aria-label={ariaLabel}
         value={searchText}
       />
       <div className="p-2">

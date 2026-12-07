@@ -135,7 +135,18 @@ const VILLAGE_CODES = [
   { id: 2, name: "Village Beta", colorHex: "", isVisible: true },
 ];
 
-async function fillValidRegistrationForm(container: HTMLElement) {
+/** A YYYY-MM-DD string (local calendar day) `days` from today. */
+function dateDaysFromToday(days: number): string {
+  const d = new Date();
+  d.setDate(d.getDate() + days);
+  const pad = (n: number) => n.toString().padStart(2, "0");
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+}
+
+async function fillValidRegistrationForm(
+  container: HTMLElement,
+  dateOfBirth = "2000-10-10",
+) {
   const user = userEvent.setup();
   await user.type(container.querySelector('input[name="name"]')!, "Valid name");
   await user.type(
@@ -152,7 +163,7 @@ async function fillValidRegistrationForm(container: HTMLElement) {
   );
   await user.type(
     container.querySelector('input[name="dateOfBirth"]')!,
-    "2000-10-10",
+    dateOfBirth,
   );
   await user.selectOptions(
     container.querySelector('select[name="gender"]')!,
@@ -543,6 +554,39 @@ describe("ScanFacePage", () => {
     expect(await screen.findByRole("status")).toHaveTextContent(
       "Please capture a face image before submitting.",
     );
+    expect(mocks.createPatient).not.toHaveBeenCalled();
+  });
+
+  it("blocks submitting a future date of birth", async () => {
+    const user = userEvent.setup();
+
+    window.localStorage.setItem(
+      "villageCodeState",
+      JSON.stringify({ selectedVillageCodeId: 1 }),
+    );
+    mocks.villageCodes.data = VILLAGE_CODES;
+
+    const { container } = renderWithQueryClient(
+      <VillageCodeProvider>
+        <ScanFacePage />
+        <Toaster />
+      </VillageCodeProvider>,
+    );
+
+    await user.click(screen.getByRole("button", { name: "Capture" }));
+    await screen.findByText("Face matches");
+    await user.click(
+      screen.getByRole("button", { name: "Register New Patient" }),
+    );
+
+    await fillValidRegistrationForm(container, dateDaysFromToday(1));
+    await user.click(
+      screen.getByRole("button", { name: "Create New Patient" }),
+    );
+
+    expect(
+      await screen.findByText("Date of Birth cannot be in the future"),
+    ).toBeInTheDocument();
     expect(mocks.createPatient).not.toHaveBeenCalled();
   });
 

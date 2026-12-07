@@ -1,4 +1,7 @@
-import { SplitPayload } from "@/types/medication-stock";
+import {
+  MedicationStockWithBrandAndActiveIngredient,
+  SplitPayload,
+} from "@/types/medication-stock";
 import { MAX_SPLITS } from "@/lib/constants/medicationStock";
 
 function splitKey(split: SplitPayload) {
@@ -80,4 +83,22 @@ export function validateSplits(
     success: true,
     message: "Splits are valid!",
   };
+}
+
+/**
+ * Client-side stock search: keeps a batch when the trimmed text is a
+ * case-insensitive substring of its ingredient, brand, location or remarks.
+ * Blank search keeps everything.
+ */
+export function filterStock(
+  stock: MedicationStockWithBrandAndActiveIngredient[],
+  searchText: string,
+): MedicationStockWithBrandAndActiveIngredient[] {
+  const needle = searchText.trim().toLowerCase();
+  if (!needle) return stock;
+  return stock.filter((item) =>
+    [item.ingredientName, item.brandName, item.location, item.remarks].some(
+      (field) => field?.toLowerCase().includes(needle),
+    ),
+  );
 }

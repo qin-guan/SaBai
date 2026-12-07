@@ -13,6 +13,7 @@ import { RHFDropdown } from "@/components/interactive/RHF/RHFDropdown";
 import { Mode } from "@/types/scan";
 import { useVillageCode } from "@/lib/context/VillageCodeContext";
 import { Button } from "@/components/interactive/Button/Button";
+import { isFutureDate } from "@/lib/utils/date";
 
 export type PatientForm = {
   name: string;
@@ -145,6 +146,10 @@ export default function RegistrationPage({
             label="Date of Birth"
             type="date"
             isRequired
+            registerOptions={{
+              validate: (value: string) =>
+                !isFutureDate(value) || "Date of Birth cannot be in the future",
+            }}
           />
           <div className="rounded-lg border border-gray-200 bg-gray-50 divide-y divide-gray-200">
             <RHFInput

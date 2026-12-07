@@ -409,12 +409,12 @@ describe("MedicationStockPage", () => {
     const user = userEvent.setup();
 
     const screen = renderPage();
-    expect(document.querySelectorAll("input").length).toBe(0);
+    expect(document.querySelectorAll("tbody input").length).toBe(0);
 
     await user.click(screen.getByRole("button", { name: "Edit" }));
 
     // Location field (free text input) and remarks field (free text textarea)
-    expect(document.querySelectorAll("input").length).toBe(1);
+    expect(document.querySelectorAll("tbody input").length).toBe(1);
     expect(document.querySelectorAll('textarea[name="remarks"]').length).toBe(
       1,
     );
@@ -843,5 +843,28 @@ describe("MedicationStockPage", () => {
     expect(toastEl).toHaveTextContent(mockError.message);
 
     expect(screen.getByRole("dialog")).toBeInTheDocument();
+  });
+  describe("search", () => {
+    it("filters the loaded stock by ingredient, brand, location or remarks and clears with Escape", async () => {
+      const user = userEvent.setup();
+      renderPage();
+      const search = screen.getByRole("textbox", {
+        name: "Search medication stock",
+      });
+
+      await user.type(search, "  panadol  ");
+      expect(screen.getByText("Panadol")).toBeInTheDocument();
+
+      await user.clear(search);
+      await user.type(search, "no such stock");
+      expect(screen.queryByText("Panadol")).not.toBeInTheDocument();
+      expect(
+        screen.getByText("No stock matches your search."),
+      ).toBeInTheDocument();
+
+      await user.keyboard("{Escape}");
+      expect(search).toHaveValue("");
+      expect(screen.getByText("Panadol")).toBeInTheDocument();
+    });
   });
 });

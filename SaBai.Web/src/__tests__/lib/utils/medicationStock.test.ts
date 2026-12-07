@@ -1,5 +1,8 @@
-import { validateSplits } from "@/lib/utils/medication-stock";
-import { SplitPayload } from "@/types/medication-stock";
+import { filterStock, validateSplits } from "@/lib/utils/medication-stock";
+import {
+  MedicationStockWithBrandAndActiveIngredient,
+  SplitPayload,
+} from "@/types/medication-stock";
 import { MAX_SPLITS } from "@/lib/constants/medicationStock";
 
 function makeSplit(overrides: Partial<SplitPayload> = {}): SplitPayload {
@@ -81,5 +84,41 @@ describe("validateSplits", () => {
       success: true,
       message: "Splits are valid!",
     });
+  });
+});
+
+describe("filterStock", () => {
+  const row = (
+    overrides: Partial<MedicationStockWithBrandAndActiveIngredient>,
+  ) => ({ ...overrides }) as MedicationStockWithBrandAndActiveIngredient;
+  const stock = [
+    row({
+      ingredientName: "Paracetamol",
+      brandName: "Panadol",
+      location: "Shelf A",
+      remarks: "Keep cool",
+    }),
+    row({
+      ingredientName: "Ibuprofen",
+      brandName: "Nurofen",
+      location: "Fridge",
+      remarks: undefined,
+    }),
+  ];
+
+  it("returns everything for blank text", () => {
+    expect(filterStock(stock, "")).toBe(stock);
+    expect(filterStock(stock, "   ")).toBe(stock);
+  });
+
+  it("matches ingredient, brand, location and remarks, ignoring case and padding", () => {
+    expect(filterStock(stock, " PARACET ")).toEqual([stock[0]]);
+    expect(filterStock(stock, "nurofen")).toEqual([stock[1]]);
+    expect(filterStock(stock, "fridge")).toEqual([stock[1]]);
+    expect(filterStock(stock, "keep")).toEqual([stock[0]]);
+  });
+
+  it("returns nothing when no field matches", () => {
+    expect(filterStock(stock, "aspirin")).toEqual([]);
   });
 });

@@ -114,7 +114,7 @@ export function rangeError(from: string, to: string): string | null {
   if (!from || !to) return "Choose a start and end date.";
   const days = daysInRange(from, to);
   if (Number.isNaN(days) || days < 1)
-    return "The end date must not be before the start date.";
+    return "The end date can't be before the start date.";
   if (days > MAX_RANGE_DAYS) return `Choose at most ${MAX_RANGE_DAYS} days.`;
   return null;
 }

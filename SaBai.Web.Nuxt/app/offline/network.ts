@@ -21,7 +21,7 @@ export const GATEWAY_STATUSES: ReadonlySet<number> = new Set([502, 503, 504])
 
 /** Thrown by the API transport when `fetch` itself fails. `cause` is the original error. */
 export class NetworkError extends Error {
-  constructor(message = 'The server could not be reached.', options?: { cause?: unknown }) {
+  constructor(message = "Couldn't reach the server.", options?: { cause?: unknown }) {
     super(message, options)
     this.name = 'NetworkError'
   }
@@ -82,7 +82,7 @@ export function classifyReplayError(error: unknown): ReplayFailure {
 export function describeWriteError(error: unknown): string {
   const status = getApiErrorStatus(error)
   if (status === 412) {
-    return getApiErrorMessage(error, 'Someone else changed this record after this device last synced.')
+    return getApiErrorMessage(error, 'Someone else changed this record since this device last synced.')
   }
   return getApiErrorMessage(error, error instanceof Error ? error.message : 'The server refused this change.')
 }

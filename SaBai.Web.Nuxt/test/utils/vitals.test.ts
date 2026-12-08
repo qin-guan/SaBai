@@ -22,16 +22,16 @@ describe("computeBmi", () => {
   });
 
   it("returns a placeholder when height is missing", () => {
-    expect(computeBmi(null, "70")).toBe("Invalid/Missing Height or Weight");
+    expect(computeBmi(null, "70")).toBe("Needs height and weight");
   });
 
   it("returns a placeholder when weight is missing", () => {
-    expect(computeBmi("175", null)).toBe("Invalid/Missing Height or Weight");
+    expect(computeBmi("175", null)).toBe("Needs height and weight");
   });
 
   it("returns a placeholder for non-numeric or zero values", () => {
-    expect(computeBmi("abc", "70")).toBe("Invalid/Missing Height or Weight");
-    expect(computeBmi("0", "70")).toBe("Invalid/Missing Height or Weight");
+    expect(computeBmi("abc", "70")).toBe("Needs height and weight");
+    expect(computeBmi("0", "70")).toBe("Needs height and weight");
   });
 });
 
@@ -58,7 +58,7 @@ describe("formatDiabetes", () => {
   });
 
   it("maps null to the not-asked placeholder", () => {
-    expect(formatDiabetes(null)).toBe("Not Applicable");
+    expect(formatDiabetes(null)).toBe("Not applicable");
   });
 });
 

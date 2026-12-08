@@ -22,7 +22,7 @@ export function useStartVisit() {
   async function submit(patientId: string, registrationRemarks: string | null = null) {
     const village = selectedVillage.value
     if (!village) {
-      toast.error('Please select a village code before starting a visit.')
+      toast.error('Choose a village code before you start a visit.')
       return
     }
     try {
@@ -38,7 +38,7 @@ export function useStartVisit() {
       await navigateTo(paths.vitalsDetail(patientId, vars.id))
     }
     catch (error) {
-      toast.error(getApiErrorMessage(error, 'Failed to start a visit for this patient.'))
+      toast.error(getApiErrorMessage(error, "Couldn't start a visit for this patient."))
     }
   }
 
@@ -62,7 +62,7 @@ export function useStartVisit() {
   /** `registrationRemarks`: optional notes from check-in, saved on the new visit. */
   async function start(patientId: string, registrationRemarks: string | null = null) {
     if (!selectedVillageCodeId.value) {
-      toast.error('Please select a village code before starting a visit.')
+      toast.error('Choose a village code before you start a visit.')
       return
     }
 

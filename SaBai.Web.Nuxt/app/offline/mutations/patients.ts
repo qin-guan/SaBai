@@ -137,7 +137,7 @@ async function prefetchRecentPatients(queryClient: QueryClient, what: string, fe
     }
   }
   await Promise.all(Array.from({ length: PREFETCH_CONCURRENCY }, worker))
-  if (failures > 0) throw new Error(`${failures} ${what} could not be downloaded.`)
+  if (failures > 0) throw new Error(`Couldn't download ${what} for ${failures} patient${failures === 1 ? '' : 's'}.`)
 }
 
 registerOfflinePrefetch('patients', async (queryClient) => {
@@ -146,13 +146,13 @@ registerOfflinePrefetch('patients', async (queryClient) => {
     queryClient.fetchQuery({ queryKey: queryKeys.patientsWithLatestVisit(), queryFn: ({ signal }) => fetchPatientsWithLatestVisit(signal) }),
     queryClient.fetchQuery({ queryKey: queryKeys.tags(), queryFn: ({ signal }) => fetchTags(signal) }),
   ])
-  await prefetchRecentPatients(queryClient, 'patient records', id =>
+  await prefetchRecentPatients(queryClient, 'records', id =>
     queryClient.fetchQuery({ queryKey: queryKeys.patient(id), queryFn: ({ signal }) => fetchPatient(id, signal) }))
 })
 
 // Visits (with their station journey) are clinical: not for the referral desk.
 registerOfflinePrefetch('patient-visits', queryClient =>
-  prefetchRecentPatients(queryClient, 'patient visit lists', id =>
+  prefetchRecentPatients(queryClient, 'visit lists', id =>
     queryClient.fetchQuery({ queryKey: queryKeys.patientVisits(id), queryFn: ({ signal }) => fetchPatientVisits(id, signal) })),
 { roles: CLINIC_STAFF_ROLES })
 

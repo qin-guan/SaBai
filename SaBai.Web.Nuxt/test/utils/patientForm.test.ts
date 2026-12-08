@@ -18,11 +18,11 @@ describe('validatePatientForm', () => {
 
   it('still requires the other demographic fields', () => {
     expect(validatePatientForm(blankPatientForm())).toEqual({
-      name: 'Missing Name!',
-      contactNo: 'Missing Contact Number!',
-      gender: 'Missing Gender!',
-      drugAllergy: 'Missing Drug Allergy!',
-      dateOfBirth: 'Missing Date of Birth!',
+      name: 'Name is required.',
+      contactNo: 'Contact number is required.',
+      gender: 'Gender is required.',
+      drugAllergy: 'Drug allergy is required.',
+      dateOfBirth: 'Date of birth is required.',
     })
   })
 })

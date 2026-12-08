@@ -486,7 +486,7 @@ function applyDental(vars: SaveDentalVars, queryClient: QueryClient) {
 
 export const saveDental = defineOfflineMutation({
   key: 'dental.save',
-  describe: (vars: SaveDentalVars) => `Dental consultation for ${vars.patientName ?? 'patient'}`,
+  describe: (vars: SaveDentalVars) => `Dental consult for ${vars.patientName ?? 'patient'}`,
   recordIds: (vars: SaveDentalVars) => [vars.id],
   dependsOn: stationDependsOn,
   baseQueries: vars => [queryKeys.dental(vars.visitId)],

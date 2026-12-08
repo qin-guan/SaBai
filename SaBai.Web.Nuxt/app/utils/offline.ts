@@ -12,7 +12,7 @@ export type { OfflineMutationContext, OfflineMutationDef } from '~/offline/defin
 export { isNetworkError }
 export { registerOfflinePrefetch } from '~/offline/prefetch'
 
-export const SAVED_ON_DEVICE_MESSAGE = 'Saved on this device. It will be sent when the connection is back.'
+export const SAVED_ON_DEVICE_MESSAGE = "Saved on this device. It will be sent when you're back online."
 
 /**
  * The one way forms report an offline mutation's outcome, so every screen
@@ -33,8 +33,8 @@ export function notifySaved(outcome: OfflineMutationOutcome<unknown>, successMes
  * Message for a failed read: "needs a connection" when the device is offline,
  * otherwise the API's message. For online-only features and error states.
  */
-export function describeLoadError(error: unknown, fallback = 'Could not load this.'): string {
+export function describeLoadError(error: unknown, fallback = "Couldn't load this."): string {
   return isNetworkError(error)
-    ? 'This needs a connection to the server. Try again when you are back online.'
+    ? "This needs a connection. Try again when you're back online."
     : getApiErrorMessage(error, fallback)
 }

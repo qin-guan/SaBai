@@ -66,7 +66,7 @@ export interface NavGroup {
 export const navLabelOf = (item: NavItem) => item.navLabel ?? item.name
 
 export const PATIENT_NAV_ITEMS: NavItem[] = [
-  { name: 'Scan Face', navLabel: 'Scan face', href: paths.scanFace(), icon: PhScan, keywords: 'camera photo face match register new patient registration front desk visit start search find' },
+  { name: 'Scan Face', href: paths.scanFace(), icon: PhScan, keywords: 'camera photo face match register new patient registration front desk visit start search find' },
   { name: 'Patients', navLabel: 'Patient list', href: paths.patient(), icon: PhUsers, keywords: 'patients patient list records demographics queue journey today' },
 ]
 
@@ -95,37 +95,37 @@ export const PHARMACY_STATION_PAGE: NavItem = { name: 'Pharmacy patients', stati
  * in universal search only.
  */
 export const MEDICATION_PAGES: NavItem[] = [
-  { name: 'Medication Brands', navLabel: 'Brands', href: paths.medicationBrands(), icon: PhTag, keywords: 'brand medicine stock pharmacy' },
-  { name: 'Medication Active Ingredients', navLabel: 'Active ingredients', href: paths.medicationActiveIngredients(), icon: PhFlask, keywords: 'ingredient unit fall below threshold low stock pharmacy' },
+  { name: 'Medication brands', navLabel: 'Brands', href: paths.medicationBrands(), icon: PhTag, keywords: 'brand medicine stock pharmacy' },
+  { name: 'Medication active ingredients', navLabel: 'Active ingredients', href: paths.medicationActiveIngredients(), icon: PhFlask, keywords: 'ingredient unit fall below threshold low stock pharmacy' },
 ]
 
 export const PHARMACY_NAV_ITEMS: NavItem[] = [
-  { name: 'Medication Stock', navLabel: 'Stock', href: paths.medicationStock(), icon: PhPill, keywords: 'medicine drugs pharmacy inventory split expiry', alsoActiveOn: MEDICATION_PAGES.map(page => page.href) },
+  { name: 'Medication stock', navLabel: 'Stock', href: paths.medicationStock(), icon: PhPill, keywords: 'medicine drugs pharmacy inventory split expiry', alsoActiveOn: MEDICATION_PAGES.map(page => page.href) },
   { name: 'Orders', href: paths.orders(), icon: PhNotebook, keywords: 'prescriptions pharmacy dispense queue medication' },
 ]
 
 /** The referral list and the pages beside it. */
 export const REFERRAL_NAV_ITEMS: NavItem[] = [
   { name: 'Referrals', navLabel: 'Referral list', href: paths.referrals(), icon: PhArrowUpRight, keywords: 'referrals hospital specialist outcome status follow-up tracking list' },
-  { name: 'PN Referral Bills', navLabel: 'PN bills', href: paths.referralBills(), icon: PhReceipt, keywords: 'bills payment reimbursement money usd riels khr settle pn consolidation overview' },
+  { name: 'PN referral bills', navLabel: 'PN bills', href: paths.referralBills(), icon: PhReceipt, keywords: 'bills payment reimbursement money usd riels khr settle pn consolidation overview' },
 ]
 
 /** Pages under Settings, in the order the sidebar and the Settings page list them. */
 export const SETTINGS_PAGES: NavItem[] = [
-  { name: 'Village Codes', navLabel: 'Village codes', href: paths.settingsVillageCodes(), icon: PhMapPin, keywords: 'village code colour color location', description: 'Manage village codes.' },
-  { name: 'Referral Partners', navLabel: 'Referral partners', href: paths.settingsReferralPartners(), icon: PhHospital, keywords: 'referral partner clinic hospital specialist', description: 'Manage partner clinics and hospitals for patient referrals.' },
-  { name: 'Referral Runs', navLabel: 'Referral runs', href: paths.settingsReferralRuns(), icon: PhBus, keywords: 'referral run bus trip schedule clinic day departure time', description: 'Manage the runs referrals are scheduled on: add clinic days, close runs to new referrals.' },
-  { name: 'Notifications', href: paths.settingsNotifications(), icon: PhBell, keywords: 'notifications broadcast push alerts announcements message send publish', description: 'Send clinic-wide broadcasts and push notifications to staff devices.' },
-  { name: 'Staff Users', navLabel: 'Staff users', href: paths.settingsUsers(), icon: PhUserGear, keywords: 'users staff accounts roles admin password lock two-factor 2fa', description: 'Add staff, assign roles, reset passwords and two-factor, lock accounts.', adminOnly: true },
-  { name: 'Audit Log', navLabel: 'Audit log', href: paths.settingsAuditLog(), icon: PhClockCounterClockwise, keywords: 'audit log history changes activity access viewed sign-in login trail', description: 'Who viewed or changed which record, and when staff signed in.', adminOnly: true },
-  { name: 'Face Index', navLabel: 'Face index', href: paths.settingsFaceIndex(), icon: PhScanSmiley, keywords: 'face index reindex re-index recognition search qdrant enrol enroll photos import rebuild', description: 'Enrol stored patient photos in face search, for example after an import.', adminOnly: true },
-  { name: 'Deleted Patients', navLabel: 'Deleted patients', href: paths.settingsDeletedPatients(), icon: PhTrash, keywords: 'deleted patients trash restore undelete recover removed', description: 'Restore patients that were deleted.', adminOnly: true },
-  { name: 'Sync', href: paths.settingsSync(), icon: PhArrowsClockwise, keywords: 'sync offline outbox conflicts download pending changes', description: 'Changes saved on this device, conflicts, and downloading data for offline use.' },
+  { name: 'Village codes', href: paths.settingsVillageCodes(), icon: PhMapPin, keywords: 'village code colour color location', description: 'Manage village codes.' },
+  { name: 'Referral partners', href: paths.settingsReferralPartners(), icon: PhHospital, keywords: 'referral partner clinic hospital specialist', description: 'Partner clinics and hospitals that patients are referred to.' },
+  { name: 'Referral runs', href: paths.settingsReferralRuns(), icon: PhBus, keywords: 'referral run bus trip schedule clinic day departure time', description: 'Add clinic days for referral runs, or close a run to new referrals.' },
+  { name: 'Notifications', href: paths.settingsNotifications(), icon: PhBell, keywords: 'notifications broadcast push alerts announcements message send publish', description: 'Send a message to every staff device.' },
+  { name: 'Staff users', href: paths.settingsUsers(), icon: PhUserGear, keywords: 'users staff accounts roles admin password lock two-factor 2fa', description: 'Add staff accounts and manage their roles, passwords and two-factor.', adminOnly: true },
+  { name: 'Audit log', href: paths.settingsAuditLog(), icon: PhClockCounterClockwise, keywords: 'audit log history changes activity access viewed sign-in login trail', description: 'Who viewed or changed which record, and when staff signed in.', adminOnly: true },
+  { name: 'Face index', href: paths.settingsFaceIndex(), icon: PhScanSmiley, keywords: 'face index reindex re-index recognition search qdrant enrol enroll photos import rebuild', description: 'Enrol stored patient photos in face search, for example after an import.', adminOnly: true },
+  { name: 'Deleted patients', href: paths.settingsDeletedPatients(), icon: PhTrash, keywords: 'deleted patients trash restore undelete recover removed', description: 'Restore deleted patients.', adminOnly: true },
+  { name: 'Sync', href: paths.settingsSync(), icon: PhArrowsClockwise, keywords: 'sync offline outbox conflicts download pending changes', description: 'Changes waiting on this device, conflicts and offline downloads.' },
 ]
 
-export const MY_ACCOUNT_PAGE: NavItem = { name: 'My Account', href: paths.account(), icon: PhUserCircle, keywords: 'profile password two-factor 2fa authenticator totp security', description: 'Change your password and set up two-factor authentication.' }
+export const MY_ACCOUNT_PAGE: NavItem = { name: 'My account', href: paths.account(), icon: PhUserCircle, keywords: 'profile password two-factor 2fa authenticator totp security', description: 'Change your password and set up two-factor authentication.' }
 
-export const CHANGELOG_PAGE: NavItem = { name: 'Changelog', href: paths.changelog(), icon: PhNewspaper, keywords: 'changelog updates releases news whats new history recent changes', description: "Recent updates and improvements to Project Sa'bai." }
+export const CHANGELOG_PAGE: NavItem = { name: 'Changelog', href: paths.changelog(), icon: PhNewspaper, keywords: 'changelog updates releases news whats new history recent changes', description: "Recent changes to Sa'Bai." }
 
 /** Counts per day for each station, for the roles allowed to see them (the API decides). */
 export const ANALYTICS_PAGE: NavItem = { name: 'Analytics', href: paths.analytics(), icon: PhChartBar, keywords: 'analytics statistics stats daily counts per day numbers patients seen stations vitals vision dental consults referrals diagnoses dispensed report csv export' }

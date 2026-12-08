@@ -325,7 +325,7 @@ export function createOutbox(options: OutboxOptions): Outbox {
 
       const def = options.getDefinition(item.key)
       if (!def) {
-        await update(item.id, { status: 'rejected', error: `This app version cannot send "${item.key}" changes.` })
+        await update(item.id, { status: 'rejected', error: `This version of the app can't send "${item.key}" changes. Update the app.` })
         block(held, item)
         result.failed++
         continue

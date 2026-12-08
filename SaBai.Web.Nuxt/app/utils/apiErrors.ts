@@ -25,7 +25,7 @@ export function isUnauthorizedError(error: unknown): boolean {
  * RFC 7807 ProblemDetails, so prefer `detail`/`title`, then the first field
  * validation error.
  */
-export function getApiErrorMessage(error: unknown, fallback = "Something went wrong."): string {
+export function getApiErrorMessage(error: unknown, fallback = "Couldn't do that. Try again."): string {
   if (!error || typeof error !== "object") return fallback;
 
   const { data, message } = error as ApiErrorLike;

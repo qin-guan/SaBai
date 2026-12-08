@@ -55,12 +55,12 @@ const selected = computed({
           <span class="size-2.5 shrink-0" :style="{ backgroundColor: selectedVillage.colorHex }" aria-hidden="true" />
           <span class="max-w-24 truncate" :class="props.compact && 'font-mono font-semibold'">{{ props.compact ? selectedVillage.code : selectedVillage.name }}</span>
         </template>
-        <span v-else class="font-bold" :class="props.tone === 'chrome' ? 'text-amber-200' : 'text-warning'">{{ props.compact ? 'Village' : 'Select village' }}</span>
+        <span v-else class="font-bold" :class="props.tone === 'chrome' ? 'text-amber-200' : 'text-warning'">{{ props.compact ? 'Village' : 'Choose village' }}</span>
         <PhCaretDown class="ml-auto" aria-hidden="true" />
       </Button>
     </DropdownMenuTrigger>
     <DropdownMenuContent align="end" class="w-64">
-      <DropdownMenuLabel>Village for new patients &amp; visits</DropdownMenuLabel>
+      <DropdownMenuLabel>Village for new patients and visits</DropdownMenuLabel>
       <DropdownMenuSeparator />
       <DropdownMenuRadioGroup v-model="selected">
         <DropdownMenuRadioItem v-for="village in villageCodes" :key="village.id" :value="String(village.id)">

@@ -114,7 +114,7 @@ export function useSignOut() {
     const unsent = import.meta.client ? ownOutboxItems().length : 0;
     if (unsent > 0 && options?.force !== true) {
       toast.warning(
-        `${unsent} change${unsent === 1 ? " has" : "s have"} not been sent to the server yet. Signing out deletes ${unsent === 1 ? "it" : "them"} from this device.`,
+        `${unsent} change${unsent === 1 ? " hasn't" : "s haven't"} been sent yet. Signing out deletes ${unsent === 1 ? "it" : "them"} from this device.`,
         {
           description: "Connect and open Sync to send them first.",
           duration: 15_000,

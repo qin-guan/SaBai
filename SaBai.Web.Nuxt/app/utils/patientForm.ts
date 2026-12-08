@@ -16,10 +16,10 @@ export interface PatientFormValues {
 /** The required demographic fields. The identification number is optional (the API allows leaving it out). */
 const LABELS: Record<string, string> = {
   name: 'Name',
-  contactNo: 'Contact Number',
+  contactNo: 'Contact number',
   gender: 'Gender',
-  drugAllergy: 'Drug Allergy',
-  dateOfBirth: 'Date of Birth',
+  drugAllergy: 'Drug allergy',
+  dateOfBirth: 'Date of birth',
 }
 
 export const blankPatientForm = (): PatientFormValues => ({
@@ -35,12 +35,12 @@ export const blankPatientForm = (): PatientFormValues => ({
   tags: [],
 })
 
-/** Every demographic field but the identification number is required ("Missing <label>!"). */
+/** Every demographic field but the identification number is required ("<label> is required."). */
 export function validatePatientForm(values: PatientFormValues) {
   const errors: Partial<Record<keyof PatientFormValues, string>> = {}
   for (const key of Object.keys(LABELS) as (keyof PatientFormValues)[]) {
     if (!cleanKhmerText(String(values[key] ?? '')))
-      errors[key] = `Missing ${LABELS[key]}!`
+      errors[key] = `${LABELS[key]} is required.`
   }
   return errors
 }

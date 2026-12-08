@@ -52,23 +52,23 @@ export function validateSplits(splits: SplitPayload[], parentQty: number, reserv
   if (parentQty <= 0) {
     return {
       success: false,
-      message: "All of this stock is reserved for pending orders, so none of it can be split off.",
+      message: "All of this batch is reserved for pending orders, so you can't split it.",
     };
   }
 
   if (splits.length === 0) {
-    return { success: false, message: "Submitting without a split does nothing!" };
+    return { success: false, message: "Add at least 2 new batches." };
   }
 
   if (splits.length === 1) {
     return {
       success: false,
-      message: "Please use the editing function instead to edit a single split!",
+      message: "A split needs at least 2 new batches. To change this batch, edit it instead.",
     };
   }
 
   if (splits.length > MAX_SPLITS) {
-    return { success: false, message: `Please do not exceed ${MAX_SPLITS} splits!` };
+    return { success: false, message: `Split into ${MAX_SPLITS} batches at most.` };
   }
 
   const quantity = splits.reduce((accumulator, current) => accumulator + current.quantity, 0);
@@ -78,15 +78,15 @@ export function validateSplits(splits: SplitPayload[], parentQty: number, reserv
       success: false,
       message:
         reservedQty > 0
-          ? `The new batches must add up to the ${unit ? formatQuantity(parentQty, unit) : `${parentQty} units`} that are not reserved (now ${unit ? formatQuantity(quantity, unit) : quantity}); ${unit ? formatQuantity(reservedQty, unit) : reservedQty} are reserved for pending orders.`
+          ? `The new batches must add up to the ${unit ? formatQuantity(parentQty, unit) : `${parentQty} units`} that are not reserved (now ${unit ? formatQuantity(quantity, unit) : quantity}). The other ${unit ? formatQuantity(reservedQty, unit) : reservedQty} ${reservedQty === 1 ? "is" : "are"} reserved for pending orders.`
           : unit
             ? `The new batches must add up to ${formatQuantity(parentQty, unit)} (now ${formatQuantity(quantity, unit)}).`
-            : "Child stock quantity does not equal parent stock quantity!",
+            : "The new batches must add up to the batch quantity.",
     };
   }
 
   if (!areSplitsDistinct(splits)) {
-    return { success: false, message: "Splits are not distinct!" };
+    return { success: false, message: "Two of the new batches are the same. Change one of them." };
   }
 
   return { success: true, message: "Splits are valid!" };

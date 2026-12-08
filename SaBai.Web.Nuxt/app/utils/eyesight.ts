@@ -30,18 +30,18 @@ const optionalField = (regex: RegExp, message: string) =>
 
 export const visualAcuitySchema = optionalField(
   VISUAL_ACUITY_REGEX,
-  "Must be VA notation (e.g. 6/9, 6/9-3, 6/120) or CF, HM, LP, NLP",
+  "Use VA notation (e.g. 6/9, 6/9-3, 6/120) or CF, HM, LP, NLP",
 );
 
 export const pinholeSchema = optionalField(
   PINHOLE_REGEX,
-  "Must be VA notation (e.g. 6/9, 6/9-3, 6/120), CF, HM, LP, NLP, or NI",
+  "Use VA notation (e.g. 6/9, 6/9-3, 6/120), CF, HM, LP, NLP or NI",
 );
 
 /** Returns the first validation message for `value`, or null when valid. */
 export function schemaError(schema: z.ZodType, value: unknown): string | null {
   const result = schema.safeParse(value ?? "");
-  return result.success ? null : (result.error.issues[0]?.message ?? "Invalid value");
+  return result.success ? null : (result.error.issues[0]?.message ?? "Check this value.");
 }
 
 export type EyesightFormValues = {

@@ -11,8 +11,8 @@ describe('uploadFileError', () => {
   it('says why a file is refused', () => {
     expect(uploadFileError({ name: 'empty.pdf', size: 0 })).toContain('empty')
     expect(uploadFileError({ name: 'big.pdf', size: MAX_UPLOAD_BYTES + 1 })).toContain('too large')
-    expect(uploadFileError({ name: 'sheet.xlsx', size: 10 })).toContain('Only PDF, JPEG, PNG and DOCX')
-    expect(uploadFileError({ name: 'noext', size: 10 })).toContain('Only PDF')
+    expect(uploadFileError({ name: 'sheet.xlsx', size: 10 })).toContain('only upload PDF, JPEG, PNG and DOCX')
+    expect(uploadFileError({ name: 'noext', size: 10 })).toContain('only upload PDF')
     expect(uploadFileError({ name: `${'a'.repeat(256)}.pdf`, size: 10 })).toContain('too long')
     expect(uploadFileError({ name: '  ', size: 10 })).toContain('no name')
   })
@@ -37,9 +37,9 @@ describe('imageFileError', () => {
   })
 
   it('refuses documents and other files that uploadFileError would take', () => {
-    expect(imageFileError({ name: 'report.pdf', size: 10 })).toContain('Only JPEG and PNG')
-    expect(imageFileError({ name: 'report.docx', size: 10 })).toContain('Only JPEG and PNG')
-    expect(imageFileError({ name: 'noext', size: 10 })).toContain('Only JPEG and PNG')
+    expect(imageFileError({ name: 'report.pdf', size: 10 })).toContain('JPEG or PNG image')
+    expect(imageFileError({ name: 'report.docx', size: 10 })).toContain('JPEG or PNG image')
+    expect(imageFileError({ name: 'noext', size: 10 })).toContain('JPEG or PNG image')
   })
 
   it('says why an image is refused', () => {

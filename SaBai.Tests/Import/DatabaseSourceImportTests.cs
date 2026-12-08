@@ -259,7 +259,7 @@ public sealed class DatabaseSourceImportTests(AppFixture fixture)
 
             await Assert.That(report.Failures.Where(x => x.Entity == "referrals").Select(x => x.Key).ToArray()).IsEquivalentTo(new[] { "880007" });
             await Assert.That(report.Failures.Single(x => x.Key == "880007").Reason).Contains("nothing links it to a dental record");
-            await Assert.That(report.Notes.Any(x => x.StartsWith("4 upstream referral(s) have no consult") && x.Contains("referrals.dental_record"))).IsTrue();
+            await Assert.That(report.Notes.Any(x => x.StartsWith("4 upstream referral(s) have no consult and are taken to be dental referrals") && x.Contains("referrals.dental_record"))).IsTrue();
             await Assert.That(report.Notes.Any(x => x.Contains("dental 885001") && x.Contains("referrals table's are imported"))).IsTrue();
 
             await using var scope = host.Services.CreateAsyncScope();

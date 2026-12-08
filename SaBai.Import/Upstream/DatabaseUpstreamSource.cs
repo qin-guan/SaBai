@@ -423,10 +423,10 @@ public sealed class DatabaseUpstreamSource : IUpstreamSource, IDisposable
             if (dentalReferrals.Count > 0)
             {
                 notes.Add(
-                    $"{dentalReferrals.Count} upstream referral(s) have no consult: imported as dental referrals, "
+                    $"{dentalReferrals.Count} upstream referral(s) have no consult and are taken to be dental referrals: "
                         + (dentalLink is not null ? $"linked to their dental consult by referrals.{dentalLink}"
                             : visitLink is not null ? $"linked to the dental consult of their visit (referrals.{visitLink})"
-                            : "but upstream's referrals table has no column linking them to dental or to a visit, so they cannot be placed"));
+                            : "upstream's referrals table has no column linking them to dental or to a visit, so they fail (see the failures)"));
             }
 
             AddCount(notes, unmapped.Orphans, "files with no patient", "files whose patient was deleted upstream (not reachable from the patient loop)");

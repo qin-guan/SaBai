@@ -217,6 +217,37 @@ export function latestPastMedicalHistory(consults: readonly ChartConsult[]): Pas
     : null;
 }
 
+/** How many previous diagnoses the consult form's quick-add row shows before "Show all". */
+export const PROBLEM_QUICK_ADD_LIMIT = 8;
+
+/** The part of a consult form's diagnosis line the quick-add reads. */
+export interface DiagnosisFormLine {
+  category: string;
+  details: string;
+}
+
+/** Whether a diagnosis line has neither a category nor details, i.e. nothing would be lost by filling it. */
+const isEmptyLine = (line: DiagnosisFormLine) => line.category === "" && line.details.trim() === "";
+
+/** Whether the form already holds this problem: same category and the same details, ignoring case and surrounding spaces. */
+export function problemInForm(
+  problem: Pick<ProblemListEntry, "category" | "details">,
+  lines: readonly DiagnosisFormLine[],
+): boolean {
+  const details = problem.details.trim().toLowerCase();
+  return lines.some((line) => line.category === (problem.category ?? "") && line.details.trim().toLowerCase() === details);
+}
+
+/** Index of the first diagnosis line that is completely empty, or -1 when a new line is needed. */
+export function emptyDiagnosisLine(lines: readonly DiagnosisFormLine[]): number {
+  return lines.findIndex(isEmptyLine);
+}
+
+/** The problems to show in the quick-add row: the most recent `limit` unless `showAll` (the list is already newest first). */
+export function quickAddProblems<P>(problems: readonly P[], showAll: boolean, limit = PROBLEM_QUICK_ADD_LIMIT): P[] {
+  return showAll ? [...problems] : problems.slice(0, limit);
+}
+
 export interface EncounterConsult {
   id: string;
   visitId: string;

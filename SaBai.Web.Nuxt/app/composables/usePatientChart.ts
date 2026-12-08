@@ -5,22 +5,14 @@ import { fetchVisitConsults } from "~/offline/mutations/visitRecords";
 import { REFERRAL_WORK_ROLES } from "~/offline/mutations/referrals";
 
 /**
- * Everything the patient record's chart snapshot shows, gathered in one place:
- * visits, consults (one query per visit, under the same cache keys as the
- * consult screen), medication orders and referrals, each read only when the
- * signed-in role may (a query a role may not read is never fired, and its
- * section is reported as unavailable rather than failed).
- *
- * Medication needs both the order list and the consults (orders are joined to
- * the patient through their consult), so a role that can read only one of
- * them (pharmacists read orders but not consults) gets no medication section.
+ * A patient's visits and every consult of those visits (one query per visit,
+ * under the same cache keys as the consult screen), read only when the
+ * signed-in role may read consults. Nothing else is fetched, so the consult
+ * form can use it without pulling in orders or referrals.
  */
-export function usePatientChart(patientId: MaybeRefOrGetter<string | null>) {
+export function usePatientConsults(patientId: MaybeRefOrGetter<string | null>) {
   const { user } = useCurrentUser();
-  const roles = computed(() => user.value?.roles);
-  const canReadConsults = computed(() => hasAnyRole(roles.value, CONSULT_READ_ROLES));
-  const canReadMedications = computed(() => canReadConsults.value && hasAnyRole(roles.value, ORDER_ROLES));
-  const canReadReferrals = computed(() => hasAnyRole(roles.value, REFERRAL_WORK_ROLES));
+  const canReadConsults = computed(() => hasAnyRole(user.value?.roles, CONSULT_READ_ROLES));
 
   const { data: visitsData, isLoading: visitsLoading } = usePatientVisits(patientId);
   const visits = computed(() => visitsData.value?.visits ?? []);
@@ -40,6 +32,38 @@ export function usePatientChart(patientId: MaybeRefOrGetter<string | null>) {
   );
   // Only an error with nothing to show: a failed refetch keeps the cached consults on screen.
   const consultsError = computed(() => consultQueries.value.some((query) => query.isError && !query.data));
+
+  return { canReadConsults, visits, visitsLoading, consults, consultsLoading, consultsError };
+}
+
+/** The patient's problem list and latest past medical history, from their consults across all visits. */
+export function usePatientProblemHistory(patientId: MaybeRefOrGetter<string | null>) {
+  const { consults, consultsLoading } = usePatientConsults(patientId);
+  return {
+    consultsLoading,
+    /** Distinct past diagnoses, newest first. */
+    problems: computed(() => problemList(consults.value)),
+    pastMedicalHistory: computed(() => latestPastMedicalHistory(consults.value)),
+  };
+}
+
+/**
+ * Everything the patient record's chart snapshot shows, gathered in one place:
+ * visits, consults (one query per visit, under the same cache keys as the
+ * consult screen), medication orders and referrals, each read only when the
+ * signed-in role may (a query a role may not read is never fired, and its
+ * section is reported as unavailable rather than failed).
+ *
+ * Medication needs both the order list and the consults (orders are joined to
+ * the patient through their consult), so a role that can read only one of
+ * them (pharmacists read orders but not consults) gets no medication section.
+ */
+export function usePatientChart(patientId: MaybeRefOrGetter<string | null>) {
+  const { user } = useCurrentUser();
+  const roles = computed(() => user.value?.roles);
+  const { canReadConsults, visits, visitsLoading, consults, consultsLoading, consultsError } = usePatientConsults(patientId);
+  const canReadMedications = computed(() => canReadConsults.value && hasAnyRole(roles.value, ORDER_ROLES));
+  const canReadReferrals = computed(() => hasAnyRole(roles.value, REFERRAL_WORK_ROLES));
 
   const { data: orders, isLoading: ordersLoading, isError: ordersError } = useOrders(undefined, {
     enabled: canReadMedications,

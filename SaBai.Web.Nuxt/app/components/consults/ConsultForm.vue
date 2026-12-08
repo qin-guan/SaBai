@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { PhFloppyDisk, PhPencilSimple, PhPlus, PhTrash } from '@phosphor-icons/vue'
+import { PhCheck, PhFloppyDisk, PhPencilSimple, PhPlus, PhTrash } from '@phosphor-icons/vue'
 import { toast } from 'vue-sonner'
 import { z } from 'zod'
 import { Button } from '@/components/ui/button'
@@ -13,13 +13,17 @@ import type { SaBaiAPIEndpointsPatientsVisitsGetItem } from '@sabai/sdk/types'
 import type { PatientDetail } from '~/composables/usePatientData'
 import { REFERRAL_CATEGORY_OPTIONS, REFERRAL_SUMMARY_MAX_LENGTH } from '@/utils/referral'
 import { runsToPick, todayIsoDate } from '@/utils/referralRun'
+import { PROBLEM_QUICK_ADD_LIMIT, emptyDiagnosisLine, formatChartDate, problemInForm, quickAddProblems } from '@/utils/chart'
+import type { ProblemListEntry } from '@/utils/chart'
 
 /**
  * The doctor's consultation form for one visit. A new consult is appended on
  * save; when the visit already has one, the doctor first chooses between
  * amending it (PATCH, text and diagnoses only) and writing a new one.
  * `patient` and `visit` let a referral made offline show in the referral list
- * before it reaches the server.
+ * before it reaches the server. A new consult starts from the patient's problem
+ * list: the latest past medical history is carried into its field and earlier
+ * diagnoses can be added with one tap.
  */
 const props = defineProps<{
   visitId: string
@@ -59,10 +63,15 @@ const consultFormSchema = z.object({
 })
 type ConsultFormValues = z.infer<typeof consultFormSchema>
 
+// The patient's earlier consults across all visits, this visit's included (its history and diagnoses are the most recent truth).
+const history = usePatientProblemHistory(() => props.patient?.id ?? null)
+// The past medical history carried into a new consult, as part of its baseline (see syncCarry). Untouched, it is not "unsaved".
+const carry = ref(history.pastMedicalHistory.value)
+
 let nextKey = 1
 // Stable key for the first diagnosis so a blank form always compares equal.
 const blank = () => ({
-  pastMedicalHistory: '',
+  pastMedicalHistory: carry.value?.text ?? '',
   consultation: '',
   treatmentPlan: '',
   remarks: '',
@@ -116,6 +125,32 @@ const errors = ref<Record<string, string>>({})
 const formEl = ref<HTMLFormElement>()
 // Times this form for the station wait estimate.
 const serviceTimer = useServiceTimer('consults', formEl, () => form.value)
+
+/** The line to put a previous diagnosis on: the first completely empty one, else a new one at the end. */
+function lineForProblem() {
+  let index = emptyDiagnosisLine(form.value.diagnoses)
+  if (index === -1) {
+    form.value.diagnoses.push({ key: nextKey++, details: '', category: '' })
+    index = form.value.diagnoses.length - 1
+  }
+  return index
+}
+
+function addProblem(problem: ProblemListEntry) {
+  if (problemInForm(problem, form.value.diagnoses))
+    return
+  const index = lineForProblem()
+  const line = form.value.diagnoses[index]!
+  line.category = problem.category ?? ''
+  line.details = problem.details
+  delete errors.value[`diagnoses.${index}.category`]
+  delete errors.value[`diagnoses.${index}.details`]
+  nextTick(() => formEl.value?.querySelectorAll<HTMLElement>('[data-diagnosis-details]')[index]?.focus())
+}
+
+const showAllProblems = ref(false)
+const quickAdd = computed(() => quickAddProblems(history.problems.value, showAllProblems.value))
+const problemsLabelId = useId()
 
 function addDiagnosis() {
   form.value.diagnoses.push({ key: nextKey++, details: '', category: '' })
@@ -356,8 +391,7 @@ async function submit() {
     toast.success(data.orders.length === 1 ? 'Medication order placed.' : `${data.orders.length} medication orders placed.`)
   }
 
-  form.value = blank()
-  draft.clear(form.value)
+  resetForm()
 }
 
 /** Saves the amended text and diagnoses; orders and the referral are not part of an amend. */
@@ -392,7 +426,42 @@ useSaveShortcut(submit)
 const isDirty = computed(() => JSON.stringify(form.value) !== JSON.stringify(baseline()))
 const guard = useUnsavedChangesGuard(isDirty, {
   save: submit,
-  discard: () => { form.value = baseline(); draft.clear(form.value) },
+  discard: resetForm,
+})
+
+/** Puts the form back to its baseline, taking the latest carried history now rather than waiting for the watcher. */
+function resetForm() {
+  carry.value = history.pastMedicalHistory.value
+  form.value = baseline()
+  draft.clear(form.value)
+}
+
+/**
+ * Keeps the carried past medical history current as the patient's consults load or change (it may arrive after the form
+ * is mounted, or change after a save). The baseline, the form and the draft baseline move together, and only while the
+ * doctor has typed nothing and no draft was restored, so typed text is never overwritten and the untouched pre-filled
+ * form is not "unsaved" (no guard, no draft, the choice panel still shows). While the form is dirty the carry waits; it
+ * is applied once the form is clean again (saved, discarded, or edited back to the baseline).
+ */
+function syncCarry() {
+  if (isAmending.value || isDirty.value || draft.restoredAt.value)
+    return
+  const latest = history.pastMedicalHistory.value
+  if (JSON.stringify(latest) === JSON.stringify(carry.value))
+    return
+  carry.value = latest
+  form.value = blank()
+  draft.clear(form.value)
+}
+watch([history.pastMedicalHistory, isDirty, draft.restoredAt], syncCarry)
+
+/** Where the past medical history came from, while the field still holds exactly that text. */
+const carriedHint = computed(() => {
+  const carried = carry.value
+  if (isAmending.value || !carried || form.value.pastMedicalHistory !== carried.text)
+    return undefined
+  const doctor = carried.doctorNickname ? `, Dr. ${carried.doctorNickname}` : ''
+  return `Carried forward from ${formatChartDate(carried.date)}${doctor}. Edit it if anything has changed.`
 })
 
 // Typing (or restoring a draft) means the choice was made; clearing the text again must not swap the form for the panel.
@@ -439,8 +508,7 @@ function leaveAmend(keepDraft: boolean) {
     draft.flush()
   else draft.clear(form.value)
   amending.value = null
-  form.value = blank()
-  draft.clear(form.value)
+  resetForm()
   chosenNew.value = false
   errors.value = {}
   serviceTimer.reset()
@@ -499,8 +567,8 @@ const diagnosesLine = (consult: VisitConsult) =>
     <DraftNotice v-if="!showChoice" :restored-at="draft.restoredAt.value" @discard="form = draft.discard()" />
     <AppPanel v-if="!showChoice" :title="amending ? `Amending consult from ${formatVisitDate(amending.date)}` : 'Doctor\'s consult form'">
       <div class="flex flex-col gap-3">
-        <FormField v-slot="{ id }" label="Past medical history">
-          <Textarea :id="id" v-model="form.pastMedicalHistory" :rows="3" placeholder="e.g. Asthma since childhood" />
+        <FormField v-slot="{ id, describedby }" label="Past medical history" :hint="carriedHint">
+          <Textarea :id="id" v-model="form.pastMedicalHistory" :rows="3" placeholder="e.g. Asthma since childhood" :aria-describedby="describedby" />
         </FormField>
         <FormField v-slot="{ id }" label="Consultation">
           <Textarea :id="id" v-model="form.consultation" :rows="8" placeholder="e.g. Cough for 2 weeks, no fever" />
@@ -510,6 +578,42 @@ const diagnosesLine = (consult: VisitConsult) =>
           <legend class="mb-1 text-xs font-semibold touch:text-sm">
             Diagnoses <span class="text-destructive" aria-hidden="true">*</span><span class="sr-only">(at least one, required)</span>
           </legend>
+          <div v-if="!isAmending && history.problems.value.length > 0" role="group" :aria-labelledby="problemsLabelId" class="flex flex-col gap-1.5">
+            <p :id="problemsLabelId" class="text-xs font-semibold text-muted-foreground touch:text-sm">
+              Previous diagnoses
+            </p>
+            <ul class="flex flex-wrap gap-1.5">
+              <li v-for="problem in quickAdd" :key="`${problem.category}|${problem.details.toLowerCase()}`" class="max-w-full">
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  class="h-auto min-h-8 max-w-full flex-wrap justify-start gap-x-1.5 whitespace-normal py-1 text-left touch:min-h-11 touch:text-sm"
+                  :disabled="problemInForm(problem, form.diagnoses)"
+                  @click="addProblem(problem)"
+                >
+                  <PhCheck v-if="problemInForm(problem, form.diagnoses)" aria-hidden="true" />
+                  <span class="break-words">{{ diagnosisCategoryLabel(problem.category) }}: {{ problem.details }}</span>
+                  <span class="text-xs font-normal text-muted-foreground touch:text-sm">last {{ formatChartDate(problem.lastRecorded) }}</span>
+                  <span v-if="problem.visitCount > 1" class="text-xs font-normal tabular-nums text-muted-foreground touch:text-sm">
+                    <span aria-hidden="true">×{{ problem.visitCount }}</span><span class="sr-only">, recorded at {{ problem.visitCount }} visits</span>
+                  </span>
+                  <span v-if="problemInForm(problem, form.diagnoses)" class="sr-only">(already added)</span>
+                </Button>
+              </li>
+            </ul>
+            <Button
+              v-if="history.problems.value.length > PROBLEM_QUICK_ADD_LIMIT"
+              type="button"
+              variant="ghost"
+              size="sm"
+              class="self-start touch:h-11 touch:text-sm"
+              :aria-expanded="showAllProblems"
+              @click="showAllProblems = !showAllProblems"
+            >
+              {{ showAllProblems ? 'Show fewer' : `Show all (${history.problems.value.length})` }}
+            </Button>
+          </div>
           <div
             v-for="(diagnosis, index) in form.diagnoses"
             :key="diagnosis.key"
@@ -551,6 +655,7 @@ const diagnosesLine = (consult: VisitConsult) =>
                 <Textarea
                   :id="id"
                   v-model="diagnosis.details"
+                  data-diagnosis-details
                   :rows="2"
                   placeholder="e.g. Upper respiratory tract infection"
                   :aria-describedby="describedby"

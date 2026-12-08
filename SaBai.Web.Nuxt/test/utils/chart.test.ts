@@ -1,13 +1,16 @@
 import { describe, expect, it } from 'vitest'
 import {
   buildVitalsFlowsheet,
+  emptyDiagnosisLine,
   encounters,
   formatChartDate,
   hasAnyRole,
   latestPastMedicalHistory,
   medicationHistory,
   patientReferrals,
+  problemInForm,
   problemList,
+  quickAddProblems,
   type ChartConsult,
   type ChartOrder,
   type FlowsheetVitals,
@@ -234,5 +237,45 @@ describe('patientReferrals', () => {
     })
     const result = patientReferrals([r('a', 'p1', '2026-01-01T00:00:00Z'), r('b', 'p2', '2026-02-01T00:00:00Z'), r('c', 'p1', '2026-03-01T00:00:00Z')], 'p1')
     expect(result.map(x => x.id)).toEqual(['c', 'a'])
+  })
+})
+
+describe('problemInForm', () => {
+  const problem = { category: 'Cardiovascular' as const, details: 'Hypertension' }
+
+  it('matches the same category and details ignoring case and spaces', () => {
+    expect(problemInForm(problem, [{ category: 'Cardiovascular', details: '  hypertension ' }])).toBe(true)
+  })
+
+  it('needs both the category and the details to match', () => {
+    expect(problemInForm(problem, [{ category: 'Endocrine', details: 'Hypertension' }])).toBe(false)
+    expect(problemInForm(problem, [{ category: 'Cardiovascular', details: 'Hypertension stage 2' }])).toBe(false)
+    expect(problemInForm(problem, [{ category: '', details: '' }])).toBe(false)
+  })
+
+  it('matches an uncategorised problem against a line with no category', () => {
+    expect(problemInForm({ category: null, details: 'Fatigue' }, [{ category: '', details: 'fatigue' }])).toBe(true)
+    expect(problemInForm({ category: null, details: 'Fatigue' }, [{ category: 'Others', details: 'fatigue' }])).toBe(false)
+  })
+})
+
+describe('emptyDiagnosisLine', () => {
+  it('returns the first line with no category and no details', () => {
+    expect(emptyDiagnosisLine([{ category: 'Eye', details: '' }, { category: '', details: '  ' }, { category: '', details: '' }])).toBe(1)
+  })
+
+  it('is -1 when every line has something in it', () => {
+    expect(emptyDiagnosisLine([{ category: 'Eye', details: '' }, { category: '', details: 'Cough' }])).toBe(-1)
+    expect(emptyDiagnosisLine([])).toBe(-1)
+  })
+})
+
+describe('quickAddProblems', () => {
+  const list = Array.from({ length: 10 }, (_, i) => i)
+
+  it('keeps the first 8 unless all are asked for', () => {
+    expect(quickAddProblems(list, false)).toEqual(list.slice(0, 8))
+    expect(quickAddProblems(list, true)).toEqual(list)
+    expect(quickAddProblems(list.slice(0, 3), false)).toEqual([0, 1, 2])
   })
 })

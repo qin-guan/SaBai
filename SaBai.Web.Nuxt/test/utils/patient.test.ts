@@ -1,5 +1,7 @@
 import {
   hasDrugAllergy,
+  drugAllergyAnswer,
+  NO_KNOWN_DRUG_ALLERGIES,
   parseDrugAllergies,
   patientMatches,
   isRecentVisit,
@@ -109,6 +111,16 @@ describe("hasDrugAllergy", () => {
   it("ignores empty, zero-width space, and English or Khmer 'none' answers", () => {
     for (const value of [null, "", " ", "\u200B", "nil", "NKDA", "None", "-", "n/a", "គ្មាន", "គ្មាន។", "មិនមាន", "ទេ", "គ្មានអាឡែស៊ី"])
       expect(hasDrugAllergy(value)).toBe(false);
+  });
+});
+
+describe("drugAllergyAnswer", () => {
+  it("tells not asked, explicitly none and a list of allergies apart", () => {
+    for (const value of [null, undefined, "", "  ", "\u200B"])
+      expect(drugAllergyAnswer(value)).toBe("");
+    for (const value of [NO_KNOWN_DRUG_ALLERGIES, "None", "nil", "គ្មាន"])
+      expect(drugAllergyAnswer(value)).toBe("none");
+    expect(drugAllergyAnswer("Penicillin, aspirin")).toBe("has");
   });
 });
 

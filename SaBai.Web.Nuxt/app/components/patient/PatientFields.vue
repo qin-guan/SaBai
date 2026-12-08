@@ -16,6 +16,32 @@ const textFields = [
   { key: 'contactNo', label: 'Contact number', type: 'tel', autocomplete: 'off', required: true },
 ] as const
 
+// Drug allergy is answered explicitly: "none known" is a recorded answer, never a blank or a typed "no".
+const ALLERGY_OPTIONS = [
+  { value: 'none', label: 'No known drug allergies' },
+  { value: 'has', label: 'Has drug allergies' },
+] as const
+// "Has drug allergies" chosen before any is typed.
+const listingAllergies = ref(false)
+const allergyLabelId = useId()
+const allergyInput = ref<{ $el?: HTMLElement } | null>(null)
+const allergyAnswer = computed<string>({
+  get: () => drugAllergyAnswer(model.value.drugAllergy) || (listingAllergies.value ? 'has' : ''),
+  set: (answer) => {
+    listingAllergies.value = answer === 'has'
+    if (answer === 'none') {
+      model.value.drugAllergy = NO_KNOWN_DRUG_ALLERGIES
+    }
+    else {
+      // Keep a typed list when "Has drug allergies" is chosen again; drop a "none" answer.
+      if (drugAllergyAnswer(model.value.drugAllergy) !== 'has' || answer === '')
+        model.value.drugAllergy = ''
+      if (answer === 'has')
+        nextTick(() => allergyInput.value?.$el?.focus())
+    }
+  },
+})
+
 const cards = [
   { key: 'hasPoorCard', label: 'Has POOR card?' },
   { key: 'hasBS2Card', label: 'Has BS2 card?' },
@@ -62,15 +88,43 @@ const cards = [
         </NativeSelectOption>
       </NativeSelect>
     </FormField>
-    <FormField v-slot="{ id, describedby, invalid }" label="Drug allergy" required :error="props.errors.drugAllergy">
-      <Input
-        :id="id"
-        v-model="model.drugAllergy"
-        :aria-describedby="describedby"
-        :aria-invalid="invalid || undefined"
-        data-field="drugAllergy"
+    <!-- Full width, so both answers fit on one row and the list of drugs has room. -->
+    <div class="flex min-w-0 flex-col gap-1 sm:col-span-2" data-field-group="drugAllergy">
+      <p :id="allergyLabelId" class="text-xs font-semibold touch:text-sm">
+        Drug allergy
+        <span class="text-destructive" aria-hidden="true">*</span>
+        <span class="sr-only">(required)</span>
+      </p>
+      <ChoiceGroup
+        v-model="allergyAnswer"
+        :options="ALLERGY_OPTIONS"
+        :labelledby="allergyLabelId"
+        :invalid="!!props.errors.drugAllergy && allergyAnswer !== 'has'"
+        data-field="drugAllergyAnswer"
       />
-    </FormField>
+      <FormField
+        v-if="allergyAnswer === 'has'"
+        v-slot="{ id, describedby, invalid }"
+        label="Which drugs?"
+        hide-label
+        hint="Separate several with commas, e.g. Penicillin, Ibuprofen"
+        :error="props.errors.drugAllergy"
+      >
+        <Input
+          :id="id"
+          ref="allergyInput"
+          v-model="model.drugAllergy"
+          placeholder="Which drugs?"
+          autocomplete="off"
+          :aria-describedby="describedby"
+          :aria-invalid="invalid || undefined"
+          data-field="drugAllergy"
+        />
+      </FormField>
+      <p v-else-if="props.errors.drugAllergy" class="text-xs font-medium text-destructive touch:text-sm" role="alert">
+        Ask the patient, then choose one.
+      </p>
+    </div>
     <FormField v-slot="{ id, describedby, invalid }" label="Date of birth" required :error="props.errors.dateOfBirth">
       <Input
         :id="id"

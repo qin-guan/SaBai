@@ -4,6 +4,7 @@ import { toast } from 'vue-sonner'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import { Textarea } from '@/components/ui/textarea'
 import type { SaBaiAPIDomainReferralPriorityKey } from '@sabai/sdk/types'
 import type { ConsultReferral } from '~/offline/mutations/referrals'
 import { REFERRAL_PRIORITY, REFERRED_FOR } from '~/utils/dental'
@@ -156,19 +157,19 @@ async function save() {
         <div class="grid grid-cols-1 gap-3 md:grid-cols-2">
           <div class="flex flex-col gap-1">
             <span :id="ids.referredFor" class="text-xs font-semibold touch:text-sm">Referred for</span>
-            <ChoiceGroup v-model="draft.referredFor" :labelledby="ids.referredFor" :options="REFERRED_FOR" :invalid="!!error" />
+            <ChoiceGroup v-model="draft.referredFor" class="max-w-full" :labelledby="ids.referredFor" :options="REFERRED_FOR" :invalid="!!error" />
             <p v-if="error" class="text-xs text-destructive" role="alert">
               {{ error }}
             </p>
           </div>
           <div class="flex flex-col gap-1">
             <span :id="ids.priority" class="text-xs font-semibold touch:text-sm">Priority</span>
-            <ChoiceGroup v-model="draft.priority" :labelledby="ids.priority" :options="REFERRAL_PRIORITY" />
+            <ChoiceGroup v-model="draft.priority" class="max-w-full" :labelledby="ids.priority" :options="REFERRAL_PRIORITY" />
           </div>
-          <FormField v-slot="{ id }" label="Referral notes">
-            <Input :id="id" v-model="draft.referralNotes" placeholder="e.g. Deep caries, needs restorative treatment" />
+          <FormField v-slot="{ id }" label="Referral notes" class="md:col-span-2">
+            <Textarea :id="id" v-model="draft.referralNotes" :rows="4" class="w-full" placeholder="e.g. Deep caries, needs restorative treatment" />
           </FormField>
-          <FormField v-slot="{ id }" label="Recommended facility">
+          <FormField v-slot="{ id }" label="Recommended facility" class="md:col-span-2">
             <Input :id="id" v-model="draft.recommendedFacility" placeholder="e.g. Provincial Dental Clinic" />
           </FormField>
         </div>

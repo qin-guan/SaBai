@@ -75,8 +75,12 @@ const vitalGroups = computed<{ title: string, rows: SummaryRow[] }[]>(() => {
   ]
 })
 
-const nlpEyes = computed(() => eyesWithReading(eyesight.value, 'NLP'))
-const hmEyes = computed(() => eyesWithReading(eyesight.value, 'HM'))
+// Readings with recorded low-vision answers are judged by those answers, older ones by their code.
+const findings = computed(() => lowVisionFindings(eyesight.value))
+const nlpEyes = computed(() => findings.value.nlp)
+const hmEyes = computed(() => findings.value.hm)
+const noCfEyes = computed(() => findings.value.noCf)
+const noHmEyes = computed(() => findings.value.noHm)
 // A failed vision read must not look like "no findings"; a visit with no vision record (404) is not a failure.
 const eyesightFailed = computed(() =>
   eyesightQuery.isError.value && !eyesight.value && !isNoRecordError(eyesightQuery.error.value),
@@ -101,13 +105,19 @@ const eyeRows = computed(() => {
   <StateMessage v-if="vitalsQuery.isLoading.value || eyesightQuery.isLoading.value" kind="loading" message="Loading vitals..." />
   <template v-else>
     <div
-      v-if="nlpEyes.length || hmEyes.length"
+      v-if="nlpEyes.length || hmEyes.length || noCfEyes.length || noHmEyes.length"
       role="alert"
       data-testid="low-vision-alert"
       class="border border-destructive/40 bg-destructive/10 px-3 py-2 font-semibold text-destructive"
     >
       <p v-if="nlpEyes.length">
         No light perception (NLP): {{ nlpEyes.join(' and ') }}.
+      </p>
+      <p v-if="noCfEyes.length">
+        Unable to count fingers: {{ noCfEyes.join(' and ') }}.
+      </p>
+      <p v-if="noHmEyes.length">
+        No hand movement detected: {{ noHmEyes.join(' and ') }}.
       </p>
       <p v-if="hmEyes.length">
         Hand movement only (HM): {{ hmEyes.join(' and ') }}.

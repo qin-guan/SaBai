@@ -13,6 +13,7 @@ import LoadingSpinner from '~/classic/components/LoadingSpinner.vue'
 import RHFDropdown from '~/classic/components/interactive/RHF/RHFDropdown.vue'
 import { formatVisitDate } from '~/classic/lib/utils/visit'
 import EditPatientDetailsButton from '~/classic/components/patient/EditPatientDetailsButton.vue'
+import PatientPageHeading from '~/classic/components/patient/PatientPageHeading.vue'
 import VitalsForm from '~/classic/components/vitals/VitalsForm.vue'
 import {
   vitalsFormSchema,
@@ -107,18 +108,22 @@ const selectedVisit = computed(() =>
           ]"
         />
 
-        <div class="flex items-start justify-between gap-4 mb-8">
-          <h1 class="text-3xl font-bold text-slate-900">
-            <TextNodes
-              :parts="[
-                'Patient Vitals —',
-                ' ',
-                formatPatientNameWithId(patient.displayId, patient.name),
-              ]"
-            />
-          </h1>
-          <EditPatientDetailsButton :patient="patient" />
-        </div>
+        <PatientPageHeading
+          :patientId="patient.id"
+          :hasPhoto="patient.hasPhoto"
+          :patientName="patient.name"
+        >
+          <TextNodes
+            :parts="[
+              'Patient Vitals —',
+              ' ',
+              formatPatientNameWithId(patient.displayId, patient.name),
+            ]"
+          />
+          <template #actions>
+            <EditPatientDetailsButton :patient="patient" />
+          </template>
+        </PatientPageHeading>
 
         <div class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-clip">
           <FormProvider v-bind="methods">

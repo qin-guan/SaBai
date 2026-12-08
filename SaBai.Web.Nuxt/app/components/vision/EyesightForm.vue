@@ -16,8 +16,9 @@ import { createEyesight, updateEyesight, type EyesightFields } from '~/offline/m
 const props = defineProps<{ visitId: string, patientId?: string, patientName?: string }>()
 
 type Key = keyof EyesightFormValues
+type TextKey = Exclude<Key, 'lowVisionResults'>
 
-const VALIDATORS: Partial<Record<Key, z.ZodType>> = {
+const VALIDATORS: Partial<Record<TextKey, z.ZodType>> = {
   leftEyeDegreeAfterGlasses: visualAcuitySchema,
   rightEyeDegreeAfterGlasses: visualAcuitySchema,
   leftEyeDegree: visualAcuitySchema,
@@ -26,7 +27,7 @@ const VALIDATORS: Partial<Record<Key, z.ZodType>> = {
   rightEyePinhole: pinholeSchema,
 }
 
-const SECTIONS: { title: string, fields: { name: Key, label: string, side: 'Right' | 'Left' }[] }[] = [
+const SECTIONS: { title: string, fields: { name: TextKey, label: string, side: 'Right' | 'Left' }[] }[] = [
   {
     title: 'Visual acuity',
     fields: [
@@ -68,11 +69,16 @@ const { data: eyesight, isLoading } = useVisitEyesight(() => props.visitId)
 const form = ref<EyesightFormValues>({ ...BLANK_EYESIGHT })
 const draft = useFormDraft(() => `eyesight:${props.visitId}`, form)
 const baseline = ref('')
-const touched = ref(new Set<Key>())
+const touched = ref(new Set<TextKey>())
 const isDirty = computed(() => JSON.stringify(form.value) !== baseline.value)
 const formEl = ref<HTMLFormElement>()
 // Times this form for the station wait estimate.
 const serviceTimer = useServiceTimer('vision', formEl, () => form.value)
+
+/** A form value set with every field present and the answers in their canonical shape (old drafts and records lack them). */
+function complete(values: Partial<EyesightFormValues>): EyesightFormValues {
+  return { ...BLANK_EYESIGHT, ...values, lowVisionResults: normalizeLowVisionResults(values.lowVisionResults) }
+}
 
 function load(values: EyesightFormValues) {
   form.value = { ...values }
@@ -83,25 +89,93 @@ function load(values: EyesightFormValues) {
 watch([eyesight, isLoading], () => {
   if (isLoading.value)
     return
-  const data = (eyesight.value ?? {}) as Partial<Record<Key, string | null>>
-  const values = { ...BLANK_EYESIGHT }
-  for (const key of Object.keys(values) as Key[])
-    values[key] = data[key] ?? ''
+  const data = (eyesight.value ?? {}) as Partial<Record<TextKey, string | null>> & { lowVisionResults?: unknown }
+  const values = complete({})
+  for (const key of Object.keys(values) as Key[]) {
+    if (key !== 'lowVisionResults')
+      values[key] = data[key] ?? ''
+  }
+  values.lowVisionResults = normalizeLowVisionResults(data.lowVisionResults)
   load(values)
-  form.value = { ...draft.resume(values) }
+  form.value = complete(draft.resume(values))
 }, { immediate: true })
 
+/** Set once a save was tried, so incomplete low-vision checks are only flagged then. */
+const triedSave = ref(false)
+
+/**
+ * A 6/60 or 6/120 reading needs all three checks answered. Only a reading or answers
+ * changed since the saved record are held to it, so an older record still saves.
+ */
+function incompleteChecks(field: AcuityField): boolean {
+  const reading = form.value[field]
+  if (!needsLowVisionChecks(reading))
+    return false
+  const answers = form.value.lowVisionResults[field]
+  const saved = normalizeLowVisionResults(eyesight.value?.lowVisionResults)[field]
+  const complete = !!answers && LOW_VISION_CHECKS.every(({ key }) => typeof answers[key] === 'boolean')
+  const changed = reading !== (eyesight.value?.[field] ?? '')
+    || LOW_VISION_CHECKS.some(({ key }) => answers?.[key] !== saved?.[key])
+  return changed && !complete
+}
+const CHECKS_MESSAGE = 'Answer counting fingers, hand movement and light perception for this reading.'
+
 const errors = computed(() => {
-  const result: Partial<Record<Key, string>> = {}
-  for (const [key, schema] of Object.entries(VALIDATORS) as [Key, z.ZodType][]) {
+  const result: Partial<Record<TextKey, string>> = {}
+  for (const [key, schema] of Object.entries(VALIDATORS) as [TextKey, z.ZodType][]) {
     if (!touched.value.has(key))
       continue
     const message = schemaError(schema, form.value[key])
     if (message)
       result[key] = message
   }
+  if (triedSave.value) {
+    for (const field of ACUITY_FIELDS) {
+      if (!result[field] && incompleteChecks(field))
+        result[field] = CHECKS_MESSAGE
+    }
+  }
   return result
 })
+
+// ── Low-vision checks ──────────────────────────────────────────────────────
+const LOW_VISION_CODES = ['CF', 'HM', 'LP', 'NLP']
+const opened = ref(new Set<AcuityField>())
+const isAcuityField = (name: TextKey): name is AcuityField => (ACUITY_FIELDS as readonly string[]).includes(name)
+const answersOf = (field: AcuityField) => answersFor(form.value.lowVisionResults, field, form.value[field])
+
+/** Controls show for low-vision codes, 6/60 and 6/120, and a reading that has answers; a blank one offers them on request. */
+function checksVisible(field: AcuityField): boolean {
+  const reading = form.value[field].trim().toUpperCase()
+  return needsLowVisionChecks(reading)
+    || LOW_VISION_CODES.includes(reading)
+    || !!form.value.lowVisionResults[field]
+    || opened.value.has(field)
+}
+
+function setAnswers(field: AcuityField, answers: LowVisionAnswers | null) {
+  const next = { ...form.value.lowVisionResults }
+  if (answers)
+    next[field] = answers
+  else
+    delete next[field]
+  form.value.lowVisionResults = normalizeLowVisionResults(next)
+}
+
+/** Typing a reading replaces what the answers stood for, so they are dropped (the API does the same). */
+function onReadingInput(name: TextKey) {
+  if (isAcuityField(name) && form.value.lowVisionResults[name])
+    setAnswers(name, null)
+}
+
+function recordCheck(field: AcuityField, check: keyof LowVisionAnswers, answer: boolean | null) {
+  const updated = { ...answersOf(field), [check]: answer }
+  setAnswers(field, updated)
+  // A 6/60 or 6/120 chart reading stays; any other reading is what the answers stand for.
+  if (!needsLowVisionChecks(form.value[field]))
+    form.value[field] = lowVisionAcuity(updated)
+  touched.value.add(field)
+}
 
 const createEyesightMutation = useOfflineMutation(createEyesight)
 const updateEyesightMutation = useOfflineMutation(updateEyesight)
@@ -110,7 +184,8 @@ const saving = computed(() => createEyesightMutation.isPending.value || updateEy
 async function submit() {
   if (saving.value || isLoading.value)
     return
-  touched.value = new Set(Object.keys(VALIDATORS) as Key[])
+  touched.value = new Set(Object.keys(VALIDATORS) as TextKey[])
+  triedSave.value = true
   if (Object.keys(errors.value).length) {
     focusFirstInvalid(formEl.value)
     return
@@ -135,6 +210,8 @@ async function submit() {
     leftPrescribedGlassesDegree: data.leftPrescribedGlassesDegree || undefined,
     rightPrescribedGlassesDegree: data.rightPrescribedGlassesDegree || undefined,
     comments: data.comments || undefined,
+    // Answers travel with their readings; a reading typed without answers clears them on the server.
+    lowVisionResults: lowVisionRequest(data.lowVisionResults),
   }
   const existingId = eyesight.value?.id
   const vars = {
@@ -150,6 +227,7 @@ async function submit() {
       ? await updateEyesightMutation.mutateAsync(vars)
       : await createEyesightMutation.mutateAsync(vars)
     serviceTimer.saved()
+    triedSave.value = false
     load(data)
     draft.clear(data)
     notifySaved(outcome, 'Vision record saved.')
@@ -186,22 +264,22 @@ function openGuide(afterGlasses = false) {
 }
 
 function applyGuide(values: Partial<GuideResults>) {
-  if (guide.value?.afterGlasses) {
+  const afterGlasses = !!guide.value?.afterGlasses
+  for (const eye of ['right', 'left'] as const) {
+    const reading = values[`${eye}EyeDegree`]
+    if (reading === undefined)
+      continue
     // After-glasses results go only into the after-glasses fields.
-    if (values.rightEyeDegree !== undefined) {
-      form.value.rightEyeDegreeAfterGlasses = values.rightEyeDegree
-      touched.value.add('rightEyeDegreeAfterGlasses')
+    const field: AcuityField = afterGlasses ? `${eye}EyeDegreeAfterGlasses` : `${eye}EyeDegree`
+    form.value[field] = reading
+    touched.value.add(field)
+    // The guide's answers replace any earlier ones; a reading that did not need them has none.
+    setAnswers(field, values.lowVision?.[eye] ?? null)
+    if (!afterGlasses) {
+      const pinhole = `${eye}EyePinhole` as const
+      form.value[pinhole] = values[pinhole] ?? ''
+      touched.value.add(pinhole)
     }
-    if (values.leftEyeDegree !== undefined) {
-      form.value.leftEyeDegreeAfterGlasses = values.leftEyeDegree
-      touched.value.add('leftEyeDegreeAfterGlasses')
-    }
-    guide.value = null
-    return
-  }
-  for (const [key, value] of Object.entries(values) as [keyof GuideResults, string][]) {
-    form.value[key] = value
-    touched.value.add(key)
   }
   guide.value = null
 }
@@ -237,25 +315,44 @@ function applyGuide(values: Partial<GuideResults>) {
               <PhEye aria-hidden="true" /> Guided test after glasses
             </Button>
           </div>
-          <FormField
-            v-for="field in section.fields"
-            :key="field.name"
-            v-slot="{ id, describedby, invalid }"
-            :label="field.label"
-            :error="errors[field.name]"
-          >
-            <Input
-              :id="id"
-              v-model="form[field.name]"
-              autocapitalize="characters"
-              autocomplete="off"
-              spellcheck="false"
-              :aria-describedby="describedby"
-              :aria-invalid="invalid || undefined"
-              class="font-mono uppercase"
-              @blur="touched.add(field.name)"
-            />
-          </FormField>
+          <div v-for="field in section.fields" :key="field.name" class="min-w-0">
+            <FormField
+              v-slot="{ id, describedby, invalid }"
+              :label="field.label"
+              :error="errors[field.name]"
+            >
+              <Input
+                :id="id"
+                v-model="form[field.name]"
+                autocapitalize="characters"
+                autocomplete="off"
+                spellcheck="false"
+                :aria-describedby="describedby"
+                :aria-invalid="invalid || undefined"
+                class="font-mono uppercase"
+                @input="onReadingInput(field.name)"
+                @blur="touched.add(field.name)"
+              />
+            </FormField>
+            <template v-if="isAcuityField(field.name)">
+              <LowVisionChecks
+                v-if="checksVisible(field.name)"
+                :label="field.label"
+                :answers="answersOf(field.name)"
+                @change="(check, answer) => recordCheck(field.name as AcuityField, check, answer)"
+              />
+              <Button
+                v-else-if="!form[field.name].trim()"
+                type="button"
+                variant="ghost"
+                size="sm"
+                class="mt-1"
+                @click="opened.add(field.name as AcuityField)"
+              >
+                Low-vision checks
+              </Button>
+            </template>
+          </div>
         </div>
         <div class="pt-3">
           <FormField v-slot="{ id }" label="Comments">

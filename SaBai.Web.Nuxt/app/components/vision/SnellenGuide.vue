@@ -164,7 +164,7 @@ const LOW_VISION = {
     todo: 'Hold up some fingers 1 metre from the patient and ask how many there are.',
     say: 'How many fingers am I holding up?',
     question: 'Did the patient count the fingers correctly?',
-    yes: 'Yes, record CF',
+    yes: 'Yes, check hand movement',
     no: 'No, check hand movement',
   },
   hand: {
@@ -172,7 +172,7 @@ const LOW_VISION = {
     todo: 'Move your hand in front of the eye being tested and ask whether the patient can see movement.',
     say: 'Is my hand moving or still?',
     question: 'Can the patient tell when the hand is moving?',
-    yes: 'Yes, record HM',
+    yes: 'Yes, check light perception',
     no: 'No, check light perception',
   },
   light: {
@@ -180,8 +180,8 @@ const LOW_VISION = {
     todo: 'Use a pen torch to shine light into the eye being tested. Keep the other eye covered.',
     say: 'Tell me when the light is on.',
     question: 'Can the patient tell when the light is on?',
-    yes: 'Yes, record LP',
-    no: 'No, record NLP',
+    yes: 'Yes, light perceived',
+    no: 'No, light not perceived',
   },
 } as const
 
@@ -204,13 +204,19 @@ const toApply = computed(() => {
       continue
     values[`${side}EyeDegree`] = acuity
     values[`${side}EyePinhole`] = state.value.results[`${side}EyePinhole`]
+    values.lowVision = { ...values.lowVision, [side]: state.value.results.lowVision?.[side] ?? null }
   }
   return values
 })
 
+const answerText = (value: boolean | null) => (value === null ? 'Not recorded' : value ? 'Yes' : 'No')
+/** "CF: Yes · HM: No · LP: Not recorded" for an eye that went through the low-vision checks. */
+const lowVisionReview = (answers?: LowVisionAnswers | null) =>
+  answers ? LOW_VISION_CHECKS.map(({ key, short }) => `${short}: ${answerText(answers[key])}`).join(' · ') : ''
+
 const review = computed(() => REVIEW_ROWS.map(({ eye: side, label }) => {
   const measured = `${side}EyeDegree` in toApply.value
-  const cell = (key: keyof GuideResults, blank: string) => ({
+  const cell = (key: Exclude<keyof GuideResults, 'lowVision'>, blank: string) => ({
     value: measured ? state.value.results[key] : props.current[key],
     blank: measured ? blank : 'Not recorded',
     replaces: measured && props.current[key] && props.current[key] !== state.value.results[key] ? props.current[key] : '',
@@ -218,6 +224,7 @@ const review = computed(() => REVIEW_ROWS.map(({ eye: side, label }) => {
   return {
     label,
     measured,
+    lowVision: measured ? lowVisionReview(state.value.results.lowVision?.[side]) : '',
     acuity: cell(`${side}EyeDegree`, '—'),
     pinhole: cell(`${side}EyePinhole`, 'Not needed'),
   }
@@ -374,8 +381,11 @@ const nothingMeasured = computed(() => Object.keys(toApply.value).length === 0)
         <h3 class="text-base font-bold text-chrome">
           {{ eyeName }} eye · {{ lowVision.title }}
         </h3>
-        <p>
-          The patient couldn't read the top line. Keep the {{ otherEyeName }} eye covered.
+        <p v-if="needsLowVisionChecks(unaided)">
+          A reading of <strong class="font-mono">{{ unaided }}</strong> needs all three checks: counting fingers, hand movement and light perception. Keep the {{ otherEyeName }} eye covered.
+        </p>
+        <p v-else>
+          The patient couldn't read the top line. Go through all three checks, one by one. Keep the {{ otherEyeName }} eye covered.
         </p>
         <p>{{ lowVision.todo }}</p>
         <p class="border-l-4 border-primary bg-stripe px-3 py-2">
@@ -418,6 +428,7 @@ const nothingMeasured = computed(() => Object.keys(toApply.value).length === 0)
             <tr v-for="row in review" :key="row.label" class="border-t border-border align-top">
               <th scope="row" class="px-3 py-2 font-semibold">
                 {{ row.label }}
+                <span v-if="row.lowVision" class="block text-xs font-normal" data-testid="low-vision-review">{{ row.lowVision }}</span>
                 <span v-if="!row.measured" class="block text-xs font-normal text-muted-foreground touch:text-sm">Skipped. Form not changed.</span>
               </th>
               <td v-for="(cell, i) in (afterGlasses ? [row.acuity] : [row.acuity, row.pinhole])" :key="i" class="px-3 py-2">

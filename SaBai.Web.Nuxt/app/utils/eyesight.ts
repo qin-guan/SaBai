@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { cleanKhmerText, normalizeKhmerDigits } from "./khmer";
+import type { LowVisionResults } from "./lowVision";
 
 /**
  * Validation primitives for eyesight fields.
@@ -56,6 +57,8 @@ export type EyesightFormValues = {
   leftPrescribedGlassesDegree: string;
   rightPrescribedGlassesDegree: string;
   comments: string;
+  /** Low-vision answers per acuity reading; a reading without answers has no entry. */
+  lowVisionResults: LowVisionResults;
 };
 
 export const BLANK_EYESIGHT: EyesightFormValues = {
@@ -70,6 +73,7 @@ export const BLANK_EYESIGHT: EyesightFormValues = {
   leftPrescribedGlassesDegree: "",
   rightPrescribedGlassesDegree: "",
   comments: "",
+  lowVisionResults: {},
 };
 
 type EyeReadings = {

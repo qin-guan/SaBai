@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { normalizeDentalDraft, toDentalFormValues, toDentalRequest, withoutRemovedDentalFields } from "~/utils/dental";
+import { BRUSHING_FREQUENCY, currentBrushingFrequency, normalizeDentalDraft, toDentalFormValues, toDentalRequest, withoutRemovedDentalFields } from "~/utils/dental";
 import type { DentalResponse } from "~/utils/dental";
 
 describe("dental form mapping", () => {
@@ -98,5 +98,39 @@ describe("dental form mapping", () => {
     const queued = { chiefComplaint: "x", referredFor: "Other", referralPriority: "Early", referralNotes: null, recommendedFacility: "f" };
     expect(withoutRemovedDentalFields(queued)).toEqual({ chiefComplaint: "x" });
     expect(queued.referredFor).toBe("Other");
+  });
+});
+
+describe("brushing frequency", () => {
+  it("offers only the per-day options", () => {
+    expect(BRUSHING_FREQUENCY.map((o) => o.value)).toEqual(["MoreThanTwiceADay", "OnceADay", "LessThanOnceADay", "Never"]);
+    expect(BRUSHING_FREQUENCY.map((o) => o.label)).toEqual(["More than twice a day", "Once a day", "Less than once a day", "Never"]);
+  });
+
+  it.each([
+    ["ThreeOrMore", "MoreThanTwiceADay"],
+    ["Twice", "OnceADay"],
+    ["Once", "OnceADay"],
+    ["Occasionally", "LessThanOnceADay"],
+    ["Never", "Never"],
+    ["OnceADay", "OnceADay"],
+    ["", ""],
+  ])("shows a saved or cached %s as %s", (saved, shown) => {
+    expect(currentBrushingFrequency(saved)).toBe(shown);
+    expect(toDentalFormValues({ brushingFrequency: saved || null } as unknown as DentalResponse).brushingFrequency).toBe(shown);
+  });
+
+  it("does not crash on a missing or unknown value", () => {
+    expect(currentBrushingFrequency(undefined)).toBe("");
+    expect(currentBrushingFrequency(null)).toBe("");
+    expect(currentBrushingFrequency("Whenever")).toBe("Whenever");
+  });
+
+  it("maps a draft saved with a legacy value, and sends the new value", () => {
+    const draft = { ...toDentalFormValues(null), brushingFrequency: "ThreeOrMore" };
+    const normalized = normalizeDentalDraft(draft);
+    expect(normalized.brushingFrequency).toBe("MoreThanTwiceADay");
+    expect((toDentalRequest(draft) as Record<string, unknown>).brushingFrequency).toBe("MoreThanTwiceADay");
+    expect((toDentalRequest(toDentalFormValues(null)) as Record<string, unknown>).brushingFrequency).toBeNull();
   });
 });

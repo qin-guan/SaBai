@@ -3,6 +3,7 @@ import type {
   SaBaiAPIEndpointsDentalUpsertByVisitPutRequest,
 } from "@sabai/sdk/types";
 import {
+  currentBrushingFrequency,
   EXTRAORAL_EXAM,
   HISTORY_YES_NO,
   HISTORY_YES_NO_UNKNOWN,
@@ -72,6 +73,7 @@ export function toFormValues(data?: Response | null): DentalFormValues {
   for (const name of [...CHOICE_NAMES, ...TEXT_NAMES]) {
     values[name] = (record[name] as string | null | undefined) ?? "";
   }
+  values.brushingFrequency = currentBrushingFrequency(values.brushingFrequency);
   for (const { key } of TREATMENTS) {
     values[`${key}Done`] = fromBool(
       record[`${key}Done`] as boolean | null,
@@ -98,6 +100,8 @@ export function toRequest(values: DentalFormValues): Request {
   for (const name of [...CHOICE_NAMES, ...TEXT_NAMES]) {
     body[name] = values[name].trim() || null;
   }
+  body.brushingFrequency =
+    currentBrushingFrequency(values.brushingFrequency) || null;
   for (const { key } of TREATMENTS) {
     body[`${key}Done`] = toBool(values[`${key}Done`], "done");
     for (const field of ["Date", "Operator", "ToothNumbers"] as const) {

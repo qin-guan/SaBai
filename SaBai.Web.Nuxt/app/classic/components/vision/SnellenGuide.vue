@@ -1,5 +1,10 @@
 <script lang="ts">
 import {
+  LOW_VISION_CHECKS,
+  needsLowVisionChecks,
+  type LowVisionAnswers,
+} from '~/utils/lowVision'
+import {
   CHART_LINES,
   formatReading,
   GUIDE_START,
@@ -34,7 +39,7 @@ const LOW_VISION = {
     todo: 'Hold up fingers 1 metre away from the patient and ask how many fingers are up.',
     say: 'How many fingers am I holding up?',
     question: 'Did the patient count the fingers correctly?',
-    yes: 'Yes, record CF',
+    yes: 'Yes, check hand movement',
     no: 'No, check hand movement',
   },
   hand: {
@@ -42,7 +47,7 @@ const LOW_VISION = {
     todo: 'Move your hand in front of the eye being tested and ask whether the patient can see movement.',
     say: 'Is my hand moving or still?',
     question: 'Can the patient tell when the hand is moving?',
-    yes: 'Yes, record HM',
+    yes: 'Yes, check light perception',
     no: 'No, check light perception',
   },
   light: {
@@ -50,8 +55,8 @@ const LOW_VISION = {
     todo: 'Use a pen torch to shine light into the eye being tested. Keep the other eye covered.',
     say: 'Tell me when the light is on.',
     question: 'Can the patient tell when the light is on?',
-    yes: 'Yes, record LP',
-    no: 'No, record NLP',
+    yes: 'Yes, light perceived',
+    no: 'No, light not perceived',
   },
 } as const
 
@@ -74,6 +79,7 @@ function measuredValues(results: GuideResults): Partial<GuideResults> {
     if (!results[keys.acuity]) continue
     values[keys.acuity] = results[keys.acuity]
     values[keys.pinhole] = results[keys.pinhole]
+    values.lowVision = { ...values.lowVision, [eye]: results.lowVision?.[eye] ?? null }
   }
   return values
 }
@@ -278,12 +284,20 @@ const chartRows = computed(() =>
   }),
 )
 
+const answerText = (value: boolean | null) =>
+  value === null ? 'Not recorded' : value ? 'Yes' : 'No'
+/** "CF: Yes · HM: No · LP: Not recorded" for an eye that went through the low-vision checks. */
+const lowVisionReview = (answers?: LowVisionAnswers | null) =>
+  answers
+    ? LOW_VISION_CHECKS.map(({ key, short }) => `${short}: ${answerText(answers[key])}`).join(' · ')
+    : ''
+
 /** The review table: per eye, the acuity and pinhole cells. */
 const reviewRows = computed(() =>
   REVIEW_ROWS.map(({ eye: side, label }) => {
     const keys = keysFor(side)
     const measured = keys.acuity in toApply.value
-    const cell = (key: keyof GuideResults, blank: string) => {
+    const cell = (key: Exclude<keyof GuideResults, 'lowVision'>, blank: string) => {
       const value = measured ? state.value.results[key] : (props.current[key] ?? '')
       const replaces =
         measured && props.current[key] && props.current[key] !== state.value.results[key]
@@ -295,6 +309,7 @@ const reviewRows = computed(() =>
       side,
       label,
       measured,
+      lowVision: measured ? lowVisionReview(state.value.results.lowVision?.[side]) : '',
       cells: [cell(keys.acuity, '–'), cell(keys.pinhole, 'Not needed')],
     }
   }),
@@ -459,8 +474,11 @@ const reviewRows = computed(() =>
       </template>
       <template v-else-if="lowVision">
         <h3 class="text-base font-bold text-slate-900">{{ eyeName }} eye: {{ lowVision.title }}</h3>
-        <p>The patient could not read the top line. Keep the {{ otherEyeName }}
-          eye covered.</p>
+        <p v-if="needsLowVisionChecks(unaided)">A reading of <strong class="font-mono">{{ unaided }}</strong>
+          needs all three checks: counting fingers, hand movement and light perception.
+          Keep the {{ otherEyeName }} eye covered.</p>
+        <p v-else>The patient could not read the top line. Go through all three checks, one
+          by one. Keep the {{ otherEyeName }} eye covered.</p>
         <p>{{ lowVision.todo }}</p>
         <p class="border-l-4 border-emerald-600 bg-slate-100 px-3 py-2">
           <span class="block text-xs font-semibold text-slate-500">Say to the patient</span>“{{ lowVision.say }}”</p>
@@ -497,6 +515,9 @@ const reviewRows = computed(() =>
               class="border-t border-slate-200 align-top"
             >
               <th scope="row" class="px-3 py-2 font-semibold">{{ row.label }}<span
+                  v-if="row.lowVision"
+                  class="block text-xs font-normal"
+                >{{ row.lowVision }}</span><span
                   v-if="!row.measured"
                   class="block text-xs font-normal text-slate-500"
                 >Skipped, form left as it is</span>

@@ -20,6 +20,7 @@ import PreviousConsults from '~/classic/components/consults/PreviousConsults.vue
 import VisitSummaryPanel from '~/classic/components/consults/VisitSummaryPanel.vue'
 import type { ConsultDto } from '~/classic/lib/mappers/consult.mapper'
 import PatientDocuments from '~/classic/components/patient-documents/PatientDocuments.vue'
+import PatientPageHeading from '~/classic/components/patient/PatientPageHeading.vue'
 
 definePageMeta({ layout: 'classic' })
 
@@ -113,17 +114,21 @@ const patientLabel = computed(() =>
           ]"
         />
 
-        <div class="mb-8 flex flex-wrap items-center justify-between gap-4">
-          <div>
-            <h1 class="text-3xl font-bold text-slate-900">
-              <TextNodes :parts="['Consult —', ' ', patientLabel]" />
-            </h1>
+        <PatientPageHeading
+          :patientId="patient.id"
+          :hasPhoto="patient.hasPhoto"
+          :patientName="patient.name"
+        >
+          <TextNodes :parts="['Consult —', ' ', patientLabel]" />
+          <template #subtitle>
             <p class="mt-2 text-slate-600">
               {{ `${calculateAge(patient.dateOfBirth)} yrs • ${patient.gender === 'male' ? 'Male' : 'Female'}` }}
             </p>
-          </div>
-          <PatientDocuments :patientId="patient.id" />
-        </div>
+          </template>
+          <template #actions>
+            <PatientDocuments :patientId="patient.id" />
+          </template>
+        </PatientPageHeading>
 
         <div class="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
           <div class="border-b border-slate-100 bg-slate-50/50 p-6">

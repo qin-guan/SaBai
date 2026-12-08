@@ -11,6 +11,7 @@ import { getApiErrorStatus } from '~/classic/lib/api/errors'
 import ClinicalFlagsPanel from '~/classic/components/consults/ClinicalFlagsPanel.vue'
 import LoadingSpinner from '~/classic/components/LoadingSpinner.vue'
 import { TextNodes } from '~/classic/components/scanFace/textNodes'
+import { lowVisionFindings } from '~/utils/lowVision'
 import {
   computeBmi,
   formatBloodPressure,
@@ -107,30 +108,13 @@ const eyesightError = computed(
     getApiErrorStatus(eyesightQuery.error.value) !== 404,
 )
 
-const eyes = computed(() => [
-  {
-    label: 'Right eye',
-    readings: [
-      eyesight.value?.rightEyeDegree,
-      eyesight.value?.rightEyePinhole,
-      eyesight.value?.rightEyeDegreeAfterGlasses,
-    ],
-  },
-  {
-    label: 'Left eye',
-    readings: [
-      eyesight.value?.leftEyeDegree,
-      eyesight.value?.leftEyePinhole,
-      eyesight.value?.leftEyeDegreeAfterGlasses,
-    ],
-  },
-])
-const hasReading = (code: string) =>
-  eyes.value.filter(({ readings }) =>
-    readings.some((value) => value?.trim().toUpperCase() === code),
-  )
-const nlpEyes = computed(() => hasReading('NLP'))
-const hmEyes = computed(() => hasReading('HM'))
+// Readings with recorded low-vision answers are judged by those answers, older ones by their code.
+const findings = computed(() => lowVisionFindings(eyesight.value))
+const labels = (names: string[]) => names.map((label) => ({ label }))
+const nlpEyes = computed(() => labels(findings.value.nlp))
+const hmEyes = computed(() => labels(findings.value.hm))
+const noCfEyes = computed(() => labels(findings.value.noCf))
+const noHmEyes = computed(() => labels(findings.value.noHm))
 
 const bloodPressure = computed(() =>
   formatBloodPressure(vitals.value?.systolic, vitals.value?.diastolic),
@@ -152,12 +136,18 @@ const bloodPressure = computed(() =>
     />
 
     <div
-      v-if="nlpEyes.length > 0 || hmEyes.length > 0"
+      v-if="nlpEyes.length > 0 || hmEyes.length > 0 || noCfEyes.length > 0 || noHmEyes.length > 0"
       role="alert"
       class="rounded-lg border border-red-300 bg-red-50 px-4 py-3 font-semibold text-red-800"
     >
       <p v-if="nlpEyes.length > 0">
         <TextNodes :parts="['No light perception (NLP):', ' ', nlpEyes.map(({ label }) => label).join(' and '), '.']" />
+      </p>
+      <p v-if="noCfEyes.length > 0">
+        <TextNodes :parts="['Unable to count fingers:', ' ', noCfEyes.map(({ label }) => label).join(' and '), '.']" />
+      </p>
+      <p v-if="noHmEyes.length > 0">
+        <TextNodes :parts="['No hand movement detected:', ' ', noHmEyes.map(({ label }) => label).join(' and '), '.']" />
       </p>
       <p v-if="hmEyes.length > 0">
         <TextNodes :parts="['Hand movement only (HM):', ' ', hmEyes.map(({ label }) => label).join(' and '), '.']" />

@@ -131,7 +131,7 @@ const extraIds = { brushingFrequency: useId(), sugarConsumption: useId() }
             <ChoiceGroup v-model="form[q.name]" :labelledby="ids[q.name]" :options="YES_NO" />
           </div>
           <div class="flex flex-col gap-1">
-            <span :id="extraIds.brushingFrequency" class="text-xs font-semibold touch:text-sm">Brushing frequency</span>
+            <span :id="extraIds.brushingFrequency" class="text-xs font-semibold touch:text-sm">{{ BRUSHING_FREQUENCY_LABEL }}</span>
             <ChoiceGroup v-model="form.brushingFrequency" :labelledby="extraIds.brushingFrequency" :options="BRUSHING_FREQUENCY" />
           </div>
           <div class="flex flex-col gap-1">

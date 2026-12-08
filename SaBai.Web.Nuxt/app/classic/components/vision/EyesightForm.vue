@@ -2,8 +2,18 @@
 import type { RegisterOptions } from '~/classic/lib/form'
 import { visualAcuitySchema, pinholeSchema } from '~/classic/lib/validation/eyesight'
 import type { EyesightFormValues } from '~/classic/types/eyesight'
+import {
+  ACUITY_FIELDS,
+  LOW_VISION_CHECKS,
+  lowVisionRequest,
+  needsLowVisionChecks,
+  normalizeLowVisionResults,
+  type AcuityField,
+  type LowVisionAnswers,
+} from '~/utils/lowVision'
 
 const BLANK_EYESIGHT: EyesightFormValues = {
+  lowVisionResults: {},
   rightEyeDegreeAfterGlasses: '',
   leftEyeDegreeAfterGlasses: '',
   leftEyeDegree: '',
@@ -30,10 +40,13 @@ const validatePinhole: RegisterOptions['validate'] = (value: unknown) => {
   return result.success || result.error.issues[0]?.message
 }
 
+const isAcuityField = (name: string): name is AcuityField =>
+  (ACUITY_FIELDS as readonly string[]).includes(name)
+
 const EYE_SECTIONS: {
   title: string
   fields: {
-    name: keyof EyesightFormValues
+    name: Exclude<keyof EyesightFormValues, 'lowVisionResults'>
     label: string
     registerOptions?: RegisterOptions
   }[]
@@ -125,6 +138,7 @@ import RHFTextArea from '~/classic/components/interactive/RHF/RHFTextArea.vue'
 import Button from '~/classic/components/interactive/Button/Button.vue'
 import toast from '~/classic/lib/toast'
 import SnellenGuide from '~/classic/components/vision/SnellenGuide.vue'
+import LowVisionControls from '~/classic/components/vision/LowVisionControls.vue'
 import type { GuideResults } from '~/classic/lib/utils/snellenGuide'
 
 const props = defineProps<{
@@ -177,7 +191,13 @@ const { isPending: updatePending } = updateEyesightMutation
 
 const syncForm = () => {
   if (eyesightLoading.value) return
-  reset({ ...BLANK_EYESIGHT, ...eyesightData.value, visitSelect: props.visitSelect })
+  reset({
+    ...BLANK_EYESIGHT,
+    ...eyesightData.value,
+    // Records saved before the answers existed have none.
+    lowVisionResults: normalizeLowVisionResults(eyesightData.value?.lowVisionResults),
+    visitSelect: props.visitSelect,
+  })
 }
 onMounted(syncForm)
 watch(
@@ -202,30 +222,64 @@ function openGuide(afterGlasses = false) {
 }
 
 function applyGuide(values: Partial<GuideResults>) {
-  if (guideFrom.value?.afterGlasses) {
-    if (values.rightEyeDegree !== undefined)
-      setValue('rightEyeDegreeAfterGlasses', values.rightEyeDegree, {
+  const afterGlasses = !!guideFrom.value?.afterGlasses
+  for (const eye of ['right', 'left'] as const) {
+    const reading = values[`${eye}EyeDegree`]
+    if (reading === undefined) continue
+    // After-glasses results go only into the after-glasses fields.
+    const field: AcuityField = afterGlasses
+      ? `${eye}EyeDegreeAfterGlasses`
+      : `${eye}EyeDegree`
+    setValue(field, reading, { shouldDirty: true, shouldValidate: true })
+    // The guide's answers replace any earlier ones; a reading that did not need them has none.
+    setLowVisionAnswers(field, values.lowVision?.[eye] ?? null)
+    if (!afterGlasses) {
+      const pinhole = `${eye}EyePinhole` as const
+      setValue(pinhole, values[pinhole] ?? '', {
         shouldDirty: true,
         shouldValidate: true,
       })
-    if (values.leftEyeDegree !== undefined)
-      setValue('leftEyeDegreeAfterGlasses', values.leftEyeDegree, {
-        shouldDirty: true,
-        shouldValidate: true,
-      })
-    guideFrom.value = null
-    return
-  }
-  for (const [key, value] of Object.entries(values) as [keyof GuideResults, string][]) {
-    setValue(key, value, { shouldDirty: true, shouldValidate: true })
+    }
   }
   guideFrom.value = null
+}
+
+function setLowVisionAnswers(field: AcuityField, answers: LowVisionAnswers | null) {
+  const next = { ...normalizeLowVisionResults(getValues('lowVisionResults')) }
+  if (answers) next[field] = answers
+  else delete next[field]
+  setValue('lowVisionResults', next, { shouldDirty: true })
+}
+
+/** Typing a reading replaces what the answers stood for, so they are dropped (the API does the same). */
+function onReadingChange(name: string) {
+  if (isAcuityField(name) && getValues('lowVisionResults')?.[name])
+    setLowVisionAnswers(name, null)
 }
 
 const onSubmit = (data: EyesightFormValues) => {
   if (!formState.isDirty) {
     toast.error('No form field changed!')
     return
+  }
+
+  // A 6/60 or 6/120 reading needs all three checks once it or its answers changed.
+  for (const field of ACUITY_FIELDS) {
+    if (!needsLowVisionChecks(data[field] ?? '')) continue
+    const answers = data.lowVisionResults?.[field]
+    const previous = normalizeLowVisionResults(eyesightData.value?.lowVisionResults)[field]
+    const changed =
+      data[field] !== eyesightData.value?.[field] ||
+      LOW_VISION_CHECKS.some(({ key }) => answers?.[key] !== previous?.[key])
+    if (changed && LOW_VISION_CHECKS.some(({ key }) => typeof answers?.[key] !== 'boolean')) {
+      const label = EYE_SECTIONS.flatMap((section) => section.fields).find(
+        (item) => item.name === field,
+      )?.label
+      toast.error(
+        `Complete counting fingers, hand movement, and light perception for ${label} before saving.`,
+      )
+      return
+    }
   }
 
   const visitId = props.visitId
@@ -247,6 +301,8 @@ const onSubmit = (data: EyesightFormValues) => {
     leftPrescribedGlassesDegree: data.leftPrescribedGlassesDegree || undefined,
     rightPrescribedGlassesDegree: data.rightPrescribedGlassesDegree || undefined,
     comments: data.comments || undefined,
+    // Answers travel with their readings; a reading typed without answers clears them on the server.
+    lowVisionResults: lowVisionRequest(data.lowVisionResults),
   }
 
   const onSuccess = () => {
@@ -303,14 +359,22 @@ const onSubmit = (data: EyesightFormValues) => {
         <template #icon><HiOutlineEye aria-hidden="true" class="h-4 w-4" /></template>
       </Button>
       <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-        <RHFInput
-          v-for="field in section.fields"
-          :key="field.name"
-          :name="field.name"
-          :label="field.label"
-          type="text"
-          :registerOptions="field.registerOptions"
-        />
+        <div v-for="field in section.fields" :key="field.name">
+          <RHFInput
+            :name="field.name"
+            :label="field.label"
+            type="text"
+            :registerOptions="{
+              ...field.registerOptions,
+              onChange: () => onReadingChange(field.name),
+            }"
+          />
+          <LowVisionControls
+            v-if="isAcuityField(field.name)"
+            :name="field.name"
+            :label="field.label"
+          />
+        </div>
       </div>
     </section>
 

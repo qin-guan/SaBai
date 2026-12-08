@@ -1,3 +1,5 @@
+import { BLANK_LOW_VISION, lowVisionAcuity, needsLowVisionChecks, type LowVisionAnswers } from './lowVision'
+
 /**
  * Guided visual acuity test: a small state machine that walks the tester
  * through both eyes (right first) and produces values the eyesight form
@@ -46,6 +48,8 @@ export type GuideStep
     | { kind: 'review' }
 
 export interface GuideResults {
+  /** Low-vision answers per eye; set for readings that went through the checks. */
+  lowVision?: Partial<Record<GuideEye, LowVisionAnswers | null>>
   rightEyeDegree: string
   leftEyeDegree: string
   rightEyePinhole: string
@@ -162,34 +166,61 @@ export function guideAdvance(state: GuideState, event: GuideEvent): GuideState {
         if (acuityRank(event.value) === null)
           return state
         const value = event.value.trim().toUpperCase()
-        // A fresh reading replaces any pinhole value taken on an earlier pass.
-        return { step: afterAcuity(eye, value), results: { ...results, [acuityKey(eye)]: value, [pinholeKey(eye)]: '' } }
+        const checks = needsLowVisionChecks(value)
+        // A fresh reading replaces any pinhole value and answers taken on an earlier pass;
+        // 6/60 and 6/120 go on to the three low-vision checks.
+        return {
+          step: checks ? { kind: 'fingers', eye } : afterAcuity(eye, value),
+          results: {
+            ...results,
+            [acuityKey(eye)]: value,
+            [pinholeKey(eye)]: '',
+            lowVision: { ...results.lowVision, [eye]: checks ? { ...BLANK_LOW_VISION } : null },
+          },
+        }
       }
-      if (event.type === 'cannotRead')
-        return { step: { kind: 'fingers', eye }, results: { ...results, [acuityKey(eye)]: '', [pinholeKey(eye)]: '' } }
-      if (event.type === 'skip')
-        return { step: afterEye(eye), results: { ...results, [acuityKey(eye)]: '', [pinholeKey(eye)]: '' } }
+      if (event.type === 'cannotRead') {
+        return {
+          step: { kind: 'fingers', eye },
+          results: {
+            ...results,
+            [acuityKey(eye)]: '',
+            [pinholeKey(eye)]: '',
+            lowVision: { ...results.lowVision, [eye]: { ...BLANK_LOW_VISION } },
+          },
+        }
+      }
+      if (event.type === 'skip') {
+        return {
+          step: afterEye(eye),
+          results: { ...results, [acuityKey(eye)]: '', [pinholeKey(eye)]: '', lowVision: { ...results.lowVision, [eye]: null } },
+        }
+      }
       return state
     }
 
+    // The three checks are independent: each answer is kept, and all three are asked.
     case 'fingers':
-      if (event.type !== 'answer')
-        return state
-      return event.yes
-        ? set(acuityKey(step.eye), 'CF', afterAcuity(step.eye, 'CF'))
-        : { step: { kind: 'hand', eye: step.eye }, results }
-
     case 'hand':
+    case 'light': {
       if (event.type !== 'answer')
         return state
-      return event.yes
-        ? set(acuityKey(step.eye), 'HM', afterEye(step.eye))
-        : { step: { kind: 'light', eye: step.eye }, results }
-
-    case 'light':
-      if (event.type !== 'answer')
-        return state
-      return set(acuityKey(step.eye), event.yes ? 'LP' : 'NLP', afterEye(step.eye))
+      const answers: LowVisionAnswers = { ...BLANK_LOW_VISION, ...results.lowVision?.[step.eye], [step.kind]: event.yes }
+      const chart = results[acuityKey(step.eye)]
+      return {
+        step: step.kind === 'fingers'
+          ? { kind: 'hand', eye: step.eye }
+          : step.kind === 'hand'
+            ? { kind: 'light', eye: step.eye }
+            : afterAcuity(step.eye, needsLowVisionChecks(chart) ? chart : lowVisionAcuity(answers)),
+        results: {
+          ...results,
+          // A 6/60 or 6/120 reading stays; otherwise the answers give the code (CF, HM, LP or NLP).
+          [acuityKey(step.eye)]: needsLowVisionChecks(chart) ? chart : lowVisionAcuity(answers),
+          lowVision: { ...results.lowVision, [step.eye]: answers },
+        },
+      }
+    }
 
     case 'pinhole': {
       const { eye } = step

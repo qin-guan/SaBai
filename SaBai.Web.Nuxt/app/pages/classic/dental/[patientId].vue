@@ -15,6 +15,7 @@ import RHFDropdown from '~/classic/components/interactive/RHF/RHFDropdown.vue'
 import DentalForm from '~/classic/components/dental/DentalForm.vue'
 import { formatVisitDate } from '~/classic/lib/utils/visit'
 import { formatPatientNameWithId } from '~/classic/lib/utils/patient'
+import PatientPageHeading from '~/classic/components/patient/PatientPageHeading.vue'
 
 definePageMeta({ layout: 'classic' })
 
@@ -93,12 +94,18 @@ const selectedVisit = computed(() =>
           ]"
         />
 
-        <div class="mb-6">
-          <h1 class="text-3xl font-bold text-indigo-950">
-            Dental Consultation
-          </h1>
-          <p class="mt-2 text-slate-600">{{ formatPatientNameWithId(patient.displayId, patient.name) }}</p>
-        </div>
+        <PatientPageHeading
+          :patientId="patient.id"
+          :hasPhoto="patient.hasPhoto"
+          :patientName="patient.name"
+          compact
+          titleClass="text-3xl font-bold text-indigo-950"
+        >
+          Dental Consultation
+          <template #subtitle>
+            <p class="mt-2 text-slate-600">{{ formatPatientNameWithId(patient.displayId, patient.name) }}</p>
+          </template>
+        </PatientPageHeading>
 
         <FormProvider v-bind="visitMethods">
           <div class="mb-6 rounded-xl border border-slate-200 bg-white p-5 shadow-sm">

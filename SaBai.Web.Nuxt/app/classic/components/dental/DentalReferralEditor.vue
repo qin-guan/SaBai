@@ -102,29 +102,28 @@ const chipClass = (selected: boolean) => [
         >{{ option.label }}</button>
       </div>
     </div>
-    <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
-      <div>
-        <label for="dental-referral-notes" class="mb-1 block text-xs font-semibold text-slate-700">Referral notes</label>
-        <input
-          id="dental-referral-notes"
-          :value="draft.notes"
-          :maxlength="NOTES_MAX"
-          placeholder="e.g. Deep caries, needs restorative treatment"
-          :class="inputClass"
-          @input="set('notes', ($event.target as HTMLInputElement).value)"
-        />
-      </div>
-      <div>
-        <label for="dental-referral-facility" class="mb-1 block text-xs font-semibold text-slate-700">Recommended facility</label>
-        <input
-          id="dental-referral-facility"
-          :value="draft.facility"
-          :maxlength="FACILITY_MAX"
-          placeholder="e.g. Provincial Dental Clinic"
-          :class="inputClass"
-          @input="set('facility', ($event.target as HTMLInputElement).value)"
-        />
-      </div>
+    <div>
+      <label for="dental-referral-notes" class="mb-1 block text-xs font-semibold text-slate-700">Referral notes</label>
+      <textarea
+        id="dental-referral-notes"
+        :value="draft.notes"
+        :maxlength="NOTES_MAX"
+        rows="4"
+        placeholder="e.g. Deep caries, needs restorative treatment"
+        :class="inputClass"
+        @input="set('notes', ($event.target as HTMLTextAreaElement).value)"
+      />
+    </div>
+    <div>
+      <label for="dental-referral-facility" class="mb-1 block text-xs font-semibold text-slate-700">Recommended facility</label>
+      <input
+        id="dental-referral-facility"
+        :value="draft.facility"
+        :maxlength="FACILITY_MAX"
+        placeholder="e.g. Provincial Dental Clinic"
+        :class="inputClass"
+        @input="set('facility', ($event.target as HTMLInputElement).value)"
+      />
     </div>
     <div class="flex flex-wrap gap-2">
       <Button

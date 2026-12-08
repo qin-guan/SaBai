@@ -38,6 +38,7 @@ import type {
 import { defineOfflineMutation, requestOptions } from '~/offline/defineOfflineMutation'
 import { apiConfig, queryKeys } from '~/utils/api'
 import { withoutRemovedDentalFields } from '~/utils/dental'
+import { ACUITY_FIELDS, applyLowVision } from '~/utils/lowVision'
 
 /**
  * Station records for one visit: vitals, eyesight, dental and consults.
@@ -399,6 +400,7 @@ function eyesightRecord(vars: SaveEyesightVars, old: VisitEyesight | undefined):
     rightEyeDegree: null,
     leftEyeDegreeAfterGlasses: null,
     rightEyeDegreeAfterGlasses: null,
+    lowVisionResults: null,
     leftEyePinhole: null,
     rightEyePinhole: null,
     leftAstigmatism: null,
@@ -407,16 +409,23 @@ function eyesightRecord(vars: SaveEyesightVars, old: VisitEyesight | undefined):
     leftPrescribedGlassesDegree: null,
     rightPrescribedGlassesDegree: null,
   }
-  const fields = definedFields(vars.fields)
-  // Records cached or queued before the after-glasses fields existed lack them (treated as unchanged/null);
-  // an empty string clears the reading, so the cached copy holds null like the server's.
-  for (const key of ['leftEyeDegreeAfterGlasses', 'rightEyeDegreeAfterGlasses'] as const) {
-    if (fields[key] === '')
-      fields[key] = null as unknown as undefined
-  }
-  const merged = { ...blank, ...old, ...fields, id: old?.id ?? vars.id, visitId: vars.visitId } as VisitEyesight
-  merged.leftEyeDegreeAfterGlasses ??= null
-  merged.rightEyeDegreeAfterGlasses ??= null
+  const { lowVisionResults: sentAnswers, ...sent } = vars.fields
+  const fields = definedFields(sent)
+  // The four acuity readings and their low-vision answers follow the API's rules (`applyLowVision`),
+  // not a plain merge: answers set the reading they stand for, and a reading sent alone drops its answers.
+  // Records cached or queued before the answers existed have none; an empty reading string clears it.
+  const applied = applyLowVision({ ...old } as Parameters<typeof applyLowVision>[0], sent, sentAnswers)
+  for (const key of ACUITY_FIELDS)
+    delete fields[key]
+  const merged = {
+    ...blank,
+    ...old,
+    ...fields,
+    ...applied.readings,
+    lowVisionResults: applied.lowVisionResults,
+    id: old?.id ?? vars.id,
+    visitId: vars.visitId,
+  } as VisitEyesight
   return merged
 }
 

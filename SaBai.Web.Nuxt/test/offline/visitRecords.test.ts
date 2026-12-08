@@ -147,6 +147,61 @@ describe('visit record mutations', () => {
     expect(record).toMatchObject({ leftEyeDegree: '6/9', comments: 'new', leftEyeDegreeAfterGlasses: null, rightEyeDegreeAfterGlasses: null })
   })
 
+  describe('low-vision answers', () => {
+    const rec = (queryClient: ReturnType<typeof newQueryClient>) => queryClient.getQueryData<Record<string, unknown>>(queryKeys.eyesight('visit-1'))!
+    const save = (queryClient: ReturnType<typeof newQueryClient>, fields: Record<string, unknown>, create = false) =>
+      (create ? createEyesight : updateEyesight).optimistic!({ id: 'e-1', visitId: 'visit-1', recordedAt: 'x', fields } as never, queryClient)
+
+    it('a create with answers caches them and the reading they stand for', () => {
+      const queryClient = newQueryClient()
+      save(queryClient, { rightEyeDegree: '6/9', lowVisionResults: { rightEyeDegree: { fingers: false, hand: true, light: null } } }, true)
+      expect(rec(queryClient)).toMatchObject({ rightEyeDegree: 'HM', lowVisionResults: { rightEyeDegree: { fingers: false, hand: true, light: null } } })
+    })
+
+    it('keeps a 6/60 or 6/120 reading with its answers', () => {
+      const queryClient = newQueryClient()
+      save(queryClient, { leftEyeDegreeAfterGlasses: '6/120', lowVisionResults: { leftEyeDegreeAfterGlasses: { fingers: true, hand: false, light: false } } })
+      expect(rec(queryClient)).toMatchObject({ leftEyeDegreeAfterGlasses: '6/120', lowVisionResults: { leftEyeDegreeAfterGlasses: { fingers: true, hand: false, light: false } } })
+    })
+
+    it('answers sent alone apply to the cached reading', () => {
+      const queryClient = newQueryClient()
+      queryClient.setQueryData(queryKeys.eyesight('visit-1'), { id: 'e-1', visitId: 'visit-1', rightEyeDegree: 'CF', lowVisionResults: null })
+      save(queryClient, { lowVisionResults: { rightEyeDegree: { fingers: false, hand: false, light: false } } })
+      expect(rec(queryClient)).toMatchObject({ rightEyeDegree: 'NLP' })
+    })
+
+    it('a reading sent without answers drops its answers; other readings keep theirs', () => {
+      const queryClient = newQueryClient()
+      queryClient.setQueryData(queryKeys.eyesight('visit-1'), {
+        id: 'e-1',
+        visitId: 'visit-1',
+        rightEyeDegree: 'HM',
+        leftEyeDegree: 'LP',
+        lowVisionResults: { rightEyeDegree: { fingers: false, hand: true, light: null }, leftEyeDegree: { fingers: false, hand: false, light: true } },
+      })
+      save(queryClient, { rightEyeDegree: '6/12' })
+      expect(rec(queryClient)).toMatchObject({ rightEyeDegree: '6/12', leftEyeDegree: 'LP', lowVisionResults: { leftEyeDegree: { fingers: false, hand: false, light: true } } })
+      expect(rec(queryClient).lowVisionResults).not.toHaveProperty('rightEyeDegree')
+    })
+
+    it('a cached record and a queued save from before the answers existed still apply', () => {
+      const queryClient = newQueryClient()
+      // Persisted cache entry from an older build: no lowVisionResults key at all.
+      queryClient.setQueryData(queryKeys.eyesight('visit-1'), { id: 'e-1', visitId: 'visit-1', leftEyeDegree: 'CF', rightEyeDegree: '6/9' })
+      // Queued mutation from an older build: its fields never had lowVisionResults.
+      save(queryClient, { rightEyeDegree: '6/6', comments: 'seen' })
+      expect(rec(queryClient)).toMatchObject({ leftEyeDegree: 'CF', rightEyeDegree: '6/6', comments: 'seen', lowVisionResults: null })
+    })
+
+    it('tolerates a response carrying isEmpty or null results', () => {
+      const queryClient = newQueryClient()
+      queryClient.setQueryData(queryKeys.eyesight('visit-1'), { id: 'e-1', visitId: 'visit-1', rightEyeDegree: '6/6', lowVisionResults: { isEmpty: true } })
+      save(queryClient, { comments: 'x' })
+      expect(rec(queryClient)).toMatchObject({ rightEyeDegree: '6/6', lowVisionResults: null })
+    })
+  })
+
   it('a dental save replaces the record and keeps an existing id', () => {
     const queryClient = newQueryClient()
     queryClient.setQueryData(queryKeys.dental('visit-1'), { id: 'd-1', visitId: 'visit-1', chiefComplaint: 'old', diagnoses: ['a'] })

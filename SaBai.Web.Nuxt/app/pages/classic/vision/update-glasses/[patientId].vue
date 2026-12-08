@@ -16,6 +16,7 @@ import EyesightForm from '~/classic/components/vision/EyesightForm.vue'
 import type { EyesightFormValues } from '~/classic/types/eyesight'
 import { formatVisitDate } from '~/classic/lib/utils/visit'
 import { formatPatientNameWithId } from '~/classic/lib/utils/patient'
+import PatientPageHeading from '~/classic/components/patient/PatientPageHeading.vue'
 
 type UpdateGlassesFormValues = EyesightFormValues & { visitSelect: string }
 
@@ -96,11 +97,13 @@ const selectedVisit = computed(() =>
           ]"
         />
 
-        <div class="flex justify-between items-center mb-8">
-          <div>
-            <h1 class="text-3xl font-bold text-slate-900">Update Glasses — {{ formatPatientNameWithId(patient.displayId, patient.name) }}</h1>
-          </div>
-        </div>
+        <PatientPageHeading
+          :patientId="patient.id"
+          :hasPhoto="patient.hasPhoto"
+          :patientName="patient.name"
+        >
+          Update Glasses — {{ formatPatientNameWithId(patient.displayId, patient.name) }}
+        </PatientPageHeading>
 
         <div class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
           <FormProvider v-bind="methods">

@@ -33,12 +33,31 @@ export const YES_NO_UNKNOWN: Option<SaBaiAPIDomainYesNoUnknownKey>[] = [
 
 export const BRUSHING_FREQUENCY: Option<SaBaiAPIDomainBrushingFrequencyKey>[] =
   [
-    { label: "Once", value: "Once" },
-    { label: "Twice", value: "Twice" },
-    { label: "3+ times", value: "ThreeOrMore" },
-    { label: "Occasionally", value: "Occasionally" },
+    { label: "More than twice a day", value: "MoreThanTwiceADay" },
+    { label: "Once a day", value: "OnceADay" },
+    { label: "Less than once a day", value: "LessThanOnceADay" },
     { label: "Never", value: "Never" },
   ];
+
+/** The question as asked: how often the patient brushes, per day. */
+export const BRUSHING_FREQUENCY_LABEL = "How often does the patient brush? (per day)";
+
+/**
+ * Brushing answers saved before the per-day options (still cached offline, or in a
+ * draft) as today's option: the same mapping the API applies when it stores them.
+ * Unknown values pass through unchanged so nothing is lost or thrown.
+ */
+const LEGACY_BRUSHING: Record<string, SaBaiAPIDomainBrushingFrequencyKey> = {
+  ThreeOrMore: "MoreThanTwiceADay",
+  Twice: "OnceADay",
+  Once: "OnceADay",
+  Occasionally: "LessThanOnceADay",
+};
+
+export function currentBrushingFrequency(value: unknown): string {
+  if (typeof value !== "string") return "";
+  return LEGACY_BRUSHING[value] ?? value;
+}
 
 export const SUGAR_CONSUMPTION: Option<SaBaiAPIDomainSugarConsumptionKey>[] = [
   { label: "Low", value: "Low" },
@@ -239,6 +258,7 @@ export function toDentalFormValues(data?: DentalResponse | null): DentalFormValu
   for (const name of [...CHOICE_NAMES, ...TEXT_NAMES]) {
     values[name] = (record[name] as string | null | undefined) ?? "";
   }
+  values.brushingFrequency = currentBrushingFrequency(values.brushingFrequency);
   for (const { key } of TREATMENTS) {
     values[`${key}Done`] = fromBool(record[`${key}Done`] as boolean | null, "done", "notDone");
     for (const field of ["Date", "Operator", "ToothNumbers"]) {
@@ -279,6 +299,7 @@ export function normalizeDentalDraft(draft: Partial<DentalFormValues>): DentalFo
     const value = (draft as Record<string, unknown>)[key];
     out[key] = value === undefined || value === null ? (base as Record<string, unknown>)[key] : value;
   }
+  out.brushingFrequency = currentBrushingFrequency(out.brushingFrequency);
   return out as DentalFormValues;
 }
 
@@ -290,6 +311,7 @@ export function toDentalRequest(values: DentalFormValues): DentalRequest {
   for (const name of [...CHOICE_NAMES, ...TEXT_NAMES]) {
     body[name] = values[name].trim() || null;
   }
+  body.brushingFrequency = currentBrushingFrequency(values.brushingFrequency) || null;
   for (const { key } of TREATMENTS) {
     body[`${key}Done`] = toBool(values[`${key}Done`], "done");
     for (const field of ["Date", "Operator", "ToothNumbers"] as const) {

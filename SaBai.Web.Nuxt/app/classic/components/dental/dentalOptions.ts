@@ -28,12 +28,14 @@ export const YES_NO_UNKNOWN: Option<SaBaiAPIDomainYesNoUnknownKey>[] = [
 
 export const BRUSHING_FREQUENCY: Option<SaBaiAPIDomainBrushingFrequencyKey>[] =
   [
-    { label: "Once", value: "Once" },
-    { label: "Twice", value: "Twice" },
-    { label: "3+ times", value: "ThreeOrMore" },
-    { label: "Occasionally", value: "Occasionally" },
+    { label: "More than twice a day", value: "MoreThanTwiceADay" },
+    { label: "Once a day", value: "OnceADay" },
+    { label: "Less than once a day", value: "LessThanOnceADay" },
     { label: "Never", value: "Never" },
   ];
+
+
+export { BRUSHING_FREQUENCY_LABEL, currentBrushingFrequency } from "~/utils/dental";
 
 export const SUGAR_CONSUMPTION: Option<SaBaiAPIDomainSugarConsumptionKey>[] = [
   { label: "Low", value: "Low" },

@@ -15,7 +15,7 @@ import { Button } from '@/components/ui/button'
  * With `?station=vitals` (the sidebar's station links) it splits into two
  * sections: a "Waiting for <Station>" queue on top (earliest arrival first) and
  * a collapsible "Completed & other patients" section below. The queue holds
- * visits started in the last 24 hours, a window rolling from now rather than a
+ * visits started in the last 12 hours, a window rolling from now rather than a
  * calendar day, so clinics running past midnight work without interruption and
  * patients who left before finishing an earlier clinic drop out of it
  * (see `isQueuedFor`).
@@ -40,11 +40,11 @@ type Row = NonNullable<typeof data.value>['patients'][number]
 
 const allPatients = computed(() => data.value?.patients ?? [])
 
-// The clock the 24-hour queue window and throughput run on, ticking each minute.
+// The clock the 12-hour queue window and throughput run on, ticking each minute.
 const now = shallowRef(new Date())
 useIntervalFn(() => (now.value = new Date()), 60_000)
 
-/** Whether a patient is in a station's queue now (latest visit started within 24 hours). */
+/** Whether a patient is in a station's queue now (latest visit started within 12 hours). */
 const isQueued = (p: Row, s: StationKey) => isQueuedFor(p.lastVisitJourney, p.lastVisitDate, s, now.value)
 
 const selectedTags = ref<string[]>([])
@@ -289,7 +289,7 @@ const { open: showDetails, toggle: toggleDetails } = usePersistedToggle('patient
 
 /** Time in clinic so far ("42 min", "1 h 05"), for visits within the last 12 hours. */
 function waited(date: string | null) {
-  if (!isRecentVisit(date, now.value, IN_CLINIC_MS))
+  if (!isRecentVisit(date, now.value))
     return ''
   const minutes = Math.max(0, Math.floor((now.value.getTime() - new Date(date!).getTime()) / 60_000))
   return minutes < 60 ? `${minutes} min` : `${Math.floor(minutes / 60)} h ${String(minutes % 60).padStart(2, '0')}`

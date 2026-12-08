@@ -117,7 +117,7 @@ export function isWaitingFor(journey: Journey, station: StationKey) {
 
 /**
  * Whether a patient is in a station's queue now: their visit is still waiting
- * for the station (see `isWaitingFor`) and started within the last 24 hours.
+ * for the station (see `isWaitingFor`) and started within the last 12 hours.
  *
  * The window rolls from `now` rather than cutting at midnight, so clinics that
  * run overnight keep their queues. A visit older than that was left unfinished
@@ -152,13 +152,13 @@ export const PATIENT_JOURNEY_STATUS_OPTIONS: { value: PatientJourneyStatus, labe
   { value: 'waiting:dental', label: 'Waiting for dental' },
   { value: 'waiting:pharmacy', label: 'Waiting for pharmacy' },
   { value: 'complete', label: 'Visit complete' },
-  { value: 'unfinished', label: 'Left unfinished (over 24 h)' },
+  { value: 'unfinished', label: 'Left unfinished (over 12 h)' },
   { value: 'no-visit', label: 'No visit yet' },
 ]
 
 /**
  * Whether a patient's latest visit has a status. "In progress" and "Waiting"
- * hold only for visits started within the last 24 hours (`isQueuedFor`); an
+ * hold only for visits started within the last 12 hours (`isQueuedFor`); an
  * older visit with steps still to do is "unfinished" instead.
  */
 export function matchesSinglePatientStatus(

@@ -84,23 +84,16 @@ export function drugAllergyAnswer(drugAllergy: string | null | undefined): DrugA
   return hasDrugAllergy(drugAllergy) ? "has" : "none";
 }
 
-export const RECENT_VISIT_MS = 24 * 60 * 60_000;
+export const RECENT_VISIT_MS = 12 * 60 * 60_000;
 
 /**
- * How long after arrival a patient is guessed to still be in clinic: past
- * this, the list stops showing a running "in clinic" time for the visit.
+ * Whether a visit timestamp is within the last 12 hours of `now` (spanning
+ * overnight clinics that run past midnight without splitting by calendar day).
  */
-export const IN_CLINIC_MS = 12 * 60 * 60_000;
-
-/**
- * Whether a visit timestamp is within `windowMs` (by default the last 24
- * hours) of `now`, spanning overnight clinics that run past midnight without
- * splitting by calendar day.
- */
-export function isRecentVisit(date: Date | string | null | undefined, now = new Date(), windowMs = RECENT_VISIT_MS) {
+export function isRecentVisit(date: Date | string | null | undefined, now = new Date()) {
   if (!date) return false;
   const elapsed = now.getTime() - new Date(date).getTime();
-  return elapsed >= 0 && elapsed < windowMs;
+  return elapsed >= 0 && elapsed < RECENT_VISIT_MS;
 }
 
 /**

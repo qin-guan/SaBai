@@ -17,6 +17,7 @@ import {
   saBaiAPIEndpointsPubertyUpdateByVitalsPatchEndpoint,
   saBaiAPIEndpointsVitalsCreatePostEndpoint,
   saBaiAPIEndpointsVitalsGetByVisitGetEndpoint,
+  saBaiAPIEndpointsVitalsListByPatientGetEndpoint,
   saBaiAPIEndpointsVitalsUpdateByVisitPatchEndpoint,
 } from '@sabai/sdk/clients'
 import type {
@@ -56,6 +57,10 @@ export type VitalsPuberty = SaBaiAPIEndpointsPubertyGetByVitalsGetResponse
 
 export const fetchVisitVitals = (visitId: string, signal?: AbortSignal) =>
   saBaiAPIEndpointsVitalsGetByVisitGetEndpoint({ ...apiConfig, path: { visitId }, signal }).unwrap()
+
+/** Every visit's vitals of a patient (no dates: join to the visits by `visitId`). */
+export const fetchPatientVitals = (patientId: string, signal?: AbortSignal) =>
+  saBaiAPIEndpointsVitalsListByPatientGetEndpoint({ ...apiConfig, path: { patientId }, signal }).unwrap()
 
 /** Child vitals / puberty of a vitals record. The API answers 404 when none was recorded. */
 export const fetchChildVitals = (vitalsId: string, signal?: AbortSignal) =>

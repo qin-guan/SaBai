@@ -126,6 +126,8 @@ useHead({ title: () => `${patient.value?.name ?? 'Patient'} · Sa'Bai` })
             </template>
           </AppPanel>
 
+          <VitalsFlowsheet :patient-id="patient.id" />
+
           <AppPanel
             title="Visit history"
             :description="visitsLoading ? undefined : `${visits.length} ${visits.length === 1 ? 'visit' : 'visits'}`"

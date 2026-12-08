@@ -158,10 +158,12 @@ describe("patientMatches", () => {
 });
 
 describe("isRecentVisit", () => {
-  it("includes visits within the last 24 hours, including across midnight", () => {
+  it("includes visits within the last 12 hours, including across midnight", () => {
     const afterMidnight = new Date(2026, 10, 7, 0, 30);
     expect(isRecentVisit(new Date(2026, 10, 6, 23, 45), afterMidnight)).toBe(true);
-    expect(isRecentVisit(new Date(2026, 10, 5, 23, 45), afterMidnight)).toBe(false);
+    expect(isRecentVisit(new Date(2026, 10, 6, 12, 15), afterMidnight)).toBe(false);
+    // E.g. 20 hours ago, the previous morning's clinic, no longer counts.
+    expect(isRecentVisit(new Date(2026, 10, 6, 4, 30), afterMidnight)).toBe(false);
     expect(isRecentVisit(null, afterMidnight)).toBe(false);
   });
 });

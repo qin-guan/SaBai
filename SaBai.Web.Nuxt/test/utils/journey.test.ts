@@ -75,15 +75,15 @@ describe("isWaitingFor", () => {
 
 const now = new Date(2026, 10, 7, 0, 30);
 const recent = new Date(2026, 10, 6, 23, 45); // 45 min ago, before midnight
-const old = new Date(2026, 10, 5, 23, 45); // just over 24 h ago
+const old = new Date(2026, 10, 6, 12, 15); // just over 12 h ago
 
 describe("isQueuedFor", () => {
-  it("queues a waiting visit started within the last 24 hours, across midnight", () => {
+  it("queues a waiting visit started within the last 12 hours, across midnight", () => {
     expect(isQueuedFor(blank, recent, "vitals", now)).toBe(true);
     expect(isQueuedFor(j({ vitals: true }), recent, "vitals", now)).toBe(false);
   });
 
-  it("never queues a visit started more than 24 hours ago", () => {
+  it("never queues a visit started more than 12 hours ago", () => {
     expect(isQueuedFor(blank, old, "vitals", now)).toBe(false);
     expect(isQueuedFor(j({ vitals: true, vision: true }), new Date(2024, 2, 1), "consults", now)).toBe(false);
     expect(isQueuedFor(j({ pharmacyOrders: 1, pharmacyPending: 1 }), old, "pharmacy", now)).toBe(false);
@@ -111,7 +111,7 @@ describe("matchesPatientStatus", () => {
     expect(matchesPatientStatus(null, null, ["complete", "no-visit"], now)).toBe(true);
   });
 
-  it("treats an unfinished visit over 24 hours old as unfinished, not in progress or waiting", () => {
+  it("treats an unfinished visit over 12 hours old as unfinished, not in progress or waiting", () => {
     expect(matchesPatientStatus(blank, old, ["in-progress"], now)).toBe(false);
     expect(matchesPatientStatus(blank, old, ["waiting:vitals"], now)).toBe(false);
     expect(matchesPatientStatus(blank, old, ["unfinished"], now)).toBe(true);

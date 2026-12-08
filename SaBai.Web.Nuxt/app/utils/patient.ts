@@ -84,10 +84,10 @@ export function drugAllergyAnswer(drugAllergy: string | null | undefined): DrugA
   return hasDrugAllergy(drugAllergy) ? "has" : "none";
 }
 
-export const RECENT_VISIT_MS = 24 * 60 * 60_000;
+export const RECENT_VISIT_MS = 12 * 60 * 60_000;
 
 /**
- * Whether a visit timestamp is within the last 24 hours of `now` (spanning
+ * Whether a visit timestamp is within the last 12 hours of `now` (spanning
  * overnight clinics that run past midnight without splitting by calendar day).
  */
 export function isRecentVisit(date: Date | string | null | undefined, now = new Date()) {

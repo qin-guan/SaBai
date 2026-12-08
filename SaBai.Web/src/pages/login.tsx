@@ -21,6 +21,7 @@ function useLogin() {
   const [userName, setUserName] = useState("");
   const [password, setPassword] = useState("");
   const [code, setCode] = useState("");
+  const [rememberMe, setRememberMe] = useState(false);
   const [rememberMachine, setRememberMachine] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -38,12 +39,14 @@ function useLogin() {
 
   const submit = (): Promise<SaBaiAPIEndpointsAuthSignInResponse> => {
     if (step === "password") {
-      return login.mutateAsync({ body: { userName, password } });
+      return login.mutateAsync({ body: { userName, password, rememberMe } });
     }
     if (step === "recovery") {
       return recovery.mutateAsync({ body: { recoveryCode: code } });
     }
-    return twoFactor.mutateAsync({ body: { code, rememberMachine } });
+    return twoFactor.mutateAsync({
+      body: { code, rememberMe, rememberMachine },
+    });
   };
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
@@ -94,6 +97,8 @@ function useLogin() {
     setPassword,
     code,
     setCode,
+    rememberMe,
+    setRememberMe,
     rememberMachine,
     setRememberMachine,
     loading: login.isPending || twoFactor.isPending || recovery.isPending,
@@ -140,6 +145,8 @@ export default function Login() {
     setPassword,
     code,
     setCode,
+    rememberMe,
+    setRememberMe,
     rememberMachine,
     setRememberMachine,
     loading,
@@ -223,6 +230,15 @@ export default function Login() {
                     placeholder="••••••••"
                   />
                 </div>
+
+                <label className="flex items-center gap-2 text-sm text-slate-700">
+                  <input
+                    type="checkbox"
+                    checked={rememberMe}
+                    onChange={(e) => setRememberMe(e.target.checked)}
+                  />
+                  Keep me signed in on this device
+                </label>
               </>
             ) : (
               <>

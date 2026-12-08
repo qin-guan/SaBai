@@ -370,16 +370,18 @@ const gridCols = 'md:grid-cols-[2.5rem_minmax(0,1fr)_minmax(16rem,24rem)_auto]'
         >
           Clear filters
         </Button>
+        <!-- A quiet text toggle: it is a view option, not an action, so it carries no box of its own. -->
         <Button
-          variant="outline"
+          variant="ghost"
           size="sm"
           role="switch"
           :aria-checked="showDetails"
-          :class="showDetails && 'border-primary bg-primary text-primary-foreground hover:bg-primary/90 hover:text-primary-foreground'"
+          class="font-normal"
+          :class="showDetails ? 'text-primary' : 'text-muted-foreground'"
           :title="showDetails ? 'Hide arrival time and tags on every row' : 'Show arrival time and tags on every row'"
           @click="toggleDetails"
         >
-          <component :is="showDetails ? PhEye : PhEyeSlash" aria-hidden="true" /> Arrival &amp; tags
+          <component :is="showDetails ? PhEye : PhEyeSlash" :weight="showDetails ? 'fill' : 'regular'" aria-hidden="true" /> Arrival &amp; tags
         </Button>
       </div>
     </div>

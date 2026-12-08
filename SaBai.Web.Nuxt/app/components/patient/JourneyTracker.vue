@@ -92,18 +92,21 @@ function status(step: { key: StationKey, state: StepState, detail: string }) {
   <!-- Compact: a single dense row for lists. -->
   <ol
     v-else
-    class="flex min-w-0 items-center gap-px"
+    class="flex min-w-0 items-center"
     :aria-label="`Patient journey. ${summary}`"
   >
-    <li v-for="step in steps" :key="step.key" class="flex min-w-0 flex-1 items-center">
+    <!-- Neighbours share one border line (-ml-px) so the strip reads as one segmented bar. -->
+    <li v-for="step in steps" :key="step.key" class="-ml-px flex min-w-0 flex-1 items-center first:ml-0">
       <component
         :is="props.links ? NuxtLink : 'span'"
         :to="props.links ? patientLinkFor(step.key, props.patientId, props.visitId) : undefined"
-        class="inline-flex w-full min-w-0 items-center justify-center border px-1 py-0.5 text-xs font-semibold whitespace-nowrap touch:py-1.5"
+        class="relative inline-flex w-full min-w-0 items-center justify-center border px-1 py-0.5 text-xs font-semibold whitespace-nowrap touch:py-1.5"
         :class="[
           stepClass(step.state, step.key),
-          props.links && 'hover:border-primary hover:underline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring',
-          props.active === step.key && 'outline-2 outline-offset-1 outline-ring',
+          step.key === next && 'z-[1]',
+          props.links && 'hover:z-[2] hover:border-primary hover:underline focus-visible:z-[2] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring',
+          // The open station: a bar in the step's own colour, not a second box around it.
+          props.active === step.key && 'shadow-[inset_0_-2px_0_currentColor]',
         ]"
         :title="`${step.label}${step.optional ? ' (optional)' : ''}: ${step.detail}`"
         :aria-current="props.active === step.key ? 'step' : undefined"

@@ -189,9 +189,10 @@ public sealed class PatientPhotoTests(AppFixture fixture)
 
         // Assert
         await Assert.That(first.StatusCode).IsEqualTo(HttpStatusCode.OK);
+        // Cache-Control is not checked here: the tests re-validate the session on every request
+        // (see AppFixture), and a response that renews the session cookie is always sent
+        // no-store. PatientPhotoStorageTests covers the header itself.
         await Assert.That(first.Headers.ETag).IsNotNull();
-        await Assert.That(first.Headers.CacheControl!.Private).IsTrue();
-        await Assert.That(first.Headers.CacheControl.NoCache).IsTrue();
         await Assert.That(await first.Content.ReadAsByteArrayAsync()).IsEquivalentTo(SampleFiles.Png());
 
         await Assert.That(again.StatusCode).IsEqualTo(HttpStatusCode.NotModified);

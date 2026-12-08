@@ -7,7 +7,7 @@ using SaBai.API.Domain;
 
 namespace SaBai.API.Endpoints.VillageCodes.List.Get;
 
-public sealed class Endpoint(SharedReadCache cache, IServiceScopeFactory scopes)
+public sealed class Endpoint(SharedReads cache)
     : Endpoint<Request, Response>
 {
     public override void Configure()
@@ -22,9 +22,7 @@ public sealed class Endpoint(SharedReadCache cache, IServiceScopeFactory scopes)
             await cache.GetOrReadAsync(
                 req.IncludeHidden ? "village-codes/all" : "village-codes",
                 [typeof(VillageCode)],
-                scopes,
-                (services, token) =>
-                    ReadAsync(services.GetRequiredService<AppDbContext>(), req.IncludeHidden, token),
+                (db, token) => ReadAsync(db, req.IncludeHidden, token),
                 ct
             ),
             ct

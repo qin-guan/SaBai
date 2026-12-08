@@ -7,7 +7,7 @@ using SaBai.API.Domain;
 
 namespace SaBai.API.Endpoints.ReferralRuns.List.Get;
 
-public sealed class Endpoint(SharedReadCache cache, IServiceScopeFactory scopes)
+public sealed class Endpoint(SharedReads cache)
     : EndpointWithoutRequest<List<Response>>
 {
     public override void Configure()
@@ -24,8 +24,7 @@ public sealed class Endpoint(SharedReadCache cache, IServiceScopeFactory scopes)
             await cache.GetOrReadAsync(
                 "referral-runs",
                 [typeof(ReferralRun), typeof(Referral)],
-                scopes,
-                (services, token) => ReadAsync(services.GetRequiredService<AppDbContext>(), token),
+                ReadAsync,
                 ct
             ),
             ct

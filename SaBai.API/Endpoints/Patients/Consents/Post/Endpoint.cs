@@ -12,7 +12,7 @@ public sealed class Endpoint(
     AppDbContext db,
     FaceStore faces,
     TimeProvider clock,
-    ChangeVersions versions
+    CacheInvalidation cacheInvalidation
 )
     : Endpoint<Request, Response>
 {
@@ -67,8 +67,8 @@ public sealed class Endpoint(
             await db
                 .Patients.Where(x => x.Id == req.PatientId && x.LatestFaceId != null)
                 .ExecuteUpdateAsync(x => x.SetProperty(p => p.LatestFaceId, (string?)null), ct);
-            // Bypasses the change tracker, so tell the shared list cache (patient lists show hasFace).
-            versions.Bump(typeof(Patient));
+            // Bypasses the change tracker, so remove the cached patient lists (patient lists show hasFace).
+            await cacheInvalidation.InvalidateAsync([typeof(Patient)]);
         }
 
         await Send.CreatedAtAsync<Get.Endpoint>(

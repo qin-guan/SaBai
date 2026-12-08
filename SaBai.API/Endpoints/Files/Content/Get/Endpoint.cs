@@ -1,5 +1,6 @@
 using Amazon.S3;
 using FastEndpoints;
+using Microsoft.Extensions.Options;
 using SaBai.API.Auth;
 using SaBai.API.Caching;
 using SaBai.API.Data;
@@ -8,7 +9,8 @@ using SaBai.API.Storage;
 
 namespace SaBai.API.Endpoints.Files.Content.Get;
 
-public sealed class Endpoint(AppDbContext db, StoredObjectCache objects) : Endpoint<Request>
+public sealed class Endpoint(AppDbContext db, StoredObjects objects, IOptions<CachingOptions> caching)
+    : Endpoint<Request>
 {
     public override void Configure()
     {
@@ -27,10 +29,12 @@ public sealed class Endpoint(AppDbContext db, StoredObjectCache objects) : Endpo
 
         try
         {
-            // A file's content never changes after upload, so the copy kept in memory is never
-            // out of date. Large files are streamed from the bucket and not kept.
-            var stored = await objects.GetAsync(file.StoredFileName, ct);
-            await using var content = stored.Content;
+            // A file's content never changes after upload, so a cached copy is never out of date.
+            // Large files are streamed from the bucket and not cached.
+            await using Stream content =
+                file.SizeBytes <= caching.Value.MaxCachedFileBytes
+                    ? new MemoryStream(await objects.GetBytesAsync(file.StoredFileName, ct), writable: false)
+                    : (await objects.GetUncachedAsync(file.StoredFileName, ct)).ResponseStream;
 
             // Served as an attachment with the type found on upload, never one taken from the
             // client, under a policy that keeps the content from running in the app's origin.

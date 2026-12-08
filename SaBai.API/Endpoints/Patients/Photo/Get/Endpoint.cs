@@ -9,7 +9,7 @@ using SaBai.API.Storage;
 
 namespace SaBai.API.Endpoints.Patients.Photo.Get;
 
-public sealed class Endpoint(AppDbContext db, StoredObjectCache objects) : Endpoint<Request>
+public sealed class Endpoint(AppDbContext db, StoredObjects objects) : Endpoint<Request>
 {
     public override void Configure()
     {
@@ -35,9 +35,8 @@ public sealed class Endpoint(AppDbContext db, StoredObjectCache objects) : Endpo
 
         try
         {
-            // Every new photo gets a new key, so the copy kept in memory is never out of date.
-            var photo = await objects.GetAsync(patient.PhotoStoredFileName, ct);
-            await using var content = photo.Content;
+            // Every new photo gets a new key, so a cached copy is never out of date.
+            var photo = await objects.GetBytesAsync(patient.PhotoStoredFileName, ct);
 
             // The key's extension was derived from the photo's bytes on upload.
             var contentType = FileSignatures.ContentTypeOfStored(patient.PhotoStoredFileName);
@@ -45,9 +44,9 @@ public sealed class Endpoint(AppDbContext db, StoredObjectCache objects) : Endpo
                 FileSignatures.DownloadContentSecurityPolicy;
 
             await Send.StreamAsync(
-                content,
+                new MemoryStream(photo, writable: false),
                 $"patient-{patient.Id}{Path.GetExtension(patient.PhotoStoredFileName)}",
-                photo.Length,
+                photo.LongLength,
                 contentType,
                 cancellation: ct
             );

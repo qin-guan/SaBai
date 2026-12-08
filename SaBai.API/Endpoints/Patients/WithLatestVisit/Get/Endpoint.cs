@@ -7,7 +7,7 @@ using SaBai.API.Domain;
 
 namespace SaBai.API.Endpoints.Patients.WithLatestVisit.Get;
 
-public sealed class Endpoint(SharedReadCache cache, IServiceScopeFactory scopes)
+public sealed class Endpoint(SharedReads cache)
     : EndpointWithoutRequest<Response>
 {
     /// <summary>
@@ -47,8 +47,7 @@ public sealed class Endpoint(SharedReadCache cache, IServiceScopeFactory scopes)
             await cache.GetOrReadAsync(
                 "patients/with-latest-visit",
                 DependsOn,
-                scopes,
-                (services, token) => ReadAsync(services.GetRequiredService<AppDbContext>(), token),
+                ReadAsync,
                 ct
             ),
             ct

@@ -7,7 +7,7 @@ using SaBai.API.Domain;
 
 namespace SaBai.API.Endpoints.Tags.List.Get;
 
-public sealed class Endpoint(SharedReadCache cache, IServiceScopeFactory scopes)
+public sealed class Endpoint(SharedReads cache)
     : EndpointWithoutRequest<Response>
 {
     public override void Configure()
@@ -22,8 +22,7 @@ public sealed class Endpoint(SharedReadCache cache, IServiceScopeFactory scopes)
             await cache.GetOrReadAsync(
                 "tags",
                 [typeof(Tag)],
-                scopes,
-                (services, token) => ReadAsync(services.GetRequiredService<AppDbContext>(), token),
+                ReadAsync,
                 ct
             ),
             ct

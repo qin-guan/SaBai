@@ -7,7 +7,7 @@ using SaBai.API.Domain;
 
 namespace SaBai.API.Endpoints.Patients.List.Get;
 
-public sealed class Endpoint(AppDbContext db, SharedReadCache cache, IServiceScopeFactory scopes)
+public sealed class Endpoint(AppDbContext db, SharedReads cache)
     : Endpoint<Request, Response>
 {
     /// <summary>What the unfiltered list is read from: a write to any of these refreshes it.</summary>
@@ -39,8 +39,7 @@ public sealed class Endpoint(AppDbContext db, SharedReadCache cache, IServiceSco
             ? await cache.GetOrReadAsync(
                 "patients",
                 DependsOn,
-                scopes,
-                (services, token) => ReadAsync(services.GetRequiredService<AppDbContext>(), req, token),
+                (db, token) => ReadAsync(db, req, token),
                 ct
             )
             : await ReadAsync(db, req, ct);

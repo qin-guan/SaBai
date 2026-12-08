@@ -54,7 +54,7 @@ public sealed class FaceReindexJob(
     IAmazonS3 s3,
     RustFsSettings storage,
     TimeProvider clock,
-    SaBai.API.Caching.ChangeVersions versions,
+    SaBai.API.Caching.CacheInvalidation cacheInvalidation,
     IHostApplicationLifetime lifetime,
     ILogger<FaceReindexJob> logger
 )
@@ -202,7 +202,7 @@ public sealed class FaceReindexJob(
                     // In the store but not flagged on the patient (the flag drives "has a face").
                     if (patient.LatestFaceId is null)
                     {
-                        await SetLatestFaceAsync(db, versions, patient.Id, faceId, ct);
+                        await SetLatestFaceAsync(db, cacheInvalidation, patient.Id, faceId, ct);
                     }
 
                     Count(ref _alreadyIndexed);
@@ -254,7 +254,7 @@ public sealed class FaceReindexJob(
         // photo was analysed has already removed the patient's faces, so remove this one too.
         if (
             !await BiometricConsent.IsGrantedAsync(db, patient.Id, ct)
-            || await SetLatestFaceAsync(db, versions, patient.Id, stored.FaceId, ct) == 0
+            || await SetLatestFaceAsync(db, cacheInvalidation, patient.Id, stored.FaceId, ct) == 0
         )
         {
             await store.DeleteFaceAsync(stored.FaceId, ct);
@@ -271,7 +271,7 @@ public sealed class FaceReindexJob(
     /// </summary>
     private static async Task<int> SetLatestFaceAsync(
         AppDbContext db,
-        SaBai.API.Caching.ChangeVersions versions,
+        SaBai.API.Caching.CacheInvalidation cacheInvalidation,
         Guid patientId,
         Guid faceId,
         CancellationToken ct
@@ -281,8 +281,8 @@ public sealed class FaceReindexJob(
         var updated = await db
             .Patients.Where(x => x.Id == patientId)
             .ExecuteUpdateAsync(x => x.SetProperty(p => p.LatestFaceId, value), ct);
-        // Bypasses the change tracker, so tell the shared list cache (patient lists show hasFace).
-        versions.Bump(typeof(Domain.Patient));
+        // Bypasses the change tracker, so remove the cached patient lists (patient lists show hasFace).
+        await cacheInvalidation.InvalidateAsync([typeof(Domain.Patient)]);
         return updated;
     }
 

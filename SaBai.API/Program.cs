@@ -4,6 +4,7 @@ using FastEndpoints.OpenApi;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Caching.Hybrid;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using QuestPDF.Infrastructure;
 using SaBai.API.Auth;
@@ -68,13 +69,28 @@ builder.Services.AddSingleton<Amazon.S3.IAmazonS3>(sp =>
     RustFsS3.CreateClient(sp.GetRequiredService<RustFsSettings>())
 );
 
-// In-memory caches that keep repeated reads off the database and the bucket: large list reads
-// shared by every user (invalidated by writes, see ChangeVersions) and photo/file bytes.
+// HybridCache keeps repeated reads off the database and the bucket: large list reads shared by
+// every user (removed by tag when their tables are written, see CacheInvalidationInterceptor)
+// and photo/file bytes. One instance per API process; nothing is shared between instances.
 builder.Services.Configure<CachingOptions>(builder.Configuration.GetSection(CachingOptions.SectionName));
-var changeVersions = new ChangeVersions();
-builder.Services.AddSingleton(changeVersions);
-builder.Services.AddSingleton<SharedReadCache>();
-builder.Services.AddSingleton<StoredObjectCache>();
+var caching =
+    builder.Configuration.GetSection(CachingOptions.SectionName).Get<CachingOptions>()
+    ?? new CachingOptions();
+builder.Services.AddMemoryCache(options => options.SizeLimit = caching.MemoryLimitBytes);
+builder.Services.AddHybridCache(options =>
+{
+    options.DefaultEntryOptions = new HybridCacheEntryOptions
+    {
+        Expiration = caching.ListExpiration,
+        LocalCacheExpiration = caching.ListExpiration,
+    };
+    // Photos are at most 10 MB (PatientPhoto.MaxBytes); the patient lists can be several MB.
+    options.MaximumPayloadBytes = 16 * 1024 * 1024;
+});
+builder.Services.AddSingleton<CacheInvalidation>();
+builder.Services.AddSingleton<SharedReads>();
+builder.Services.AddSingleton<StoredObjects>();
+var cacheInvalidationInterceptor = new CacheInvalidationInterceptor();
 
 var auth =
     builder.Configuration.GetSection(AuthSettings.SectionName).Get<AuthSettings>()
@@ -176,13 +192,14 @@ var syncInterceptor = new SaBai.API.Sync.SyncOutboxInterceptor(syncSignal, TimeP
 builder.AddNpgsqlDbContext<AppDbContext>(
     connectionName: "sabai",
     configureDbContextOptions: options =>
-        options.AddInterceptors(auditInterceptor, syncInterceptor, new ChangeVersionInterceptor(changeVersions))
+        options.AddInterceptors(auditInterceptor, syncInterceptor, cacheInvalidationInterceptor)
 );
 builder.AddQdrantClient("qdrant");
 builder.AddFaceRecognition();
 builder.Services.AddSingleton<SaBai.API.Endpoints.Faces.Reindex.FaceReindexJob>();
 
 var app = builder.Build();
+cacheInvalidationInterceptor.Use(app.Services.GetRequiredService<CacheInvalidation>());
 var storage = app.Services.GetRequiredService<RustFsSettings>();
 if (!string.IsNullOrWhiteSpace(storage.Endpoint))
 {

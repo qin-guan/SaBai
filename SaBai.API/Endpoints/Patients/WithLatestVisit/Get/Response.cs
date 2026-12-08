@@ -1,8 +1,11 @@
+using System.ComponentModel;
 using SaBai.API.Domain;
 
 namespace SaBai.API.Endpoints.Patients.WithLatestVisit.Get;
 
+// Cached in HybridCache and never changed once built: kept as is instead of copied per read.
 /// <summary>Patients with a visit first, then by latest visit date descending.</summary>
+[ImmutableObject(true)]
 public sealed record Response(IReadOnlyList<Item> Patients);
 
 /// <summary>A patient row including village color, latest visit and where that visit is in the clinic flow.</summary>

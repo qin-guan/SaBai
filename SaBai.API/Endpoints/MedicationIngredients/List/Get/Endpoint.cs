@@ -7,7 +7,7 @@ using SaBai.API.Domain;
 
 namespace SaBai.API.Endpoints.MedicationIngredients.List.Get;
 
-public sealed class Endpoint(SharedReadCache cache, IServiceScopeFactory scopes)
+public sealed class Endpoint(SharedReads cache)
     : EndpointWithoutRequest<List<Response>>
 {
     public override void Configure()
@@ -22,8 +22,7 @@ public sealed class Endpoint(SharedReadCache cache, IServiceScopeFactory scopes)
             await cache.GetOrReadAsync(
                 "medication-ingredients",
                 [typeof(MedicationActiveIngredient)],
-                scopes,
-                (services, token) => ReadAsync(services.GetRequiredService<AppDbContext>(), token),
+                ReadAsync,
                 ct
             ),
             ct

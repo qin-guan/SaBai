@@ -12,7 +12,7 @@ public sealed class Endpoint(
     AppDbContext db,
     IAmazonS3 s3,
     RustFsSettings storage,
-    StoredObjectCache objects,
+    StoredObjects objects,
     ILogger<Endpoint> logger
 ) : Endpoint<Request, Response>
 {
@@ -63,7 +63,7 @@ public sealed class Endpoint(
         if (previousKey != key)
         {
             await PatientPhoto.DeleteObjectAsync(s3, storage, previousKey, logger, ct);
-            objects.Forget(previousKey);
+            await objects.ForgetAsync(previousKey);
         }
 
         await Send.OkAsync(new Response(patient.Id, true), ct);

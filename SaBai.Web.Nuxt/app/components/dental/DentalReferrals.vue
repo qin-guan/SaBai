@@ -182,7 +182,7 @@ async function save() {
         </div>
       </div>
 
-      <Button v-else variant="outline" class="self-start" @click="startAdd">
+      <Button v-else variant="add" class="w-full" @click="startAdd">
         <PhPlus aria-hidden="true" /> Add Referral
       </Button>
     </template>

@@ -203,7 +203,7 @@ const extraIds = { brushingFrequency: useId(), sugarConsumption: useId() }
               <PhTrash aria-hidden="true" /> <span class="hidden sm:inline">Remove</span>
             </Button>
           </div>
-          <Button variant="outline" class="self-start" @click="addDiagnosis">
+          <Button variant="add" class="w-full" @click="addDiagnosis">
             <PhPlus aria-hidden="true" /> Add Diagnosis
           </Button>
         </div>

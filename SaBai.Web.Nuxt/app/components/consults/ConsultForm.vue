@@ -399,7 +399,7 @@ const guard = useUnsavedChangesGuard(isDirty, {
               </FormField>
             </div>
           </div>
-          <Button variant="outline" class="self-start" @click="addDiagnosis">
+          <Button variant="add" class="w-full" @click="addDiagnosis">
             <PhPlus aria-hidden="true" /> Add Diagnosis
           </Button>
         </fieldset>
@@ -414,7 +414,7 @@ const guard = useUnsavedChangesGuard(isDirty, {
             {{ describeLoadError(availability.error.value, 'Could not load what medication is available.') }}
           </p>
           <div v-if="form.orders.length === 0">
-            <Button variant="outline" class="self-start" type="button" @click="addOrder">
+            <Button variant="add" class="w-full" type="button" @click="addOrder">
               <PhPlus aria-hidden="true" /> Add Medication
             </Button>
           </div>
@@ -489,7 +489,7 @@ const guard = useUnsavedChangesGuard(isDirty, {
               </FormField>
             </div>
           </div>
-          <Button v-if="form.orders.length > 0" variant="outline" class="self-start" type="button" @click="addOrder">
+          <Button v-if="form.orders.length > 0" variant="add" class="w-full" type="button" @click="addOrder">
             <PhPlus aria-hidden="true" /> Add Medication
           </Button>
         </fieldset>

@@ -167,7 +167,7 @@ const trailing = [
             >
               Pharmacy queue →
             </NuxtLink>
-            <Button size="sm" variant="outline" type="button" :aria-label="`Add a medication order to the consult of ${formatVisitDate(consult.date)}`" @click="adding = consult.id">
+            <Button size="sm" variant="add" type="button" :aria-label="`Add a medication order to the consult of ${formatVisitDate(consult.date)}`" @click="adding = consult.id">
               <PhPlus aria-hidden="true" /> Add order
             </Button>
           </div>

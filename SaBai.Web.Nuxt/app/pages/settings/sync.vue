@@ -11,6 +11,7 @@ import {
 } from '@phosphor-icons/vue'
 import { toast } from 'vue-sonner'
 import type { OutboxItem } from '~/offline/outbox'
+import { getStartupTimings, subscribeStartupTimings, type StartupTiming } from '~/offline/startupTiming'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 
@@ -35,6 +36,12 @@ const {
 } = useSyncState()
 
 const { isAdmin } = useCurrentUser()
+
+// How long opening the app took on this device (see offline/startupTiming.ts).
+const startupTimings = shallowRef<StartupTiming[]>([...getStartupTimings()])
+onScopeDispose(subscribeStartupTimings((timings) => {
+  startupTimings.value = [...timings]
+}))
 const discarding = ref<OutboxItem | null>(null)
 
 const pendingItems = computed(() => ownItems.value.filter(item => item.status === 'queued'))
@@ -281,6 +288,23 @@ const prefetchPercent = computed(() =>
             <PhCloudArrowDown aria-hidden="true" /> Download for offline use
           </Button>
         </div>
+      </div>
+    </AppPanel>
+
+    <!-- Start-up timings -->
+    <AppPanel v-if="startupTimings.length" title="Opening the app">
+      <div class="flex flex-col gap-2 text-sm">
+        <p class="text-muted-foreground">
+          How long each step took the last time this device opened or reloaded the app. Useful to report when the app is slow to open.
+        </p>
+        <dl class="grid grid-cols-[1fr_auto] gap-x-4 gap-y-1 text-xs touch:text-sm">
+          <template v-for="timing in startupTimings" :key="timing.label">
+            <dt>{{ timing.label }}</dt>
+            <dd class="text-right tabular-nums" :class="timing.failed ? 'text-warning' : ''">
+              {{ timing.ms.toLocaleString() }} ms<span v-if="timing.failed"> (failed)</span>
+            </dd>
+          </template>
+        </dl>
       </div>
     </AppPanel>
 

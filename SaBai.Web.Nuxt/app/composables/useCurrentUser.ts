@@ -6,6 +6,7 @@ import {
 } from "@sabai/sdk/clients";
 import type { SaBaiAPIEndpointsAuthUserResponse } from "@sabai/sdk/types";
 import { clearOfflineData, ownOutboxItems, startOfflineSync } from "~/offline/runtime";
+import { timeStartup } from "~/offline/startupTiming";
 
 export type StaffUser = SaBaiAPIEndpointsAuthUserResponse & { tags?: string[] };
 
@@ -68,16 +69,81 @@ export function currentUserQueryOptions() {
   };
 }
 
+/** Whether this page load has asked the API who is signed in yet. */
+let sessionAsked = false;
+
 /**
- * Resolves the session for route guards: the cached user, or a fresh `whoami`.
- * Returns null when signed out.
+ * Opening the app: asks the API who is signed in. When this device remembers
+ * a signed-in user, the app opens as them at once and the answer arrives in
+ * the background, so a slow or dead connection does not hold up the first
+ * screen (it used to wait up to the request timeout). If the session turns
+ * out to have ended, `onSessionEnded` runs.
+ *
+ * Without a remembered user, or with `trustRemembered` false, nothing is
+ * assumed and the caller waits for the answer as before. The login page does
+ * not trust the remembered user: a 401 on any request sends the browser
+ * there, possibly before this check has forgotten the user, and opening the
+ * app as them again would bounce between the two pages.
+ */
+function openSession(
+  queryClient: QueryClient,
+  { trustRemembered, onSessionEnded }: { trustRemembered: boolean; onSessionEnded: () => void },
+): void {
+  if (sessionAsked) return;
+  sessionAsked = true;
+  const options = currentUserQueryOptions();
+  // Signed in on this page (the login page set it): nothing to ask.
+  if (queryClient.getQueryData(options.queryKey) !== undefined) return;
+  const cached = trustRemembered ? readCachedUser() : null;
+  if (!cached) {
+    // The route guard's own `whoami` (below) is the first; time it.
+    void timeStartup("Session checked", () => queryClient.fetchQuery(options)).catch(() => {});
+    return;
+  }
+  // Stale from the start, so the question below is always asked.
+  queryClient.setQueryData(options.queryKey, cached, { updatedAt: 0 });
+  timeStartup("Session checked (in the background)", () => queryClient.fetchQuery({ ...options, staleTime: 0 }))
+    .catch((error) => {
+      if (!isUnauthorizedError(error)) return;
+      queryClient.removeQueries({ queryKey: options.queryKey });
+      onSessionEnded();
+    });
+}
+
+/**
+ * The session ended while the app was open as the remembered user: a full
+ * page load of the login page, which also drops what is in memory.
+ */
+function leaveForLogin(): void {
+  const { pathname, search } = window.location;
+  const classic = pathname === "/classic" || pathname.startsWith("/classic/");
+  const login = classic ? "/classic/login" : "/login";
+  if (pathname === login) return;
+  window.location.href = `${login}?redirectTo=${encodeURIComponent(pathname + search)}`;
+}
+
+/**
+ * Resolves the session for route guards: the user this page already knows,
+ * the user this device remembers (see {@link openSession}), or a fresh
+ * `whoami`. Returns null when signed out.
  */
 export async function loadCurrentUser(
   queryClient: QueryClient,
-  { offlinePrefetch = true }: { offlinePrefetch?: boolean } = {},
+  {
+    offlinePrefetch = true,
+    trustRemembered = true,
+  }: {
+    offlinePrefetch?: boolean;
+    /** False on the login pages: see {@link openSession}. */
+    trustRemembered?: boolean;
+  } = {},
 ): Promise<StaffUser | null> {
   try {
+    if (import.meta.client) openSession(queryClient, { trustRemembered, onSessionEnded: leaveForLogin });
     const user = await queryClient.ensureQueryData(currentUserQueryOptions());
+    // Remembered from here on, so the next opening of the app does not wait
+    // for the network (signing in sets the user without asking `whoami`).
+    if (user && import.meta.client && !readCachedUser()) writeCachedUser(user);
     // Signed in: tell the offline layer who it is (only their queued writes are
     // sent; another user's cached data is dropped), send queued writes and
     // download the offline working set when due.

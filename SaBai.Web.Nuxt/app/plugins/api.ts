@@ -3,6 +3,8 @@ import { getApiErrorStatus } from "~/utils/apiErrors";
 import { isNetworkError } from "~/offline/network";
 import { createQueryPersistence, QUERY_CACHE_MAX_AGE_MS } from "~/offline/queryPersistence";
 import { initOfflineRuntime } from "~/offline/runtime";
+import { subscribePrefetch } from "~/offline/prefetch";
+import { recordStartup, timeStartup } from "~/offline/startupTiming";
 // Registers every offline mutation definition before anything can replay one.
 import "~/offline/mutations";
 
@@ -69,18 +71,28 @@ export default defineNuxtPlugin({
     });
 
     // Restore the cache saved on this device before any page reads it.
-    const persistence = createQueryPersistence(queryClient, {
-      buster: useRuntimeConfig().app.buildId,
-    });
-    await persistence.restore();
+    // Each step is timed (see the Sync page), to tell on a slow device which one it is.
+    recordStartup("App code loaded");
+    const persistence = createQueryPersistence(queryClient);
+    await timeStartup("Saved data read", () => persistence.restore());
     persistence.start();
+    // The offline download fills the cache for minutes: save it less often meanwhile.
+    subscribePrefetch((state) => persistence.setBusy(state.running));
 
-    await initOfflineRuntime({
-      queryClient,
-      clearPersistedQueries: persistence.clear,
-      // A replayed write got 401: the session ended. Whoever signs in next gets
-      // their own writes sent; anyone else's stay parked on the device.
-      onUnauthorized: redirectToLogin,
+    await timeStartup("Unsent changes read", () =>
+      initOfflineRuntime({
+        queryClient,
+        clearPersistedQueries: persistence.clear,
+        // A replayed write got 401: the session ended. Whoever signs in next gets
+        // their own writes sent; anyone else's stay parked on the device.
+        onUnauthorized: redirectToLogin,
+      }),
+    );
+    // The first screen is on the page (or the app failed to start).
+    const startedAt = performance.now();
+    nuxtApp.hooks.hookOnce("app:suspense:resolve", () => {
+      recordStartup("First screen drawn", startedAt);
+      recordStartup("Total, from opening the app");
     });
 
     nuxtApp.vueApp.use(VueQueryPlugin, { queryClient });

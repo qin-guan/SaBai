@@ -12,8 +12,9 @@ import { createStore, del, get, set } from 'idb-keyval'
  * stays readable offline and after a reload.
  *
  * - Restored before the app renders (the API plugin awaits `restore()`).
- * - Kept for {@link QUERY_CACHE_MAX_AGE_MS}, and dropped when the app build
- *   changes (`buster`), since cached shapes may not match new code.
+ * - Kept for {@link QUERY_CACHE_MAX_AGE_MS}, and dropped when
+ *   {@link QUERY_CACHE_VERSION} changes. It survives an ordinary app update,
+ *   so the first open after updating is not an empty app refetching everything.
  * - Only queries with data are saved, never in an error state: a query whose
  *   refetch failed offline is saved as its last good data. Queries with
  *   `meta: { persist: false }` (face search, the session check…) are skipped.
@@ -26,7 +27,20 @@ export const QUERY_CACHE_MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000
 const DB_NAME = 'sabai-query-cache'
 const STORE_NAME = 'cache'
 const KEY = 'vue-query'
+/**
+ * Bump when a release changes the shape of cached API data in a way older
+ * cached entries would break the screens (a field the code now reads without
+ * a fallback, a changed query key meaning). Every device then drops its saved
+ * cache once and downloads afresh. Additive changes do not need a bump.
+ */
+export const QUERY_CACHE_VERSION = '1'
 const THROTTLE_MS = 1000
+/**
+ * The interval between saves while the cache is busy filling (the offline
+ * download changes it many times a second for minutes): each save serializes
+ * the whole cache on the main thread.
+ */
+const BUSY_THROTTLE_MS = 15_000
 /** Longest a due save waits for the main thread to be idle. */
 const IDLE_TIMEOUT_MS = 2000
 
@@ -75,19 +89,29 @@ export interface QueryPersistence {
   restore: () => Promise<void>
   /** Starts saving cache changes. */
   start: () => void
+  /**
+   * While busy, saves are spaced {@link BUSY_THROTTLE_MS} apart instead of
+   * {@link THROTTLE_MS}; when it ends, what is waiting is saved at once.
+   */
+  setBusy: (busy: boolean) => void
   /** Stops saving, forgets the saved cache, and resumes saving the (now empty) cache. */
   clear: () => Promise<void>
 }
 
-export function createQueryPersistence(queryClient: QueryClient, { buster }: { buster: string }): QueryPersistence {
+export function createQueryPersistence(
+  queryClient: QueryClient,
+  { buster = QUERY_CACHE_VERSION }: { buster?: string } = {},
+): QueryPersistence {
   const store = typeof indexedDB === 'undefined' ? undefined : createStore(DB_NAME, STORE_NAME)
-  // Saves the latest state at most once per THROTTLE_MS (when the main thread
-  // is next idle, from the end of the interval), and when the page is left.
+  // Saves the latest state at most once per THROTTLE_MS (BUSY_THROTTLE_MS
+  // while busy; when the main thread is next idle, from the end of the
+  // interval), and when the page is left or hidden.
   // Removing the saved cache also drops a save that is still waiting.
   let pending: PersistedClient | undefined
   let timer: ReturnType<typeof setTimeout> | undefined
   let scheduled = false
   let lastSavedAt = 0
+  let busy = false
   function flush() {
     clearTimeout(timer)
     timer = undefined
@@ -101,16 +125,24 @@ export function createQueryPersistence(queryClient: QueryClient, { buster }: { b
     })
   }
   if (typeof window !== 'undefined') window.addEventListener('pagehide', flush)
+  // A phone may kill a hidden app without `pagehide`.
+  if (typeof document !== 'undefined') {
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'hidden') flush()
+    })
+  }
+  function schedule() {
+    scheduled = true
+    const wait = Math.max(0, lastSavedAt + (busy ? BUSY_THROTTLE_MS : THROTTLE_MS) - Date.now())
+    timer = setTimeout(() => {
+      timer = undefined
+      whenIdle(flush)
+    }, wait)
+  }
   const persister: Persister = {
     persistClient(client) {
       pending = client
-      if (scheduled) return
-      scheduled = true
-      const wait = Math.max(0, lastSavedAt + THROTTLE_MS - Date.now())
-      timer = setTimeout(() => {
-        timer = undefined
-        whenIdle(flush)
-      }, wait)
+      if (!scheduled) schedule()
     },
     async restoreClient() {
       const raw = store ? await get<string>(KEY, store) : undefined
@@ -145,6 +177,16 @@ export function createQueryPersistence(queryClient: QueryClient, { buster }: { b
     },
     start() {
       unsubscribe ??= persistQueryClientSubscribe(props)
+    },
+    setBusy(next) {
+      if (busy === next) return
+      busy = next
+      // Done: do not leave the result waiting out the long interval. (A save
+      // already handed to `whenIdle` has no timer and runs by itself.)
+      if (!busy && timer !== undefined) {
+        clearTimeout(timer)
+        schedule()
+      }
     },
     async clear() {
       unsubscribe?.()

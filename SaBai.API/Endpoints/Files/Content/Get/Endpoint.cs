@@ -1,14 +1,15 @@
 using Amazon.S3;
-using Amazon.S3.Model;
 using FastEndpoints;
+using Microsoft.Extensions.Options;
 using SaBai.API.Auth;
+using SaBai.API.Caching;
 using SaBai.API.Data;
 using SaBai.API.Domain;
 using SaBai.API.Storage;
 
 namespace SaBai.API.Endpoints.Files.Content.Get;
 
-public sealed class Endpoint(AppDbContext db, IAmazonS3 s3, RustFsSettings storage)
+public sealed class Endpoint(AppDbContext db, StoredObjects objects, IOptions<CachingOptions> caching)
     : Endpoint<Request>
 {
     public override void Configure()
@@ -28,10 +29,12 @@ public sealed class Endpoint(AppDbContext db, IAmazonS3 s3, RustFsSettings stora
 
         try
         {
-            var obj = await s3.GetObjectAsync(
-                new GetObjectRequest { BucketName = storage.Bucket, Key = file.StoredFileName },
-                ct
-            );
+            // A file's content never changes after upload, so a cached copy is never out of date.
+            // Large files are streamed from the bucket and not cached.
+            await using Stream content =
+                file.SizeBytes <= caching.Value.MaxCachedFileBytes
+                    ? new MemoryStream(await objects.GetBytesAsync(file.StoredFileName, ct), writable: false)
+                    : (await objects.GetUncachedAsync(file.StoredFileName, ct)).ResponseStream;
 
             // Served as an attachment with the type found on upload, never one taken from the
             // client, under a policy that keeps the content from running in the app's origin.
@@ -39,7 +42,7 @@ public sealed class Endpoint(AppDbContext db, IAmazonS3 s3, RustFsSettings stora
             HttpContext.Response.Headers.ContentSecurityPolicy =
                 FileSignatures.DownloadContentSecurityPolicy;
             await Send.StreamAsync(
-                obj.ResponseStream,
+                content,
                 FileSignatures.DownloadName(file.FileName, contentType, "file"),
                 file.SizeBytes,
                 contentType,

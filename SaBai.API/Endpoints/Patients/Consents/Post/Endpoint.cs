@@ -1,13 +1,19 @@
 using FastEndpoints;
 using Microsoft.EntityFrameworkCore;
 using SaBai.API.Auth;
+using SaBai.API.Caching;
 using SaBai.API.Data;
 using SaBai.API.Domain;
 using SaBai.API.FaceRecognition;
 
 namespace SaBai.API.Endpoints.Patients.Consents.Post;
 
-public sealed class Endpoint(AppDbContext db, FaceStore faces, TimeProvider clock)
+public sealed class Endpoint(
+    AppDbContext db,
+    FaceStore faces,
+    TimeProvider clock,
+    CacheInvalidation cacheInvalidation
+)
     : Endpoint<Request, Response>
 {
     public override void Configure()
@@ -61,6 +67,8 @@ public sealed class Endpoint(AppDbContext db, FaceStore faces, TimeProvider cloc
             await db
                 .Patients.Where(x => x.Id == req.PatientId && x.LatestFaceId != null)
                 .ExecuteUpdateAsync(x => x.SetProperty(p => p.LatestFaceId, (string?)null), ct);
+            // Bypasses the change tracker, so remove the cached patient lists (patient lists show hasFace).
+            await cacheInvalidation.InvalidateAsync([typeof(Patient)]);
         }
 
         await Send.CreatedAtAsync<Get.Endpoint>(

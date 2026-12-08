@@ -1,13 +1,34 @@
 using FastEndpoints;
 using Microsoft.EntityFrameworkCore;
 using SaBai.API.Auth;
+using SaBai.API.Caching;
 using SaBai.API.Data;
 using SaBai.API.Domain;
 
 namespace SaBai.API.Endpoints.Patients.WithLatestVisit.Get;
 
-public sealed class Endpoint(AppDbContext db) : EndpointWithoutRequest<Response>
+public sealed class Endpoint(SharedReads cache)
+    : EndpointWithoutRequest<Response>
 {
+    /// <summary>
+    /// What the list is read from, including everything <see cref="VisitJourney"/> looks at: a
+    /// write to any of these refreshes it.
+    /// </summary>
+    internal static readonly Type[] DependsOn =
+    [
+        typeof(Domain.Patient),
+        typeof(Domain.VillageCode),
+        typeof(Domain.Visit),
+        typeof(Domain.PatientTag),
+        typeof(Domain.Tag),
+        typeof(Domain.Vitals),
+        typeof(Domain.Eyesight),
+        typeof(Domain.DentalConsult),
+        typeof(Domain.Consult),
+        typeof(Domain.Referral),
+        typeof(Domain.Order),
+    ];
+
     public override void Configure()
     {
         Get("/patients/with-latest-visit");
@@ -19,7 +40,20 @@ public sealed class Endpoint(AppDbContext db) : EndpointWithoutRequest<Response>
         Summary(s => s.Summary = "List patients with their latest visit");
     }
 
-    public override async Task HandleAsync(CancellationToken ct)
+    // Every station worklist and the registration search load this whole list, so one read is
+    // shared by all the devices asking for it until something it shows changes.
+    public override async Task HandleAsync(CancellationToken ct) =>
+        await Send.OkAsync(
+            await cache.GetOrReadAsync(
+                "patients/with-latest-visit",
+                DependsOn,
+                ReadAsync,
+                ct
+            ),
+            ct
+        );
+
+    private static async Task<Response> ReadAsync(AppDbContext db, CancellationToken ct)
     {
         var rows = await db
             .Patients.AsNoTracking()
@@ -45,7 +79,7 @@ public sealed class Endpoint(AppDbContext db) : EndpointWithoutRequest<Response>
             })
             .ToListAsync(ct);
         var patientIds = rows.Select(x => x.Id).ToArray();
-        var latest = await LatestVisitsAsync(patientIds, ct);
+        var latest = await LatestVisitsAsync(db, patientIds, ct);
         var journeys = await VisitJourney.ForVisitsAsync(
             db.Visits,
             [.. latest.Values.Select(x => x.Id)],
@@ -92,10 +126,11 @@ public sealed class Endpoint(AppDbContext db) : EndpointWithoutRequest<Response>
             ))
             .ToList();
 
-        await Send.OkAsync(new Response(patients), ct);
+        return new Response(patients);
     }
 
-    private async Task<Dictionary<Guid, LatestVisit>> LatestVisitsAsync(
+    private static async Task<Dictionary<Guid, LatestVisit>> LatestVisitsAsync(
+        AppDbContext db,
         Guid[] patientIds,
         CancellationToken ct
     )

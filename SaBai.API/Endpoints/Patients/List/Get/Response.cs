@@ -1,8 +1,11 @@
+using System.ComponentModel;
 using SaBai.API.Domain;
 
 namespace SaBai.API.Endpoints.Patients.List.Get;
 
+// Cached in HybridCache and never changed once built: kept as is instead of copied per read.
 /// <summary>Patients ordered by id.</summary>
+[ImmutableObject(true)]
 public sealed record Response(IReadOnlyList<Item> Patients);
 
 /// <summary>A patient row including display id and latest visit.</summary>

@@ -1,11 +1,14 @@
 using FastEndpoints;
 using Microsoft.EntityFrameworkCore;
 using SaBai.API.Auth;
+using SaBai.API.Caching;
 using SaBai.API.Data;
+using SaBai.API.Domain;
 
 namespace SaBai.API.Endpoints.ReferralRuns.List.Get;
 
-public sealed class Endpoint(AppDbContext db) : EndpointWithoutRequest<List<Response>>
+public sealed class Endpoint(SharedReads cache)
+    : EndpointWithoutRequest<List<Response>>
 {
     public override void Configure()
     {
@@ -16,7 +19,18 @@ public sealed class Endpoint(AppDbContext db) : EndpointWithoutRequest<List<Resp
         );
     }
 
-    public override async Task HandleAsync(CancellationToken ct)
+    public override async Task HandleAsync(CancellationToken ct) =>
+        await Send.OkAsync(
+            await cache.GetOrReadAsync(
+                "referral-runs",
+                [typeof(ReferralRun), typeof(Referral)],
+                ReadAsync,
+                ct
+            ),
+            ct
+        );
+
+    private static async Task<List<Response>> ReadAsync(AppDbContext db, CancellationToken ct)
     {
         var runs = await db
             .ReferralRuns.AsNoTracking()
@@ -34,6 +48,6 @@ public sealed class Endpoint(AppDbContext db) : EndpointWithoutRequest<List<Resp
             ))
             .ToListAsync(ct);
 
-        await Send.OkAsync(runs, ct);
+        return runs;
     }
 }

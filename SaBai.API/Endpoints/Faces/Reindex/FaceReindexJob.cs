@@ -54,6 +54,7 @@ public sealed class FaceReindexJob(
     IAmazonS3 s3,
     RustFsSettings storage,
     TimeProvider clock,
+    SaBai.API.Caching.CacheInvalidation cacheInvalidation,
     IHostApplicationLifetime lifetime,
     ILogger<FaceReindexJob> logger
 )
@@ -201,7 +202,7 @@ public sealed class FaceReindexJob(
                     // In the store but not flagged on the patient (the flag drives "has a face").
                     if (patient.LatestFaceId is null)
                     {
-                        await SetLatestFaceAsync(db, patient.Id, faceId, ct);
+                        await SetLatestFaceAsync(db, cacheInvalidation, patient.Id, faceId, ct);
                     }
 
                     Count(ref _alreadyIndexed);
@@ -253,7 +254,7 @@ public sealed class FaceReindexJob(
         // photo was analysed has already removed the patient's faces, so remove this one too.
         if (
             !await BiometricConsent.IsGrantedAsync(db, patient.Id, ct)
-            || await SetLatestFaceAsync(db, patient.Id, stored.FaceId, ct) == 0
+            || await SetLatestFaceAsync(db, cacheInvalidation, patient.Id, stored.FaceId, ct) == 0
         )
         {
             await store.DeleteFaceAsync(stored.FaceId, ct);
@@ -268,17 +269,21 @@ public sealed class FaceReindexJob(
     /// A bulk update, as when consent is withdrawn: the face reference is not an edit of the
     /// patient's details, so it does not bump the row version or write an audit entry.
     /// </summary>
-    private static Task<int> SetLatestFaceAsync(
+    private static async Task<int> SetLatestFaceAsync(
         AppDbContext db,
+        SaBai.API.Caching.CacheInvalidation cacheInvalidation,
         Guid patientId,
         Guid faceId,
         CancellationToken ct
     )
     {
         var value = faceId.ToString();
-        return db
+        var updated = await db
             .Patients.Where(x => x.Id == patientId)
             .ExecuteUpdateAsync(x => x.SetProperty(p => p.LatestFaceId, value), ct);
+        // Bypasses the change tracker, so remove the cached patient lists (patient lists show hasFace).
+        await cacheInvalidation.InvalidateAsync([typeof(Domain.Patient)]);
+        return updated;
     }
 
     private async Task<RgbImage> ReadPhotoAsync(string key, CancellationToken ct)

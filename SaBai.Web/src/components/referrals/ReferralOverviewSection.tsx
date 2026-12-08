@@ -48,6 +48,7 @@ export function ReferralOverviewSection({
   referral: ReferralOverview;
 }) {
   const cards = CARDS.filter((card) => referral[card.field]);
+  const ageYears = calculateAge(referral.patientDateOfBirth);
 
   return (
     <>
@@ -69,13 +70,14 @@ export function ReferralOverviewSection({
             />
             {referral.patientCode}
           </p>
+          <p className="mt-1 text-sm text-slate-600">{ageYears} yrs</p>
         </div>
       </div>
 
       <dl className="divide-y divide-slate-100">
+        <DetailRow label="Age">{ageYears} years</DetailRow>
         <DetailRow label="Date of Birth">
-          {new Date(referral.patientDateOfBirth).toLocaleDateString()} (
-          {calculateAge(referral.patientDateOfBirth)} years)
+          {new Date(referral.patientDateOfBirth).toLocaleDateString()}
         </DetailRow>
         <DetailRow label="Phone Number">
           {referral.patientContactNo || <Placeholder text="Not recorded" />}

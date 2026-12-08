@@ -249,3 +249,12 @@ set elsewhere. Both now round-trip it. A Nuxt dental save that was queued *befor
 lacks the id and will clear the photo when it replays.
 
 Reviewed through `d1415de`. Later upstream merges are for the next run.
+
+## After `d1415de`
+
+- #519 (age and gender on the patient overview), upstream `main` `0e6f15a`: ported into `SaBai.Web`
+  (patient page subtitle "age yrs • gender", referral overview shows age; Date of Birth no longer
+  repeats it). The Nuxt patient banner already showed both. **Not ported:** the Gender row on the
+  referral overview, because the referral responses carry no patient gender (needs an additive
+  `PatientGender` on the referral reads, owner's decision). The synced commit stays at `d1415de`
+  until that is decided.

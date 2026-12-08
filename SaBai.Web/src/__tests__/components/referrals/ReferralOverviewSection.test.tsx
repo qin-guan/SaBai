@@ -24,6 +24,9 @@ const REFERRAL = {
   referredFor: "Chronic",
   referralSummary: "",
   referralNotes: "",
+  kind: "Medical",
+  priority: null,
+  recommendedFacility: null,
   patientCode: "SB0012",
 } as ReferralOverview;
 
@@ -62,5 +65,39 @@ describe("ReferralOverviewSection", () => {
     const dobRow = screen.getByText("Date of Birth").parentElement!;
     expect(dobRow).toHaveTextContent(DATE_OF_BIRTH.toLocaleDateString());
     expect(dobRow).not.toHaveTextContent(/years/);
+  });
+
+  it("shows the dental badge, priority and recommended facility of a dental referral", () => {
+    renderWithQueryClient(
+      <ReferralOverviewSection
+        referral={{
+          ...REFERRAL,
+          kind: "Dental",
+          priority: "Early",
+          recommendedFacility: "Provincial Dental Clinic",
+        }}
+      />,
+    );
+
+    expect(
+      within(screen.getByText("Referral Type").parentElement!).getByText(
+        "Dental",
+      ),
+    ).toBeInTheDocument();
+    expect(
+      within(screen.getByText("Priority").parentElement!).getByText("Early"),
+    ).toBeInTheDocument();
+    expect(
+      within(screen.getByText("Recommended Facility").parentElement!).getByText(
+        "Provincial Dental Clinic",
+      ),
+    ).toBeInTheDocument();
+  });
+
+  it("leaves out priority and facility when a referral has none", () => {
+    renderWithQueryClient(<ReferralOverviewSection referral={REFERRAL} />);
+
+    expect(screen.queryByText("Priority")).not.toBeInTheDocument();
+    expect(screen.queryByText("Recommended Facility")).not.toBeInTheDocument();
   });
 });

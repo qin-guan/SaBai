@@ -35,7 +35,8 @@ function ReferralsPage() {
     if (!referrals || referrals.length === 0) {
       return (
         <div className="p-12 text-center text-slate-500">
-          No referrals yet. Referrals made during consults will appear here.
+          No referrals yet. Referrals made during consults or dental visits will
+          appear here.
         </div>
       );
     }

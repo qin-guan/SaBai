@@ -127,7 +127,7 @@ describe("ReferralsPage", () => {
     // Then - the empty state says referrals come from consults
     expect(
       await screen.findByText(
-        "No referrals yet. Referrals made during consults will appear here.",
+        "No referrals yet. Referrals made during consults or dental visits will appear here.",
       ),
     ).toBeInTheDocument();
   });
@@ -175,6 +175,58 @@ describe("ReferralsPage", () => {
     const second = within(rows[1]);
     expect(second.getByText("Bus run: Not scheduled")).toBeInTheDocument();
     expect(second.queryByText("Chest X-ray")).not.toBeInTheDocument();
+  });
+
+  it("lists a dental referral with its kind, priority, facility and dental consult date", async () => {
+    // Given - a dental referral has no doctor or consult
+    mocks.list.data = [
+      {
+        ...MOCK_REFERRALS[1],
+        id: "44444444-0000-4000-8000-000000000020",
+        kind: "Dental",
+        consultId: null,
+        doctorId: null,
+        dentalConsultId: "e0000000-0000-4000-8000-000000000001",
+        visitId: "f0000000-0000-4000-8000-000000000001",
+        priority: "Urgent",
+        recommendedFacility: "Provincial Dental Clinic",
+        referredFor: "Extraction",
+        patientName: "Dental Dee",
+        consultDate: "2026-10-13T08:30:00",
+      },
+      ...MOCK_REFERRALS,
+    ];
+    renderWithQueryClient(<ReferralsPage />);
+    await screen.findByRole("table");
+    const rows = getBodyRows();
+
+    // Then - the dental row is badged and shows the dental details
+    const dental = within(rows[0]);
+    expect(dental.getByText("Dental")).toBeInTheDocument();
+    expect(dental.getByText("Referred for: Extraction")).toBeInTheDocument();
+    expect(dental.getByText("Priority: Urgent")).toBeInTheDocument();
+    expect(
+      dental.getByText("Recommended facility: Provincial Dental Clinic"),
+    ).toBeInTheDocument();
+    expect(dental.getByText(/Dental consult on:/)).toBeInTheDocument();
+    expect(
+      dental.getByRole("link", { name: "Referral Details" }),
+    ).toHaveAttribute(
+      "href",
+      "/referrals/44444444-0000-4000-8000-000000000020",
+    );
+    expect(
+      dental.getByRole("link", { name: "Go to dental consultation" }),
+    ).toHaveAttribute("href", "/dental/a0000000-0000-4000-8000-000000000034");
+    expect(
+      dental.getByRole("button", { name: "Download Referral PDF" }),
+    ).toBeInTheDocument();
+
+    // and a medical referral has no badge, priority or facility
+    const medical = within(rows[1]);
+    expect(medical.queryByText("Dental")).not.toBeInTheDocument();
+    expect(medical.queryByText(/Priority:/)).not.toBeInTheDocument();
+    expect(medical.queryByText(/Recommended facility/)).not.toBeInTheDocument();
   });
 
   it("has a PDF download button on every referral", async () => {

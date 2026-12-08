@@ -2,8 +2,6 @@ import type {
   SaBaiAPIDomainAbsentPresentKey,
   SaBaiAPIDomainBrushingFrequencyKey,
   SaBaiAPIDomainCariesStatusKey,
-  SaBaiAPIDomainDentalReferralPriorityKey,
-  SaBaiAPIDomainDentalReferralTypeKey,
   SaBaiAPIDomainFacialSymmetryKey,
   SaBaiAPIDomainGingivalConditionKey,
   SaBaiAPIDomainLymphadenopathyKey,
@@ -98,20 +96,16 @@ const MALOCCLUSION: Option<SaBaiAPIDomainMalocclusionKey>[] = [
   { label: "Suspected", value: "Suspected" },
 ];
 
-export const REFERRED_FOR: Option<SaBaiAPIDomainDentalReferralTypeKey>[] = [
+/**
+ * Common reasons for a dental referral. The API stores the reason as free text, so these
+ * are shortcuts: "Other" lets the dentist type their own.
+ */
+export const REFERRED_FOR = [
   { label: "Restorative", value: "Restorative" },
   { label: "Extraction", value: "Extraction" },
   { label: "Perio", value: "Perio" },
   { label: "Other", value: "Other" },
-  { label: "Not referred", value: "NotReferred" },
-];
-
-export const REFERRAL_PRIORITY: Option<SaBaiAPIDomainDentalReferralPriorityKey>[] =
-  [
-    { label: "Urgent", value: "Urgent" },
-    { label: "Early", value: "Early" },
-    { label: "Routine", value: "Routine" },
-  ];
+] as const satisfies readonly Option[];
 
 /** Dental history questions answered with Yes / No / Unknown. */
 export const HISTORY_YES_NO_UNKNOWN = [

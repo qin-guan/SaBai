@@ -156,6 +156,11 @@ function ReferralDetailsPage() {
           <DetailRow label="Referral Date">
             {formatVisitDate(referral.createdAt)}
           </DetailRow>
+          {referral.kind === "Dental" && (
+            <DetailRow label="Dental Consult Date">
+              {formatVisitDate(referral.consultDate)}
+            </DetailRow>
+          )}
           <DetailRow label="Referral Outcome">
             {isEditing ? (
               <div className="space-y-2">
@@ -207,13 +212,24 @@ function ReferralDetailsPage() {
             )}
           </DetailRow>
           <DetailRow label="Consultation">
-            <Link
-              href={paths.consultsDetail(referral.patientId)}
-              className="inline-flex items-center gap-2 rounded-lg border border-indigo-600 px-3 py-2 text-sm text-indigo-600 transition hover:bg-indigo-50"
-            >
-              <HiOutlineEye className="h-5 w-5" />
-              Go to patient&apos;s consults
-            </Link>
+            <div className="flex flex-wrap gap-2">
+              {referral.kind === "Dental" && (
+                <Link
+                  href={paths.dentalDetail(referral.patientId)}
+                  className="inline-flex items-center gap-2 rounded-lg border border-indigo-600 px-3 py-2 text-sm text-indigo-600 transition hover:bg-indigo-50"
+                >
+                  <HiOutlineEye className="h-5 w-5" />
+                  Go to dental consultation
+                </Link>
+              )}
+              <Link
+                href={paths.consultsDetail(referral.patientId)}
+                className="inline-flex items-center gap-2 rounded-lg border border-indigo-600 px-3 py-2 text-sm text-indigo-600 transition hover:bg-indigo-50"
+              >
+                <HiOutlineEye className="h-5 w-5" />
+                Go to patient&apos;s consults
+              </Link>
+            </div>
           </DetailRow>
         </dl>
       </div>

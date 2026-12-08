@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { useForm, FormProvider } from "react-hook-form";
 import toast from "react-hot-toast";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
@@ -16,6 +16,15 @@ import { RHFInput } from "@/components/interactive/RHF/RHFInput";
 import { RHFDropdown } from "@/components/interactive/RHF/RHFDropdown";
 import { Button } from "@/components/interactive/Button/Button";
 import { WebcamInput } from "@/components/interactive/inputs/WebcamInput";
+import {
+  PatientRegistrationFields,
+  isPediatricDob,
+} from "@/components/patient/PatientRegistrationFields";
+import {
+  toRegistrationFormValues,
+  toRegistrationPatch,
+  type RegistrationFormValues,
+} from "@/lib/mappers/patient.mapper";
 import { toDateInputValue } from "@/lib/utils/patient";
 
 type Patient = SaBaiAPIEndpointsPatientsGetResponse;
@@ -30,7 +39,7 @@ type EditPatientFormValues = {
   hasPoorCard: boolean;
   hasBS2Card: boolean;
   hasSabaiCard: boolean;
-};
+} & RegistrationFormValues;
 
 /**
  * Reusable form for editing an existing patient's details. Prefills
@@ -47,8 +56,15 @@ export default function EditPatientForm({
 }) {
   const [newPhoto, setNewPhoto] = useState<string | null>(null);
 
+  // Registration values as loaded; only what differs from them is sent.
+  const initialRegistration = useMemo(
+    () => toRegistrationFormValues(patient),
+    [patient],
+  );
+
   const form = useForm<EditPatientFormValues>({
     defaultValues: {
+      ...initialRegistration,
       name: patient.name,
       identificationNumber: patient.identificationNumber ?? "",
       contactNo: patient.contactNo ?? "",
@@ -83,12 +99,17 @@ export default function EditPatientForm({
           hasPoorCard: data.hasPoorCard,
           hasBS2Card: data.hasBS2Card,
           hasSabaiCard: data.hasSabaiCard,
+          ...toRegistrationPatch(data, initialRegistration, {
+            gender: data.gender,
+            pediatric: isPediatricDob(data.dateOfBirth),
+          }),
         },
       });
     } catch (error) {
       console.error("Error updating patient:", error);
-      // Surface a known conflict (duplicate ID) directly; fall back to a
-      // generic message otherwise.
+      // Surface a known conflict directly (a duplicate ID, or registration
+      // fields on a patient with no visit); fall back to a generic message
+      // otherwise.
       toast.error(
         getApiErrorStatus(error) === 409
           ? getApiErrorMessage(
@@ -192,6 +213,8 @@ export default function EditPatientForm({
             className="flex flex-row-reverse"
           />
         </div>
+
+        <PatientRegistrationFields />
 
         <div className="border-t border-slate-100 pt-6">
           <h3 className="mb-1 text-sm font-semibold text-slate-700">

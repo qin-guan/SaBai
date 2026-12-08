@@ -98,6 +98,9 @@ const MOCK_REFERRAL = {
   followUp: false,
   doctorsUpdated: false,
   consultId: "c0000000-0000-4000-8000-000000000005",
+  kind: "Medical",
+  priority: null,
+  recommendedFacility: null,
   createdAt: "2026-10-12T09:00:00",
   consultDate: "2026-10-12T08:30:00",
   patientId: PATIENT_ID,
@@ -170,6 +173,42 @@ describe("ReferralDetailsPage", () => {
     expect(
       screen.getByRole("link", { name: "Go to patient's consults" }),
     ).toHaveAttribute("href", `/consults/${PATIENT_ID}`);
+  });
+
+  it("shows a dental referral without a consult or doctor, with its dental details", async () => {
+    // Given - a dental referral: no consult, no doctor
+    mocks.referral = {
+      data: {
+        ...MOCK_REFERRAL,
+        kind: "Dental",
+        consultId: null,
+        doctorId: null,
+        doctorNickname: null,
+        dentalConsultId: "e0000000-0000-4000-8000-000000000001",
+        priority: "Urgent",
+        recommendedFacility: "Provincial Dental Clinic",
+        patientDateOfBirth: "2000-01-01T00:00:00Z",
+        patientGender: "female",
+      },
+      loading: false,
+      error: false,
+    };
+    renderPage();
+
+    // Then - the page renders with the dental details and links
+    await screen.findByRole("heading", { name: "Referral Details" });
+    expect(screen.getByText("Priority")).toBeInTheDocument();
+    expect(screen.getByText("Provincial Dental Clinic")).toBeInTheDocument();
+    expect(screen.getByText("Dental Consult Date")).toBeInTheDocument();
+    expect(
+      screen.getByRole("link", { name: "Go to dental consultation" }),
+    ).toHaveAttribute("href", `/dental/${PATIENT_ID}`);
+    expect(screen.getByText("Referral Party")).toBeInTheDocument();
+    expect(screen.getByText("Money")).toBeInTheDocument();
+    expect(screen.getByText("Referral Booth")).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Download Referral PDF" }),
+    ).toBeInTheDocument();
   });
 
   it("shows the referral party section with its fields", async () => {

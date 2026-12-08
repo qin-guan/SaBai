@@ -23,6 +23,7 @@ import { getApiErrorMessage, getApiErrorStatus } from "@/lib/api/errors";
 import LoadingSpinner from "@/components/LoadingSpinner";
 import { Button } from "@/components/interactive/Button/Button";
 import { DentalAttachments } from "./DentalAttachments";
+import { DentalReferrals } from "./DentalReferrals";
 import { MouthPhotoSection } from "./MouthPhotoSection";
 import {
   BRUSHING_FREQUENCY,
@@ -31,8 +32,6 @@ import {
   HISTORY_YES_NO_UNKNOWN,
   INTRAORAL_EXAM,
   Option,
-  REFERRAL_PRIORITY,
-  REFERRED_FOR,
   SUGAR_CONSUMPTION,
   TREATMENTS,
   TREATMENT_STATUS,
@@ -47,15 +46,8 @@ type ChoiceName =
   | (typeof EXTRAORAL_EXAM)[number]["name"]
   | (typeof INTRAORAL_EXAM)[number]["name"]
   | "brushingFrequency"
-  | "sugarConsumption"
-  | "referredFor"
-  | "referralPriority";
-type TextName =
-  | "otherDentalHistory"
-  | "chiefComplaint"
-  | "referralNotes"
-  | "recommendedFacility"
-  | "remarks";
+  | "sugarConsumption";
+type TextName = "otherDentalHistory" | "chiefComplaint" | "remarks";
 
 /**
  * Every answer is held as a string so chips, selects and inputs share one shape;
@@ -84,14 +76,10 @@ const CHOICE_NAMES: ChoiceName[] = [
   ...INTRAORAL_EXAM.map((q) => q.name),
   "brushingFrequency",
   "sugarConsumption",
-  "referredFor",
-  "referralPriority",
 ];
 const TEXT_NAMES: TextName[] = [
   "otherDentalHistory",
   "chiefComplaint",
-  "referralNotes",
-  "recommendedFacility",
   "remarks",
 ];
 
@@ -169,7 +157,7 @@ const SECTIONS = [
     title: "Treatment Provided",
     tab: "Treatment Provided",
   },
-  { id: "referral", title: "Referral", tab: "Referral" },
+  { id: "referral", title: "Referrals", tab: "Referrals" },
   { id: "remarks", title: "Remarks", tab: "Remarks" },
 ] as const;
 
@@ -355,12 +343,15 @@ function DentalFields({
   patientId,
   visitId,
   isSaved,
+  dentalConsultId,
   savedImageFileId,
 }: {
   patientId: string;
   visitId: string;
   /** Whether this visit's dental consultation has been saved (attachments need it). */
   isSaved: boolean;
+  /** Id of the saved dental consultation (referrals hang off it). */
+  dentalConsultId: string | undefined;
   savedImageFileId: string;
 }) {
   return (
@@ -489,28 +480,7 @@ function DentalFields({
       </Card>
 
       <Card index={7}>
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-          <ChipGroup
-            name="referredFor"
-            label="Referred for"
-            options={REFERRED_FOR}
-          />
-          <ChipGroup
-            name="referralPriority"
-            label="Priority"
-            options={REFERRAL_PRIORITY}
-          />
-          <TextField
-            name="referralNotes"
-            label="Referral notes"
-            placeholder="e.g. Deep caries, needs restorative treatment"
-          />
-          <TextField
-            name="recommendedFacility"
-            label="Recommended facility"
-            placeholder="e.g. Provincial Dental Clinic"
-          />
-        </div>
+        <DentalReferrals visitId={visitId} dentalConsultId={dentalConsultId} />
       </Card>
 
       <Card index={8}>
@@ -628,6 +598,7 @@ export function DentalForm({
           patientId={patientId}
           visitId={visitId}
           isSaved={!!data}
+          dentalConsultId={data?.id}
           savedImageFileId={data?.imageFileId ?? ""}
         />
         <div className="mt-6 flex items-center justify-between gap-4">

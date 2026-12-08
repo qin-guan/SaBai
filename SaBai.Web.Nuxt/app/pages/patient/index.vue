@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { PhCaretRight, PhEye, PhEyeSlash, PhScan } from '@phosphor-icons/vue'
+import { PhCaretRight, PhScan } from '@phosphor-icons/vue'
 import { useIntervalFn } from '@vueuse/core'
 import type { PatientJourneyStatus, StationKey } from '~/utils/journey'
 import type { TagMatchMode } from '~/utils/patient'
@@ -279,11 +279,11 @@ const dateOf = (date: string) => (isRecentVisit(date, now.value) ? timeOf(date) 
 /*
  * Rows show only what a station needs to pick the next patient: name, ID,
  * age/sex, allergy and the journey. Arrival time, time in clinic and tags
- * stay hidden until asked for with the one "Arrival & tags" switch in the bar
- * above the list (remembered on this device), which reveals them on every row
- * as plain text. Rows carry no control of their own for it, so a row's only
+ * stay hidden until asked for with the "Show arrival time & tags" switch in
+ * the list's "Filter & view" menu (remembered on this device), which reveals
+ * them on every row as plain text. Rows carry no control of their own for it, so a row's only
  * targets are the row itself (opens the patient) and the journey steps; tags
- * are filtered from the bar, not from each row.
+ * are filtered from that menu, not from each row.
  */
 const { open: showDetails, toggle: toggleDetails } = usePersistedToggle('patient-list-details', false)
 
@@ -347,47 +347,8 @@ const gridCols = 'md:grid-cols-[2.5rem_minmax(0,1fr)_minmax(16rem,24rem)_auto]'
       </NuxtLink>
     </nav>
 
-    <!-- Inline multiselect filter bar for tags and visit journey statuses -->
-    <div class="flex flex-wrap items-center justify-between gap-2 border border-border bg-card p-2">
-      <div class="flex flex-wrap items-center gap-2">
-        <TagFilter
-          v-model="selectedTags"
-          v-model:match-mode="tagMatchMode"
-          :available-tags="availablePatientTags"
-        />
-        <StatusFilter
-          v-model="selectedStatuses"
-          :options="PATIENT_JOURNEY_STATUS_OPTIONS"
-          label="Status"
-        />
-      </div>
-      <div class="flex flex-wrap items-center gap-2">
-        <Button
-          v-if="hasActiveFilters"
-          variant="ghost"
-          size="sm"
-          @click="clearFilters"
-        >
-          Clear filters
-        </Button>
-        <!-- A quiet text toggle: it is a view option, not an action, so it carries no box of its own. -->
-        <Button
-          variant="ghost"
-          size="sm"
-          role="switch"
-          :aria-checked="showDetails"
-          class="font-normal"
-          :class="showDetails ? 'text-primary' : 'text-muted-foreground'"
-          :title="showDetails ? 'Hide arrival time and tags on every row' : 'Show arrival time and tags on every row'"
-          @click="toggleDetails"
-        >
-          <component :is="showDetails ? PhEye : PhEyeSlash" :weight="showDetails ? 'fill' : 'regular'" aria-hidden="true" /> Arrival &amp; tags
-        </Button>
-      </div>
-    </div>
-
     <AppPanel
-      v-for="section in sections"
+      v-for="(section, index) in sections"
       :key="section.key"
       :title="section.title"
       :description="section.description"
@@ -395,10 +356,24 @@ const gridCols = 'md:grid-cols-[2.5rem_minmax(0,1fr)_minmax(16rem,24rem)_auto]'
       :default-open="section.defaultOpen"
       flush
     >
+      <!--
+        Filters and row options live behind one button in the list's own
+        header (the first section's), so no toolbar sits above the list.
+      -->
+      <template v-if="index === 0" #actions>
+        <PatientListOptions
+          v-model:tags="selectedTags"
+          v-model:match-mode="tagMatchMode"
+          v-model:statuses="selectedStatuses"
+          :available-tags="availablePatientTags"
+          :show-details="showDetails"
+          @toggle-details="toggleDetails"
+        />
+      </template>
       <StateMessage v-if="isError" kind="error" :message="describeLoadError(error, 'Couldn\'t load patients.')" />
       <StateMessage v-else-if="isLoading" kind="loading" message="Loading patients…" />
       <template v-else>
-        <!-- Column headings (tablet and up); the filters are in the bar above. -->
+        <!-- Column headings (tablet and up); filters are in the header menu. -->
         <div
           v-if="section.rows.length > 0"
           class="sticky top-[var(--app-header-h)] z-[2] hidden items-center gap-x-3 border-b border-input bg-band px-3 py-1.5 text-xs font-semibold text-chrome md:grid"

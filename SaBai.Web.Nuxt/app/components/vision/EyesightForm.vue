@@ -11,13 +11,15 @@ import { createEyesight, updateEyesight, type EyesightFields } from '~/offline/m
  * Full eyesight record for a visit (acuity, pinhole, astigmatism, prescribed
  * glasses, comments). Acuity/pinhole fields validate after first blur and then
  * live, so errors show before Save and clear once the input is valid. The
- * optional guided test (`SnellenGuide`) fills the acuity and pinhole fields.
+ * optional guided test (`SnellenGuide`) fills the acuity and pinhole fields, or (after glasses) only the after-glasses fields.
  */
 const props = defineProps<{ visitId: string, patientId?: string, patientName?: string }>()
 
 type Key = keyof EyesightFormValues
 
 const VALIDATORS: Partial<Record<Key, z.ZodType>> = {
+  leftEyeDegreeAfterGlasses: visualAcuitySchema,
+  rightEyeDegreeAfterGlasses: visualAcuitySchema,
   leftEyeDegree: visualAcuitySchema,
   rightEyeDegree: visualAcuitySchema,
   leftEyePinhole: pinholeSchema,
@@ -37,6 +39,13 @@ const SECTIONS: { title: string, fields: { name: Key, label: string, side: 'Righ
     fields: [
       { name: 'rightEyePinhole', label: 'Right Eye Pinhole', side: 'Right' },
       { name: 'leftEyePinhole', label: 'Left Eye Pinhole', side: 'Left' },
+    ],
+  },
+  {
+    title: 'Visual acuity after glasses',
+    fields: [
+      { name: 'rightEyeDegreeAfterGlasses', label: 'Right Eye After Glasses', side: 'Right' },
+      { name: 'leftEyeDegreeAfterGlasses', label: 'Left Eye After Glasses', side: 'Left' },
     ],
   },
   {
@@ -115,6 +124,9 @@ async function submit() {
   const fields: EyesightFields = {
     leftEyeDegree: data.leftEyeDegree || undefined,
     rightEyeDegree: data.rightEyeDegree || undefined,
+    // After-glasses: omitted = unchanged, '' = clears a saved reading.
+    leftEyeDegreeAfterGlasses: data.leftEyeDegreeAfterGlasses?.trim() ?? undefined,
+    rightEyeDegreeAfterGlasses: data.rightEyeDegreeAfterGlasses?.trim() ?? undefined,
     // An empty pinhole reading is sent as '' so it clears an older result.
     leftEyePinhole: data.leftEyePinhole ?? undefined,
     rightEyePinhole: data.rightEyePinhole ?? undefined,
@@ -150,14 +162,48 @@ async function submit() {
 useSaveShortcut(submit)
 const guard = useUnsavedChangesGuard(isDirty, { save: submit, discard: () => { form.value = { ...draft.discard() } } })
 
-const guideOpen = ref(false)
+/** Which guided test is open (null while closed), and what its target fields held when it opened. */
+const guide = ref<{ afterGlasses: boolean, current: GuideResults } | null>(null)
+
+function openGuide(afterGlasses = false) {
+  const v = form.value
+  guide.value = {
+    afterGlasses,
+    current: afterGlasses
+      ? {
+          rightEyeDegree: v.rightEyeDegreeAfterGlasses ?? '',
+          leftEyeDegree: v.leftEyeDegreeAfterGlasses ?? '',
+          rightEyePinhole: '',
+          leftEyePinhole: '',
+        }
+      : {
+          rightEyeDegree: v.rightEyeDegree ?? '',
+          leftEyeDegree: v.leftEyeDegree ?? '',
+          rightEyePinhole: v.rightEyePinhole ?? '',
+          leftEyePinhole: v.leftEyePinhole ?? '',
+        },
+  }
+}
 
 function applyGuide(values: Partial<GuideResults>) {
+  if (guide.value?.afterGlasses) {
+    // After-glasses results go only into the after-glasses fields.
+    if (values.rightEyeDegree !== undefined) {
+      form.value.rightEyeDegreeAfterGlasses = values.rightEyeDegree
+      touched.value.add('rightEyeDegreeAfterGlasses')
+    }
+    if (values.leftEyeDegree !== undefined) {
+      form.value.leftEyeDegreeAfterGlasses = values.leftEyeDegree
+      touched.value.add('leftEyeDegreeAfterGlasses')
+    }
+    guide.value = null
+    return
+  }
   for (const [key, value] of Object.entries(values) as [keyof GuideResults, string][]) {
     form.value[key] = value
     touched.value.add(key)
   }
-  guideOpen.value = false
+  guide.value = null
 }
 </script>
 
@@ -168,7 +214,7 @@ function applyGuide(values: Partial<GuideResults>) {
     <DraftNotice :restored-at="draft.restoredAt.value" @discard="form = draft.discard()" />
     <AppPanel title="Eyesight" description="Right eye first, then left (VA notation e.g. 6/9, 6/9-2, CF, HM, LP, NLP).">
       <template #actions>
-        <Button variant="outline" size="sm" @click="guideOpen = true">
+        <Button variant="outline" size="sm" @click="openGuide()">
           <PhEye aria-hidden="true" /> Guided test
         </Button>
       </template>
@@ -178,9 +224,19 @@ function applyGuide(values: Partial<GuideResults>) {
           :key="section.title"
           class="grid grid-cols-1 gap-3 py-3 first:pt-0 md:grid-cols-[12rem_1fr_1fr] md:items-start"
         >
-          <h3 class="text-[0.8125rem] font-bold text-chrome md:pt-6 touch:text-sm">
-            {{ section.title }}
-          </h3>
+          <div class="flex flex-col items-start gap-1.5 md:pt-6">
+            <h3 class="text-[0.8125rem] font-bold text-chrome touch:text-sm">
+              {{ section.title }}
+            </h3>
+            <Button
+              v-if="section.title === 'Visual acuity after glasses'"
+              variant="outline"
+              size="sm"
+              @click="openGuide(true)"
+            >
+              <PhEye aria-hidden="true" /> Guided test after glasses
+            </Button>
+          </div>
           <FormField
             v-for="field in section.fields"
             :key="field.name"
@@ -215,7 +271,13 @@ function applyGuide(values: Partial<GuideResults>) {
         {{ saving ? 'Saving…' : 'Save Records' }}
       </Button>
     </SaveBar>
-    <SnellenGuide v-if="guideOpen" :current="form" @apply="applyGuide" @close="guideOpen = false" />
+    <SnellenGuide
+      v-if="guide"
+      :current="guide.current"
+      :after-glasses="guide.afterGlasses"
+      @apply="applyGuide"
+      @close="guide = null"
+    />
     <UnsavedChangesDialog :guard="guard" what="the vision record" />
   </form>
 </template>

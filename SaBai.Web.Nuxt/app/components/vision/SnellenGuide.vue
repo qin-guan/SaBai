@@ -8,7 +8,12 @@ import { Button } from '@/components/ui/button'
  * with a tappable chart, and hands the readings back to the eyesight form.
  * Nothing is saved here — the form stays editable and is saved as usual.
  */
-const props = defineProps<{ current: GuideResults }>()
+const props = defineProps<{
+  /** What the form holds now, to show what a reading would replace. */
+  current: GuideResults
+  /** Measure corrected acuity with the fitted glasses, without a pinhole step. */
+  afterGlasses?: boolean
+}>()
 const emit = defineEmits<{ apply: [values: Partial<GuideResults>], close: [] }>()
 
 const state = ref<GuideState>(GUIDE_START)
@@ -51,10 +56,13 @@ function show(next: GuideState) {
 }
 
 function send(event: GuideEvent) {
-  const next = guideAdvance(state.value, event)
-  if (next === state.value)
+  const previous = state.value
+  let next = guideAdvance(previous, event)
+  if (next === previous)
     return
-  history.value.push(state.value)
+  if (props.afterGlasses && next.step.kind === 'pinhole')
+    next = guideAdvance(next, { type: 'skip' })
+  history.value.push(previous)
   show(next)
 }
 
@@ -220,7 +228,7 @@ const nothingMeasured = computed(() => Object.keys(toApply.value).length === 0)
 
 <template>
   <AppDialog
-    title="Guided vision test"
+    :title="afterGlasses ? 'Guided vision test after glasses' : 'Guided vision test'"
     :description="`Step ${progress.position} of ${progress.total} · ${progress.label}`"
     size="lg"
     @close="emit('close')"
@@ -232,9 +240,12 @@ const nothingMeasured = computed(() => Object.keys(toApply.value).length === 0)
         <h3 class="text-base font-bold text-chrome">
           Before you start
         </h3>
+        <p v-if="afterGlasses" class="font-semibold">
+          The patient must wear the fitted glasses throughout this test. Results go into the after-glasses fields.
+        </p>
         <ol class="flex list-decimal flex-col gap-1.5 pl-5">
-          <li>Seat or stand the patient <strong>6 metres</strong> from the tumbling-E chart, with the chart at eye level and well lit.</li>
-          <li>Have something to cover one eye (an occluder or the patient's own palm) and a <strong>pinhole</strong>.</li>
+          <li>Seat or stand the patient <strong>3 metres</strong> from the tumbling-E chart, with the chart at eye level and well lit.</li>
+          <li>Have something to cover one eye (an occluder or the patient's own palm)<template v-if="!afterGlasses"> and a <strong>pinhole</strong></template>.</li>
           <li>Teach the task on the biggest E: the patient points their fingers the same way the legs of the E point (up, down, left or right).</li>
           <li>Test the <strong>right eye first</strong>, then the left. The covered eye stays open and is not pressed on.</li>
         </ol>
@@ -396,9 +407,9 @@ const nothingMeasured = computed(() => Object.keys(toApply.value).length === 0)
                 Eye
               </th>
               <th scope="col" class="px-3 py-1.5 font-semibold">
-                Visual acuity
+                {{ afterGlasses ? 'Visual acuity after glasses' : 'Visual acuity' }}
               </th>
-              <th scope="col" class="px-3 py-1.5 font-semibold">
+              <th v-if="!afterGlasses" scope="col" class="px-3 py-1.5 font-semibold">
                 Pinhole
               </th>
             </tr>
@@ -409,7 +420,7 @@ const nothingMeasured = computed(() => Object.keys(toApply.value).length === 0)
                 {{ row.label }}
                 <span v-if="!row.measured" class="block text-xs font-normal text-muted-foreground touch:text-sm">Skipped — form left as it is</span>
               </th>
-              <td v-for="(cell, i) in [row.acuity, row.pinhole]" :key="i" class="px-3 py-2">
+              <td v-for="(cell, i) in (afterGlasses ? [row.acuity] : [row.acuity, row.pinhole])" :key="i" class="px-3 py-2">
                 <span v-if="cell.value" class="font-mono text-base font-bold">{{ cell.value }}</span>
                 <span v-else class="text-muted-foreground">{{ cell.blank }}</span>
                 <span v-if="cell.replaces" class="block text-xs text-warning touch:text-sm">

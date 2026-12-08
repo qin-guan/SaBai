@@ -391,6 +391,8 @@ function eyesightRecord(vars: SaveEyesightVars, old: VisitEyesight | undefined):
     visitId: vars.visitId,
     leftEyeDegree: null,
     rightEyeDegree: null,
+    leftEyeDegreeAfterGlasses: null,
+    rightEyeDegreeAfterGlasses: null,
     leftEyePinhole: null,
     rightEyePinhole: null,
     leftAstigmatism: null,
@@ -399,7 +401,17 @@ function eyesightRecord(vars: SaveEyesightVars, old: VisitEyesight | undefined):
     leftPrescribedGlassesDegree: null,
     rightPrescribedGlassesDegree: null,
   }
-  return { ...blank, ...old, ...definedFields(vars.fields), id: old?.id ?? vars.id, visitId: vars.visitId } as VisitEyesight
+  const fields = definedFields(vars.fields)
+  // Records cached or queued before the after-glasses fields existed lack them (treated as unchanged/null);
+  // an empty string clears the reading, so the cached copy holds null like the server's.
+  for (const key of ['leftEyeDegreeAfterGlasses', 'rightEyeDegreeAfterGlasses'] as const) {
+    if (fields[key] === '')
+      fields[key] = null as unknown as undefined
+  }
+  const merged = { ...blank, ...old, ...fields, id: old?.id ?? vars.id, visitId: vars.visitId } as VisitEyesight
+  merged.leftEyeDegreeAfterGlasses ??= null
+  merged.rightEyeDegreeAfterGlasses ??= null
+  return merged
 }
 
 function applyEyesight(vars: SaveEyesightVars, queryClient: QueryClient) {

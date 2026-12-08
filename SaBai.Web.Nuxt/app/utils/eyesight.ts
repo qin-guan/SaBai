@@ -45,6 +45,8 @@ export function schemaError(schema: z.ZodType, value: unknown): string | null {
 }
 
 export type EyesightFormValues = {
+  rightEyeDegreeAfterGlasses: string;
+  leftEyeDegreeAfterGlasses: string;
   leftEyeDegree: string;
   rightEyeDegree: string;
   leftEyePinhole: string;
@@ -57,6 +59,8 @@ export type EyesightFormValues = {
 };
 
 export const BLANK_EYESIGHT: EyesightFormValues = {
+  rightEyeDegreeAfterGlasses: "",
+  leftEyeDegreeAfterGlasses: "",
   leftEyeDegree: "",
   rightEyeDegree: "",
   leftEyePinhole: "",
@@ -73,10 +77,12 @@ type EyeReadings = {
   rightEyeDegree?: string | null;
   leftEyePinhole?: string | null;
   rightEyePinhole?: string | null;
+  leftEyeDegreeAfterGlasses?: string | null;
+  rightEyeDegreeAfterGlasses?: string | null;
 };
 
 /**
- * Eyes whose recorded reading (unaided or pinhole) is `code`, as "Right eye" /
+ * Eyes whose recorded reading (unaided, pinhole or after glasses) is `code`, as "Right eye" /
  * "Left eye". Used to flag NLP (no light perception) and HM (hand movement
  * only) findings on the consult summary.
  */
@@ -85,9 +91,9 @@ export function eyesWithReading(eyesight: EyeReadings | null | undefined, code: 
     return [];
   const is = (value?: string | null) => value?.trim().toUpperCase() === code;
   const eyes: string[] = [];
-  if (is(eyesight.rightEyeDegree) || is(eyesight.rightEyePinhole))
+  if (is(eyesight.rightEyeDegree) || is(eyesight.rightEyePinhole) || is(eyesight.rightEyeDegreeAfterGlasses))
     eyes.push("Right eye");
-  if (is(eyesight.leftEyeDegree) || is(eyesight.leftEyePinhole))
+  if (is(eyesight.leftEyeDegree) || is(eyesight.leftEyePinhole) || is(eyesight.leftEyeDegreeAfterGlasses))
     eyes.push("Left eye");
   return eyes;
 }

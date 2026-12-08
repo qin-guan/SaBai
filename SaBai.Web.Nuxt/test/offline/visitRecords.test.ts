@@ -110,6 +110,41 @@ describe('visit record mutations', () => {
     expect(queryClient.getQueryData(queryKeys.eyesight('visit-1'))).toMatchObject({ id: 'e-1', leftEyeDegree: '6/9', rightEyeDegree: '6/6', comments: 'old' })
   })
 
+  it('an eyesight save carries the after-glasses readings into the cached copy', () => {
+    const queryClient = newQueryClient()
+
+    createEyesight.optimistic!({ id: 'e-1', visitId: 'visit-1', recordedAt: 'x', fields: { rightEyeDegreeAfterGlasses: '6/6', leftEyeDegreeAfterGlasses: '6/9-1' } }, queryClient)
+
+    expect(queryClient.getQueryData(queryKeys.eyesight('visit-1'))).toMatchObject({
+      id: 'e-1',
+      rightEyeDegreeAfterGlasses: '6/6',
+      leftEyeDegreeAfterGlasses: '6/9-1',
+      leftEyeDegree: null,
+    })
+  })
+
+  it('an eyesight edit without after-glasses fields keeps them; an empty string clears them', () => {
+    const queryClient = newQueryClient()
+    queryClient.setQueryData(queryKeys.eyesight('visit-1'), { id: 'e-1', visitId: 'visit-1', rightEyeDegreeAfterGlasses: '6/6', leftEyeDegreeAfterGlasses: '6/9' })
+
+    updateEyesight.optimistic!({ id: 'e-1', visitId: 'visit-1', recordedAt: 'x', fields: { rightEyeDegree: '6/12' } }, queryClient)
+    expect(queryClient.getQueryData(queryKeys.eyesight('visit-1'))).toMatchObject({ rightEyeDegreeAfterGlasses: '6/6', leftEyeDegreeAfterGlasses: '6/9' })
+
+    updateEyesight.optimistic!({ id: 'e-1', visitId: 'visit-1', recordedAt: 'x', fields: { rightEyeDegreeAfterGlasses: '' } }, queryClient)
+    expect(queryClient.getQueryData(queryKeys.eyesight('visit-1'))).toMatchObject({ rightEyeDegreeAfterGlasses: null, leftEyeDegreeAfterGlasses: '6/9' })
+  })
+
+  it('a cached or queued eyesight written before the after-glasses fields existed still applies, with them null', () => {
+    const queryClient = newQueryClient()
+    // Persisted cache entry from an older build: no after-glasses keys at all.
+    queryClient.setQueryData(queryKeys.eyesight('visit-1'), { id: 'e-1', visitId: 'visit-1', leftEyeDegree: '6/9', comments: 'old' })
+
+    updateEyesight.optimistic!({ id: 'e-1', visitId: 'visit-1', recordedAt: 'x', fields: { comments: 'new' } }, queryClient)
+
+    const record = queryClient.getQueryData(queryKeys.eyesight('visit-1'))
+    expect(record).toMatchObject({ leftEyeDegree: '6/9', comments: 'new', leftEyeDegreeAfterGlasses: null, rightEyeDegreeAfterGlasses: null })
+  })
+
   it('a dental save replaces the record and keeps an existing id', () => {
     const queryClient = newQueryClient()
     queryClient.setQueryData(queryKeys.dental('visit-1'), { id: 'd-1', visitId: 'visit-1', chiefComplaint: 'old', diagnoses: ['a'] })

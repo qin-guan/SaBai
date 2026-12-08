@@ -64,6 +64,8 @@ const eyeRows = computed(() => {
   return [
     { label: 'Right Eye', value: e.rightEyeDegree },
     { label: 'Left Eye', value: e.leftEyeDegree },
+    { label: 'Right Eye After Glasses', value: e.rightEyeDegreeAfterGlasses },
+    { label: 'Left Eye After Glasses', value: e.leftEyeDegreeAfterGlasses },
     { label: 'Right Eye Pinhole', value: e.rightEyePinhole },
     { label: 'Left Eye Pinhole', value: e.leftEyePinhole },
   ]

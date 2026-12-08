@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { visualAcuitySchema, pinholeSchema, eyesWithReading } from "~/utils/eyesight";
+import { visualAcuitySchema, pinholeSchema, eyesWithReading, schemaError, BLANK_EYESIGHT } from "~/utils/eyesight";
 
 describe("visualAcuitySchema", () => {
   const valid = [
@@ -126,8 +126,28 @@ describe("eyesWithReading", () => {
     expect(eyesWithReading({ rightEyeDegree: "HM", leftEyeDegree: "HM" }, "HM")).toEqual(["Right eye", "Left eye"]);
   });
 
+  it("also checks the after-glasses readings", () => {
+    const e = { rightEyeDegree: "6/9", leftEyeDegree: "6/9", rightEyeDegreeAfterGlasses: "NLP", leftEyeDegreeAfterGlasses: " hm " };
+    expect(eyesWithReading(e, "NLP")).toEqual(["Right eye"]);
+    expect(eyesWithReading(e, "HM")).toEqual(["Left eye"]);
+    expect(eyesWithReading({ rightEyeDegree: "6/9" }, "HM")).toEqual([]);
+  });
+
   it("finds nothing without a record or readings", () => {
     expect(eyesWithReading(null, "NLP")).toEqual([]);
     expect(eyesWithReading({ rightEyeDegree: null, leftEyeDegree: "CF" }, "HM")).toEqual([]);
+  });
+});
+
+describe("after-glasses fields", () => {
+  it("validates like the eye degrees", () => {
+    expect(schemaError(visualAcuitySchema, "6/9-1")).toBeNull();
+    expect(schemaError(visualAcuitySchema, "NLP")).toBeNull();
+    expect(schemaError(visualAcuitySchema, "NI")).not.toBeNull();
+  });
+
+  it("starts blank in the form", () => {
+    expect(BLANK_EYESIGHT.rightEyeDegreeAfterGlasses).toBe("");
+    expect(BLANK_EYESIGHT.leftEyeDegreeAfterGlasses).toBe("");
   });
 });

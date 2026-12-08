@@ -41,6 +41,57 @@ public sealed class RgbImage
         return Orient(FromRgba(decoded), codec.EncodedOrigin);
     }
 
+    /// <summary>
+    /// Encodes the image as a JPEG, first scaled down (never up) so that neither side is longer
+    /// than <paramref name="maxDimension"/>. The result has no EXIF data: the pixels are upright.
+    /// </summary>
+    public byte[] EncodeJpeg(int maxDimension, int quality)
+    {
+        var info = new SKImageInfo(Width, Height, SKColorType.Rgba8888, SKAlphaType.Opaque);
+        using var bitmap = new SKBitmap(info);
+        var dst = bitmap.GetPixelSpan();
+        var rowBytes = bitmap.RowBytes;
+        for (var y = 0; y < Height; y++)
+        {
+            var s = y * Width * 3;
+            var d = y * rowBytes;
+            for (var x = 0; x < Width; x++, s += 3, d += 4)
+            {
+                dst[d] = Pixels[s];
+                dst[d + 1] = Pixels[s + 1];
+                dst[d + 2] = Pixels[s + 2];
+                dst[d + 3] = 255;
+            }
+        }
+
+        var scale = Math.Min(1d, (double)maxDimension / Math.Max(Width, Height));
+        if (scale >= 1d)
+        {
+            return Encode(bitmap, quality);
+        }
+
+        var target = new SKImageInfo(
+            Math.Max(1, (int)Math.Round(Width * scale)),
+            Math.Max(1, (int)Math.Round(Height * scale)),
+            SKColorType.Rgba8888,
+            SKAlphaType.Opaque
+        );
+        // Mipmaps average the source pixels, so a large reduction does not alias.
+        using var resized =
+            bitmap.Resize(target, new SKSamplingOptions(SKFilterMode.Linear, SKMipmapMode.Linear))
+            ?? throw new InvalidImageException("Image could not be resized.");
+        return Encode(resized, quality);
+
+        static byte[] Encode(SKBitmap source, int quality)
+        {
+            using var image = SKImage.FromBitmap(source);
+            using var data =
+                image.Encode(SKEncodedImageFormat.Jpeg, quality)
+                ?? throw new InvalidImageException("Image could not be encoded.");
+            return data.ToArray();
+        }
+    }
+
     private static RgbImage FromRgba(SKBitmap bitmap)
     {
         var src = bitmap.GetPixelSpan();

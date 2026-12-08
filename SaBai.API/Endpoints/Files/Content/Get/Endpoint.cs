@@ -26,9 +26,17 @@ public sealed class Endpoint(AppDbContext db, IAmazonS3 s3, RustFsSettings stora
             ct
         );
 
+        // The browser already has this file (content never changes under its stored name):
+        // no read from storage, no body.
+        if (StoredObjectCaching.IsNotModified(HttpContext, file.StoredFileName))
+        {
+            await Send.ResultAsync(Results.StatusCode(StatusCodes.Status304NotModified));
+            return;
+        }
+
         try
         {
-            var obj = await s3.GetObjectAsync(
+            using var obj = await s3.GetObjectAsync(
                 new GetObjectRequest { BucketName = storage.Bucket, Key = file.StoredFileName },
                 ct
             );

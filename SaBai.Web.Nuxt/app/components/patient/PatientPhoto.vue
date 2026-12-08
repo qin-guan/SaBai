@@ -4,6 +4,9 @@ import { PhUser } from "@phosphor-icons/vue";
 /**
  * A patient's photo (fetched through the authenticated API), or a placeholder
  * when they have none. `hasPhoto` skips the request when no photo exists.
+ *
+ * Shown small, it is the thumbnail; the full photo is fetched only when it is
+ * enlarged (the thumbnail stands in until it arrives, or while offline).
  */
 const props = withDefaults(
     defineProps<{
@@ -20,6 +23,11 @@ const zoomed = ref(false);
 const url = usePatientPhoto(
     () => props.patientId,
     () => props.hasPhoto,
+    "thumb",
+);
+const fullUrl = usePatientPhoto(
+    () => props.patientId,
+    () => props.hasPhoto && zoomed.value,
 );
 </script>
 
@@ -66,7 +74,7 @@ const url = usePatientPhoto(
             @close="zoomed = false"
         >
             <img
-                :src="url"
+                :src="fullUrl ?? url"
                 :alt="props.name ? `Photo of ${props.name}` : 'Patient photo'"
                 class="mx-auto max-h-[70dvh] w-full object-contain"
             />

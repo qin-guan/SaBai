@@ -176,7 +176,8 @@ function getScreenshot() {
   if (!webcam || !webcam.hasUserMedia) return null
 
   const canvas = getCanvas(webcam)
-  return canvas && canvas.toDataURL('image/jpeg', 1)
+  // Quality 1 makes a file several times larger for no visible gain.
+  return canvas && canvas.toDataURL('image/jpeg', 0.85)
 }
 
 const webcamCapture = () => {

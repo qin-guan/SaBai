@@ -46,8 +46,8 @@ const CHANNEL_NAME = 'sabai-outbox'
 /** Messages between this app's tabs. */
 const OUTBOX_CHANGED = 'changed'
 const SIGNED_OUT = 'signed-out'
-/** The service worker's cache of patient photos (see service-worker/sw.ts). */
-const PATIENT_MEDIA_CACHE = 'sabai-patient-media'
+/** The service worker's caches of patient photos and their thumbnails (see service-worker/sw.ts). */
+const PATIENT_MEDIA_CACHES = ['sabai-patient-media', 'sabai-patient-thumbnails']
 /**
  * How long after the page starts the automatic offline download may begin.
  * It fetches every list alongside the first screen's own requests, so on
@@ -59,7 +59,7 @@ let prefetchTimer: ReturnType<typeof setTimeout> | undefined
 /** Deletes the service worker's cached patient photos (sign-out, another user signing in). */
 async function clearPatientMediaCache(): Promise<void> {
   try {
-    await globalThis.caches?.delete(PATIENT_MEDIA_CACHE)
+    await Promise.all(PATIENT_MEDIA_CACHES.map(name => globalThis.caches?.delete(name)))
   }
   catch (error) {
     console.warn('Could not clear cached patient photos', error)

@@ -94,7 +94,8 @@ function capture() {
   canvas.width = el.videoWidth
   canvas.height = el.videoHeight
   canvas.getContext('2d')?.drawImage(el, 0, 0)
-  image.value = canvas.toDataURL('image/jpeg', 1)
+  // Quality 1 makes a file several times larger for no visible gain.
+  image.value = canvas.toDataURL('image/jpeg', 0.85)
 }
 
 // Keyboard: C captures, R / T opens the camera or retakes.

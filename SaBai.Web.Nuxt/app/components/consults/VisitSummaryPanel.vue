@@ -52,6 +52,11 @@ const vitalGroups = computed<{ title: string, rows: SummaryRow[] }[]>(() => {
   ]
 })
 
+const nlpEyes = computed(() => eyesWithReading(eyesight.value, 'NLP'))
+const hmEyes = computed(() => eyesWithReading(eyesight.value, 'HM'))
+// A failed vision read must not look like "no findings".
+const eyesightFailed = computed(() => eyesightQuery.isError.value && !eyesight.value)
+
 const eyeRows = computed(() => {
   const e = eyesight.value
   if (!e)
@@ -68,6 +73,19 @@ const eyeRows = computed(() => {
 <template>
   <StateMessage v-if="vitalsQuery.isLoading.value || eyesightQuery.isLoading.value" kind="loading" message="Loading vitals..." />
   <template v-else>
+    <div
+      v-if="nlpEyes.length || hmEyes.length"
+      role="alert"
+      data-testid="low-vision-alert"
+      class="border border-destructive/40 bg-destructive/10 px-3 py-2 font-semibold text-destructive"
+    >
+      <p v-if="nlpEyes.length">
+        No light perception (NLP): {{ nlpEyes.join(' and ') }}.
+      </p>
+      <p v-if="hmEyes.length">
+        Hand movement only (HM): {{ hmEyes.join(' and ') }}.
+      </p>
+    </div>
     <AppPanel title="Vitals" flush>
       <template #actions>
         <NuxtLink
@@ -137,7 +155,8 @@ const eyeRows = computed(() => {
           {{ eyesight ? 'Edit Vision →' : 'Record Vision →' }}
         </NuxtLink>
       </template>
-      <StateMessage v-if="!eyesight" message="No vision recorded for this visit." />
+      <StateMessage v-if="eyesightFailed" kind="error" message="Unable to load vision records. HM/NLP findings could not be checked." />
+      <StateMessage v-else-if="!eyesight" message="No vision recorded for this visit." />
       <dl v-else class="grid grid-cols-2 sm:grid-cols-4">
         <div v-for="row in eyeRows" :key="row.label" class="border-r border-b border-border px-2 py-1.5">
           <dt class="text-xs touch:text-xs font-semibold text-muted-foreground">

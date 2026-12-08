@@ -32,7 +32,7 @@ const isEditing = ref(false)
 const crumbs = computed<Crumb[]>(() => [
   { label: 'Home', to: '/' },
   { label: stationLabel(props.station), to: paths.patient(props.station) },
-  { label: props.patient?.name ?? props.title },
+  { label: props.patient ? formatPatientNameWithId(props.patient.name, props.patient.displayId) : props.title },
 ])
 
 const journeyId = useId()
@@ -46,7 +46,7 @@ const journeySummary = computed(() => {
   return next ? `Next: ${next.label} · ${done} of ${total} required done` : 'All needed stations done'
 })
 
-useHead({ title: () => `${props.title}${props.patient ? ` — ${props.patient.name}` : ''} · Sa'Bai` })
+useHead({ title: () => `${props.title}${props.patient ? ` — ${formatPatientNameWithId(props.patient.name, props.patient.displayId)}` : ''} · Sa'Bai` })
 </script>
 
 <template>
@@ -59,7 +59,7 @@ useHead({ title: () => `${props.title}${props.patient ? ` — ${props.patient.na
     </div>
     <StateMessage v-else-if="!props.patient" kind="error" message="Patient not found" />
     <template v-else>
-      <PageHeader :title="`${props.title} — ${props.patient.name}`" :breadcrumbs="crumbs" hide-title />
+      <PageHeader :title="`${props.title} — ${formatPatientNameWithId(props.patient.name, props.patient.displayId)}`" :breadcrumbs="crumbs" hide-title />
       <PatientBanner :patient="props.patient" :to="paths.patientDetail(props.patient.id)">
         <template #actions>
           <Button v-if="props.allowEdit" variant="outline" @click="isEditing = true">

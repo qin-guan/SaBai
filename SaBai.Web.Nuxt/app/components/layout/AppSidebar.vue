@@ -53,6 +53,8 @@ watch(() => route.fullPath, () => {
 })
 
 const signOut = useSignOut()
+
+const versionConfig = useRuntimeConfig().public
 </script>
 
 <template>
@@ -157,6 +159,13 @@ const signOut = useSignOut()
           </SidebarMenuButton>
         </SidebarMenuItem>
       </SidebarMenu>
+      <p
+        class="px-2 pb-1 text-[10px] leading-none text-muted-foreground select-all group-data-[collapsible=icon]:hidden"
+        :title="appVersionTitle(versionConfig)"
+        data-testid="app-version"
+      >
+        {{ appVersionLabel(versionConfig) }}
+      </p>
     </SidebarFooter>
   </Sidebar>
 </template>

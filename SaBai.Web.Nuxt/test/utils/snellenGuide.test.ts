@@ -45,14 +45,16 @@ describe('readings', () => {
     expect(CHART_LINES.find(line => line.denominator === 9)!.directions).toEqual(['up', 'left', 'right', 'up', 'right', 'down'])
   })
 
-  it('limits missed letters so more than half the line was still read', () => {
-    expect(modifierLimits(6).minus).toBe(2)
-    expect(modifierLimits(9).minus).toBe(2)
-    expect(modifierLimits(7.5).minus).toBe(2)
+  it('limits missed letters to half the line: just passing is 6/9-3', () => {
+    expect(modifierLimits(6).minus).toBe(3)
+    expect(modifierLimits(7.5).minus).toBe(3)
+    expect(modifierLimits(9).minus).toBe(3)
     expect(modifierLimits(18).minus).toBe(2)
+    expect(modifierLimits(36).minus).toBe(2)
     expect(modifierLimits(60).minus).toBe(1)
-    expect(modifierLimits(36).minus).toBe(1)
     expect(modifierLimits(120).minus).toBe(0)
+    expect(formatReading(9, -modifierLimits(9).minus)).toBe('6/9-3')
+    expect(visualAcuitySchema.safeParse('6/9-3').success).toBe(true)
   })
 
   it('limits extras on the next line to half of it (a fail, so +i on this line)', () => {
@@ -61,7 +63,7 @@ describe('readings', () => {
     expect(modifierLimits(36).plus).toBe(2) // 5
     expect(modifierLimits(12).plus).toBe(3) // 6
     expect(modifierLimits(9).plus).toBe(3) // 7
-    expect(modifierLimits(6)).toEqual({ minus: 2, plus: 0 }) // no line below
+    expect(modifierLimits(6)).toEqual({ minus: 3, plus: 0 }) // no line below
     expect(modifierLimits(999)).toEqual({ minus: 0, plus: 0 })
   })
 
@@ -76,7 +78,7 @@ describe('readings', () => {
     expect(needsPinhole('6/12')).toBe(false)
     expect(needsPinhole('6/12-1')).toBe(true)
     expect(needsPinhole('6/60')).toBe(true)
-    expect(needsPinhole('CF')).toBe(true)
+    expect(needsPinhole('CF')).toBe(false) // the low-vision ladder records CF directly
     expect(needsPinhole('HM')).toBe(false)
     expect(needsPinhole('NLP')).toBe(false)
   })
@@ -129,7 +131,7 @@ describe('guide state machine', () => {
 
     const cf = guideAdvance(blind, { type: 'answer', yes: true })
     expect(cf.results.rightEyeDegree).toBe('CF')
-    expect(cf.step).toEqual({ kind: 'pinhole', eye: 'right' })
+    expect(cf.step).toEqual({ kind: 'acuity', eye: 'left' })
 
     const hand = guideAdvance(blind, { type: 'answer', yes: false })
     expect(hand.step).toEqual({ kind: 'hand', eye: 'right' })

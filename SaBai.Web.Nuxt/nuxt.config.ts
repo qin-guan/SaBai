@@ -1,8 +1,12 @@
 import tailwindcss from '@tailwindcss/vite'
+import { resolveAppGitInfo } from './build/gitInfo'
 
 // The SPA shell is rendered by the Nitro server, not emitted as a file, so the
 // service worker precaches it from `/` under a revision that changes per build.
 const appShellRevision = Date.now().toString(36)
+
+// Commit/tag label for the sidebar, resolved once at build time (see build/gitInfo.ts).
+const gitInfo = resolveAppGitInfo()
 
 // https://nuxt.com/docs/api/configuration/nuxt-config
 export default defineNuxtConfig({
@@ -45,6 +49,11 @@ export default defineNuxtConfig({
     // browser cannot reach. The browser calls this server under /api and
     // server/api/[...path].ts proxies to it. Override with NUXT_API_URL.
     apiUrl: 'http://localhost:5250',
+    public: {
+      appVersion: gitInfo.version,
+      appGitSha: gitInfo.sha,
+      appGitRef: gitInfo.ref,
+    },
   },
   app: {
     head: {

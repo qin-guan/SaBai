@@ -23,7 +23,7 @@ const { data: partners } = useReferralPartnersList()
 const { data: staff } = useStaffUsersList()
 
 useHead({
-  title: () => (referral.value ? `Referral · ${referral.value.patientName} · Sa'Bai` : "Referral · Sa'Bai"),
+  title: () => (referral.value ? `Referral · ${formatPatientNameWithId(referral.value.patientName, patient.value?.displayId)} · Sa'Bai` : "Referral · Sa'Bai"),
 })
 
 const formEl = ref<HTMLFormElement>()
@@ -77,7 +77,7 @@ const unsavedLabel = computed(() => changedSteps.value.map(s => REFERRAL_PART_LA
 
     <template v-else>
       <PageHeader
-        :title="`Referral for ${referral.patientName}`"
+        :title="`Referral for ${formatPatientNameWithId(referral.patientName, patient?.displayId)}`"
         hide-title
         :breadcrumbs="[
           { label: 'Home', to: '/' },

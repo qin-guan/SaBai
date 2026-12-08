@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   changedReferralParts,
+  consultReferralRows,
   inReferralStatusGroup,
   isAdultAt,
   isReferralStepStarted,
@@ -286,5 +287,32 @@ describe('referral summary and run', () => {
     expect(matchesReferral(sampleReferral, { referralRunId: UNSCHEDULED_RUN_KEY })).toBe(true)
     expect(matchesReferral(sampleReferral, { referralRunId: 'run-1' })).toBe(false)
     expect(matchesReferral(sampleReferral, { referralRunId: null })).toBe(true)
+  })
+})
+
+describe('consultReferralRows', () => {
+  const consult = { consultId: 'c1', referredFor: 'Cataract', referralSummary: 'Summary', referralNotes: 'Notes' }
+
+  it('lists every referral of the consult with its state', () => {
+    const rows = consultReferralRows(consult, [
+      { id: 'r1', referredFor: 'Cataract', referralState: 'Seen', referralSummary: null, referralNotes: 'n' },
+      { id: 'r2', referredFor: 'ENT', referralState: 'New', referralSummary: 's', referralNotes: null },
+    ])
+    expect(rows).toEqual([
+      { id: 'r1', referredFor: 'Cataract', stateKey: 'Seen', summary: null, notes: 'n' },
+      { id: 'r2', referredFor: 'ENT', stateKey: 'New', summary: 's', notes: null },
+    ])
+  })
+
+  it('falls back to the consult\'s own referral fields, without a state', () => {
+    for (const none of [undefined, []]) {
+      expect(consultReferralRows(consult, none)).toEqual([
+        { id: 'c1', referredFor: 'Cataract', stateKey: null, summary: 'Summary', notes: 'Notes' },
+      ])
+    }
+  })
+
+  it('is empty for a consult that was not referred', () => {
+    expect(consultReferralRows({ consultId: 'c1', referredFor: null }, undefined)).toEqual([])
   })
 })

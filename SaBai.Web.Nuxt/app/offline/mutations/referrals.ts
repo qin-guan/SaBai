@@ -107,7 +107,7 @@ export async function fetchReferralRuns(signal?: AbortSignal) {
 const OPEN_STATES: readonly SaBaiAPIDomainReferralStateKey[] = ['New', 'Seen', 'Outgoing']
 const PREFETCH_DETAIL_CONCURRENCY = 4
 /** Who may read the referral list (a dentist can only open dental referrals one by one: the list answers 403). */
-const REFERRAL_WORK_ROLES = ['admin', 'member', 'pn', 'doctor']
+export const REFERRAL_WORK_ROLES = ['admin', 'member', 'pn', 'doctor']
 
 registerOfflinePrefetch('referrals', async (queryClient) => {
   const [referrals] = await Promise.all([

@@ -1,7 +1,7 @@
 /**
  * Guided visual acuity test: a small state machine that walks the tester
  * through both eyes (right first) and produces values the eyesight form
- * accepts — chart lines such as "6/9-2" or "6/9+2", the low-vision codes CF /
+ * accepts — chart lines such as "6/9-3" or "6/9+2", the low-vision codes CF /
  * HM / LP / NLP, and "NI" for a pinhole that does not help.
  *
  * Pure functions only; `SnellenGuide.vue` renders the current step.
@@ -111,16 +111,16 @@ export function modifierLimits(denominator: number): { minus: number, plus: numb
     return { minus: 0, plus: 0 }
   const next = CHART_LINES[index + 1]
   return {
-    minus: Math.min(2, Math.ceil(line.directions.length / 2) - 1),
-    plus: next ? Math.min(3, Math.floor(next.directions.length / 2)) : 0,
+    minus: Math.floor(line.directions.length / 2),
+    plus: next ? Math.floor(next.directions.length / 2) : 0,
   }
 }
 
-/** Whether a pinhole check is worth doing for this unaided reading. */
+/** Chart readings worse than 6/12 get a pinhole check; low-vision codes finish the eye. */
 export function needsPinhole(acuity: string): boolean {
   const rank = acuityRank(acuity)
-  // Below hand movement a pinhole cannot help, and the patient cannot use the chart.
-  return rank !== null && rank < acuityRank(PINHOLE_THRESHOLD)! && rank >= LOW_VISION_RANK.CF!
+  // The low-vision ladder records CF, HM, LP or NLP directly.
+  return rank !== null && rank < acuityRank(PINHOLE_THRESHOLD)! && rank > LOW_VISION_RANK.CF!
 }
 
 /** A pinhole reading that is no better than the unaided one is recorded as "NI". */

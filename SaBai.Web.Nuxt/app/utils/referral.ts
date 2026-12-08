@@ -472,3 +472,30 @@ export function referralStepSummary(
     }
   }
 }
+
+export interface ConsultReferralRow {
+  id: string
+  referredFor: string
+  /** Absent when only the consult's own referral fields are known. */
+  stateKey: SaBaiAPIDomainReferralStateKey | null
+  summary: string | null
+  notes: string | null
+}
+
+/**
+ * What the previous-consults card shows for a consult's referral: every referral
+ * opened from it with its state, or, when that list is not available (a role that
+ * cannot read referrals, not loaded yet), the referral fields stored on the
+ * consult itself, without a state.
+ */
+export function consultReferralRows(
+  consult: { consultId: string, referredFor?: string | null, referralSummary?: string | null, referralNotes?: string | null },
+  referrals: readonly { id: string, referredFor: string, referralState: SaBaiAPIDomainReferralStateKey, referralSummary: string | null, referralNotes: string | null }[] | undefined,
+): ConsultReferralRow[] {
+  if (referrals?.length) {
+    return referrals.map(r => ({ id: r.id, referredFor: r.referredFor, stateKey: r.referralState, summary: r.referralSummary, notes: r.referralNotes }))
+  }
+  return consult.referredFor
+    ? [{ id: consult.consultId, referredFor: consult.referredFor, stateKey: null, summary: consult.referralSummary ?? null, notes: consult.referralNotes ?? null }]
+    : []
+}

@@ -115,8 +115,9 @@ async function submit() {
   const fields: EyesightFields = {
     leftEyeDegree: data.leftEyeDegree || undefined,
     rightEyeDegree: data.rightEyeDegree || undefined,
-    leftEyePinhole: data.leftEyePinhole || undefined,
-    rightEyePinhole: data.rightEyePinhole || undefined,
+    // An empty pinhole reading is sent as '' so it clears an older result.
+    leftEyePinhole: data.leftEyePinhole ?? undefined,
+    rightEyePinhole: data.rightEyePinhole ?? undefined,
     leftAstigmatism: data.leftAstigmatism || undefined,
     rightAstigmatism: data.rightAstigmatism || undefined,
     leftPrescribedGlassesDegree: data.leftPrescribedGlassesDegree || undefined,

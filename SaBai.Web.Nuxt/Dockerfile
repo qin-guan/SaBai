@@ -9,6 +9,10 @@ RUN --mount=type=cache,target=/pnpm/store pnpm install --frozen-lockfile
 COPY SaBai.Web.Nuxt SaBai.Web.Nuxt
 COPY SaBai.Sdk SaBai.Sdk
 RUN pnpm --filter @sabai/sdk... build
+# The image has no .git: pass the version label at build time (empty shows "dev").
+ARG APP_VERSION=
+ARG APP_GIT_SHA=
+ARG APP_GIT_REF=
 RUN pnpm --filter project-sabai-web-nuxt... build
 
 FROM node:24-alpine AS runtime

@@ -43,8 +43,8 @@ useHead({ title: () => `${patient.value?.name ?? 'Patient'} · Sa'Bai` })
     </AppPanel>
     <template v-else>
       <PageHeader
-        :title="patient.name"
-        :breadcrumbs="[{ label: 'Home', to: '/' }, { label: 'Patients', to: paths.patient() }, { label: patient.name }]"
+        :title="formatPatientNameWithId(patient.name, patient.displayId)"
+        :breadcrumbs="[{ label: 'Home', to: '/' }, { label: 'Patients', to: paths.patient() }, { label: formatPatientNameWithId(patient.name, patient.displayId) }]"
         hide-title
       />
       <PatientBanner :patient="patient">

@@ -5,6 +5,7 @@ import {
   isRecentVisit,
   formatPatientCode,
   formatPatientId,
+  formatPatientNameWithId,
   toDateInputValue,
   calculateAge,
   matchesTags,
@@ -246,3 +247,14 @@ describe("tag filtering utilities", () => {
     });
   });
 });
+
+describe('formatPatientNameWithId', () => {
+  it('puts the display code after the name', () => {
+    expect(formatPatientNameWithId('Alice Tan', 'PC0012')).toBe('Alice Tan (PC0012)')
+  })
+
+  it('falls back to the name alone without a code', () => {
+    expect(formatPatientNameWithId('Alice Tan')).toBe('Alice Tan')
+    expect(formatPatientNameWithId('Alice Tan', ' ')).toBe('Alice Tan')
+  })
+})

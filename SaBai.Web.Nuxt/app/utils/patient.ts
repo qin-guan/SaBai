@@ -15,6 +15,16 @@ export function formatPatientCode(villageCode: string | null | undefined, id: st
 }
 
 /**
+ * Name with the patient's display code for page titles and breadcrumbs, e.g.
+ * "Alice Tan (PC0012)", so similar names stay distinguishable. Falls back to the
+ * name alone when there is no code.
+ */
+export function formatPatientNameWithId(name: string, displayId?: string | null) {
+  const code = displayId?.trim();
+  return code ? `${name} (${code})` : name;
+}
+
+/**
  * Age in whole years on a given date (today by default).
  * @param asOf - Date to measure the age at, e.g. the date a referral was made.
  */

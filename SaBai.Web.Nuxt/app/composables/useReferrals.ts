@@ -106,10 +106,10 @@ export function useReferral(id: MaybeRefOrGetter<string | null | undefined>) {
 /**
  * Referrals opened during a specific consult.
  */
-export function useReferralsByConsult(consultId: MaybeRefOrGetter<string | null | undefined>) {
+export function useReferralsByConsult(consultId: MaybeRefOrGetter<string | null | undefined>, options: { enabled?: MaybeRefOrGetter<boolean> } = {}) {
   return useQuery({
     queryKey: computed(() => queryKeys.referralsByConsult(toValue(consultId) ?? '')),
-    enabled: computed(() => !!toValue(consultId)),
+    enabled: computed(() => !!toValue(consultId) && (toValue(options.enabled) ?? true)),
     queryFn: ({ signal }) => fetchReferralsByConsult(toValue(consultId)!, signal),
   })
 }

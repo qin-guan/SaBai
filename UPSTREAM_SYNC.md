@@ -3,7 +3,7 @@
 SaBai is a port of [NUS-Project-SaBai/project-sabai](https://github.com/NUS-Project-SaBai/project-sabai).
 Merges to upstream `dev` are ported here daily.
 
-Last synced upstream commit: `7de0f019` (upstream `main`, which now contains `dev`; sync from `main`)
+Last synced upstream commit: `30da2ecf` (upstream `main`, which now contains `dev`; sync from `main`)
 
 ## Mapping upstream changes
 
@@ -314,6 +314,26 @@ upstream made. `SaBai.Web`'s tests are not run by CI.
   0044, optional: an older database imports without them, noted) and written back by the legacy sync. Both
   frontends have the after-glasses fields and a guided test that fills only them and skips the pinhole step;
   the visit summary shows them and its HM/NLP alert checks them. Nuxt's Snellen setup text now says 3 metres.
+
+## After `7de0f019` (upstream `main` through `30da2ecf`)
+
+- #539 (daily brushing frequency, migration 0045): `BrushingFrequency` is MoreThanTwiceADay, OnceADay,
+  LessThanOnceADay, Never. The old values stay in the enum only so older clients (queued offline forms) are
+  accepted; they are stored as the daily option upstream's migration moved them to (3+ → more than twice,
+  once and twice → once a day, occasionally → less than once a day). The importer reads both label sets.
+- #545 and #537 (low-vision checks, migration 0047): per acuity reading, counting fingers / hand movement /
+  light as yes/no/unchecked, with upstream's rules (answers set the code; 6/60 and 6/120 keep their reading).
+  Stored as 12 boolean columns (owner rule: no jsonb), exposed as `lowVisionResults`; importer and legacy
+  sync convert from and to upstream's jsonb. Both frontends.
+- #543 (dental referrals in the shared workflow, migration 0046): upstream now has a `referrals` row per
+  dental referral (`dental_id`), made by a trigger from the dental columns, which refuses to un-refer. The
+  importer takes the reason from the dental row (the row says "Dental"), drops the trigger's made-up summary,
+  and on a database imported before 0046 updates the column-made referral instead of duplicating it. The
+  sync writer leaves issued referrals' columns alone, writes the workflow onto upstream's row, and removes
+  that row before deleting a dental record.
+- #542 (dental referral PDFs): already covered by SaBai's referral PDF. #541 (patient photo heading on
+  station screens) and #540 (dental referral layout): both frontends.
+- Importer fixes from the owner's import run: blank diagnosis details import as `NIL`.
 
 ## Dental referrals and registration fields (owner decisions, Dec 2026)
 

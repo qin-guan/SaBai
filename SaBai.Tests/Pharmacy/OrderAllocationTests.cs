@@ -277,9 +277,9 @@ public sealed class OrderAllocationTests(AppFixture fixture)
 
         // Assert
         await Assert.That(put.StatusCode).IsEqualTo(HttpStatusCode.Forbidden);
-        await Assert.That(options.StatusCode).IsEqualTo(HttpStatusCode.Forbidden);
+        await Assert.That(options.StatusCode).IsEqualTo(HttpStatusCode.OK);
         await Assert.That(patch.StatusCode).IsEqualTo(HttpStatusCode.Forbidden);
-        await Assert.That(changes.StatusCode).IsEqualTo(HttpStatusCode.Forbidden);
+        await Assert.That(changes.StatusCode).IsEqualTo(HttpStatusCode.OK);
         await Assert.That(plainPatch.StatusCode).IsEqualTo(HttpStatusCode.OK);
         await Assert.That((await BatchAsync(pharmacist, early)).ReservedQuantity).IsEqualTo(2);
         await Assert.That((await BatchAsync(pharmacist, late)).ReservedQuantity).IsEqualTo(0);

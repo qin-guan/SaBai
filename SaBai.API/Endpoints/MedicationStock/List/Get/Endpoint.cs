@@ -10,7 +10,7 @@ public sealed class Endpoint(AppDbContext db) : EndpointWithoutRequest<List<Resp
     public override void Configure()
     {
         Get("/medication-stock");
-        Roles(StaffRoles.PharmacyWork);
+        Roles(StaffRoles.PharmacyRead);
         Summary(s => s.Summary = "List medication stock batches excluding empty ones, with what is reserved for pending orders");
     }
 

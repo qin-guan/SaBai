@@ -4,6 +4,7 @@ import { renderWithQueryClient } from "@/__tests__/utils/renderWithQueryClient";
 
 const mocks = vi.hoisted(() => ({
   childVitals: undefined as unknown,
+  puberty: undefined as unknown,
 }));
 
 vi.mock("@sabai/sdk/hooks", async (importOriginal) => {
@@ -15,6 +16,13 @@ vi.mock("@sabai/sdk/hooks", async (importOriginal) => {
       queryFn: () =>
         mocks.childVitals
           ? Promise.resolve(mocks.childVitals)
+          : Promise.reject(new Error("not found")),
+    }),
+    saBaiAPIEndpointsPubertyGetByVitalsGetEndpointQueryOptions: () => ({
+      queryKey: ["puberty"],
+      queryFn: () =>
+        mocks.puberty
+          ? Promise.resolve(mocks.puberty)
           : Promise.reject(new Error("not found")),
     }),
   };
@@ -37,6 +45,7 @@ const VITALS = {
 describe("ClinicalFlagsPanel", () => {
   beforeEach(() => {
     mocks.childVitals = { scoliosis: "abnormal", pallor: true };
+    mocks.puberty = undefined;
   });
 
   it("renders vital flags above registration screening answers", async () => {
@@ -127,5 +136,71 @@ describe("ClinicalFlagsPanel", () => {
     );
 
     expect(container).toBeEmptyDOMElement();
+  });
+
+  it("shows the patient's gender's puberty answers without flagging a Yes", async () => {
+    mocks.childVitals = undefined;
+    mocks.puberty = {
+      menarche: true,
+      menarcheAge: 12,
+      thelarche: false,
+      // The other gender's answers and vitals-only milestones are not shown.
+      voiceChange: true,
+      testicularGrowth: true,
+    };
+
+    renderWithQueryClient(
+      <ClinicalFlagsPanel
+        vitals={{ id: VITALS.id, systolic: 110, diastolic: 70 }}
+        visitDate={new Date("2020-01-01")}
+        patient={PATIENT}
+      />,
+    );
+
+    expect(
+      await screen.findByText("Registration Screening"),
+    ).toBeInTheDocument();
+    expect(screen.getByText("Menarche")).toBeInTheDocument();
+    expect(
+      screen.getByText("Thelarche (Breast Development)"),
+    ).toBeInTheDocument();
+    expect(screen.getByText("Yes")).toBeInTheDocument();
+    expect(screen.getByText("No")).toBeInTheDocument();
+    expect(screen.queryByText("Voice Change")).not.toBeInTheDocument();
+    expect(screen.queryByText("Testicular Growth")).not.toBeInTheDocument();
+    // Yes is context, not an abnormal flag: no warning icon beside the answer.
+    expect(screen.getByText("Yes").querySelector("svg")).toBeNull();
+  });
+
+  it("shows male puberty answers for a male patient and skips unanswered ones", async () => {
+    mocks.childVitals = undefined;
+    mocks.puberty = { voiceChange: true, pubarche: null, menarche: true };
+
+    renderWithQueryClient(
+      <ClinicalFlagsPanel
+        vitals={{ id: VITALS.id, systolic: 110, diastolic: 70 }}
+        visitDate={new Date("2020-01-01")}
+        patient={{ ...PATIENT, gender: "male" }}
+      />,
+    );
+
+    expect(await screen.findByText("Voice Change")).toBeInTheDocument();
+    expect(screen.queryByText(/Pubarche/)).not.toBeInTheDocument();
+    expect(screen.queryByText("Menarche")).not.toBeInTheDocument();
+  });
+
+  it("still shows child vitals when no puberty assessment was recorded", async () => {
+    mocks.puberty = undefined;
+
+    renderWithQueryClient(
+      <ClinicalFlagsPanel
+        vitals={VITALS}
+        visitDate={new Date("2020-01-01")}
+        patient={PATIENT}
+      />,
+    );
+
+    expect(await screen.findByText("Scoliosis")).toBeInTheDocument();
+    expect(screen.queryByText("Menarche")).not.toBeInTheDocument();
   });
 });

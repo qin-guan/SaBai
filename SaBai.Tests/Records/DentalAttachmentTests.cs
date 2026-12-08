@@ -138,7 +138,7 @@ public sealed class DentalAttachmentTests(AppFixture fixture)
     }
 
     [Test]
-    public async Task Roles_OnlyDentalWorkCanUseAttachments()
+    public async Task Roles_DoctorReadsAttachmentsButOnlyDentalWorkChangesThem()
     {
         var admin = fixture.CreateApiClient();
         await admin.LoginAsync();
@@ -154,7 +154,7 @@ public sealed class DentalAttachmentTests(AppFixture fixture)
         var remove = await doctor.DeleteAsync($"/visits/{visitId}/dental/attachments/{fileId}");
         var anonymous = await fixture.CreateApiClient().GetAsync($"/visits/{visitId}/dental/attachments");
 
-        await Assert.That(list.StatusCode).IsEqualTo(HttpStatusCode.Forbidden);
+        await Assert.That(list.StatusCode).IsEqualTo(HttpStatusCode.OK);
         await Assert.That(add.StatusCode).IsEqualTo(HttpStatusCode.Forbidden);
         await Assert.That(remove.StatusCode).IsEqualTo(HttpStatusCode.Forbidden);
         await Assert.That(anonymous.StatusCode).IsEqualTo(HttpStatusCode.Unauthorized);

@@ -10,7 +10,7 @@ public sealed class Endpoint(AppDbContext db) : Endpoint<Request, List<Response>
     public override void Configure()
     {
         Get("/patients/{PatientId}/eyesight");
-        Roles(StaffRoles.OptometryWork);
+        Roles(StaffRoles.OptometryRead);
         Summary(s => s.Summary = "List a patient's eyesight records");
     }
 

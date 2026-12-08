@@ -10,7 +10,7 @@ public sealed class Endpoint(AppDbContext db) : Endpoint<Request, Response>
     public override void Configure()
     {
         Get("/referral-partners/{Id}");
-        Roles(StaffRoles.PatientNavigation);
+        Roles(StaffRoles.PatientNavigationRead);
         Summary(s => s.Summary = "Get a referral partner");
     }
 

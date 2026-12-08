@@ -12,7 +12,7 @@ public sealed class Endpoint(AppDbContext db) : Endpoint<Request, List<Response>
     public override void Configure()
     {
         Get("/medication-history");
-        Roles(StaffRoles.PharmacyWork);
+        Roles(StaffRoles.PharmacyRead);
         Summary(s => s.Summary = "List dispensed orders and stock quantity changes for a brand");
     }
 

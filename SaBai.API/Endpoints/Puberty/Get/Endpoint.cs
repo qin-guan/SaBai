@@ -10,7 +10,7 @@ public sealed class Endpoint(AppDbContext db) : Endpoint<Request, Response>
     public override void Configure()
     {
         Get("/puberty/{Id}");
-        Roles(StaffRoles.NurseWork);
+        Roles(StaffRoles.NurseRead);
         Summary(s => s.Summary = "Get a puberty assessment by id");
     }
 

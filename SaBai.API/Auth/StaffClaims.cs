@@ -42,6 +42,12 @@ public static class StaffRoles
     public static readonly string[] NurseWork = [Admin, Member, Nurse];
     /// <summary>Reading a visit's vitals and child vitals: the nurse who records them and the doctor who consults on them.</summary>
     public static readonly string[] VitalsRead = [Admin, Member, Doctor, Nurse];
+    // Read-only sets: the owning role's work roles plus Doctor, who may read all clinical and operational data.
+    public static readonly string[] NurseRead = [Admin, Member, Doctor, Nurse];
+    public static readonly string[] PharmacyRead = [Admin, Member, Doctor, Pharmacist];
+    public static readonly string[] DentalRead = [Admin, Member, Doctor, Dentist];
+    public static readonly string[] OptometryRead = [Admin, Member, Doctor, Optometrist];
+    public static readonly string[] PatientNavigationRead = [Admin, Member, Pn, Doctor];
     public static readonly string[] PharmacyWork = [Admin, Member, Pharmacist];
     public static readonly string[] OrderWork = [Admin, Member, Doctor, Pharmacist];
     public static readonly string[] DentalWork = [Admin, Member, Dentist];

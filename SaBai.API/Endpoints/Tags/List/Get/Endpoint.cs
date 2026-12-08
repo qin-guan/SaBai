@@ -10,7 +10,7 @@ public sealed class Endpoint(AppDbContext db) : EndpointWithoutRequest<Response>
     public override void Configure()
     {
         Get("/tags");
-        Roles(StaffRoles.PatientNavigation);
+        Roles(StaffRoles.PatientNavigationRead);
         Summary(s => s.Summary = "List all known freeform tags");
     }
 

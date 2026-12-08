@@ -12,7 +12,7 @@ public sealed class Endpoint(AppDbContext db)
     public override void Configure()
     {
         Get("/visits/{VisitId}/dental/referrals");
-        Roles(StaffRoles.DentalWork);
+        Roles(StaffRoles.DentalRead);
         Summary(s =>
             s.Summary =
                 "List the dental referrals of a visit's dental consultation, newest first"

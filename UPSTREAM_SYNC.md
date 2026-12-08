@@ -263,12 +263,16 @@ at all ages (it used to be adults only), the fever threshold went from 38 to abo
 boundary 90/60 now counts as low. In `SaBai.Web`, scoliosis is free text here, so
 `formatScoliosisFlag` treats "abnormal" and any text that is not a plain negative as a flag.
 
-**Open decision (the synced commit stays at `d1415de` until it is made):**
-- #526 is done: dental referrals are referrals now (see the dental referrals section), so they are in
-  `GET /referrals` and on the referrals pages of both frontends with a Dental badge.
-- #524's puberty screening flag: `GET /vitals/{id}/puberty` is limited to the nurse roles, so a doctor
-  gets 403 on the consult page. Needs Doctor allowed on that endpoint, or puberty added to
-  `GET /patient-consult`. Skipped in `SaBai.Web`; the Nuxt flag list reads it through its existing query.
+**Decision (owner, Dec 2026): doctors can see everything.** #526 is done: dental referrals are referrals now (see the dental
+referrals section), so they are in `GET /referrals` and on the referrals pages of both frontends with a Dental badge. #524's puberty
+screening flag needed `GET /vitals/{id}/puberty`, which was limited to the nurse roles (a doctor got 403 on the consult page). The
+owner's answer was wider than that endpoint: the Doctor role may read all clinical and operational data. Every read endpoint of
+nurse, dental, optometry, pharmacy and patient-navigation data (puberty, vitals, child vitals, eyesight, glasses, vision, dental
+with attachments and dental referrals, medication ingredients, brands, stock and history, pharmacy orders and allocation options,
+referral partners, PN ledger, tags) now allows Doctor (`StaffRoles.NurseRead`, `DentalRead`, `OptometryRead`, `PharmacyRead`,
+`PatientNavigationRead`); writes are unchanged. Administrative reads stay closed to doctors: the audit log, `/auth/roles`,
+`/auth/users`, `/faces/reindex` and the deleted-patients list. `SaBai.Web`'s clinical flags panel now reads puberty too (gender-appropriate
+rows, Yes is not an abnormal flag). No API contract changed, so the SDK needs no regeneration.
 
 Also fixed: `SaBai.Web`'s village-codes page test failed about two runs in three, on `main` too (it
 typed into the "new village code" dialog before it had opened). It now waits for the dialog, the same fix
@@ -337,3 +341,14 @@ frontends are not changed yet.
 
 EF migration `DentalReferralsAsReferrals`: generated as described above, the snapshot kept in its old format with the new entries applied by
 hand, and `dotnet ef migrations has-pending-model-changes` reports none.
+
+## Legacy data sync audit (Dec 2026)
+
+Field-level audit of `SaBai.API/Sync` against upstream `main` (`225e3341`, migration 0043); the table and every skipped or lossy
+case are in `SaBai.API/Sync/README.md`. Gaps closed: `visits.registration_remarks` (0043); dispensed orders were written as
+`DISPENSED`, which upstream's `order_status` does not have (now `APPROVED`); order reservations (upstream reserves whole stock rows by
+status, SaBai a quantity: each allocation is now a `reserved`/`dispensed` row, the batch row carries what is left); upstream's
+stock-change trigger refuses a write without `app.current_user_id`, so every stock write failed on a real upstream (the writer sets the
+acting staff member, or bypasses the trigger when there is none); broadcast sender (`created_by`); a visit delete with a dental record.
+Skipped on purpose: patient soft delete (no upstream column), staff renames, fields with no upstream column. When a port adds a SaBai
+field or table that upstream has, add it to the writer and the audit table in the same change.

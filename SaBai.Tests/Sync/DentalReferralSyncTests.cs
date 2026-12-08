@@ -18,13 +18,9 @@ namespace SaBai.Tests.Sync;
 /// assertion is about the rows each test made.
 /// </summary>
 [ClassDataSource<AppFixture>(Shared = SharedType.PerTestSession)]
-[NotInParallel(nameof(DentalReferralSyncTests))]
+[NotInParallel(UpstreamWriterDatabase.NotInParallelKey)]
 public sealed class DentalReferralSyncTests(AppFixture fixture)
 {
-    private const string UpstreamDatabase = "sabai_sync_writer_fixture";
-    private static readonly SemaphoreSlim Setup = new(1, 1);
-    private static string? _upstream;
-
     [Test]
     public async Task Writer_MapsADentalReferralOntoTheDentalRowsReferralColumns()
     {
@@ -388,40 +384,5 @@ public sealed class DentalReferralSyncTests(AppFixture fixture)
         return new World(client, patientId, visitId, dentalId, await fixture.App.GetConnectionStringAsync("sabai") ?? "", UpstreamAsync);
     }
 
-    private async Task<string> UpstreamAsync()
-    {
-        await Setup.WaitAsync();
-        try
-        {
-            if (_upstream is not null)
-            {
-                return _upstream;
-            }
-
-            var server = new NpgsqlConnectionStringBuilder(await fixture.App.GetConnectionStringAsync("sabai")) { Database = "postgres" };
-            await ExecuteAsync(server.ConnectionString, $"DROP DATABASE IF EXISTS {UpstreamDatabase} WITH (FORCE)");
-            await ExecuteAsync(server.ConnectionString, $"CREATE DATABASE {UpstreamDatabase}");
-            var upstream = new NpgsqlConnectionStringBuilder(server.ConnectionString) { Database = UpstreamDatabase }.ConnectionString;
-            await ExecuteAsync(
-                upstream,
-                await File.ReadAllTextAsync(Path.Combine(AppContext.BaseDirectory, "Import", "Fixtures", "upstream-database-schema.sql"))
-            );
-            // Keys remembered from an earlier session point into the upstream database that was just replaced.
-            // Sync is off in the test API, so only these tests write the table.
-            await ExecuteAsync((await fixture.App.GetConnectionStringAsync("sabai"))!, "DELETE FROM \"SyncIdMap\"");
-            return _upstream = upstream;
-        }
-        finally
-        {
-            Setup.Release();
-        }
-    }
-
-    private static async Task ExecuteAsync(string connectionString, string sql)
-    {
-        await using var connection = new NpgsqlConnection(connectionString);
-        await connection.OpenAsync();
-        await using var command = new NpgsqlCommand(sql, connection);
-        await command.ExecuteNonQueryAsync();
-    }
+    private Task<string> UpstreamAsync() => UpstreamWriterDatabase.ConnectionStringAsync(fixture);
 }

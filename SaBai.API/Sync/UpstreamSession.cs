@@ -211,7 +211,9 @@ public sealed class UpstreamSession(AppDbContext db, NpgsqlConnection connection
         return key;
     }
 
-    private async Task UpsertRowAsync(SyncTable sync, string key, UpRow row)
+    private Task UpsertRowAsync(SyncTable sync, string key, UpRow row) => UpsertRowAsync(sync.Table, sync.Key, key, row);
+
+    private async Task UpsertRowAsync(string table, UpstreamKeyKind kind, string key, UpRow row)
     {
         var columns = row.Keys.ToList();
         var names = string.Join(", ", columns.Select(c => $"\"{c}\""));
@@ -221,14 +223,14 @@ public sealed class UpstreamSession(AppDbContext db, NpgsqlConnection connection
         );
         var updates = string.Join(", ", columns.Select(c => $"\"{c}\" = EXCLUDED.\"{c}\""));
         var sql =
-            $"INSERT INTO public.\"{sync.Table}\" (id, {names}) OVERRIDING SYSTEM VALUE VALUES (@id, {values}) "
+            $"INSERT INTO public.\"{table}\" (id, {names}) OVERRIDING SYSTEM VALUE VALUES (@id, {values}) "
             + $"ON CONFLICT (id) DO UPDATE SET {updates}";
 
-        var parameters = new List<(string, object?)> { ("id", sync.Key == UpstreamKeyKind.Uuid ? Guid.Parse(key) : int.Parse(key)) };
+        var parameters = new List<(string, object?)> { ("id", kind == UpstreamKeyKind.Uuid ? Guid.Parse(key) : int.Parse(key)) };
         parameters.AddRange(columns.Select((c, i) => ($"p{i}", row[c].Value)));
         await ExecuteAsync(sql, [.. parameters]);
 
-        if (sync.Table == "patients")
+        if (table == "patients")
         {
             // A patient keeps its card number as upstream id, which the sequence has not handed out.
             await ExecuteAsync(
@@ -257,6 +259,183 @@ public sealed class UpstreamSession(AppDbContext db, NpgsqlConnection connection
             ("id", sync.Key == UpstreamKeyKind.Uuid ? Guid.Parse(key) : int.Parse(key))
         );
         await db.Set<SyncIdMap>().Where(x => x.UpstreamTable == sync.Table && x.LocalId == local).ExecuteDeleteAsync();
+    }
+
+    // ---- Acting user -------------------------------------------------------------------------
+
+    /// <summary>
+    /// Upstream logs every change to <c>medication_stock</c> in <c>stock_changes</c> with a trigger that
+    /// refuses to run without a user: <c>app.current_user_id</c> (a <c>public.users</c> id) must be set for the
+    /// transaction. Sets it to the staff member who made the change here (their <c>users</c> row is created when
+    /// upstream has none), so the legacy stock history lists them. With no known staff member the trigger is
+    /// bypassed (<c>app.bypass_triggers</c>, upstream's own switch for seeding), so the write still goes through,
+    /// just without a history row.
+    /// </summary>
+    public async Task ActAsAsync(Guid? staffId)
+    {
+        if (staffId is { } id)
+        {
+            var user = await UuidAsync(Users, id);
+            await ExecuteAsync(
+                "SELECT set_config('app.current_user_id', @u, true), set_config('app.bypass_triggers', '', true)",
+                ("u", user.ToString())
+            );
+        }
+        else
+        {
+            await ExecuteAsync(
+                "SELECT set_config('app.current_user_id', '', true), set_config('app.bypass_triggers', 'true', true)"
+            );
+        }
+    }
+
+    private const string Users = UpstreamTables.Users;
+
+    /// <summary>The staff member whose email or username is <paramref name="name"/> (what a broadcast records as its sender).</summary>
+    public async Task<Guid?> StaffIdAsync(string? name)
+    {
+        if (string.IsNullOrWhiteSpace(name))
+        {
+            return null;
+        }
+
+        var normalized = name.Trim().ToUpperInvariant();
+        return await db
+            .Set<StaffUser>()
+            .AsNoTracking()
+            .Where(x => x.NormalizedEmail == normalized || x.NormalizedUserName == normalized)
+            .Select(x => (Guid?)x.Id)
+            .FirstOrDefaultAsync();
+    }
+
+    // ---- Order reservations ------------------------------------------------------------------
+
+    /// <summary>
+    /// <see cref="SyncIdMap.UpstreamTable"/> of the stock rows made for an order's reservations. They are rows of
+    /// <c>medication_stock</c> upstream, keyed by the (order, batch) pair, and never rows of SaBai.
+    /// </summary>
+    private const string ReservationTable = "medication_stock:reservation";
+
+    /// <summary>
+    /// The upstream <c>medication_stock</c> id of the row that holds one order's units of one batch. Upstream
+    /// reserves whole stock rows by status, SaBai reserves a quantity on a batch, so each allocation gets a row
+    /// of its own (the way upstream splits a batch when an order takes part of it): <c>reserved</c> while the
+    /// order is pending, <c>dispensed</c> once handed out. The key is allocated once and remembered.
+    /// </summary>
+    public async Task<int> ReservationKeyAsync(Guid orderId, Guid stockId)
+    {
+        var local = DeterministicIds.For("order_reservations", $"{orderId:D}:{stockId:D}");
+        var mapped = await db
+            .Set<SyncIdMap>()
+            .AsNoTracking()
+            .Where(x => x.UpstreamTable == ReservationTable && x.LocalId == local)
+            .Select(x => x.UpstreamId)
+            .FirstOrDefaultAsync();
+        if (mapped is not null)
+        {
+            return int.Parse(mapped);
+        }
+
+        var key = (await ScalarAsync("SELECT nextval(pg_get_serial_sequence('public.medication_stock', 'id'))"))!.ToString()!;
+        await RememberAsync(ReservationTable, local, key);
+        return int.Parse(key);
+    }
+
+    /// <summary>
+    /// Writes the reservation rows of every order that holds, or handed out, units of this batch (cancelled
+    /// orders hold none). Called after the batch itself is written, so a changed location, expiry or remark
+    /// reaches the rows a pharmacist picks from upstream.
+    /// </summary>
+    public async Task WriteReservationsAsync(Guid stockId)
+    {
+        var stock = await db.Set<MedicationStock>().IgnoreQueryFilters().AsNoTracking().FirstOrDefaultAsync(x => x.Id == stockId);
+        if (stock is null)
+        {
+            return;
+        }
+
+        var held = await db
+            .Set<OrderAllocation>()
+            .AsNoTracking()
+            .Where(x => x.StockId == stockId && x.Order.Status != OrderStatus.Cancelled)
+            .Select(x => new
+            {
+                x.OrderId,
+                x.Quantity,
+                x.Order.Status,
+                Actor = x.Order.DispensedById ?? x.Order.UpdatedByUserId,
+            })
+            .ToListAsync();
+        if (held.Count == 0)
+        {
+            return;
+        }
+
+        var brand = await IdAsync("medication_brands", stock.MedicationBrandId);
+        var table = UpstreamTables.ByTable["medication_stock"];
+        foreach (var allocation in held)
+        {
+            await ActAsAsync(allocation.Actor ?? stock.UpdatedByUserId);
+            var key = await ReservationKeyAsync(allocation.OrderId, stockId);
+            var row = new UpRow()
+                .Set("medication_brand_id", brand)
+                .Set("quantity", allocation.Quantity)
+                .Set("expiry", UpstreamTables.Ts(stock.Expiry))
+                .Set("location", UpstreamTables.Trunc(stock.Location))
+                .Set(
+                    "stock_status",
+                    allocation.Status == OrderStatus.Dispensed ? "dispensed" : "reserved",
+                    "public.medication_status"
+                )
+                .Set("remarks", stock.Remarks);
+            await UpsertRowAsync(table, key.ToString(), row);
+        }
+    }
+
+    /// <summary>
+    /// Makes an order's <c>order_items</c> point at exactly the <paramref name="items"/> (stock ids upstream). A
+    /// reservation row the order no longer uses (cancelled, changed, reallocated, deleted) is emptied and put back
+    /// to <c>active</c>, as upstream puts a cancelled order's stock back; it is kept rather than deleted because
+    /// upstream's stock history refers to it. Rows that are not reservation rows (an imported order's own batches)
+    /// are only unlinked.
+    /// </summary>
+    public async Task SetOrderItemsAsync(int orderId, IReadOnlyCollection<int> items, Guid? actor)
+    {
+        await ActAsAsync(actor);
+        var current = new List<int>();
+        await using (var command = Command("SELECT stock_id FROM public.order_items WHERE order_id = @o", ("o", orderId)))
+        await using (var reader = await command.ExecuteReaderAsync())
+        {
+            while (await reader.ReadAsync())
+            {
+                current.Add(reader.GetInt32(0));
+            }
+        }
+
+        foreach (var stockId in current.Except(items))
+        {
+            var isReservation = await db
+                .Set<SyncIdMap>()
+                .AsNoTracking()
+                .AnyAsync(x => x.UpstreamTable == ReservationTable && x.UpstreamId == stockId.ToString());
+            if (isReservation)
+            {
+                await ExecuteAsync(
+                    "UPDATE public.medication_stock SET quantity = 0, stock_status = CAST('active' AS public.medication_status) WHERE id = @id",
+                    ("id", stockId)
+                );
+            }
+        }
+
+        await ExecuteAsync("DELETE FROM public.order_items WHERE order_id = @o", ("o", orderId));
+        foreach (var stockId in items.Distinct())
+        {
+            await ExecuteAsync(
+                "INSERT INTO public.order_items (order_id, stock_id) VALUES (@o, @s)",
+                ("o", orderId),
+                ("s", stockId)
+            );
+        }
     }
 
     // ---- SQL ---------------------------------------------------------------------------------

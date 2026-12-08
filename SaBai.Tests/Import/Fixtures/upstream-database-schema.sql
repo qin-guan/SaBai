@@ -1,6 +1,6 @@
 -- project-sabai's public schema (Drizzle/Supabase), from a pg_dump of an upstream project, reduced to
 -- what loads on plain Postgres: enums, tables, sequences, keys, indexes and the RLS flag on consults.
--- Current to upstream migration 0042 (referral booth/party/money, runs, partners, summary, dental referral,
+-- Current to upstream migration 0043 (visits.registration_remarks) and 0042 (referral booth/party/money, runs, partners, summary, dental referral,
 -- mouth photo, attachments; referral_state is New/Seen/Completed). Tables added by migrations 0032 to 0042 are
 -- written as plain CREATE TABLEs at their place below.
 -- Left out: Supabase extensions/roles/grants, the auth.users foreign key, and the stock-change trigger

@@ -1,9 +1,13 @@
 import { useQuery } from "@tanstack/react-query";
 import { HiExclamationTriangle } from "react-icons/hi2";
 import clsx from "clsx";
-import { saBaiAPIEndpointsChildVitalsGetByVitalsGetEndpointQueryOptions } from "@sabai/sdk/hooks";
+import {
+  saBaiAPIEndpointsChildVitalsGetByVitalsGetEndpointQueryOptions,
+  saBaiAPIEndpointsPubertyGetByVitalsGetEndpointQueryOptions,
+} from "@sabai/sdk/hooks";
 import type { SaBaiAPIDomainGenderKey } from "@sabai/sdk/types";
 import { apiConfig } from "@/lib/api/config";
+import { PUBERTY_ITEMS_BY_GENDER } from "@/lib/constants/puberty";
 import {
   collectVitalClinicalFlags,
   formatScoliosisFlag,
@@ -66,8 +70,8 @@ function ScreeningRow({ answer }: { answer: ScreeningAnswer }) {
 
 /**
  * Clinical flags shown above vitals on the consults page: abnormal vitals
- * thresholds plus the registration scoliosis / pallor yes-no answers.
- * Registration puberty answers are not shown (see UPSTREAM_SYNC.md).
+ * thresholds plus the registration scoliosis / pallor / puberty yes-no answers.
+ * Puberty "Yes" is shown for context and is not an abnormal flag.
  */
 export function ClinicalFlagsPanel({
   vitals,
@@ -89,6 +93,16 @@ export function ClinicalFlagsPanel({
     retry: false,
   });
   const childVitals = childVitalsQuery.data ?? null;
+  const pubertyQuery = useQuery({
+    ...saBaiAPIEndpointsPubertyGetByVitalsGetEndpointQueryOptions(
+      { path: { vitalsId } },
+      apiConfig,
+    ),
+    enabled: vitalsId.length > 0,
+    // The API errors when no puberty assessment was recorded: that is "absent".
+    retry: false,
+  });
+  const puberty = pubertyQuery.data ?? null;
 
   const vitalFlags = collectVitalClinicalFlags({
     systolic: vitals?.systolic,
@@ -120,6 +134,22 @@ export function ClinicalFlagsPanel({
       value: childVitals.pallor ? "Yes" : "No",
       flagged: childVitals.pallor === true,
     });
+  }
+
+  if (puberty) {
+    const items =
+      PUBERTY_ITEMS_BY_GENDER[patient.gender as "male" | "female"] ?? [];
+    for (const item of items) {
+      const value = puberty[item.flag];
+      if (value == null) continue;
+      // Puberty answers are shown for context; Yes is not treated as abnormal.
+      screeningAnswers.push({
+        id: item.flag,
+        label: item.label,
+        value: value ? "Yes" : "No",
+        flagged: false,
+      });
+    }
   }
 
   if (vitalFlags.length === 0 && screeningAnswers.length === 0) {

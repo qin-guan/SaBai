@@ -10,7 +10,7 @@ public sealed class Endpoint(AppDbContext db) : Endpoint<Request, List<Attachmen
     public override void Configure()
     {
         Get("/visits/{VisitId}/dental/attachments");
-        Roles(StaffRoles.DentalWork);
+        Roles(StaffRoles.DentalRead);
         Summary(s =>
             s.Summary =
                 "List the files attached to a visit's dental consultation, newest first. Deleted files are left out"

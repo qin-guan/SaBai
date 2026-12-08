@@ -109,6 +109,8 @@ function status(step: { key: StationKey, state: StepState, detail: string }) {
         :aria-current="props.active === step.key ? 'step' : undefined"
         :aria-label="`${step.label}${step.optional ? ' (optional)' : ''}: ${step.detail}${step.key === next ? ', next' : ''}`"
       >
+        <!-- Done is a tick as well as green, so it does not rely on colour. -->
+        <PhCheck v-if="step.state === 'done'" weight="bold" class="mr-0.5 size-3.5 shrink-0" aria-hidden="true" />
         <span class="truncate">{{ step.short }}</span>
       </component>
     </li>

@@ -3,7 +3,7 @@ import { PhPlus } from '@phosphor-icons/vue'
 import { Button } from '@/components/ui/button'
 import { Table, TableBody, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 
-useHead({ title: "Medication Active Ingredients · Sa'Bai" })
+useHead({ title: "Medication active ingredients · Sa'Bai" })
 
 /**
  * The Active ingredients tab of the Stock screen: what doctors order by, the
@@ -98,14 +98,14 @@ function clearFilters() {
     </template>
 
     <section aria-label="Active ingredients" class="border border-border bg-card">
-      <StateMessage v-if="!ingredients && isError" kind="error" :message="describeLoadError(error, 'The active ingredients could not be loaded. Check the connection and reload.')" />
+      <StateMessage v-if="!ingredients && isError" kind="error" :message="describeLoadError(error, 'Couldn\'t load the active ingredients. Check the connection and reload.')" />
       <StateMessage v-else-if="!ingredients && isPending" kind="loading" message="Loading active ingredients…" />
       <div v-else-if="!ingredients || ingredients.length === 0" class="flex flex-col items-center gap-2 px-3 py-10 text-center" role="status">
         <p class="font-semibold">
           No active ingredients yet
         </p>
         <p class="text-xs text-muted-foreground touch:text-sm">
-          Start here: add what doctors order (e.g. Paracetamol 500mg, counted in tablets), then its brands and batches.
+          Start with what doctors order (e.g. Paracetamol 500mg, counted in tablets). Then add its brands and batches.
         </p>
         <Button size="sm" @click="adding = true">
           <PhPlus aria-hidden="true" /> Add active ingredient

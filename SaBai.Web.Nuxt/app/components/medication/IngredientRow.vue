@@ -62,7 +62,7 @@ async function remove() {
   catch (err) {
     console.error(err)
     // The row was taken off the list optimistically (and this dialog with it), so the refusal is a toast.
-    toast.error(getApiErrorMessage(err, 'The active ingredient could not be deleted. Check that no brands depend on it.'))
+    toast.error(getApiErrorMessage(err, "Couldn't delete the active ingredient. Check that no brands use it."))
     isDeleting.value = false
   }
 }
@@ -97,7 +97,7 @@ async function save() {
   }
   catch (err) {
     console.error(err)
-    toast.error(getApiErrorMessage(err, 'The active ingredient could not be updated.'))
+    toast.error(getApiErrorMessage(err, "Couldn't update the active ingredient."))
   }
 }
 
@@ -208,15 +208,15 @@ function onKeydown(event: KeyboardEvent) {
           </template>
         </dl>
         <p class="mt-2 text-xs text-muted-foreground touch:text-sm">
-          An active ingredient that still has brands cannot be deleted.
+          You can't delete an active ingredient that still has brands.
         </p>
         <FormErrorNote v-if="deleteError" :message="deleteError" class="mt-2" />
         <template #footer>
           <Button variant="outline" @click="isDeleting = false">
-            Keep it
+            Keep active ingredient
           </Button>
           <Button variant="destructive" :disabled="removeMutation.isPending.value" @click="remove()">
-            <PhTrash aria-hidden="true" /> Delete
+            <PhTrash aria-hidden="true" /> Delete active ingredient
           </Button>
         </template>
       </AppDialog>

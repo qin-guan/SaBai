@@ -70,7 +70,7 @@ async function submit() {
   const brand = brands.data.value?.find(b => b.id === f.medicationBrandId)
   const chosen = ingredient.value
   if (!brand || !chosen) {
-    toast.error('The brand list is not available yet. Please try again.')
+    toast.error("The brand list hasn't loaded yet. Try again.")
     return
   }
 
@@ -95,7 +95,7 @@ async function submit() {
   }
   catch (err) {
     console.error(err)
-    serverError.value = getApiErrorMessage(err, 'The batch could not be added.')
+    serverError.value = getApiErrorMessage(err, "Couldn't add the batch.")
   }
 }
 
@@ -111,7 +111,7 @@ useSaveShortcut(submit)
         <StateMessage
           v-else-if="!brands.data.value && brands.isError.value"
           kind="error"
-          :message="describeLoadError(brands.error.value, 'The brand list could not be loaded. Check the connection and reload.')"
+          :message="describeLoadError(brands.error.value, 'Couldn\'t load the brand list. Check the connection and reload.')"
         />
         <NativeSelect v-else :id="id" v-model="form.medicationBrandId" :aria-describedby="describedby" :aria-invalid="invalid || undefined">
           <NativeSelectOption value="">

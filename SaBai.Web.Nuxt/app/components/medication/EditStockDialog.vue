@@ -56,7 +56,7 @@ async function save() {
     notifySaved(outcome, `${props.stock.brandName} batch updated.`)
   }
   catch (err) {
-    serverError.value = getApiErrorMessage(err, 'The batch could not be updated. Refresh and try again.')
+    serverError.value = getApiErrorMessage(err, "Couldn't update the batch. Refresh and try again.")
   }
 }
 

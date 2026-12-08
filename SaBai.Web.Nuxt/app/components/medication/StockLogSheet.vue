@@ -74,7 +74,7 @@ const expiry = computed(() => batchExpiryFlag(props.stock))
       <div class="min-h-0 flex-1 overflow-y-auto">
         <StateMessage v-if="isPending" kind="loading" message="Loading the log…" />
         <div v-else-if="isError && !data" class="flex flex-col items-start gap-2 p-3">
-          <StateMessage kind="error" class="w-full" :message="describeLoadError(error, 'The log could not be loaded. Check the connection and try again.')" />
+          <StateMessage kind="error" class="w-full" :message="describeLoadError(error, 'Couldn\'t load the log. Check the connection and try again.')" />
           <Button variant="outline" size="sm" @click="refetch()">
             Try again
           </Button>
@@ -84,7 +84,7 @@ const expiry = computed(() => batchExpiryFlag(props.stock))
             {{ view === 'dispensed' ? 'Nothing dispensed from this batch yet' : 'No changes recorded' }}
           </p>
           <p v-if="view === 'dispensed'" class="text-xs text-muted-foreground touch:text-sm">
-            Orders dispensed from it will be listed here with the patient and the quantity.
+            Orders dispensed from this batch show here, with the patient and quantity.
           </p>
           <Button v-if="view === 'dispensed'" variant="outline" size="sm" @click="view = 'all'">
             Show all changes

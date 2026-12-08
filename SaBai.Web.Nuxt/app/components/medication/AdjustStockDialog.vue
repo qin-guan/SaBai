@@ -52,7 +52,7 @@ function validate(): string | null {
   if (change.value === 0) return `The batch already has ${formatQuantity(props.stock.quantity, unit.value)}`
   if (after.value! < 0) return `Only ${formatQuantity(props.stock.quantity, unit.value)} are on hand`
   if (after.value! < props.stock.reservedQuantity)
-    return `${formatQuantity(props.stock.reservedQuantity, unit.value)} are reserved for pending orders: the batch cannot go below that`
+    return `${formatQuantity(props.stock.reservedQuantity, unit.value)} are reserved for pending orders, so the batch can't go lower`
   return null
 }
 
@@ -85,7 +85,7 @@ async function save() {
     notifySaved(outcome, `${props.stock.brandName} at ${props.stock.location}: ${formatQuantityChange(quantityChange, unit.value)}, now ${formatQuantity(props.stock.quantity + quantityChange, unit.value)}.`)
   }
   catch (err) {
-    serverError.value = getApiErrorMessage(err, 'The quantity could not be adjusted.')
+    serverError.value = getApiErrorMessage(err, "Couldn't adjust the quantity.")
   }
 }
 
@@ -93,7 +93,7 @@ useSaveShortcut(save)
 </script>
 
 <template>
-  <AppDialog title="Adjust quantity" description="After a stock count: record units removed, added, or the counted total." size="md" @close="emit('close')">
+  <AppDialog title="Adjust quantity" description="Use after a stock count. Remove or add units, or enter the counted total." size="md" @close="emit('close')">
     <form id="adjust-stock-form" ref="formEl" novalidate class="flex flex-col gap-3" @submit.prevent="save">
       <BatchSummary :stock="stock" />
       <FormErrorNote v-if="serverError" :message="serverError" />

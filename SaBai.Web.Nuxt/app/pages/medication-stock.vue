@@ -5,7 +5,7 @@ import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import type { StockFlag } from '~/utils/stockView'
 
-useHead({ title: "Medication Stock · Sa'Bai" })
+useHead({ title: "Medication stock · Sa'Bai" })
 
 /**
  * The Batches tab of the Stock screen: every batch under its active
@@ -107,7 +107,7 @@ const live = (item: MedicationStockRow | null) => (item && stock.value?.find(row
     </template>
 
     <section aria-label="Batches by active ingredient" class="border border-border bg-card">
-      <StateMessage v-if="!stock && isError" kind="error" :message="describeLoadError(error, 'The stock list could not be loaded. Check the connection and reload.')" />
+      <StateMessage v-if="!stock && isError" kind="error" :message="describeLoadError(error, 'Couldn\'t load the stock list. Check the connection and reload.')" />
       <StateMessage v-else-if="!stock && isPending" kind="loading" message="Loading stock…" />
       <div v-else-if="groups.length === 0" class="flex flex-col items-center gap-2 px-3 py-10 text-center" role="status">
         <p class="font-semibold">

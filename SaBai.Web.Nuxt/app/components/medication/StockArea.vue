@@ -30,9 +30,9 @@ const tabs = computed(() => [
 ] as const)
 
 const descriptions = {
-  stock: 'Every batch on the shelves, by active ingredient and brand, with what is reserved for pending orders.',
-  brands: 'The brands each active ingredient is stocked as.',
-  ingredients: 'What doctors order by: the unit it is counted in and the level below which it is flagged as low.',
+  stock: 'Every batch by active ingredient and brand, and what is reserved for pending orders.',
+  brands: 'The brands each active ingredient comes in.',
+  ingredients: 'What doctors order, the unit it is counted in and its low-stock level.',
 }
 
 /** Esc clears a typed search first; with an empty box it does what it does everywhere (go back). */

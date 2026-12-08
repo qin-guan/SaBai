@@ -59,7 +59,7 @@ async function remove() {
   catch (err) {
     console.error(err)
     // The row was taken off the list optimistically (and this dialog with it), so the refusal is a toast.
-    toast.error(getApiErrorMessage(err, 'The brand could not be deleted. Check that no stock or orders use it.'))
+    toast.error(getApiErrorMessage(err, "Couldn't delete the brand. Check that no stock or orders use it."))
     isDeleting.value = false
   }
 }
@@ -81,7 +81,7 @@ async function save() {
 
   const ingredient = props.ingredients.find(x => x.id === form.value.activeIngredientId)
   if (!ingredient) {
-    toast.error('Select an active ingredient.')
+    toast.error('Choose an active ingredient.')
     return
   }
   try {
@@ -98,7 +98,7 @@ async function save() {
   }
   catch (err) {
     console.error(err)
-    toast.error(getApiErrorMessage(err, 'The brand could not be updated.'))
+    toast.error(getApiErrorMessage(err, "Couldn't update the brand."))
   }
 }
 
@@ -188,7 +188,7 @@ function onKeydown(event: KeyboardEvent) {
           </template>
         </dl>
         <p class="mt-2 text-xs text-muted-foreground touch:text-sm">
-          A brand that has stock or orders cannot be deleted.
+          You can't delete a brand that has stock or orders.
         </p>
         <FormErrorNote v-if="deleteError" :message="deleteError" class="mt-2" />
         <template #footer>

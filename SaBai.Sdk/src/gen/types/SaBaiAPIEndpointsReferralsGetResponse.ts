@@ -3,6 +3,7 @@
 * Do not edit manually.
 */
 
+import type { SaBaiAPIDomainGenderKey } from './SaBaiAPIDomainGender'
 import type { SaBaiAPIDomainGuardiansContactedKey } from './SaBaiAPIDomainGuardiansContacted'
 import type { SaBaiAPIDomainReferralServiceClassKey } from './SaBaiAPIDomainReferralServiceClass'
 import type { SaBaiAPIDomainReferralStateKey } from './SaBaiAPIDomainReferralState'
@@ -63,6 +64,7 @@ export type SaBaiAPIEndpointsReferralsGetResponse = {
    * @type string
    */
   patientDateOfBirth: string;
+  patientGender: SaBaiAPIDomainGenderKey;
   patientContactNo: string | null;
   patientHasPoorCard: boolean;
   patientHasBS2Card: boolean;

@@ -4,6 +4,7 @@
 */
 
 import * as z from 'zod'
+import { saBaiAPIDomainGenderSchema } from './saBaiAPIDomainGenderSchema'
 import { saBaiAPIDomainGuardiansContactedSchema } from './saBaiAPIDomainGuardiansContactedSchema'
 import { saBaiAPIDomainReferralServiceClassSchema } from './saBaiAPIDomainReferralServiceClassSchema'
 import { saBaiAPIDomainReferralStateSchema } from './saBaiAPIDomainReferralStateSchema'
@@ -24,6 +25,7 @@ export const saBaiAPIEndpointsReferralsGetResponseSchema = z.object({
   patientId: z.uuid(),
   patientName: z.string(),
   patientDateOfBirth: z.iso.datetime(),
+  patientGender: saBaiAPIDomainGenderSchema,
   patientContactNo: z.string().nullable(),
   patientHasPoorCard: z.boolean(),
   patientHasBS2Card: z.boolean(),

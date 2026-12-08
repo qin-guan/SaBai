@@ -4,6 +4,7 @@
 */
 
 import type { SaBaiAPIEndpointsReferralsGetResponse } from '../types/SaBaiAPIEndpointsReferralsGetResponse'
+import { createSaBaiAPIDomainGender } from './createSaBaiAPIDomainGender'
 import { createSaBaiAPIDomainGuardiansContacted } from './createSaBaiAPIDomainGuardiansContacted'
 import { createSaBaiAPIDomainReferralServiceClass } from './createSaBaiAPIDomainReferralServiceClass'
 import { createSaBaiAPIDomainReferralState } from './createSaBaiAPIDomainReferralState'
@@ -26,6 +27,7 @@ export function createSaBaiAPIEndpointsReferralsGetResponse<TData extends Partia
     patientId: faker.string.uuid(),
     patientName: faker.string.alpha(),
     patientDateOfBirth: faker.date.anytime().toISOString(),
+    patientGender: createSaBaiAPIDomainGender(),
     patientContactNo: faker.string.alpha(),
     patientHasPoorCard: faker.datatype.boolean(),
     patientHasBS2Card: faker.datatype.boolean(),

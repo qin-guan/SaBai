@@ -1,0 +1,51 @@
+<!--
+  Shown from the first byte of the page until the app has started (its code
+  has run and the data saved on this device has been read), so opening or
+  reloading never shows a blank page. It is part of the app shell, which the
+  service worker serves without the network.
+-->
+<div class="sabai-loading" role="status" aria-live="polite">
+  <div class="sabai-loading__bar" aria-hidden="true"></div>
+  <p class="sabai-loading__name">Sa'Bai</p>
+  <p class="sabai-loading__text">Opening…</p>
+</div>
+<style>
+  .sabai-loading {
+    position: fixed;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0.25rem;
+    background: #eef1f5;
+    color: #1f3a5f;
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  }
+  .sabai-loading__name {
+    margin: 0;
+    font-size: 1.5rem;
+    font-weight: 700;
+  }
+  .sabai-loading__text {
+    margin: 0;
+    font-size: 0.875rem;
+    opacity: 0.75;
+  }
+  .sabai-loading__bar {
+    position: absolute;
+    top: 0;
+    left: 0;
+    height: 3px;
+    width: 30%;
+    background: #1f3a5f;
+    animation: sabai-loading-slide 1.2s ease-in-out infinite alternate;
+  }
+  @keyframes sabai-loading-slide {
+    from { transform: translateX(0); }
+    to { transform: translateX(233%); }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .sabai-loading__bar { animation: none; width: 100%; }
+  }
+</style>

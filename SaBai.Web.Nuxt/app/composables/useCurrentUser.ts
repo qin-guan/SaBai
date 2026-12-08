@@ -69,46 +69,8 @@ export function currentUserQueryOptions() {
   };
 }
 
-/** Whether this page load has asked the API who is signed in yet. */
-let sessionAsked = false;
-
-/**
- * Opening the app: asks the API who is signed in. When this device remembers
- * a signed-in user, the app opens as them at once and the answer arrives in
- * the background, so a slow or dead connection does not hold up the first
- * screen (it used to wait up to the request timeout). If the session turns
- * out to have ended, `onSessionEnded` runs.
- *
- * Without a remembered user, or with `trustRemembered` false, nothing is
- * assumed and the caller waits for the answer as before. The login page does
- * not trust the remembered user: a 401 on any request sends the browser
- * there, possibly before this check has forgotten the user, and opening the
- * app as them again would bounce between the two pages.
- */
-function openSession(
-  queryClient: QueryClient,
-  { trustRemembered, onSessionEnded }: { trustRemembered: boolean; onSessionEnded: () => void },
-): void {
-  if (sessionAsked) return;
-  sessionAsked = true;
-  const options = currentUserQueryOptions();
-  // Signed in on this page (the login page set it): nothing to ask.
-  if (queryClient.getQueryData(options.queryKey) !== undefined) return;
-  const cached = trustRemembered ? readCachedUser() : null;
-  if (!cached) {
-    // The route guard's own `whoami` (below) is the first; time it.
-    void timeStartup("Session checked", () => queryClient.fetchQuery(options)).catch(() => {});
-    return;
-  }
-  // Stale from the start, so the question below is always asked.
-  queryClient.setQueryData(options.queryKey, cached, { updatedAt: 0 });
-  timeStartup("Session checked (in the background)", () => queryClient.fetchQuery({ ...options, staleTime: 0 }))
-    .catch((error) => {
-      if (!isUnauthorizedError(error)) return;
-      queryClient.removeQueries({ queryKey: options.queryKey });
-      onSessionEnded();
-    });
-}
+/** Whether this page load has asked the API who is signed in (or is asking). */
+let sessionChecked = false;
 
 /**
  * The session ended while the app was open as the remembered user: a full
@@ -123,38 +85,89 @@ function leaveForLogin(): void {
 }
 
 /**
- * Resolves the session for route guards: the user this page already knows,
- * the user this device remembers (see {@link openSession}), or a fresh
- * `whoami`. Returns null when signed out.
+ * Resolves the session for the route guard. Returns null when signed out.
+ *
+ * Opening or reloading the app never waits for the network here, so a slow,
+ * hanging or dead connection cannot hold up the first screen:
+ *
+ * - A device that remembers a signed-in user opens as them at once; `whoami`
+ *   is asked in the background, and if the session has ended the browser
+ *   goes to the login page.
+ * - A device that remembers nobody goes to the login page at once.
+ * - The login page (`onLoginPage`) shows at once and asks in the background;
+ *   if someone is signed in after all, `onAlreadySignedIn` runs. It does not
+ *   trust the remembered user: a 401 on any request sends the browser there,
+ *   possibly before the check has forgotten the user, and opening the app as
+ *   them again would bounce between the two pages.
+ *
+ * Later in the same page load the user is known from the query cache (signing
+ * in sets it). Only when it is not — the old design's sign-in does not set
+ * it — is `whoami` awaited, during a navigation inside the running app.
  */
 export async function loadCurrentUser(
   queryClient: QueryClient,
   {
     offlinePrefetch = true,
-    trustRemembered = true,
+    onLoginPage = false,
+    onAlreadySignedIn,
   }: {
     offlinePrefetch?: boolean;
-    /** False on the login pages: see {@link openSession}. */
-    trustRemembered?: boolean;
+    onLoginPage?: boolean;
+    onAlreadySignedIn?: () => void;
   } = {},
 ): Promise<StaffUser | null> {
-  try {
-    if (import.meta.client) openSession(queryClient, { trustRemembered, onSessionEnded: leaveForLogin });
-    const user = await queryClient.ensureQueryData(currentUserQueryOptions());
+  const options = currentUserQueryOptions();
+  let user: StaffUser | null = queryClient.getQueryData<StaffUser>(options.queryKey) ?? null;
+
+  if (!user && import.meta.client) {
+    if (onLoginPage) {
+      if (!sessionChecked) {
+        sessionChecked = true;
+        timeStartup("Session checked (in the background)", () => queryClient.fetchQuery(options))
+          .then(() => onAlreadySignedIn?.())
+          .catch((error) => {
+            // Could not ask (server error): ask again on the next navigation.
+            if (!isUnauthorizedError(error)) sessionChecked = false;
+          });
+      }
+      return null;
+    }
+
+    const remembered = sessionChecked ? null : readCachedUser();
+    if (remembered) {
+      sessionChecked = true;
+      user = remembered;
+      // Stale from the start, so the question below is always asked.
+      queryClient.setQueryData(options.queryKey, remembered, { updatedAt: 0 });
+      timeStartup("Session checked (in the background)", () => queryClient.fetchQuery({ ...options, staleTime: 0 }))
+        .catch((error) => {
+          if (!isUnauthorizedError(error)) return;
+          queryClient.removeQueries({ queryKey: options.queryKey });
+          leaveForLogin();
+        });
+    } else if (!sessionChecked) {
+      // Nobody is remembered on this device: the login page asks.
+      return null;
+    } else {
+      try {
+        user = await queryClient.fetchQuery(options);
+      } catch (error) {
+        if (!isUnauthorizedError(error)) console.warn("Could not check the session", error);
+        return null;
+      }
+    }
+  }
+
+  if (user && import.meta.client) {
     // Remembered from here on, so the next opening of the app does not wait
     // for the network (signing in sets the user without asking `whoami`).
-    if (user && import.meta.client && !readCachedUser()) writeCachedUser(user);
+    if (!readCachedUser()) writeCachedUser(user);
     // Signed in: tell the offline layer who it is (only their queued writes are
     // sent; another user's cached data is dropped), send queued writes and
     // download the offline working set when due.
-    if (user && import.meta.client) startOfflineSync({ id: user.id, name: user.nickname || user.userName }, user.roles, { prefetch: offlinePrefetch });
-    return user;
-  } catch (error) {
-    if (isUnauthorizedError(error)) return null;
-    const cached = readCachedUser();
-    if (cached) return cached;
-    throw error;
+    startOfflineSync({ id: user.id, name: user.nickname || user.userName }, user.roles, { prefetch: offlinePrefetch });
   }
+  return user;
 }
 
 export function isAdmin(user: StaffUser | null | undefined): boolean {

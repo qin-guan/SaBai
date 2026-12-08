@@ -24,5 +24,10 @@ export function useServiceTimer(station: StationKey, formEl: Ref<HTMLElement | u
     startedAt = null
   }
 
-  return { saved }
+  /** Forgets a start that was not the form's work (e.g. choosing what to do before the form shows). */
+  function reset() {
+    startedAt = null
+  }
+
+  return { saved, reset }
 }

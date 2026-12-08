@@ -1,12 +1,13 @@
 <script setup lang="ts">
-import { PhFloppyDisk, PhPlus, PhTrash } from '@phosphor-icons/vue'
+import { PhFloppyDisk, PhPencilSimple, PhPlus, PhTrash } from '@phosphor-icons/vue'
 import { toast } from 'vue-sonner'
 import { z } from 'zod'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select'
 import { Textarea } from '@/components/ui/textarea'
-import { createConsult } from '~/offline/mutations/visitRecords'
+import { createConsult, updateConsult } from '~/offline/mutations/visitRecords'
+import type { VisitConsult } from '~/offline/mutations/visitRecords'
 import type { CreateReferralContext } from '~/offline/mutations/referrals'
 import type { SaBaiAPIEndpointsPatientsVisitsGetItem } from '@sabai/sdk/types'
 import type { PatientDetail } from '~/composables/usePatientData'
@@ -14,7 +15,9 @@ import { REFERRAL_CATEGORY_OPTIONS, REFERRAL_SUMMARY_MAX_LENGTH } from '@/utils/
 import { runsToPick, todayIsoDate } from '@/utils/referralRun'
 
 /**
- * The doctor's consultation form for one visit (each save appends a consult).
+ * The doctor's consultation form for one visit. A new consult is appended on
+ * save; when the visit already has one, the doctor first chooses between
+ * amending it (PATCH, text and diagnoses only) and writing a new one.
  * `patient` and `visit` let a referral made offline show in the referral list
  * before it reaches the server.
  */
@@ -36,6 +39,8 @@ const consultFormSchema = z.object({
   referralRunId: z.string().optional(),
   diagnoses: z.array(
     z.object({
+      // Set for a diagnosis already saved on the consult being amended; kept so the amend updates it instead of adding another.
+      id: z.string().optional(),
       details: z.string().trim().min(1, 'Diagnosis details are required'),
       category: z.string().min(1, 'Choose a category'),
     }),
@@ -65,15 +70,39 @@ const blank = () => ({
   referralSummary: '',
   referralNotes: '',
   referralRunId: '',
-  diagnoses: [{ key: 0, details: '', category: '' }],
+  diagnoses: [{ key: 0, details: '', category: '' }] as DiagnosisLine[],
   orders: [] as OrderLine[],
 })
 
+interface DiagnosisLine { key: number, id?: string, details: string, category: string }
 interface OrderLine { key: number, medicationActiveIngredientId: string, quantity: string, dosageInstructions: string, remarks: string }
 
 const form = ref(blank())
-// Each save appends a consult, so the draft is the consult being written now.
-const draft = useFormDraft(() => `consult:${props.visitId}`, form)
+
+const { data: consultsData } = useVisitConsults(() => props.visitId)
+const savedConsults = computed(() => consultsData.value ?? [])
+// Null while writing a new consult; otherwise the saved consult being amended.
+// `snapshot` is what the form was loaded from: the baseline for "unsaved".
+const amending = ref<{ id: string, date: string, snapshot: VisitConsult } | null>(null)
+const isAmending = computed(() => amending.value !== null)
+
+/** The form's values for amending `consult`; diagnosis keys follow the list so the same consult always gives the same values. */
+function amendValues(consult: VisitConsult): ReturnType<typeof blank> {
+  const values = blank()
+  values.pastMedicalHistory = consult.pastMedicalHistory ?? ''
+  values.consultation = consult.consultation ?? ''
+  values.treatmentPlan = consult.treatmentPlan ?? ''
+  values.remarks = consult.remarks ?? ''
+  if (consult.diagnoses.length > 0)
+    values.diagnoses = consult.diagnoses.map((d, i) => ({ key: i, id: d.id, details: d.details, category: d.category ?? '' }))
+  return values
+}
+/** What the form is compared against (and reset to): blank for a new consult, the loaded consult for an amend. */
+const baseline = () => amending.value ? amendValues(amending.value.snapshot) : blank()
+
+// A new consult and each amend keep their own draft, so one never overwrites or restores the other.
+// The key follows `amending`, which is always changed in the same step as the form and the draft baseline (see startAmend/leaveAmend).
+const draft = useFormDraft(() => amending.value ? `consult-amend:${amending.value.id}` : `consult:${props.visitId}`, form)
 form.value = draft.resume(blank())
 // Drafts saved before the referral summary and run existed lack them.
 form.value.referralSummary ??= ''
@@ -81,6 +110,8 @@ form.value.referralRunId ??= ''
 // Drafts saved before orders were by active ingredient named a brand instead; that choice cannot carry over.
 form.value.orders = (form.value.orders ?? []).map(o => ({ ...o, medicationActiveIngredientId: o.medicationActiveIngredientId ?? '' }))
 nextKey = Math.max(0, ...form.value.diagnoses.map(d => d.key), ...form.value.orders.map(o => o.key)) + 1
+// Whether the doctor has gone on to write a new consult (or one was restored), so the choice is not offered again over their input.
+const chosenNew = ref(draft.restoredAt.value !== null)
 const errors = ref<Record<string, string>>({})
 const formEl = ref<HTMLFormElement>()
 // Times this form for the station wait estimate.
@@ -166,10 +197,11 @@ function ingredientName(id: string) {
 
 const { user } = useCurrentUser()
 const consultMutation = useOfflineMutation(createConsult)
+const amendMutation = useOfflineMutation(updateConsult)
 const createReferral = useCreateReferral()
 const { data: referralRuns } = useReferralRunsList()
 const createOrderMutation = useCreateOrder()
-const isSaving = consultMutation.isPending
+const isSaving = computed(() => consultMutation.isPending.value || amendMutation.isPending.value)
 
 function referralContext(consultDate: string): CreateReferralContext | undefined {
   const { patient, visit } = props
@@ -192,7 +224,8 @@ function referralContext(consultDate: string): CreateReferralContext | undefined
 }
 
 async function submit() {
-  if (isSaving.value)
+  // The choice panel has nothing to save (the Ctrl+S shortcut still reaches here).
+  if (isSaving.value || showChoice.value)
     return
   const parsed = consultFormSchema.safeParse(form.value)
   const stockErrors = orderStockErrors()
@@ -207,6 +240,10 @@ async function submit() {
     return
   }
   const data: ConsultFormValues = parsed.data
+  if (amending.value) {
+    await submitAmend(amending.value.id, data)
+    return
+  }
   const hasReferral = Boolean(data.referredFor && data.referredFor !== 'Not Referred')
   // A run that has since stopped accepting referrals (or left) would make the server refuse the referral.
   if (hasReferral && data.referralRunId) {
@@ -323,21 +360,144 @@ async function submit() {
   draft.clear(form.value)
 }
 
+/** Saves the amended text and diagnoses; orders and the referral are not part of an amend. */
+async function submitAmend(consultId: string, data: ConsultFormValues) {
+  errors.value = {}
+  let outcome
+  try {
+    outcome = await amendMutation.mutateAsync({
+      id: consultId,
+      visitId: props.visitId,
+      patientId: props.patient?.id,
+      patientName: props.patientName,
+      pastMedicalHistory: data.pastMedicalHistory ?? '',
+      consultation: data.consultation ?? '',
+      treatmentPlan: data.treatmentPlan ?? '',
+      remarks: data.remarks ?? '',
+      diagnoses: data.diagnoses.map(d => ({ id: d.id ?? uuidv7(), details: d.details, category: d.category as DiagnosisCategory })),
+    })
+  }
+  catch (error) {
+    // E.g. 423 once the 24 hours have passed: the server's message says so, and what was typed stays.
+    toast.error(getApiErrorMessage(error, "Couldn't save the changes."))
+    return
+  }
+  notifySaved(outcome, 'Consult changes saved.')
+  leaveAmend(false)
+}
+
 useSaveShortcut(submit)
 
-// Each save appends a consult and resets the form, so anything differing from a blank form is unsaved.
-const isDirty = computed(() => JSON.stringify(form.value) !== JSON.stringify(blank()))
+// A new consult resets the form when saved, so anything differing from the baseline is unsaved.
+const isDirty = computed(() => JSON.stringify(form.value) !== JSON.stringify(baseline()))
 const guard = useUnsavedChangesGuard(isDirty, {
   save: submit,
-  discard: () => { form.value = blank(); draft.clear(form.value) },
+  discard: () => { form.value = baseline(); draft.clear(form.value) },
 })
+
+// Typing (or restoring a draft) means the choice was made; clearing the text again must not swap the form for the panel.
+watch(isDirty, (dirty) => {
+  if (dirty)
+    chosenNew.value = true
+})
+
+/** Offered while the visit has a saved consult and nothing is being written yet. */
+const showChoice = computed(() =>
+  !isAmending.value && !chosenNew.value && savedConsults.value.length > 0 && !isDirty.value && !draft.restoredAt.value)
+
+const choiceEl = ref<ComponentPublicInstance>()
+async function focusFirstField() {
+  await nextTick()
+  formEl.value?.querySelector<HTMLElement>('textarea')?.focus()
+}
+async function focusChoice() {
+  await nextTick()
+  const heading = choiceEl.value?.$el.querySelector('h2') as HTMLElement | null | undefined
+  // A heading is not focusable by default; -1 lets a script (not the Tab key) move focus to it.
+  heading?.setAttribute('tabindex', '-1')
+  heading?.focus()
+}
+
+function startNew() {
+  chosenNew.value = true
+  focusFirstField()
+}
+
+function startAmend(consult: VisitConsult) {
+  serviceTimer.reset()
+  errors.value = {}
+  // The key, the form and the draft baseline switch together, so a pending draft write cannot land under the wrong key.
+  amending.value = { id: consult.id, date: consult.date, snapshot: consult }
+  form.value = draft.resume(amendValues(consult))
+  nextKey = Math.max(0, ...form.value.diagnoses.map(d => d.key), ...form.value.orders.map(o => o.key)) + 1
+  focusFirstField()
+}
+
+/** Back to the choice. `keepDraft` (Cancel) stores typed edits under the amend's draft; after a save the draft is dropped. */
+function leaveAmend(keepDraft: boolean) {
+  if (keepDraft)
+    draft.flush()
+  else draft.clear(form.value)
+  amending.value = null
+  form.value = blank()
+  draft.clear(form.value)
+  chosenNew.value = false
+  errors.value = {}
+  serviceTimer.reset()
+  focusChoice()
+}
+
+const diagnosesLine = (consult: VisitConsult) =>
+  consult.diagnoses.map(d => d.category ? `${d.category}: ${d.details}` : d.details).join('; ')
 </script>
 
 <template>
   <form ref="formEl" novalidate aria-label="Doctor's consult form" class="min-w-0" @submit.prevent="submit"
     @keydown.enter="enterMovesToNextField">
-    <DraftNotice :restored-at="draft.restoredAt.value" @discard="form = draft.discard()" />
-    <AppPanel title="Doctor's consult form">
+    <AppPanel v-if="showChoice" id="consult-choice" ref="choiceEl" title="This visit already has a consult">
+      <div class="flex flex-col gap-3">
+        <p class="text-xs text-muted-foreground touch:text-sm">
+          Amend a saved consult to correct it, or write a separate one.
+        </p>
+        <ul class="flex flex-col gap-2">
+          <li
+            v-for="consult in savedConsults"
+            :key="consult.id"
+            class="flex flex-col gap-2 border border-border bg-stripe p-2 sm:flex-row sm:items-center sm:justify-between"
+          >
+            <div class="min-w-0">
+              <p class="text-xs font-semibold touch:text-sm">
+                {{ formatVisitDate(consult.date) }}
+              </p>
+              <p v-if="consult.doctorNickname" class="text-xs text-muted-foreground touch:text-sm">
+                Dr. {{ consult.doctorNickname }}
+              </p>
+              <p v-if="consult.diagnoses.length > 0" class="break-words text-xs touch:text-sm">
+                {{ diagnosesLine(consult) }}
+              </p>
+              <p v-if="consult.isEditLocked" :id="`consult-locked-${consult.id}`" class="mt-1 text-xs text-muted-foreground touch:text-sm">
+                Saved more than 24 hours ago, so it can no longer be amended.
+              </p>
+            </div>
+            <Button
+              variant="outline"
+              class="max-sm:w-full"
+              :disabled="consult.isEditLocked"
+              :aria-label="`Amend the consult from ${formatVisitDate(consult.date)}`"
+              :aria-describedby="consult.isEditLocked ? `consult-locked-${consult.id}` : undefined"
+              @click="startAmend(consult)"
+            >
+              <PhPencilSimple aria-hidden="true" /> Amend
+            </Button>
+          </li>
+        </ul>
+        <Button class="w-full sm:w-auto sm:self-start" @click="startNew">
+          <PhPlus aria-hidden="true" /> Write a new consult
+        </Button>
+      </div>
+    </AppPanel>
+    <DraftNotice v-if="!showChoice" :restored-at="draft.restoredAt.value" @discard="form = draft.discard()" />
+    <AppPanel v-if="!showChoice" :title="amending ? `Amending consult from ${formatVisitDate(amending.date)}` : 'Doctor\'s consult form'">
       <div class="flex flex-col gap-3">
         <FormField v-slot="{ id }" label="Past medical history">
           <Textarea :id="id" v-model="form.pastMedicalHistory" :rows="3" placeholder="e.g. Asthma since childhood" />
@@ -408,7 +568,11 @@ const guard = useUnsavedChangesGuard(isDirty, {
           <Textarea :id="id" v-model="form.treatmentPlan" :rows="3" placeholder="e.g. Rest and fluids, review in 1 week" />
         </FormField>
 
-        <fieldset class="flex flex-col gap-2">
+        <p v-if="isAmending" class="border border-border bg-stripe p-2 text-xs text-muted-foreground touch:text-sm">
+          Medication orders for this consult are added, changed or cancelled under Previous consults, not here. Its referral is not changed by amending.
+        </p>
+
+        <fieldset v-if="!isAmending" class="flex flex-col gap-2">
           <legend class="mb-1 text-xs font-semibold touch:text-sm">Medication orders</legend>
           <p v-if="!availability.data.value && availability.isError.value" class="text-xs text-destructive touch:text-sm" role="alert">
             {{ describeLoadError(availability.error.value, "Couldn't load the medication list.") }}
@@ -494,7 +658,7 @@ const guard = useUnsavedChangesGuard(isDirty, {
           </Button>
         </fieldset>
 
-        <fieldset class="flex flex-col gap-2">
+        <fieldset v-if="!isAmending" class="flex flex-col gap-2">
           <legend class="mb-1 text-xs font-semibold touch:text-sm">
             Referral
           </legend>
@@ -559,11 +723,14 @@ const guard = useUnsavedChangesGuard(isDirty, {
         </FormField>
       </div>
     </AppPanel>
-    <SaveBar>
+    <SaveBar v-if="!showChoice">
       <span v-if="isDirty" class="text-xs font-semibold text-warning touch:text-sm">Unsaved changes</span>
+      <Button v-if="isAmending" variant="outline" :disabled="isSaving" @click="leaveAmend(true)">
+        Cancel
+      </Button>
       <Button type="submit" variant="success" :disabled="isSaving">
         <PhFloppyDisk aria-hidden="true" />
-        {{ isSaving ? 'Saving…' : 'Save consult' }}
+        {{ isSaving ? 'Saving…' : isAmending ? 'Save changes' : 'Save consult' }}
       </Button>
     </SaveBar>
     <UnsavedChangesDialog :guard="guard" what="the consult" />

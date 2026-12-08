@@ -97,6 +97,7 @@ const trailing = [
     :title="`Previous consults from this visit (${consults.length})`"
     description="Earlier notes for this visit"
     collapsible
+    default-open
     :force-open="hasHighlightedConsult"
     collapse-key="previous-consults"
     flush

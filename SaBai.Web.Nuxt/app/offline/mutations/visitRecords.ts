@@ -6,6 +6,7 @@ import {
   saBaiAPIEndpointsConsultsCreatePostEndpoint,
   saBaiAPIEndpointsConsultsGetEndpoint,
   saBaiAPIEndpointsConsultsListByVisitGetEndpoint,
+  saBaiAPIEndpointsConsultsUpdatePatchEndpoint,
   saBaiAPIEndpointsDentalGetByVisitGetEndpoint,
   saBaiAPIEndpointsDentalUpsertByVisitPutEndpoint,
   saBaiAPIEndpointsEyesightCreatePostEndpoint,
@@ -599,6 +600,73 @@ export const createConsult = defineOfflineMutation({
   },
   onSuccess: async (saved, vars, queryClient) => {
     upsertConsult(queryClient, saved as VisitConsult)
+    await refreshAfterSave(queryClient, queryKeys.consults(vars.visitId))
+  },
+})
+
+export interface UpdateConsultVars {
+  /** The consult being amended (saved, or still queued: the outbox keeps the writes in order). */
+  id: string
+  visitId: string
+  /** The visit's patient, when the screen knows it (see `dependsOn`). */
+  patientId?: string
+  patientName?: string
+  pastMedicalHistory: string
+  consultation: string
+  treatmentPlan: string
+  remarks: string
+  /** The consult's complete diagnoses after the edit: existing ids kept, new ones with a client `uuidv7()`. */
+  diagnoses: ConsultDiagnosisVars[]
+}
+
+/** `old` with the amended fields applied; the referral, doctor, date and lock flag stay as they were. */
+function amendedConsult<T extends VisitConsult>(old: T, vars: UpdateConsultVars): T {
+  return {
+    ...old,
+    pastMedicalHistory: vars.pastMedicalHistory,
+    consultation: vars.consultation,
+    treatmentPlan: vars.treatmentPlan,
+    remarks: vars.remarks,
+    diagnoses: vars.diagnoses.map(d => ({ id: d.id, consultId: vars.id, details: d.details, category: d.category })),
+  }
+}
+
+export const updateConsult = defineOfflineMutation({
+  key: 'consults.update',
+  describe: (vars: UpdateConsultVars) => `Consult changes for ${vars.patientName ?? 'patient'}`,
+  // Shares the consult's id (and its diagnoses') with a queued create, so the amend waits behind it.
+  recordIds: (vars: UpdateConsultVars) => [vars.id, ...vars.diagnoses.map(d => d.id)],
+  dependsOn: (vars: UpdateConsultVars) => [vars.id, ...stationDependsOn(vars)],
+  // The form shows the visit's saved consults.
+  baseQueries: vars => [queryKeys.consults(vars.visitId)],
+  send: (vars: UpdateConsultVars, ctx) =>
+    saBaiAPIEndpointsConsultsUpdatePatchEndpoint({
+      ...apiConfig,
+      ...requestOptions(ctx),
+      path: { id: vars.id },
+      // The API leaves omitted or null fields unchanged, so a cleared field goes as ''.
+      // The referral fields are not sent: the amend form does not edit them.
+      body: {
+        pastMedicalHistory: vars.pastMedicalHistory,
+        consultation: vars.consultation,
+        treatmentPlan: vars.treatmentPlan,
+        remarks: vars.remarks,
+        diagnoses: vars.diagnoses.map(d => ({ id: d.id, details: d.details, category: d.category })),
+      },
+    }).unwrap(),
+  optimistic: (vars, queryClient) => {
+    queryClient.setQueryData<VisitConsult[]>(queryKeys.consults(vars.visitId), old =>
+      old?.map(c => (c.id === vars.id ? amendedConsult(c, vars) : c)))
+    queryClient.setQueryData<SaBaiAPIEndpointsConsultsGetResponse>(queryKeys.consult(vars.id), old =>
+      old && amendedConsult(old, vars))
+  },
+  onSuccess: async (saved, vars, queryClient) => {
+    // The response has no edit-lock flag; an amend only succeeds while the consult is open.
+    const merge = <T extends VisitConsult>(old: T | undefined) =>
+      ({ ...old, ...(saved as VisitConsult), isEditLocked: old?.isEditLocked ?? false }) as T
+    queryClient.setQueryData<VisitConsult[]>(queryKeys.consults(vars.visitId), old =>
+      old?.map(c => (c.id === vars.id ? merge(c) : c)))
+    queryClient.setQueryData<SaBaiAPIEndpointsConsultsGetResponse>(queryKeys.consult(vars.id), old => merge(old))
     await refreshAfterSave(queryClient, queryKeys.consults(vars.visitId))
   },
 })

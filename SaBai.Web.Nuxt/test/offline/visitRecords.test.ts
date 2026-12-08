@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import {
   createChildVitals,
   createConsult,
@@ -7,11 +7,13 @@ import {
   createVitals,
   saveDental,
   updateChildVitals,
+  updateConsult,
   updateEyesight,
   updatePuberty,
   updateVitals,
   type CreateConsultVars,
   type SaveVitalsVars,
+  type UpdateConsultVars,
 } from '~/offline/mutations/visitRecords'
 import { getOfflineMutation } from '~/offline/defineOfflineMutation'
 import { queryKeys } from '~/utils/api'
@@ -45,7 +47,7 @@ describe('dental save from before dental referrals were referrals', () => {
 
 describe('visit record mutations', () => {
   it('registers every definition by key', () => {
-    for (const def of [createVitals, updateVitals, createChildVitals, updateChildVitals, createPuberty, updatePuberty, createEyesight, updateEyesight, saveDental, createConsult])
+    for (const def of [createVitals, updateVitals, createChildVitals, updateChildVitals, createPuberty, updatePuberty, createEyesight, updateEyesight, saveDental, createConsult, updateConsult])
       expect(getOfflineMutation(def.key)).toBe(def)
   })
 
@@ -198,5 +200,111 @@ describe('visit record mutations', () => {
     // With the patient known, a waiting or failed registration holds it back too.
     expect(createVitals.dependsOn!({ ...vitalsVars({}, 'v-1'), patientId: 'p-1' })).toEqual(['visit-1', 'p-1'])
     expect(updateVitals.baseQueries!(vitalsVars({}, 'v-1'))).toEqual([queryKeys.vitals('visit-1')])
+  })
+})
+
+describe('consult amend', () => {
+  const amend: UpdateConsultVars = {
+    id: 'c-1',
+    visitId: 'visit-1',
+    patientId: 'p-1',
+    pastMedicalHistory: '',
+    consultation: 'cough, better',
+    treatmentPlan: 'rest',
+    remarks: '',
+    diagnoses: [
+      { id: 'dx-1', details: 'cold', category: 'Other' as never },
+      { id: 'dx-new', details: 'asthma', category: 'Other' as never },
+    ],
+  }
+  const saved = {
+    id: 'c-1',
+    visitId: 'visit-1',
+    date: '2026-11-14T09:00:00.000Z',
+    pastMedicalHistory: 'asthma',
+    consultation: 'cough',
+    treatmentPlan: null,
+    referredFor: 'Acute',
+    referralSummary: 'Chest pain',
+    referralNotes: null,
+    remarks: 'old',
+    doctorId: 'u-1',
+    doctorNickname: 'A',
+    diagnoses: [{ id: 'dx-1', consultId: 'c-1', details: 'flu', category: 'Other' }, { id: 'dx-gone', consultId: 'c-1', details: 'x', category: 'Other' }],
+    isEditLocked: false,
+  }
+
+  it('PATCHes the text fields and diagnoses, sending cleared fields as empty strings and no referral fields', async () => {
+    const request = vi.fn((opts: unknown) => ({ unwrap: async () => opts }))
+    vi.resetModules()
+    vi.doMock('@sabai/sdk/clients', async importOriginal => ({
+      ...(await importOriginal<object>()),
+      saBaiAPIEndpointsConsultsUpdatePatchEndpoint: (opts: unknown) => request(opts),
+    }))
+    const { updateConsult: fresh } = await import('~/offline/mutations/visitRecords')
+    await fresh.send(amend, { queryClient: newQueryClient(), headers: {}, replay: false })
+    vi.doUnmock('@sabai/sdk/clients')
+    vi.resetModules()
+
+    const opts = request.mock.calls[0]![0] as { path: unknown, body: Record<string, unknown> }
+    expect(opts.path).toEqual({ id: 'c-1' })
+    expect(opts.body).toEqual({
+      pastMedicalHistory: '',
+      consultation: 'cough, better',
+      treatmentPlan: 'rest',
+      remarks: '',
+      diagnoses: [
+        { id: 'dx-1', details: 'cold', category: 'Other' },
+        { id: 'dx-new', details: 'asthma', category: 'Other' },
+      ],
+    })
+    expect(opts.body).not.toHaveProperty('referredFor')
+    expect(opts.body).not.toHaveProperty('referralSummary')
+    expect(opts.body).not.toHaveProperty('referralNotes')
+  })
+
+  it('edits the consult in the visit list and its own query, once, without touching the referral or the old cache objects', () => {
+    const queryClient = newQueryClient()
+    const other = { ...saved, id: 'c-0' }
+    const list = [saved, other]
+    queryClient.setQueryData(queryKeys.consults('visit-1'), list)
+    queryClient.setQueryData(queryKeys.consult('c-1'), saved)
+
+    updateConsult.optimistic!(amend, queryClient)
+    updateConsult.optimistic!(amend, queryClient)
+
+    const after = queryClient.getQueryData<typeof saved[]>(queryKeys.consults('visit-1'))!
+    expect(after[0]).toMatchObject({ consultation: 'cough, better', pastMedicalHistory: '', remarks: '', referredFor: 'Acute', doctorNickname: 'A', isEditLocked: false })
+    expect(after[0]!.diagnoses.map(d => d.id)).toEqual(['dx-1', 'dx-new'])
+    expect(after[1]).toBe(other)
+    expect(queryClient.getQueryData(queryKeys.consult('c-1'))).toMatchObject({ treatmentPlan: 'rest', diagnoses: [expect.objectContaining({ id: 'dx-1', consultId: 'c-1' }), expect.objectContaining({ id: 'dx-new' })] })
+    expect(saved.consultation).toBe('cough')
+    expect(list[0]).toBe(saved)
+  })
+
+  it('leaves the caches absent when they are not loaded, and other consults alone', () => {
+    const queryClient = newQueryClient()
+    updateConsult.optimistic!(amend, queryClient)
+    expect(queryClient.getQueryData(queryKeys.consults('visit-1'))).toBeUndefined()
+    expect(queryClient.getQueryData(queryKeys.consult('c-1'))).toBeUndefined()
+
+    queryClient.setQueryData(queryKeys.consults('visit-1'), [{ ...saved, id: 'c-9' }])
+    updateConsult.optimistic!(amend, queryClient)
+    expect(queryClient.getQueryData<typeof saved[]>(queryKeys.consults('visit-1'))![0]!.consultation).toBe('cough')
+  })
+
+  it('waits behind a queued create of the same consult and depends on the visit and patient', () => {
+    expect(updateConsult.recordIds!(amend)).toEqual(['c-1', 'dx-1', 'dx-new'])
+    expect(updateConsult.dependsOn!(amend)).toEqual(['c-1', 'visit-1', 'p-1'])
+    expect(updateConsult.baseQueries!(amend)).toEqual([queryKeys.consults('visit-1')])
+  })
+
+  it('stores the server response in both caches and keeps the edit-lock flag', async () => {
+    const queryClient = newQueryClient()
+    queryClient.setQueryData(queryKeys.consults('visit-1'), [saved])
+    const { isEditLocked: _omit, ...response } = saved
+    await updateConsult.onSuccess!({ ...response, consultation: 'from server' } as never, amend, queryClient)
+    expect(queryClient.getQueryData<typeof saved[]>(queryKeys.consults('visit-1'))![0]).toMatchObject({ consultation: 'from server', isEditLocked: false })
+    expect(queryClient.getQueryData(queryKeys.consult('c-1'))).toMatchObject({ consultation: 'from server', isEditLocked: false })
   })
 })

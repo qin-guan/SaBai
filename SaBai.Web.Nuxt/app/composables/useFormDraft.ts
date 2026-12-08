@@ -49,6 +49,12 @@ export function useFormDraft<T>(key: MaybeRefOrGetter<string>, form: Ref<T>) {
     return JSON.parse(baseline) as T
   }
 
+  /** Writes (or removes) the draft now rather than after the debounce: call before changing `key` so the last keystrokes land under the old one. */
+  function flush() {
+    window.clearTimeout(timer)
+    persist()
+  }
+
   function persist() {
     if (!ready)
       return
@@ -70,5 +76,5 @@ export function useFormDraft<T>(key: MaybeRefOrGetter<string>, form: Ref<T>) {
     persist()
   })
 
-  return { resume, clear, discard, restoredAt }
+  return { resume, clear, discard, flush, restoredAt }
 }

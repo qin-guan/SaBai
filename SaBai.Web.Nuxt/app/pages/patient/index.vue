@@ -196,7 +196,7 @@ const sections = computed(() => {
         showMore: primaryList.showMore,
         emptyMessage: hasActiveFilters.value
           ? 'No patients match the selected filters.'
-          : 'No patients found. Register a patient from Scan Face.',
+          : 'No patients yet. Register one from Scan Face.',
         showScanFaceEmptyAction: !hasActiveFilters.value,
       },
     ]
@@ -374,7 +374,7 @@ const gridCols = 'md:grid-cols-[2.5rem_minmax(0,1fr)_minmax(16rem,24rem)_auto]'
           size="sm"
           @click="clearFilters"
         >
-          Reset filters
+          Clear filters
         </Button>
         <Button
           variant="outline"
@@ -397,8 +397,8 @@ const gridCols = 'md:grid-cols-[2.5rem_minmax(0,1fr)_minmax(16rem,24rem)_auto]'
       :default-open="section.defaultOpen"
       flush
     >
-      <StateMessage v-if="isError" kind="error" :message="describeLoadError(error, 'Patients could not be loaded.')" />
-      <StateMessage v-else-if="isLoading" kind="loading" message="Loading patients..." />
+      <StateMessage v-if="isError" kind="error" :message="describeLoadError(error, 'Couldn\'t load patients.')" />
+      <StateMessage v-else-if="isLoading" kind="loading" message="Loading patients…" />
       <template v-else>
         <!-- Column headings (tablet and up); the filters are in the bar above. -->
         <div

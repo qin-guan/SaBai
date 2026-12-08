@@ -50,10 +50,10 @@ async function startWithRemarks() {
     :aria-label="`Start a new visit for ${name}`"
     @click.stop.prevent="onClick"
   >
-    <PhPlus aria-hidden="true" /> {{ busy ? 'Starting…' : 'New Visit' }}
+    <PhPlus aria-hidden="true" /> {{ busy ? 'Starting…' : 'New visit' }}
   </Button>
 
-  <AppDialog v-if="asking" title="New Visit" size="sm" @close="asking = false">
+  <AppDialog v-if="asking" title="New visit" size="sm" @close="asking = false">
     <p class="mb-3">
       Start a visit for {{ name }}.
     </p>
@@ -63,23 +63,23 @@ async function startWithRemarks() {
         Cancel
       </Button>
       <Button variant="success" @click="startWithRemarks">
-        Start Visit
+        Start visit
       </Button>
     </template>
   </AppDialog>
 
-  <AppDialog v-if="duplicate" title="Duplicate Visit" size="sm" @close="cancel">
+  <AppDialog v-if="duplicate" title="Start another visit?" size="sm" @close="cancel">
     <p>
       A visit was just opened for {{ name }}<template v-if="duplicate.existingVisitDate">
         at {{ duplicate.existingVisitDate.toLocaleTimeString() }}
-      </template>. Start another visit anyway, or cancel to keep using it?
+      </template>. Start another one anyway?
     </p>
     <template #footer>
       <Button variant="outline" @click="cancel">
         Cancel
       </Button>
       <Button variant="success" :disabled="creating" @click="confirm">
-        {{ creating ? 'Creating...' : 'Confirm' }}
+        {{ creating ? 'Starting…' : 'Start another visit' }}
       </Button>
     </template>
   </AppDialog>

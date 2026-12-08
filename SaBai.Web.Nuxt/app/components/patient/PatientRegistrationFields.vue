@@ -33,7 +33,7 @@ const signLabelIds = Object.fromEntries(
     <FormField
       v-slot="{ id, describedby }"
       label="Registration remarks"
-      :hint="`${model.registrationRemarks.length}/${REGISTRATION_REMARKS_MAX_LENGTH}. Optional notes from registration, saved on the patient's first visit.`"
+      :hint="`${model.registrationRemarks.length}/${REGISTRATION_REMARKS_MAX_LENGTH}. Optional. Saved on the patient's first visit.`"
     >
       <Textarea
         :id="id"
@@ -41,7 +41,7 @@ const signLabelIds = Object.fromEntries(
         :rows="3"
         :maxlength="REGISTRATION_REMARKS_MAX_LENGTH"
         :aria-describedby="describedby"
-        placeholder="Optional notes from registration"
+        placeholder="e.g. Came with grandmother"
       />
     </FormField>
 

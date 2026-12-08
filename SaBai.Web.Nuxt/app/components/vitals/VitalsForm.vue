@@ -107,7 +107,7 @@ async function submit() {
   if (saving.value || submitting.value || isLoading.value)
     return
   if (!isDirty.value) {
-    toast('No form field changed!')
+    toast('No changes to save.')
     return
   }
   const data = JSON.parse(JSON.stringify(form.value)) as VitalsFormValues
@@ -144,13 +144,13 @@ async function submit() {
         : await createVitalsMutation.mutateAsync(vars)
     }
     catch (error) {
-      toast.error(getApiErrorMessage(error, 'Failed to save vitals.'))
+      toast.error(getApiErrorMessage(error, 'Couldn\'t save vitals. Try again.'))
       return
     }
     saved.value = JSON.parse(JSON.stringify(data))
     draft.clear(JSON.parse(JSON.stringify(saved.value)))
     serviceTimer.saved()
-    notifySaved(outcome, 'Vitals saved successfully!')
+    notifySaved(outcome, 'Vitals saved.')
   }
   finally {
     submitting.value = false
@@ -167,7 +167,7 @@ const CHART_ROWS = 5
 </script>
 
 <template>
-  <StateMessage v-if="showLoading" kind="loading" message="Loading Vitals" />
+  <StateMessage v-if="showLoading" kind="loading" message="Loading vitals…" />
   <form
     v-else
     ref="formEl"
@@ -183,7 +183,7 @@ const CHART_ROWS = 5
       :class="showChart && 'min-[1128px]:col-start-1'"
       @discard="form = draft.discard()"
     />
-    <AppPanel title="Body Measurements">
+    <AppPanel title="Body measurements">
       <div class="grid grid-cols-2 items-end gap-3 lg:grid-cols-4">
         <FormField v-slot="{ id }" label="Height (cm)">
           <NumericInput :id="id" v-model="form.height" unit="cm" step="0.1" :class="heightBelowP3 && FLAG_FIELD_CLASS" />
@@ -193,7 +193,7 @@ const CHART_ROWS = 5
           <NumericInput :id="id" v-model="form.weight" unit="kg" step="0.01" :class="weightBelowP3 && FLAG_FIELD_CLASS" />
           <p v-if="weightBelowP3" class="text-xs font-semibold text-destructive touch:text-sm" role="status">Below 3rd percentile</p>
         </FormField>
-        <FormField v-slot="{ id }" label="Body Temperature (°C)">
+        <FormField v-slot="{ id }" label="Body temperature (°C)">
           <NumericInput :id="id" v-model="form.temperature" unit="°C" step="0.1" :class="fever && FLAG_FIELD_CLASS" />
           <p v-if="fever" class="text-xs font-semibold text-destructive touch:text-sm" role="status">Fever (above {{ FEVER_THRESHOLD_C }} °C)</p>
         </FormField>
@@ -208,13 +208,13 @@ const CHART_ROWS = 5
 
     <AppPanel title="Cardiovascular">
       <div class="grid grid-cols-2 items-end gap-3 md:grid-cols-3">
-        <FormField v-slot="{ id }" label="Systolic Blood Pressure (mmHg)">
+        <FormField v-slot="{ id }" label="Systolic blood pressure (mmHg)">
           <NumericInput :id="id" v-model="form.systolic" unit="mmHg" />
         </FormField>
-        <FormField v-slot="{ id }" label="Diastolic Blood Pressure (mmHg)">
+        <FormField v-slot="{ id }" label="Diastolic blood pressure (mmHg)">
           <NumericInput :id="id" v-model="form.diastolic" unit="mmHg" />
         </FormField>
-        <FormField v-slot="{ id }" label="Heart Rate (BPM)">
+        <FormField v-slot="{ id }" label="Heart rate (BPM)">
           <NumericInput :id="id" v-model="form.heartRate" unit="BPM" />
         </FormField>
       </div>
@@ -232,23 +232,23 @@ const CHART_ROWS = 5
       </div>
     </AppPanel>
 
-    <AppPanel title="Blood & Metabolic">
+    <AppPanel title="Blood & metabolic">
       <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
-        <FormField v-slot="{ id }" label="Fasting Blood Glucose (mmol/L)">
+        <FormField v-slot="{ id }" label="Fasting blood glucose (mmol/L)">
           <NumericInput :id="id" v-model="form.bloodGlucoseFasting" unit="mmol/L" step="0.01" />
         </FormField>
-        <FormField v-slot="{ id }" label="Non-Fasting Blood Glucose (mmol/L)">
+        <FormField v-slot="{ id }" label="Non-fasting blood glucose (mmol/L)">
           <NumericInput :id="id" v-model="form.bloodGlucoseNonFasting" unit="mmol/L" step="0.01" />
         </FormField>
-        <FormField v-slot="{ id }" label="HbA1c Level (%)">
+        <FormField v-slot="{ id }" label="HbA1c level (%)">
           <NumericInput :id="id" v-model="form.hba1c" unit="%" step="0.01" />
         </FormField>
-        <FormField v-slot="{ id }" label="Hemocue Hemoglobin Count (g/dL)">
+        <FormField v-slot="{ id }" label="Hemocue hemoglobin count (g/dL)">
           <NumericInput :id="id" v-model="form.hemocueCount" unit="g/dL" step="0.01" />
         </FormField>
       </div>
       <div class="mt-3 flex flex-col gap-1">
-        <span :id="diabetesLabelId" class="text-xs font-semibold touch:text-sm">History of Diabetes Mellitus?</span>
+        <span :id="diabetesLabelId" class="text-xs font-semibold touch:text-sm">History of diabetes mellitus?</span>
         <ChoiceGroup
           v-model="form.diabetesMellitus"
           :labelledby="diabetesLabelId"
@@ -258,8 +258,8 @@ const CHART_ROWS = 5
       </div>
     </AppPanel>
 
-    <AppPanel title="Additional Remarks" collapsible :default-open="!!form.others">
-      <FormField v-slot="{ id }" label="Additional Clinical Remarks">
+    <AppPanel title="Additional remarks" collapsible :default-open="!!form.others">
+      <FormField v-slot="{ id }" label="Additional clinical remarks">
         <Textarea :id="id" v-model="form.others" :rows="3" />
       </FormField>
     </AppPanel>
@@ -271,7 +271,7 @@ const CHART_ROWS = 5
       :style="{ '--chart-rows': CHART_ROWS }"
     >
       <AppPanel
-        title="Growth Charts"
+        title="Growth charts"
         description="Height (blue) and weight (red) on the NCHS chart for age and gender."
         collapsible
         collapse-key="growth-chart"
@@ -284,7 +284,7 @@ const CHART_ROWS = 5
       <span v-if="isDirty" class="text-xs font-semibold text-warning touch:text-sm">Unsaved changes</span>
       <Button type="submit" variant="success" :disabled="saving">
         <PhFloppyDisk aria-hidden="true" />
-        {{ saving ? 'Saving…' : 'Save Records' }}
+        {{ saving ? 'Saving…' : 'Save vitals' }}
       </Button>
     </SaveBar>
     <UnsavedChangesDialog :guard="guard" what="the vitals form" />

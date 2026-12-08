@@ -144,7 +144,7 @@ useKeyShortcut('t', openCamera, { enabled: () => !cameraIsOpen.value && !image.v
       <span
         v-if="cameraIsOpen && props.headGuide && cameraReady"
         class="pointer-events-none absolute inset-x-0 top-1 text-center text-xs text-white drop-shadow touch:text-sm"
-      >Fit your face inside the oval</span>
+      >Fit the face inside the oval</span>
       <span
         v-if="cameraIsOpen && !cameraReady && !cameraError"
         class="absolute inset-x-0 bottom-0 bg-black/60 px-2 py-1 text-center text-xs text-white touch:text-sm"
@@ -170,14 +170,14 @@ useKeyShortcut('t', openCamera, { enabled: () => !cameraIsOpen.value && !image.v
         </Button>
       </template>
       <Button v-else-if="!image" variant="success" size="lg" @click="openCamera">
-        <PhCamera aria-hidden="true" /> Take Photo <ShortcutHint class="hidden kb:inline-flex" keys="T" />
+        <PhCamera aria-hidden="true" /> Take photo <ShortcutHint class="hidden kb:inline-flex" keys="T" />
       </Button>
       <Button
         v-else
         variant="destructive"
         @click="() => { openCamera(); image = null }"
       >
-        <PhCameraRotate aria-hidden="true" /> Retake Photo <ShortcutHint class="hidden kb:inline-flex" keys="R" />
+        <PhCameraRotate aria-hidden="true" /> Retake photo <ShortcutHint class="hidden kb:inline-flex" keys="R" />
       </Button>
     </div>
   </div>

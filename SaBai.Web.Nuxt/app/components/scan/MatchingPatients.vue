@@ -21,7 +21,7 @@ const matches = computed(() => search.data.value ?? [])
   <AppPanel title="Face matches" flush>
     <template #actions>
       <Button size="sm" @click="emit('register')">
-        <PhUserPlus aria-hidden="true" /> Register New Patient <ShortcutHint class="hidden kb:inline-flex" keys="N" />
+        <PhUserPlus aria-hidden="true" /> Register new patient <ShortcutHint class="hidden kb:inline-flex" keys="N" />
       </Button>
     </template>
 
@@ -30,7 +30,7 @@ const matches = computed(() => search.data.value ?? [])
       <StateMessage
         kind="error"
         class="w-full"
-        :message="describeLoadError(search.error.value, 'Face search failed. Try again or register the patient manually.')"
+        :message="describeLoadError(search.error.value, 'Couldn\'t search by face. Try again, or register the patient by hand.')"
       />
       <!-- Retries with the same photo; searching by name and registering stay available beside this panel. -->
       <Button variant="outline" size="sm" :disabled="search.isFetching.value" @click="search.refetch()">

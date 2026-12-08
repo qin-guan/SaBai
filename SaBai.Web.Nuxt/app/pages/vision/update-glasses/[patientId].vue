@@ -7,14 +7,14 @@ const { patient, visits, selectedVisitId, selectedVisit, isLoading } = usePatien
   <StationPage
     v-model:visit-id="selectedVisitId"
     station="vision"
-    title="Update Glasses"
+    title="Update glasses"
     :patient="patient"
     :visits="visits"
     :selected-visit="selectedVisit"
     :is-loading="isLoading"
-    summary-prefix="Filling up vision form for visit on"
-    empty-message="No visits found for this patient. Please create a visit first to update glasses prescription."
-    choose-message="Please choose a visit to view vision data."
+    summary-prefix="Vision record for the visit on"
+    empty-message="No visits yet. Start one with New visit above, then update the glasses."
+    choose-message="Choose a visit to see its vision record."
   >
     <template #default="{ visit, patient: p }">
       <!-- Edits the full eyesight record, so it uses the eyesight endpoints. -->

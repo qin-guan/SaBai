@@ -23,7 +23,7 @@ useSaveShortcut(save)
 </script>
 
 <template>
-  <AppDialog title="Edit Patient Details" size="lg" @close="emit('close')">
+  <AppDialog title="Edit patient details" size="lg" @close="emit('close')">
     <form id="edit-patient-form" ref="formEl" novalidate class="flex flex-col gap-4" @submit.prevent="save"
     @keydown.enter="enterMovesToNextField">
       <DraftNotice :restored-at="draft.restoredAt.value" class="mb-0" @discard="form = draft.discard()" />
@@ -34,8 +34,8 @@ useSaveShortcut(save)
       <AppPanel title="Profile photo & face">
         <p class="mb-3 text-xs text-muted-foreground touch:text-sm">
           {{ props.patient.hasPhoto
-            ? 'Capture a new photo to replace the current one and re-enroll the patient\'s face.'
-            : 'Capture a photo to set the patient\'s profile photo and enroll their face.' }}
+            ? 'Take a new photo to replace the current one and re-enrol the patient\'s face.'
+            : 'Take a photo to set the patient\'s profile photo and enrol their face.' }}
         </p>
         <WebcamCapture v-model="newPhoto" :auto-open-camera="false" :size="240" />
       </AppPanel>
@@ -49,7 +49,7 @@ useSaveShortcut(save)
       </Button>
       <Button type="submit" form="edit-patient-form" variant="success" :disabled="isSaving">
         <PhFloppyDisk aria-hidden="true" />
-        {{ isSaving ? 'Saving...' : 'Save Changes' }}
+        {{ isSaving ? 'Saving…' : 'Save changes' }}
       </Button>
     </template>
   </AppDialog>

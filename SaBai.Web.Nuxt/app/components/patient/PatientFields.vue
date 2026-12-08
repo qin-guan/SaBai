@@ -12,14 +12,14 @@ const props = defineProps<{ errors: Partial<Record<keyof PatientFormValues, stri
 
 const textFields = [
   { key: 'name', label: 'Name', type: 'text', autocomplete: 'off', required: true },
-  { key: 'identificationNumber', label: 'Identification Number', type: 'text', autocomplete: 'off', required: false },
-  { key: 'contactNo', label: 'Contact Number', type: 'tel', autocomplete: 'off', required: true },
+  { key: 'identificationNumber', label: 'Identification number', type: 'text', autocomplete: 'off', required: false },
+  { key: 'contactNo', label: 'Contact number', type: 'tel', autocomplete: 'off', required: true },
 ] as const
 
 const cards = [
-  { key: 'hasPoorCard', label: 'Has POOR Card?' },
-  { key: 'hasBS2Card', label: 'Has BS2 Card?' },
-  { key: 'hasSabaiCard', label: 'Has Sabai Card?' },
+  { key: 'hasPoorCard', label: 'Has POOR card?' },
+  { key: 'hasBS2Card', label: 'Has BS2 card?' },
+  { key: 'hasSabaiCard', label: 'Has Sabai card?' },
 ] as const
 </script>
 
@@ -62,7 +62,7 @@ const cards = [
         </NativeSelectOption>
       </NativeSelect>
     </FormField>
-    <FormField v-slot="{ id, describedby, invalid }" label="Drug Allergy" required :error="props.errors.drugAllergy">
+    <FormField v-slot="{ id, describedby, invalid }" label="Drug allergy" required :error="props.errors.drugAllergy">
       <Input
         :id="id"
         v-model="model.drugAllergy"
@@ -71,7 +71,7 @@ const cards = [
         data-field="drugAllergy"
       />
     </FormField>
-    <FormField v-slot="{ id, describedby, invalid }" label="Date of Birth" required :error="props.errors.dateOfBirth">
+    <FormField v-slot="{ id, describedby, invalid }" label="Date of birth" required :error="props.errors.dateOfBirth">
       <Input
         :id="id"
         v-model="model.dateOfBirth"
@@ -92,7 +92,7 @@ const cards = [
         </div>
       </div>
     </fieldset>
-    <FormField v-slot="{ id, describedby }" label="Tags" hint="Optional freeform labels for quick identification (e.g. Follow-Up, Mobility-Aid)." class="sm:col-span-2">
+    <FormField v-slot="{ id, describedby }" label="Tags" hint="Optional. e.g. Follow-up, Mobility aid" class="sm:col-span-2">
       <TagInput :id="id" v-model="model.tags" :describedby="describedby" />
     </FormField>
   </div>

@@ -105,23 +105,23 @@ async function submit() {
   errors.value = validatePatientForm(form.value)
   if (Object.keys(errors.value).length || Object.keys(pubertyFormErrors.value).length) {
     if (!Object.keys(errors.value).length)
-      toast.error('Please check the puberty ages before saving.')
+      toast.error('Check the puberty ages before you save.')
     focusFirstInvalid(formEl.value)
     return
   }
   if (!image.value) {
-    toast.error('Please capture a face image before submitting.')
+    toast.error('Take a photo of the patient first.')
     return
   }
   if (!selectedVillageCodeId.value) {
-    toast.error('Please select a village code before submitting.')
+    toast.error('Choose a village code first.')
     return
   }
 
   const values = form.value
   const village = selectedVillage.value
   if (!village) {
-    toast.error('Please select a village code before submitting.')
+    toast.error('Choose a village code first.')
     return
   }
 
@@ -156,7 +156,7 @@ async function submit() {
     }
     catch (error) {
       console.error('Error creating patient:', error)
-      toast.error(getApiErrorMessage(error, 'Failed to create patient. Please try again.'))
+      toast.error(getApiErrorMessage(error, 'Couldn\'t create the patient. Try again.'))
       return
     }
 
@@ -171,7 +171,7 @@ async function submit() {
         }
         catch (error) {
           console.error('Error saving the child health assessment:', error)
-          toast.error('Patient created, but the child health assessment was not saved.', { description: getApiErrorMessage(error) })
+          toast.error('Patient created, but the child health assessment wasn\'t saved.', { description: getApiErrorMessage(error) })
         }
       }
       if (pubertyAnswers) {
@@ -180,7 +180,7 @@ async function submit() {
         }
         catch (error) {
           console.error('Error saving the puberty assessment:', error)
-          toast.error('Patient created, but the puberty assessment was not saved.', { description: getApiErrorMessage(error) })
+          toast.error('Patient created, but the puberty assessment wasn\'t saved.', { description: getApiErrorMessage(error) })
         }
       }
     }
@@ -199,27 +199,27 @@ async function submit() {
       }
     }
     if (consentsFailed.length)
-      toast.error(`Patient created, but these consents were not recorded: ${consentsFailed.join(', ')}. Record them under "Privacy & disclosures" on the patient page.`)
+      toast.error(`Patient created, but these consents weren't recorded: ${consentsFailed.join(', ')}. Record them under "Privacy & disclosures" on the patient page.`)
 
     // Best-effort: the patient already exists, so a failure here must not discard the registration.
     // The photo and face enrolment need the server, which does not know a queued patient yet.
     if (outcome.queued) {
-      toast.warning('The photo and face enrolment need a connection. Add the photo from the patient page once the registration has been sent.')
+      toast.warning('Photo not saved. It needs a connection. Add it from the patient page once the registration is sent.')
     }
     else {
       try {
         const face = await setPatientPhotoAndFace(vars.id, image.value)
         queryClient.invalidateQueries({ queryKey: queryKeys.patients() })
         if (!face.enrolled)
-          toast.warning(`Photo saved, but the face was not enrolled: ${face.reason}`, { description: FACE_CONSENT_HINT })
+          toast.warning(`Photo saved, but the face wasn't enrolled: ${face.reason}`, { description: FACE_CONSENT_HINT })
       }
       catch (error) {
         console.error('Error saving patient photo/face:', error)
-        toast.error('Patient created, but the photo or face could not be saved. You can retry from the patient page.')
+        toast.error('Patient created, but the photo wasn\'t saved. Add it again from the patient page.')
       }
     }
 
-    notifySaved(outcome, 'Patient created successfully!')
+    notifySaved(outcome, 'Patient created.')
     lastCreated.value = {
       id: vars.id,
       name: vars.name.trim(),
@@ -247,7 +247,7 @@ useKeyShortcut('Escape', () => emit('match'), { enabled: () => !isSaving.value }
   <AppPanel title="Register new patient">
     <template #actions>
       <Button size="sm" variant="outline" :disabled="isSaving" @click="emit('match')">
-        <PhMagnifyingGlass aria-hidden="true" /> Match Instead <ShortcutHint class="hidden kb:inline-flex" keys="M" />
+        <PhMagnifyingGlass aria-hidden="true" /> Match instead <ShortcutHint class="hidden kb:inline-flex" keys="M" />
       </Button>
     </template>
     <div
@@ -266,7 +266,7 @@ useKeyShortcut('Escape', () => emit('match'), { enabled: () => !isSaving.value }
             {{ lastCreated.name }} ({{ lastCreated.displayId }})
           </NuxtLink>
           and opened a visit.<template v-if="lastCreated.pendingCardNumber">
-            The card number is assigned when the registration reaches the server.
+            The card number appears once the registration is sent.
           </template>
         </p>
         <NuxtLink
@@ -338,14 +338,14 @@ useKeyShortcut('Escape', () => emit('match'), { enabled: () => !isSaving.value }
           v-if="!consents.BiometricFaceRecognition"
           class="border-t border-border px-3 py-1.5 text-xs text-muted-foreground touch:text-sm"
         >
-          Without face recognition consent the photo is saved, but the patient cannot be matched by face.
+          Without face recognition consent, the photo is saved but the patient can't be matched by face.
         </p>
       </fieldset>
       <SaveBar>
         <Button type="submit" variant="success" :disabled="isSaving" :aria-busy="isSaving">
           <PhCircleNotch v-if="isSaving" class="animate-spin motion-reduce:animate-none" aria-hidden="true" />
           <PhUserPlus v-else aria-hidden="true" />
-          {{ isSaving ? 'Creating new patient...' : 'Create New Patient' }}
+          {{ isSaving ? 'Creating patient…' : 'Create patient' }}
         </Button>
       </SaveBar>
     </form>

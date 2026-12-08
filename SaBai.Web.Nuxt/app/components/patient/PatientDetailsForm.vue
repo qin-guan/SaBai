@@ -25,7 +25,7 @@ const guard = useUnsavedChangesGuard(isDirty, { save: submit, discard: reset })
       <AppPanel title="Patient details">
         <PatientFields :model-value="form" :errors="errors" />
       </AppPanel>
-      <AppPanel title="Registration details" description="Recorded at registration; kept on the patient's first visit.">
+      <AppPanel title="Registration details" description="Recorded at registration and kept on the patient's first visit.">
         <PatientRegistrationFields v-model="form.registration" :gender="form.gender" :under18="under18" :errors="registrationFormErrors" />
       </AppPanel>
       <AppPanel
@@ -41,8 +41,8 @@ const guard = useUnsavedChangesGuard(isDirty, { save: submit, discard: reset })
         </template>
         <p class="text-xs text-muted-foreground touch:text-sm" :class="(showCamera || newPhoto) && 'mb-3'">
           {{ props.patient.hasPhoto
-            ? 'A new photo replaces the current one and re-enrolls the patient\'s face.'
-            : 'No photo yet. A photo sets the profile photo and enrolls the patient\'s face for face search.' }}
+            ? 'A new photo replaces the current one and re-enrols the patient\'s face.'
+            : 'Take a photo to set the profile photo and enrol the patient\'s face for face search.' }}
         </p>
         <WebcamCapture v-if="showCamera || newPhoto" v-model="newPhoto" :size="240" />
       </AppPanel>

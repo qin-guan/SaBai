@@ -28,38 +28,38 @@ const VALIDATORS: Partial<Record<Key, z.ZodType>> = {
 
 const SECTIONS: { title: string, fields: { name: Key, label: string, side: 'Right' | 'Left' }[] }[] = [
   {
-    title: 'Visual Acuity',
+    title: 'Visual acuity',
     fields: [
-      { name: 'rightEyeDegree', label: 'Right Eye Visual Acuity', side: 'Right' },
-      { name: 'leftEyeDegree', label: 'Left Eye Visual Acuity', side: 'Left' },
+      { name: 'rightEyeDegree', label: 'Right eye visual acuity', side: 'Right' },
+      { name: 'leftEyeDegree', label: 'Left eye visual acuity', side: 'Left' },
     ],
   },
   {
     title: 'Pinhole',
     fields: [
-      { name: 'rightEyePinhole', label: 'Right Eye Pinhole', side: 'Right' },
-      { name: 'leftEyePinhole', label: 'Left Eye Pinhole', side: 'Left' },
+      { name: 'rightEyePinhole', label: 'Right eye pinhole', side: 'Right' },
+      { name: 'leftEyePinhole', label: 'Left eye pinhole', side: 'Left' },
     ],
   },
   {
     title: 'Visual acuity after glasses',
     fields: [
-      { name: 'rightEyeDegreeAfterGlasses', label: 'Right Eye After Glasses', side: 'Right' },
-      { name: 'leftEyeDegreeAfterGlasses', label: 'Left Eye After Glasses', side: 'Left' },
+      { name: 'rightEyeDegreeAfterGlasses', label: 'Right eye after glasses', side: 'Right' },
+      { name: 'leftEyeDegreeAfterGlasses', label: 'Left eye after glasses', side: 'Left' },
     ],
   },
   {
     title: 'Astigmatism',
     fields: [
-      { name: 'rightAstigmatism', label: 'Right Astigmatism', side: 'Right' },
-      { name: 'leftAstigmatism', label: 'Left Astigmatism', side: 'Left' },
+      { name: 'rightAstigmatism', label: 'Right astigmatism', side: 'Right' },
+      { name: 'leftAstigmatism', label: 'Left astigmatism', side: 'Left' },
     ],
   },
   {
-    title: 'Prescribed Glasses (Degree)',
+    title: 'Prescribed glasses (degree)',
     fields: [
-      { name: 'rightPrescribedGlassesDegree', label: 'Right Prescribed Glasses Degree', side: 'Right' },
-      { name: 'leftPrescribedGlassesDegree', label: 'Left Prescribed Glasses Degree', side: 'Left' },
+      { name: 'rightPrescribedGlassesDegree', label: 'Right prescribed glasses degree', side: 'Right' },
+      { name: 'leftPrescribedGlassesDegree', label: 'Left prescribed glasses degree', side: 'Left' },
     ],
   },
 ]
@@ -116,7 +116,7 @@ async function submit() {
     return
   }
   if (!isDirty.value) {
-    toast.error('No form field changed!')
+    toast.error('No changes to save.')
     return
   }
 
@@ -152,10 +152,10 @@ async function submit() {
     serviceTimer.saved()
     load(data)
     draft.clear(data)
-    notifySaved(outcome, 'Vision record saved successfully!')
+    notifySaved(outcome, 'Vision record saved.')
   }
   catch (error) {
-    toast.error(getApiErrorMessage(error, 'Failed to save vision record.'))
+    toast.error(getApiErrorMessage(error, 'Couldn\'t save the vision record. Try again.'))
   }
 }
 
@@ -208,11 +208,11 @@ function applyGuide(values: Partial<GuideResults>) {
 </script>
 
 <template>
-  <StateMessage v-if="isLoading" kind="loading" message="Loading vision data" />
+  <StateMessage v-if="isLoading" kind="loading" message="Loading vision record…" />
   <form v-else ref="formEl" novalidate aria-label="Vision record" @submit.prevent="submit"
     @keydown.enter="enterMovesToNextField">
     <DraftNotice :restored-at="draft.restoredAt.value" @discard="form = draft.discard()" />
-    <AppPanel title="Eyesight" description="Right eye first, then left (VA notation e.g. 6/9, 6/9-2, CF, HM, LP, NLP).">
+    <AppPanel title="Eyesight" description="Right eye first, then left. VA notation e.g. 6/9, 6/9-2, CF, HM, LP, NLP.">
       <template #actions>
         <Button variant="outline" size="sm" @click="openGuide()">
           <PhEye aria-hidden="true" /> Guided test
@@ -268,7 +268,7 @@ function applyGuide(values: Partial<GuideResults>) {
       <span v-if="isDirty" class="text-xs font-semibold text-warning touch:text-sm">Unsaved changes</span>
       <Button type="submit" variant="success" :disabled="saving">
         <PhFloppyDisk aria-hidden="true" />
-        {{ saving ? 'Saving…' : 'Save Records' }}
+        {{ saving ? 'Saving…' : 'Save vision record' }}
       </Button>
     </SaveBar>
     <SnellenGuide

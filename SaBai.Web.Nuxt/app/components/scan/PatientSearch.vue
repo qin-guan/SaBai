@@ -41,7 +41,7 @@ const lastVisit = (date: string) => `Last visit ${formatVisitDate(date)}`
         />
       </div>
     </div>
-    <StateMessage v-if="isError" kind="error" :message="describeLoadError(error, 'Patients could not be loaded.')" />
+    <StateMessage v-if="isError" kind="error" :message="describeLoadError(error, 'Couldn\'t load patients.')" />
     <StateMessage v-else-if="isLoading && query.trim()" kind="loading" message="Loading patients…" />
     <template v-else-if="debounced.trim()">
       <p v-if="hits.length === 0" class="px-3 py-6 text-center text-xs text-muted-foreground touch:text-sm" role="status">

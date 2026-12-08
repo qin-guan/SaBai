@@ -22,13 +22,13 @@ useHead({ title: "Scan Face · Sa'Bai" })
       v-if="!isOnline"
       kind="warning"
       class="mb-3"
-      message="You are offline. Face matching requires an internet connection, but patient search and registration still work locally."
+      message="You're offline. Face matching needs a connection, but search and registration still work."
     />
     <StateMessage
       v-if="!isLoading && !selectedVillage"
       kind="warning"
       class="mb-3"
-      message="No village selected. Choose the village for new patients & visits before starting a visit or registering."
+      message="No village code chosen. Choose one before you register a patient or start a visit."
     />
     <div class="grid grid-cols-1 gap-3 lg:grid-cols-[minmax(0,26rem)_minmax(0,1fr)] lg:items-start">
       <AppPanel title="Capture" class="lg:sticky lg:top-16">
@@ -41,10 +41,10 @@ useHead({ title: "Scan Face · Sa'Bai" })
         <AppPanel v-else title="Face matches">
           <template #actions>
             <Button size="sm" @click="mode = 'registering'">
-              <PhUserPlus aria-hidden="true" /> Register New Patient <ShortcutHint class="hidden kb:inline-flex" keys="N" />
+              <PhUserPlus aria-hidden="true" /> Register new patient <ShortcutHint class="hidden kb:inline-flex" keys="N" />
             </Button>
           </template>
-          <StateMessage message="Capture a photo to search for matching patients." />
+          <StateMessage message="Take a photo to find matching patients." />
         </AppPanel>
       </div>
     </div>

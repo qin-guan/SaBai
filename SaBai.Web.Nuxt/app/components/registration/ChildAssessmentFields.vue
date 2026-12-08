@@ -8,13 +8,13 @@ const model = defineModel<ChildVitalsValues>({ required: true })
 const pallorLabelId = useId()
 
 const CHILD_FINDINGS = [
-  { key: 'grossMotor', label: 'Gross Motor' },
-  { key: 'redReflex', label: 'Red Reflex' },
-  { key: 'oralCavity', label: 'Oral Cavity' },
+  { key: 'grossMotor', label: 'Gross motor' },
+  { key: 'redReflex', label: 'Red reflex' },
+  { key: 'oralCavity', label: 'Oral cavity' },
   { key: 'heart', label: 'Heart' },
   { key: 'abdomen', label: 'Abdomen' },
   { key: 'lungs', label: 'Lungs' },
-  { key: 'hernialOrifices', label: 'Hernial Orifices' },
+  { key: 'hernialOrifices', label: 'Hernial orifices' },
 ] as const
 </script>
 

@@ -45,7 +45,7 @@ const start = useMutation({
     codeError.value = null
     recoveryCodes.value = null
   },
-  onError: err => toast.error(getApiErrorMessage(err, 'Unable to start authenticator setup.')),
+  onError: err => toast.error(getApiErrorMessage(err, 'Couldn\'t start authenticator setup.')),
 })
 
 const enable = useMutation({
@@ -55,10 +55,10 @@ const enable = useMutation({
     setup.value = null
     recoveryCodes.value = result.recoveryCodes
     refresh()
-    toast.success('Two-factor authentication is on.')
+    toast.success('Two-factor authentication turned on.')
   },
   onError: (err) => {
-    codeError.value = getApiErrorMessage(err, 'The verification code is not valid.')
+    codeError.value = getApiErrorMessage(err, 'That code isn\'t valid.')
   },
 })
 
@@ -69,7 +69,7 @@ const regenerate = useMutation({
     refresh()
     toast.success('New recovery codes created. The old ones no longer work.')
   },
-  onError: err => toast.error(getApiErrorMessage(err, 'Unable to create recovery codes.')),
+  onError: err => toast.error(getApiErrorMessage(err, 'Couldn\'t create recovery codes.')),
 })
 
 const disable = useMutation({
@@ -80,9 +80,9 @@ const disable = useMutation({
     disablePassword.value = ''
     recoveryCodes.value = null
     refresh()
-    toast.success('Two-factor authentication is off.')
+    toast.success('Two-factor authentication turned off.')
   },
-  onError: err => toast.error(getApiErrorMessage(err, 'Unable to turn off two-factor authentication.')),
+  onError: err => toast.error(getApiErrorMessage(err, 'Couldn\'t turn off two-factor authentication.')),
 })
 
 function confirmCode() {
@@ -98,7 +98,7 @@ function confirmCode() {
 <template>
   <div class="flex flex-col gap-3">
     <StateMessage v-if="status.isLoading.value" kind="loading" message="Loading two-factor status..." />
-    <StateMessage v-else-if="status.isError.value" kind="error" message="Unable to load two-factor status." />
+    <StateMessage v-else-if="status.isError.value" kind="error" message="Couldn't load two-factor status." />
 
     <template v-else-if="status.data.value">
       <div class="flex flex-wrap items-center gap-2">
@@ -121,7 +121,7 @@ function confirmCode() {
       <StateMessage
         v-if="status.data.value.isEnabled && status.data.value.recoveryCodesLeft <= 2 && !recoveryCodes"
         kind="warning"
-        message="You are running out of recovery codes. Create new ones."
+        message="You're running out of recovery codes. Create new ones."
       />
 
       <RecoveryCodesList v-if="recoveryCodes" :codes="recoveryCodes" />
@@ -130,7 +130,7 @@ function confirmCode() {
       <template v-if="!status.data.value.isEnabled">
         <p v-if="!setup" class="max-w-prose text-xs text-muted-foreground touch:text-sm">
           Two-factor adds a 6-digit code from an authenticator app (Google Authenticator, Microsoft
-          Authenticator, 1Password…) to your sign-in, so a password alone is not enough.
+          Authenticator, 1Password…) to your sign-in, so a password alone isn't enough.
         </p>
         <div v-if="!setup">
           <Button :disabled="start.isPending.value" @click="start.mutate()">
@@ -151,7 +151,7 @@ function confirmCode() {
             <li>
               Enter the 6-digit code the app shows.
               <form novalidate class="mt-2 flex max-w-sm flex-col gap-2" @submit.prevent="confirmCode">
-                <FormField v-slot="{ id, describedby, invalid }" label="Verification code" required :error="codeError">
+                <FormField v-slot="{ id, describedby, invalid }" label="6-digit code" required :error="codeError">
                   <Input
                     :id="id"
                     v-model="code"

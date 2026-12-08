@@ -33,13 +33,13 @@ export function isLockedByAdmin(user: StaffUser): boolean {
 export const ROLE_DESCRIPTIONS: Record<string, string> = {
   admin: "Everything, plus managing staff accounts.",
   member: "Legacy broad clinic access.",
-  doctor: "Consultations, diagnoses and referrals.",
+  doctor: "Consults, diagnoses and referrals.",
   nurse: "Vitals and child health records.",
-  pharmacist: "Medication catalog, stock and dispensing.",
+  pharmacist: "Medication catalogue, stock and dispensing.",
   dentist: "Dental records.",
   optometrist: "Vision and eyesight records.",
   registration: "Patient registration and clinic visits.",
-  pn: "Patient Navigation: manage referral booth, party, and payment details.",
+  pn: "Referral booth, party and payment details.",
 };
 
 const PN_ROLE = "pn";

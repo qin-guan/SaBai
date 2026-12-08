@@ -8,7 +8,7 @@ const groups = [
       { keys: 'Ctrl+K  or  /', label: 'Search patients, sections and actions' },
       { keys: 'F', label: 'Find a patient by face scan (opens the current station)' },
       { keys: 'Esc', label: 'Go back to the parent page' },
-      { keys: 'Ctrl+B', label: 'Collapse / expand sidebar' },
+      { keys: 'Ctrl+B', label: 'Show or hide the sidebar' },
       { keys: '?', label: 'Show this help' },
     ],
   },
@@ -35,7 +35,7 @@ const groups = [
     title: 'Referrals',
     items: [
       { keys: '↓', label: 'From the search box: into the list' },
-      { keys: '↑ / ↓', label: 'Move between referrals; Enter opens' },
+      { keys: '↑ / ↓', label: 'Move between referrals. Enter opens one' },
       { keys: '1 – 4', label: 'Go to booth, party, payment or outcome' },
       { keys: 'Ctrl+S', label: 'Save every step you changed' },
       { keys: 'Esc', label: 'Back to the list, on the same referral' },
@@ -49,7 +49,7 @@ const groups = [
     ],
   },
   {
-    title: 'Medication & stock',
+    title: 'Medication and stock',
     items: [
       { keys: 'Ctrl+S', label: 'Save an ingredient, brand or stock form' },
       { keys: 'Esc', label: 'Close the open dialog or stock log' },

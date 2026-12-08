@@ -161,27 +161,27 @@ const chartRows = CHART_LINES.map((line, row) => ({
 const LOW_VISION = {
   fingers: {
     title: 'Counting fingers',
-    todo: 'Hold up fingers 1 metre away from the patient and ask how many fingers are up.',
+    todo: 'Hold up some fingers 1 metre from the patient and ask how many there are.',
     say: 'How many fingers am I holding up?',
     question: 'Did the patient count the fingers correctly?',
-    yes: 'Yes — record CF',
-    no: 'No — check hand movement',
+    yes: 'Yes, record CF',
+    no: 'No, check hand movement',
   },
   hand: {
     title: 'Hand movement',
     todo: 'Move your hand in front of the eye being tested and ask whether the patient can see movement.',
     say: 'Is my hand moving or still?',
     question: 'Can the patient tell when the hand is moving?',
-    yes: 'Yes — record HM',
-    no: 'No — check light perception',
+    yes: 'Yes, record HM',
+    no: 'No, check light perception',
   },
   light: {
     title: 'Light perception',
     todo: 'Use a pen torch to shine light into the eye being tested. Keep the other eye covered.',
     say: 'Tell me when the light is on.',
     question: 'Can the patient tell when the light is on?',
-    yes: 'Yes — record LP',
-    no: 'No — record NLP',
+    yes: 'Yes, record LP',
+    no: 'No, record NLP',
   },
 } as const
 
@@ -247,10 +247,10 @@ const nothingMeasured = computed(() => Object.keys(toApply.value).length === 0)
           <li>Seat or stand the patient <strong>3 metres</strong> from the tumbling-E chart, with the chart at eye level and well lit.</li>
           <li>Have something to cover one eye (an occluder or the patient's own palm)<template v-if="!afterGlasses"> and a <strong>pinhole</strong></template>.</li>
           <li>Teach the task on the biggest E: the patient points their fingers the same way the legs of the E point (up, down, left or right).</li>
-          <li>Test the <strong>right eye first</strong>, then the left. The covered eye stays open and is not pressed on.</li>
+          <li>Test the <strong>right eye first</strong>, then the left. Keep the covered eye open and don't press on it.</li>
         </ol>
         <p class="text-xs text-muted-foreground touch:text-sm">
-          You will be asked what the patient could read; the readings are written into the form in the correct notation for you to check before saving.
+          You tap what the patient read, and the app writes it into the form in the right notation. Check it before you save.
         </p>
       </template>
 
@@ -347,7 +347,7 @@ const nothingMeasured = computed(() => Object.keys(toApply.value).length === 0)
             </div>
           </div>
           <p class="mt-1 text-xs text-muted-foreground touch:text-sm">
-            Go by the line labels: the number of E's on each line of your printed chart may differ from this picture.
+            Go by the line labels. Your printed chart may have a different number of E's on each line.
           </p>
         </div>
 
@@ -375,7 +375,7 @@ const nothingMeasured = computed(() => Object.keys(toApply.value).length === 0)
           {{ eyeName }} eye · {{ lowVision.title }}
         </h3>
         <p>
-          The patient could not read the top line. Keep the {{ otherEyeName }} eye covered.
+          The patient couldn't read the top line. Keep the {{ otherEyeName }} eye covered.
         </p>
         <p>{{ lowVision.todo }}</p>
         <p class="border-l-4 border-primary bg-stripe px-3 py-2">
@@ -418,7 +418,7 @@ const nothingMeasured = computed(() => Object.keys(toApply.value).length === 0)
             <tr v-for="row in review" :key="row.label" class="border-t border-border align-top">
               <th scope="row" class="px-3 py-2 font-semibold">
                 {{ row.label }}
-                <span v-if="!row.measured" class="block text-xs font-normal text-muted-foreground touch:text-sm">Skipped — form left as it is</span>
+                <span v-if="!row.measured" class="block text-xs font-normal text-muted-foreground touch:text-sm">Skipped. Form not changed.</span>
               </th>
               <td v-for="(cell, i) in (afterGlasses ? [row.acuity] : [row.acuity, row.pinhole])" :key="i" class="px-3 py-2">
                 <span v-if="cell.value" class="font-mono text-base font-bold">{{ cell.value }}</span>
@@ -431,7 +431,7 @@ const nothingMeasured = computed(() => Object.keys(toApply.value).length === 0)
           </tbody>
         </table>
         <p class="text-xs text-muted-foreground touch:text-sm">
-          Filling the form does not save it. You can still edit every field, then press Save Records.
+          This fills in the form but doesn't save it. You can still edit every field, then press Save vision record.
         </p>
       </template>
     </div>
@@ -450,7 +450,7 @@ const nothingMeasured = computed(() => Object.keys(toApply.value).length === 0)
           Skip this eye
         </Button>
         <Button variant="outline" @click="send({ type: 'cannotRead' })">
-          Cannot read the top line
+          Can't read the top line
         </Button>
         <Button :disabled="!reading" @click="send({ type: 'read', value: reading })">
           {{ reading ? `Record ${reading}` : 'Pick a line' }} <PhArrowRight aria-hidden="true" />

@@ -34,6 +34,26 @@ export function isPediatricDob(dateOfBirth: string | undefined) {
  * the edit form's `FormProvider`, which also holds `dateOfBirth` and `gender`.
  */
 export function PatientRegistrationFields() {
+  return (
+    <div className="space-y-4 border-t border-slate-100 pt-6">
+      <RHFTextArea
+        name="registrationRemarks"
+        label="Registration Remarks"
+        textAreaRows={3}
+        maxLength={REGISTRATION_REMARKS_MAX_LENGTH}
+      />
+      <ChildRegistrationFields />
+    </div>
+  );
+}
+
+/**
+ * The child assessment (scoliosis, pallor) and the puberty milestones of the
+ * patient's gender, shown only while the date of birth makes them under 18.
+ * Used by the registration page and the edit patient form; needs a
+ * `FormProvider` holding `dateOfBirth` and `gender`.
+ */
+export function ChildRegistrationFields() {
   const form = useFormContext();
   const dateOfBirth = form.watch("dateOfBirth") as string | undefined;
   const gender = form.watch("gender") as Gender | undefined;
@@ -52,44 +72,35 @@ export function PatientRegistrationFields() {
     }
   }, [flagKey, form]);
 
+  if (!pediatric) return null;
   return (
-    <div className="space-y-4 border-t border-slate-100 pt-6">
-      <RHFTextArea
-        name="registrationRemarks"
-        label="Registration Remarks"
-        textAreaRows={3}
-        maxLength={REGISTRATION_REMARKS_MAX_LENGTH}
+    <div className="space-y-4 rounded-lg border border-gray-500 p-4">
+      <p className="text-sm font-semibold">Child Vitals</p>
+      <RHFDropdown
+        name="scoliosis"
+        label="Scoliosis"
+        dropdownOptions={[...SCOLIOSIS_OPTIONS]}
       />
-      {pediatric && (
-        <div className="space-y-4 rounded-lg border border-gray-500 p-4">
-          <p className="text-sm font-semibold">Child Vitals</p>
-          <RHFDropdown
-            name="scoliosis"
-            label="Scoliosis"
-            dropdownOptions={[...SCOLIOSIS_OPTIONS]}
-          />
+      <RHFRadio
+        name="pallor"
+        label="Pallor"
+        radioOptions={yesNoOptions}
+        inline
+      />
+      <p className="text-sm font-semibold">Puberty</p>
+      {items.map(({ flag, age, label, ageLabel }) => (
+        <div key={flag} className="space-y-4">
           <RHFRadio
-            name="pallor"
-            label="Pallor"
+            name={flag}
+            label={label}
             radioOptions={yesNoOptions}
             inline
           />
-          <p className="text-sm font-semibold">Puberty</p>
-          {items.map(({ flag, age, label, ageLabel }) => (
-            <div key={flag} className="space-y-4">
-              <RHFRadio
-                name={flag}
-                label={label}
-                radioOptions={yesNoOptions}
-                inline
-              />
-              {form.watch(flag) === true && (
-                <RHFInput name={age} label={ageLabel} type="number" min={1} />
-              )}
-            </div>
-          ))}
+          {form.watch(flag) === true && (
+            <RHFInput name={age} label={ageLabel} type="number" min={1} />
+          )}
         </div>
-      )}
+      ))}
     </div>
   );
 }

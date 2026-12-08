@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/button'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 
 definePageMeta({ requiresAdmin: true })
-useHead({ title: "Deleted Patients · Sa'Bai" })
+useHead({ title: "Deleted patients · Sa'Bai" })
 
 const { data: patients, isPending, isError, error } = useDeletedPatients()
 const restore = useRestorePatient()
@@ -17,10 +17,10 @@ async function onRestore(id: string, name: string) {
   restoringId.value = id
   try {
     await restore.mutateAsync(id)
-    toast.success(`${name} was restored.`)
+    toast.success(`${name} restored.`)
   }
   catch (err) {
-    toast.error(getApiErrorMessage(err, 'Failed to restore the patient. Restoring needs a connection.'))
+    toast.error(getApiErrorMessage(err, 'Couldn\'t restore the patient. You need to be online to restore.'))
   }
   finally {
     restoringId.value = null
@@ -34,13 +34,13 @@ const formatTime = (value: string | null | undefined) => (value ? timeFormat.for
 <template>
   <div class="flex flex-col gap-4">
     <PageHeader
-      title="Deleted Patients"
-      description="Patients that were deleted. Restoring one brings back the patient and all their visits."
-      :breadcrumbs="[{ label: 'Home', to: '/' }, { label: 'Settings', to: paths.settings() }, { label: 'Deleted Patients' }]"
+      title="Deleted patients"
+      description="Restore a patient to bring back their record and all their visits."
+      :breadcrumbs="[{ label: 'Home', to: '/' }, { label: 'Settings', to: paths.settings() }, { label: 'Deleted patients' }]"
     />
 
     <AppPanel title="Deleted patients" flush>
-      <StateMessage v-if="!patients && isError" kind="error" :message="describeLoadError(error, 'Unable to load deleted patients.')" />
+      <StateMessage v-if="!patients && isError" kind="error" :message="describeLoadError(error, 'Couldn\'t load deleted patients.')" />
       <StateMessage v-else-if="isPending" kind="loading" message="Loading deleted patients..." />
       <StateMessage v-else-if="!patients?.length" message="No deleted patients." />
       <Table v-else>

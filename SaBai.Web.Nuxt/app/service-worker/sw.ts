@@ -47,11 +47,31 @@ registerRoute(
   }),
 )
 
+const isPatientPhoto = (url: URL) => /^\/api\/patients\/[^/]+\/photo$/.test(url.pathname)
+const isThumbnail = (url: URL) => url.searchParams.get('size') === 'thumb'
+
+// Cache photo thumbnails (lists and banners) for offline viewing. They are a
+// few kilobytes each and a list shows many, so they get their own, larger
+// cache and do not push full photos out of theirs. The API answers 304 for a
+// photo the browser's HTTP cache already holds, so revalidating is cheap.
+registerRoute(
+  ({ url, request }) => request.method === 'GET' && isPatientPhoto(url) && isThumbnail(url),
+  new StaleWhileRevalidate({
+    cacheName: 'sabai-patient-thumbnails',
+    plugins: [
+      new ExpirationPlugin({
+        maxEntries: 3000,
+        maxAgeSeconds: 7 * 24 * 60 * 60,
+      }),
+    ],
+  }),
+)
+
 // Cache patient photos & uploaded file previews for offline viewing.
 registerRoute(
   ({ url, request }) =>
     request.method === 'GET'
-    && (/^\/api\/patients\/[^/]+\/photo$/.test(url.pathname)
+    && ((isPatientPhoto(url) && !isThumbnail(url))
       || /^\/api\/files\/[^/]+\/content$/.test(url.pathname)),
   new StaleWhileRevalidate({
     cacheName: 'sabai-patient-media',

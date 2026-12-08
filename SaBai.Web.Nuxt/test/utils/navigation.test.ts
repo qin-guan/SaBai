@@ -91,7 +91,7 @@ describe('sidebar', () => {
 
   it('groups the entries as Patients, Stations, Pharmacy, Referrals and Admin', () => {
     expect(NAV_GROUPS.map(group => [group.label, labels(group.items)])).toEqual([
-      ['Patients', ['Scan face', 'Patient list']],
+      ['Patients', ['Scan Face', 'Patient list']],
       ['Stations', ['Vitals', 'Vision', 'Consult', 'Dental']],
       ['Pharmacy', ['Stock', 'Orders']],
       ['Referrals', ['Referral list', 'PN bills']],
@@ -153,7 +153,7 @@ describe('nested pages', () => {
   })
 
   it('lists the referral runs page under Settings and marks it', () => {
-    const runs = settings.children!.find(item => item.name === 'Referral Runs')!
+    const runs = settings.children!.find(item => item.name === 'Referral runs')!
     expect(runs.href).toBe('/settings/referral-runs')
     expect(runs.adminOnly).toBeUndefined()
     expect(isNavItemActive(runs, route('/settings/referral-runs'))).toBe(true)
@@ -163,7 +163,7 @@ describe('nested pages', () => {
   })
 
   it('marks the nested page itself, ignoring audit log filters', () => {
-    const auditLog = settings.children!.find(item => item.name === 'Audit Log')!
+    const auditLog = settings.children!.find(item => item.name === 'Audit log')!
     expect(isNavItemActive(auditLog, route('/settings/audit-log', { entityType: 'Patient' }))).toBe(true)
     expect(isNavItemActive(auditLog, route('/settings/users'))).toBe(false)
   })

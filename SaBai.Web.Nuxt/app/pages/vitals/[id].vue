@@ -7,15 +7,15 @@ const { patient, visits, selectedVisitId, selectedVisit, isLoading } = usePatien
   <StationPage
     v-model:visit-id="selectedVisitId"
     station="vitals"
-    title="Patient Vitals"
+    title="Patient vitals"
     allow-edit
     :patient="patient"
     :visits="visits"
     :selected-visit="selectedVisit"
     :is-loading="isLoading"
-    summary-prefix="Filling up vitals form for visit on"
-    empty-message="No visits found for patient."
-    choose-message="Please choose a visit to view vitals."
+    summary-prefix="Vitals for the visit on"
+    empty-message="No visits yet. Start one with New visit above."
+    choose-message="Choose a visit to see its vitals."
   >
     <template #default="{ visit, patient: p }">
       <VitalsForm :key="visit.id" :visit-id="visit.id" :visit-date="visit.date" :patient="p" />

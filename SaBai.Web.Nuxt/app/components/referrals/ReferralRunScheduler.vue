@@ -30,10 +30,10 @@ function onChange(value: string) {
   update.mutate(
     { id: props.referralId, patientName: props.patientName, referralRunId, runLabel: run ? `${run.date} ${run.time.slice(0, 5)}` : undefined },
     {
-      onSuccess: outcome => notifySaved(outcome, referralRunId ? 'Referral scheduled' : 'Referral unscheduled'),
+      onSuccess: outcome => notifySaved(outcome, referralRunId ? 'Referral scheduled.' : 'Referral unscheduled.'),
       onError: (error) => {
         resetKey.value++
-        toast.error(getApiErrorMessage(error, 'Could not change the run. Pick a run that is accepting new referrals.'))
+        toast.error(getApiErrorMessage(error, "Couldn't change the run. Choose a run that's still taking new referrals."))
       },
     },
   )

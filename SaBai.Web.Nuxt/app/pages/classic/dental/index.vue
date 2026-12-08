@@ -1,0 +1,120 @@
+<script setup lang="ts">
+import { computed } from 'vue'
+import { useQuery } from '@tanstack/vue-query'
+import { saBaiAPIEndpointsPatientsWithLatestVisitGetEndpointQueryOptions } from '#classic/sdk-hooks'
+import { paths } from '~/classic/utils/paths'
+import PatientTopMenuLayout from '~/classic/components/layouts/PatientTopMenuLayout.vue'
+import Breadcrumbs from '~/classic/components/Breadcrumbs.vue'
+import { apiConfig } from '~/classic/lib/api/config'
+import PatientPhoto from '~/classic/components/PatientPhoto.vue'
+import { FaTooth } from '~/classic/icons'
+import LoadingSpinner from '~/classic/components/LoadingSpinner.vue'
+import TableHeader from '~/classic/components/TableHeader.vue'
+import TableRow from '~/classic/components/TableRow.vue'
+import TableCell from '~/classic/components/TableCell.vue'
+import PatientCode from '~/classic/components/PatientCode.vue'
+import PatientCard from '~/classic/components/PatientCard.vue'
+import PatientCardList from '~/classic/components/PatientCardList.vue'
+import { formatPatientNameWithId } from '~/classic/lib/utils/patient'
+
+definePageMeta({ layout: 'classic' })
+
+const router = useRouter()
+const { data, isLoading, isError } = useQuery(
+  saBaiAPIEndpointsPatientsWithLatestVisitGetEndpointQueryOptions(apiConfig),
+)
+const patients = computed(() => data.value?.patients)
+
+const handleOpenDental = (patientId: string) => {
+  router.push(paths.dentalDetail(patientId))
+}
+
+const dentalButtonClass =
+  'inline-flex cursor-pointer items-center gap-2 whitespace-nowrap rounded-lg bg-emerald-600 px-3 py-2 text-sm text-white transition hover:bg-emerald-700'
+</script>
+
+<template>
+  <PatientTopMenuLayout :get-patient-link="paths.dentalDetail">
+    <div class="min-h-screen flex-1 p-4 sm:p-6">
+      <Breadcrumbs :items="[{ label: 'Home', href: paths.home() }, { label: 'Dental' }]" />
+      <div class="mb-8">
+        <h1 class="text-3xl font-bold text-slate-900">Dental</h1>
+        <p class="mt-2 text-slate-600">
+          Record dental consultations for patients at the dental station.
+        </p>
+      </div>
+      <div class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
+        <h1 v-if="isError" class="text-red-500">An error has occurred!</h1>
+        <LoadingSpinner v-else-if="isLoading" message="Loading patients..." className="p-12" />
+        <div v-else-if="!patients || patients.length === 0" class="p-12 text-center text-slate-500">
+          No patients found. Register patients to record dental consultations.
+        </div>
+        <template v-else>
+          <!-- Mobile screens: stacked cards -->
+          <PatientCardList>
+            <PatientCard
+              v-for="patient in patients"
+              :key="patient.id"
+              :patientId="patient.id"
+              :hasPhoto="patient.hasPhoto"
+              :name="formatPatientNameWithId(patient.displayId, patient.name)"
+            >
+              <template #patientCode>
+                <PatientCode
+                  :villageCode="patient.villageCode"
+                  :villageColorHex="patient.villageColorHex"
+                  :displayId="patient.displayId"
+                />
+              </template>
+              <button
+                type="button"
+                title="Dental Consultation"
+                :class="dentalButtonClass"
+                @click="handleOpenDental(patient.id)"
+              >
+                <FaTooth class="h-4 w-4" />
+                Dental Consultation
+              </button>
+            </PatientCard>
+          </PatientCardList>
+
+          <!-- Tablet and desktop screens: full table -->
+          <div class="hidden overflow-x-auto md:block">
+            <table class="min-w-full divide-y divide-slate-200">
+              <TableHeader :headers="['ID', 'Photo', 'Name', 'Actions']" />
+              <tbody class="bg-white divide-y divide-slate-200">
+                <TableRow v-for="patient in patients" :key="patient.id">
+                  <TableCell>
+                    <PatientCode
+                      :villageCode="patient.villageCode"
+                      :villageColorHex="patient.villageColorHex"
+                      :displayId="patient.displayId"
+                      className="text-sm font-medium text-slate-900"
+                    />
+                  </TableCell>
+                  <TableCell>
+                    <PatientPhoto :patientId="patient.id" :hasPhoto="patient.hasPhoto" />
+                  </TableCell>
+                  <TableCell>
+                    <span class="text-sm font-medium text-slate-900">{{ formatPatientNameWithId(patient.displayId, patient.name) }}</span>
+                  </TableCell>
+                  <TableCell>
+                    <button
+                      type="button"
+                      title="Dental Consultation"
+                      :class="dentalButtonClass"
+                      @click="handleOpenDental(patient.id)"
+                    >
+                      <FaTooth class="h-4 w-4" />
+                      Dental Consultation
+                    </button>
+                  </TableCell>
+                </TableRow>
+              </tbody>
+            </table>
+          </div>
+        </template>
+      </div>
+    </div>
+  </PatientTopMenuLayout>
+</template>

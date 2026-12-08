@@ -87,9 +87,9 @@ describe("validateChoice", () => {
     expect(validateChoice(batches, {}, 20, "tablet").message).toBe("Choose at least one batch.");
     expect(validateChoice(batches, { open: 12 }, 20, "tablet").message).toBe("Choose 8 tablets more.");
     expect(validateChoice(batches, { open: 12, box: 9 }, 20, "tablet").message).toBe(
-      "1 tablet too many: the order is for 20 tablets.",
+      "1 tablet too many. The order is for 20 tablets.",
     );
-    expect(validateChoice(batches, { store: 30 }, 20, "mL").message).toBe("10 mL too many: the order is for 20 mL.");
+    expect(validateChoice(batches, { store: 30 }, 20, "mL").message).toBe("10 mL too many. The order is for 20 mL.");
   });
 
   it("refuses more than a batch can give, expired batches and fractions", () => {
@@ -97,7 +97,7 @@ describe("validateChoice", () => {
       valid: false,
       message: "Only 12 tablets can be taken from one of the batches.",
     });
-    expect(validateChoice(batches, { old: 20 }, 20, "tablet").message).toBe("An expired batch cannot be dispensed.");
+    expect(validateChoice(batches, { old: 20 }, 20, "tablet").message).toBe("You can't dispense from an expired batch.");
     expect(validateChoice(batches, { box: 19.5, open: 0.5 }, 20, "tablet").message).toBe(
       "Quantities must be whole numbers.",
     );

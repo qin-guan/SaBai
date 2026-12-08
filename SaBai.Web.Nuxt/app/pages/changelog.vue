@@ -39,7 +39,7 @@ const filteredDays = computed(() => {
   <div class="flex flex-col gap-3">
     <PageHeader
       title="Changelog"
-      description="Updates and improvements to Project Sa'bai from the past 7 days (Nov 10 – Nov 16, 2026)."
+      description="What changed in the app in the past 7 days (Nov 10–16, 2026)."
       :breadcrumbs="[{ label: 'Home', to: '/' }, { label: 'Changelog' }]"
     />
 

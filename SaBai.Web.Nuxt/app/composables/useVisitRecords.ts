@@ -6,6 +6,7 @@ import {
   fetchVisitConsults,
   fetchVisitDental,
   fetchVisitEyesight,
+  fetchPatientVitals,
   fetchPuberty,
   fetchVisitVitals,
 } from '~/offline/mutations/visitRecords'
@@ -29,6 +30,15 @@ export function useVisitVitals(visitId: MaybeRefOrGetter<string>) {
     enabled: hasId(visitId),
     retry: false,
     queryFn: ({ signal }) => fetchVisitVitals(toValue(visitId), signal),
+  })
+}
+
+/** Every visit's vitals of a patient, for the flowsheet. Pass `enabled` false for roles that may not read them. */
+export function usePatientVitals(patientId: MaybeRefOrGetter<string | null | undefined>, options: { enabled?: MaybeRefOrGetter<boolean> } = {}) {
+  return useQuery({
+    queryKey: computed(() => queryKeys.patientVitals(toValue(patientId) ?? '')),
+    enabled: computed(() => hasId(patientId).value && (toValue(options.enabled) ?? true)),
+    queryFn: ({ signal }) => fetchPatientVitals(toValue(patientId)!, signal),
   })
 }
 

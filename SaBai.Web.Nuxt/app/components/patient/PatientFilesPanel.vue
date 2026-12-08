@@ -20,8 +20,8 @@ const timeFormat = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', tim
     collapse-key="patient-files"
     flush
   >
-    <StateMessage v-if="isLoading" kind="loading" message="Loading files..." />
-    <StateMessage v-else-if="isError" kind="error" :message="describeLoadError(error, 'Unable to load files.')" />
+    <StateMessage v-if="isLoading" kind="loading" message="Loading files…" />
+    <StateMessage v-else-if="isError" kind="error" :message="describeLoadError(error, 'Couldn\'t load files.')" />
     <StateMessage v-else-if="files.length === 0" message="No files attached to this patient." />
     <ul v-else class="divide-y divide-border">
       <li v-for="file in files" :key="file.id" class="flex items-start gap-2 px-3 py-2">

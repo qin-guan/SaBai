@@ -1,0 +1,7100 @@
+{
+ "validation timing: onSubmit, then revalidate on change": [
+  {
+   "label": "initial",
+   "dom": {
+    "name": "",
+    "fallBelow": "",
+    "remarks": ""
+   },
+   "view": {
+    "state": {
+     "errors": {},
+     "isDirty": false,
+     "dirtyFields": {},
+     "touchedFields": {},
+     "isSubmitted": false,
+     "isSubmitting": false,
+     "isSubmitSuccessful": false,
+     "submitCount": 0
+    },
+    "useWatch": [],
+    "renderWatch": [],
+    "fields": {}
+   },
+   "values": {
+    "name": "",
+    "fallBelow": "<NaN>",
+    "remarks": ""
+   },
+   "focus": null,
+   "submits": []
+  },
+  {
+   "label": "edited before submit: no errors yet",
+   "dom": {
+    "name": "",
+    "fallBelow": "",
+    "remarks": "too long text"
+   },
+   "view": {
+    "state": {
+     "errors": {},
+     "isDirty": true,
+     "dirtyFields": {
+      "name": true,
+      "fallBelow": true,
+      "remarks": true
+     },
+     "touchedFields": {
+      "name": true,
+      "remarks": true
+     },
+     "isSubmitted": false,
+     "isSubmitting": false,
+     "isSubmitSuccessful": false,
+     "submitCount": 0
+    },
+    "useWatch": [],
+    "renderWatch": [],
+    "fields": {}
+   },
+   "values": {
+    "name": "",
+    "fallBelow": "<NaN>",
+    "remarks": "too long text"
+   },
+   "focus": null,
+   "submits": []
+  },
+  {
+   "label": "submitted invalid: errors, first invalid field focused",
+   "dom": {
+    "name": "",
+    "fallBelow": "",
+    "remarks": "too long text"
+   },
+   "view": {
+    "state": {
+     "errors": {
+      "name": {
+       "type": "required",
+       "message": "Missing Name!",
+       "ref": "<input:text name>"
+      },
+      "fallBelow": {
+       "type": "required",
+       "message": "",
+       "ref": "<input:number fallBelow>"
+      },
+      "remarks": {
+       "type": "maxLength",
+       "message": "Too long",
+       "ref": "<textarea remarks>"
+      }
+     },
+     "isDirty": true,
+     "dirtyFields": {
+      "name": true,
+      "fallBelow": true,
+      "remarks": true
+     },
+     "touchedFields": {
+      "name": true,
+      "remarks": true
+     },
+     "isSubmitted": true,
+     "isSubmitting": false,
+     "isSubmitSuccessful": false,
+     "submitCount": 1
+    },
+    "useWatch": [],
+    "renderWatch": [],
+    "fields": {}
+   },
+   "values": {
+    "name": "",
+    "fallBelow": "<NaN>",
+    "remarks": "too long text"
+   },
+   "focus": "name",
+   "submits": [
+    {
+     "invalid": {
+      "name": {
+       "type": "required",
+       "message": "Missing Name!",
+       "ref": "<input:text name>"
+      },
+      "fallBelow": {
+       "type": "required",
+       "message": "",
+       "ref": "<input:number fallBelow>"
+      },
+      "remarks": {
+       "type": "maxLength",
+       "message": "Too long",
+       "ref": "<textarea remarks>"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "label": "typing clears the error of that field",
+   "dom": {
+    "name": "Paracetamol",
+    "fallBelow": "",
+    "remarks": "too long text"
+   },
+   "view": {
+    "state": {
+     "errors": {
+      "fallBelow": {
+       "type": "required",
+       "message": "",
+       "ref": "<input:number fallBelow>"
+      },
+      "remarks": {
+       "type": "maxLength",
+       "message": "Too long",
+       "ref": "<textarea remarks>"
+      }
+     },
+     "isDirty": true,
+     "dirtyFields": {
+      "name": true,
+      "fallBelow": true,
+      "remarks": true
+     },
+     "touchedFields": {
+      "name": true,
+      "remarks": true
+     },
+     "isSubmitted": true,
+     "isSubmitting": false,
+     "isSubmitSuccessful": false,
+     "submitCount": 1
+    },
+    "useWatch": [],
+    "renderWatch": [],
+    "fields": {}
+   },
+   "values": {
+    "name": "Paracetamol",
+    "fallBelow": "<NaN>",
+    "remarks": "too long text"
+   },
+   "focus": "name",
+   "submits": [
+    {
+     "invalid": {
+      "name": {
+       "type": "required",
+       "message": "Missing Name!",
+       "ref": "<input:text name>"
+      },
+      "fallBelow": {
+       "type": "required",
+       "message": "",
+       "ref": "<input:number fallBelow>"
+      },
+      "remarks": {
+       "type": "maxLength",
+       "message": "Too long",
+       "ref": "<textarea remarks>"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "label": "min rule now reported on change",
+   "dom": {
+    "name": "Paracetamol",
+    "fallBelow": "0",
+    "remarks": "too long text"
+   },
+   "view": {
+    "state": {
+     "errors": {
+      "fallBelow": {
+       "type": "min",
+       "message": "Please input only positive values.",
+       "ref": "<input:number fallBelow>"
+      },
+      "remarks": {
+       "type": "maxLength",
+       "message": "Too long",
+       "ref": "<textarea remarks>"
+      }
+     },
+     "isDirty": true,
+     "dirtyFields": {
+      "name": true,
+      "fallBelow": true,
+      "remarks": true
+     },
+     "touchedFields": {
+      "name": true,
+      "remarks": true
+     },
+     "isSubmitted": true,
+     "isSubmitting": false,
+     "isSubmitSuccessful": false,
+     "submitCount": 1
+    },
+    "useWatch": [],
+    "renderWatch": [],
+    "fields": {}
+   },
+   "values": {
+    "name": "Paracetamol",
+    "fallBelow": 0,
+    "remarks": "too long text"
+   },
+   "focus": "fallBelow",
+   "submits": [
+    {
+     "invalid": {
+      "name": {
+       "type": "required",
+       "message": "Missing Name!",
+       "ref": "<input:text name>"
+      },
+      "fallBelow": {
+       "type": "required",
+       "message": "",
+       "ref": "<input:number fallBelow>"
+      },
+      "remarks": {
+       "type": "maxLength",
+       "message": "Too long",
+       "ref": "<textarea remarks>"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "label": "empty number: required again",
+   "dom": {
+    "name": "Paracetamol",
+    "fallBelow": "",
+    "remarks": "too long text"
+   },
+   "view": {
+    "state": {
+     "errors": {
+      "fallBelow": {
+       "type": "required",
+       "message": "",
+       "ref": "<input:number fallBelow>"
+      },
+      "remarks": {
+       "type": "maxLength",
+       "message": "Too long",
+       "ref": "<textarea remarks>"
+      }
+     },
+     "isDirty": true,
+     "dirtyFields": {
+      "name": true,
+      "fallBelow": true,
+      "remarks": true
+     },
+     "touchedFields": {
+      "name": true,
+      "remarks": true
+     },
+     "isSubmitted": true,
+     "isSubmitting": false,
+     "isSubmitSuccessful": false,
+     "submitCount": 1
+    },
+    "useWatch": [],
+    "renderWatch": [],
+    "fields": {}
+   },
+   "values": {
+    "name": "Paracetamol",
+    "fallBelow": "<NaN>",
+    "remarks": "too long text"
+   },
+   "focus": "fallBelow",
+   "submits": [
+    {
+     "invalid": {
+      "name": {
+       "type": "required",
+       "message": "Missing Name!",
+       "ref": "<input:text name>"
+      },
+      "fallBelow": {
+       "type": "required",
+       "message": "",
+       "ref": "<input:number fallBelow>"
+      },
+      "remarks": {
+       "type": "maxLength",
+       "message": "Too long",
+       "ref": "<textarea remarks>"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "label": "all valid",
+   "dom": {
+    "name": "Paracetamol",
+    "fallBelow": "5",
+    "remarks": "ok"
+   },
+   "view": {
+    "state": {
+     "errors": {},
+     "isDirty": true,
+     "dirtyFields": {
+      "name": true,
+      "fallBelow": true,
+      "remarks": true
+     },
+     "touchedFields": {
+      "name": true,
+      "remarks": true,
+      "fallBelow": true
+     },
+     "isSubmitted": true,
+     "isSubmitting": false,
+     "isSubmitSuccessful": false,
+     "submitCount": 1
+    },
+    "useWatch": [],
+    "renderWatch": [],
+    "fields": {}
+   },
+   "values": {
+    "name": "Paracetamol",
+    "fallBelow": 5,
+    "remarks": "ok"
+   },
+   "focus": "remarks",
+   "submits": [
+    {
+     "invalid": {
+      "name": {
+       "type": "required",
+       "message": "Missing Name!",
+       "ref": "<input:text name>"
+      },
+      "fallBelow": {
+       "type": "required",
+       "message": "",
+       "ref": "<input:number fallBelow>"
+      },
+      "remarks": {
+       "type": "maxLength",
+       "message": "Too long",
+       "ref": "<textarea remarks>"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "label": "submitted valid",
+   "dom": {
+    "name": "Paracetamol",
+    "fallBelow": "5",
+    "remarks": "ok"
+   },
+   "view": {
+    "state": {
+     "errors": {},
+     "isDirty": true,
+     "dirtyFields": {
+      "name": true,
+      "fallBelow": true,
+      "remarks": true
+     },
+     "touchedFields": {
+      "name": true,
+      "remarks": true,
+      "fallBelow": true
+     },
+     "isSubmitted": true,
+     "isSubmitting": false,
+     "isSubmitSuccessful": true,
+     "submitCount": 2
+    },
+    "useWatch": [],
+    "renderWatch": [],
+    "fields": {}
+   },
+   "values": {
+    "name": "Paracetamol",
+    "fallBelow": 5,
+    "remarks": "ok"
+   },
+   "focus": "submit",
+   "submits": [
+    {
+     "invalid": {
+      "name": {
+       "type": "required",
+       "message": "Missing Name!",
+       "ref": "<input:text name>"
+      },
+      "fallBelow": {
+       "type": "required",
+       "message": "",
+       "ref": "<input:number fallBelow>"
+      },
+      "remarks": {
+       "type": "maxLength",
+       "message": "Too long",
+       "ref": "<textarea remarks>"
+      }
+     }
+    },
+    {
+     "valid": {
+      "name": "Paracetamol",
+      "fallBelow": 5,
+      "remarks": "ok"
+     }
+    }
+   ]
+  }
+ ],
+ "native inputs: values read from and written to the DOM": [
+  {
+   "label": "defaults applied to the DOM",
+   "dom": {
+    "text": "abc",
+    "quantity": "3",
+    "flag": ":on",
+    "other": ":off",
+    "choice": "b",
+    "notes": "line",
+    "pick": [
+     "one:off",
+     "two:on",
+     "three:off"
+    ],
+    "date": "2024-05-06",
+    "noDefault": "",
+    "noDefaultNumber": "",
+    "noDefaultCheck": ":off",
+    "noDefaultSelect": "",
+    "trimmed": ""
+   },
+   "view": {
+    "state": {
+     "errors": {},
+     "isDirty": false,
+     "dirtyFields": {},
+     "touchedFields": {},
+     "isSubmitted": false,
+     "isSubmitting": false,
+     "isSubmitSuccessful": false,
+     "submitCount": 0
+    },
+    "useWatch": [
+     {
+      "text": "abc",
+      "quantity": 3,
+      "flag": true,
+      "other": false,
+      "choice": "b",
+      "notes": "line",
+      "pick": "two",
+      "date": "2024-05-06"
+     },
+     3
+    ],
+    "renderWatch": [],
+    "fields": {}
+   },
+   "values": {
+    "text": "abc",
+    "quantity": 3,
+    "flag": true,
+    "other": false,
+    "choice": "b",
+    "notes": "line",
+    "pick": "two",
+    "date": "2024-05-06",
+    "noDefault": "",
+    "noDefaultNumber": "<NaN>",
+    "noDefaultCheck": false,
+    "noDefaultSelect": "",
+    "trimmed": ""
+   },
+   "focus": null,
+   "submits": []
+  },
+  {
+   "label": "empty number input is NaN",
+   "dom": {
+    "text": "xyz",
+    "quantity": "",
+    "flag": ":on",
+    "other": ":off",
+    "choice": "b",
+    "notes": "line",
+    "pick": [
+     "one:off",
+     "two:on",
+     "three:off"
+    ],
+    "date": "2024-05-06",
+    "noDefault": "",
+    "noDefaultNumber": "",
+    "noDefaultCheck": ":off",
+    "noDefaultSelect": "",
+    "trimmed": ""
+   },
+   "view": {
+    "state": {
+     "errors": {},
+     "isDirty": true,
+     "dirtyFields": {
+      "text": true,
+      "noDefault": true,
+      "noDefaultNumber": true,
+      "noDefaultCheck": true,
+      "noDefaultSelect": true,
+      "trimmed": true,
+      "quantity": true
+     },
+     "touchedFields": {
+      "text": true
+     },
+     "isSubmitted": false,
+     "isSubmitting": false,
+     "isSubmitSuccessful": false,
+     "submitCount": 0
+    },
+    "useWatch": [
+     {
+      "text": "xyz",
+      "quantity": "<NaN>",
+      "flag": true,
+      "other": false,
+      "choice": "b",
+      "notes": "line",
+      "pick": "two",
+      "date": "2024-05-06",
+      "noDefault": "",
+      "noDefaultNumber": "<NaN>",
+      "noDefaultCheck": false,
+      "noDefaultSelect": "",
+      "trimmed": ""
+     },
+     "<NaN>"
+    ],
+    "renderWatch": [],
+    "fields": {}
+   },
+   "values": {
+    "text": "xyz",
+    "quantity": "<NaN>",
+    "flag": true,
+    "other": false,
+    "choice": "b",
+    "notes": "line",
+    "pick": "two",
+    "date": "2024-05-06",
+    "noDefault": "",
+    "noDefaultNumber": "<NaN>",
+    "noDefaultCheck": false,
+    "noDefaultSelect": "",
+    "trimmed": ""
+   },
+   "focus": "quantity",
+   "submits": []
+  },
+  {
+   "label": "everything edited: dirty",
+   "dom": {
+    "text": "xyz",
+    "quantity": "12",
+    "flag": ":off",
+    "other": ":on",
+    "choice": "c",
+    "notes": "line two",
+    "pick": [
+     "one:off",
+     "two:off",
+     "three:on"
+    ],
+    "date": "2024-05-06",
+    "noDefault": "",
+    "noDefaultNumber": "7",
+    "noDefaultCheck": ":on",
+    "noDefaultSelect": "y",
+    "trimmed": "  padded "
+   },
+   "view": {
+    "state": {
+     "errors": {},
+     "isDirty": true,
+     "dirtyFields": {
+      "text": true,
+      "noDefault": true,
+      "noDefaultNumber": true,
+      "noDefaultCheck": true,
+      "noDefaultSelect": true,
+      "trimmed": true,
+      "quantity": true,
+      "flag": true,
+      "other": true,
+      "choice": true,
+      "notes": true,
+      "pick": true
+     },
+     "touchedFields": {
+      "text": true,
+      "quantity": true,
+      "flag": true,
+      "other": true,
+      "choice": true,
+      "notes": true,
+      "pick": true,
+      "noDefaultNumber": true,
+      "noDefaultCheck": true,
+      "noDefaultSelect": true,
+      "trimmed": true
+     },
+     "isSubmitted": false,
+     "isSubmitting": false,
+     "isSubmitSuccessful": false,
+     "submitCount": 0
+    },
+    "useWatch": [
+     {
+      "text": "xyz",
+      "quantity": 12,
+      "flag": false,
+      "other": true,
+      "choice": "c",
+      "notes": "line two",
+      "pick": "three",
+      "date": "2024-05-06",
+      "noDefault": "",
+      "noDefaultNumber": 7,
+      "noDefaultCheck": true,
+      "noDefaultSelect": "y",
+      "trimmed": "padded"
+     },
+     12
+    ],
+    "renderWatch": [],
+    "fields": {}
+   },
+   "values": {
+    "text": "xyz",
+    "quantity": 12,
+    "flag": false,
+    "other": true,
+    "choice": "c",
+    "notes": "line two",
+    "pick": "three",
+    "date": "2024-05-06",
+    "noDefault": "",
+    "noDefaultNumber": 7,
+    "noDefaultCheck": true,
+    "noDefaultSelect": "y",
+    "trimmed": "padded"
+   },
+   "focus": null,
+   "submits": []
+  },
+  {
+   "label": "submitted",
+   "dom": {
+    "text": "xyz",
+    "quantity": "12",
+    "flag": ":off",
+    "other": ":on",
+    "choice": "c",
+    "notes": "line two",
+    "pick": [
+     "one:off",
+     "two:off",
+     "three:on"
+    ],
+    "date": "2024-05-06",
+    "noDefault": "",
+    "noDefaultNumber": "7",
+    "noDefaultCheck": ":on",
+    "noDefaultSelect": "y",
+    "trimmed": "  padded "
+   },
+   "view": {
+    "state": {
+     "errors": {},
+     "isDirty": true,
+     "dirtyFields": {
+      "text": true,
+      "noDefault": true,
+      "noDefaultNumber": true,
+      "noDefaultCheck": true,
+      "noDefaultSelect": true,
+      "trimmed": true,
+      "quantity": true,
+      "flag": true,
+      "other": true,
+      "choice": true,
+      "notes": true,
+      "pick": true
+     },
+     "touchedFields": {
+      "text": true,
+      "quantity": true,
+      "flag": true,
+      "other": true,
+      "choice": true,
+      "notes": true,
+      "pick": true,
+      "noDefaultNumber": true,
+      "noDefaultCheck": true,
+      "noDefaultSelect": true,
+      "trimmed": true
+     },
+     "isSubmitted": true,
+     "isSubmitting": false,
+     "isSubmitSuccessful": true,
+     "submitCount": 1
+    },
+    "useWatch": [
+     {
+      "text": "xyz",
+      "quantity": 12,
+      "flag": false,
+      "other": true,
+      "choice": "c",
+      "notes": "line two",
+      "pick": "three",
+      "date": "2024-05-06",
+      "noDefault": "",
+      "noDefaultNumber": 7,
+      "noDefaultCheck": true,
+      "noDefaultSelect": "y",
+      "trimmed": "padded"
+     },
+     12
+    ],
+    "renderWatch": [],
+    "fields": {}
+   },
+   "values": {
+    "text": "xyz",
+    "quantity": 12,
+    "flag": false,
+    "other": true,
+    "choice": "c",
+    "notes": "line two",
+    "pick": "three",
+    "date": "2024-05-06",
+    "noDefault": "",
+    "noDefaultNumber": 7,
+    "noDefaultCheck": true,
+    "noDefaultSelect": "y",
+    "trimmed": "padded"
+   },
+   "focus": "submit",
+   "submits": [
+    {
+     "valid": {
+      "text": "xyz",
+      "quantity": 12,
+      "flag": false,
+      "other": true,
+      "choice": "c",
+      "notes": "line two",
+      "pick": "three",
+      "date": "2024-05-06",
+      "noDefault": "",
+      "noDefaultNumber": 7,
+      "noDefaultCheck": true,
+      "noDefaultSelect": "y",
+      "trimmed": "padded"
+     }
+    }
+   ]
+  },
+  {
+   "label": "two fields back to default: no longer in dirtyFields",
+   "dom": {
+    "text": "abc",
+    "quantity": "12",
+    "flag": ":on",
+    "other": ":on",
+    "choice": "c",
+    "notes": "line two",
+    "pick": [
+     "one:off",
+     "two:off",
+     "three:on"
+    ],
+    "date": "2024-05-06",
+    "noDefault": "",
+    "noDefaultNumber": "7",
+    "noDefaultCheck": ":on",
+    "noDefaultSelect": "y",
+    "trimmed": "  padded "
+   },
+   "view": {
+    "state": {
+     "errors": {},
+     "isDirty": true,
+     "dirtyFields": {
+      "noDefault": true,
+      "noDefaultNumber": true,
+      "noDefaultCheck": true,
+      "noDefaultSelect": true,
+      "trimmed": true,
+      "quantity": true,
+      "other": true,
+      "choice": true,
+      "notes": true,
+      "pick": true
+     },
+     "touchedFields": {
+      "text": true,
+      "quantity": true,
+      "flag": true,
+      "other": true,
+      "choice": true,
+      "notes": true,
+      "pick": true,
+      "noDefaultNumber": true,
+      "noDefaultCheck": true,
+      "noDefaultSelect": true,
+      "trimmed": true
+     },
+     "isSubmitted": true,
+     "isSubmitting": false,
+     "isSubmitSuccessful": true,
+     "submitCount": 1
+    },
+    "useWatch": [
+     {
+      "text": "abc",
+      "quantity": 12,
+      "flag": true,
+      "other": true,
+      "choice": "c",
+      "notes": "line two",
+      "pick": "three",
+      "date": "2024-05-06",
+      "noDefault": "",
+      "noDefaultNumber": 7,
+      "noDefaultCheck": true,
+      "noDefaultSelect": "y",
+      "trimmed": "padded"
+     },
+     12
+    ],
+    "renderWatch": [],
+    "fields": {}
+   },
+   "values": {
+    "text": "abc",
+    "quantity": 12,
+    "flag": true,
+    "other": true,
+    "choice": "c",
+    "notes": "line two",
+    "pick": "three",
+    "date": "2024-05-06",
+    "noDefault": "",
+    "noDefaultNumber": 7,
+    "noDefaultCheck": true,
+    "noDefaultSelect": "y",
+    "trimmed": "padded"
+   },
+   "focus": "flag",
+   "submits": [
+    {
+     "valid": {
+      "text": "xyz",
+      "quantity": 12,
+      "flag": false,
+      "other": true,
+      "choice": "c",
+      "notes": "line two",
+      "pick": "three",
+      "date": "2024-05-06",
+      "noDefault": "",
+      "noDefaultNumber": 7,
+      "noDefaultCheck": true,
+      "noDefaultSelect": "y",
+      "trimmed": "padded"
+     }
+    }
+   ]
+  },
+  {
+   "label": "reset(): back to defaultValues, inputs repopulated",
+   "dom": {
+    "text": "abc",
+    "quantity": "3",
+    "flag": ":on",
+    "other": ":off",
+    "choice": "b",
+    "notes": "line",
+    "pick": [
+     "one:off",
+     "two:on",
+     "three:off"
+    ],
+    "date": "2024-05-06",
+    "noDefault": "",
+    "noDefaultNumber": "",
+    "noDefaultCheck": ":off",
+    "noDefaultSelect": "",
+    "trimmed": ""
+   },
+   "view": {
+    "state": {
+     "errors": {},
+     "isDirty": true,
+     "dirtyFields": {},
+     "touchedFields": {},
+     "isSubmitted": false,
+     "isSubmitting": false,
+     "isSubmitSuccessful": false,
+     "submitCount": 0
+    },
+    "useWatch": [
+     {
+      "text": "abc",
+      "quantity": 3,
+      "flag": true,
+      "other": false,
+      "choice": "b",
+      "notes": "line",
+      "pick": "two",
+      "date": "2024-05-06"
+     },
+     3
+    ],
+    "renderWatch": [],
+    "fields": {}
+   },
+   "values": {
+    "text": "abc",
+    "quantity": 3,
+    "flag": true,
+    "other": false,
+    "choice": "b",
+    "notes": "line",
+    "pick": "two",
+    "date": "2024-05-06",
+    "noDefault": "",
+    "noDefaultNumber": "<NaN>",
+    "noDefaultCheck": false,
+    "noDefaultSelect": "",
+    "trimmed": ""
+   },
+   "focus": "flag",
+   "submits": [
+    {
+     "valid": {
+      "text": "xyz",
+      "quantity": 12,
+      "flag": false,
+      "other": true,
+      "choice": "c",
+      "notes": "line two",
+      "pick": "three",
+      "date": "2024-05-06",
+      "noDefault": "",
+      "noDefaultNumber": 7,
+      "noDefaultCheck": true,
+      "noDefaultSelect": "y",
+      "trimmed": "padded"
+     }
+    }
+   ]
+  },
+  {
+   "label": "reset(values): new defaults, clean",
+   "dom": {
+    "text": "new",
+    "quantity": "9",
+    "flag": ":off",
+    "other": ":on",
+    "choice": "a",
+    "notes": "",
+    "pick": [
+     "one:on",
+     "two:off",
+     "three:off"
+    ],
+    "date": "",
+    "noDefault": "",
+    "noDefaultNumber": "",
+    "noDefaultCheck": ":off",
+    "noDefaultSelect": "",
+    "trimmed": ""
+   },
+   "view": {
+    "state": {
+     "errors": {},
+     "isDirty": true,
+     "dirtyFields": {},
+     "touchedFields": {},
+     "isSubmitted": false,
+     "isSubmitting": false,
+     "isSubmitSuccessful": false,
+     "submitCount": 0
+    },
+    "useWatch": [
+     {
+      "text": "new",
+      "quantity": 9,
+      "flag": false,
+      "other": true,
+      "choice": "a",
+      "notes": "",
+      "pick": "one",
+      "date": ""
+     },
+     9
+    ],
+    "renderWatch": [],
+    "fields": {}
+   },
+   "values": {
+    "text": "new",
+    "quantity": 9,
+    "flag": false,
+    "other": true,
+    "choice": "a",
+    "notes": "",
+    "pick": "one",
+    "date": "",
+    "noDefault": "",
+    "noDefaultNumber": "<NaN>",
+    "noDefaultCheck": false,
+    "noDefaultSelect": "",
+    "trimmed": ""
+   },
+   "focus": "text",
+   "submits": [
+    {
+     "valid": {
+      "text": "xyz",
+      "quantity": 12,
+      "flag": false,
+      "other": true,
+      "choice": "c",
+      "notes": "line two",
+      "pick": "three",
+      "date": "2024-05-06",
+      "noDefault": "",
+      "noDefaultNumber": 7,
+      "noDefaultCheck": true,
+      "noDefaultSelect": "y",
+      "trimmed": "padded"
+     }
+    }
+   ]
+  },
+  {
+   "label": "dirty against the new defaults",
+   "dom": {
+    "text": "new?",
+    "quantity": "9",
+    "flag": ":off",
+    "other": ":on",
+    "choice": "a",
+    "notes": "",
+    "pick": [
+     "one:on",
+     "two:off",
+     "three:off"
+    ],
+    "date": "",
+    "noDefault": "",
+    "noDefaultNumber": "",
+    "noDefaultCheck": ":off",
+    "noDefaultSelect": "",
+    "trimmed": ""
+   },
+   "view": {
+    "state": {
+     "errors": {},
+     "isDirty": true,
+     "dirtyFields": {
+      "text": true,
+      "noDefault": true,
+      "noDefaultNumber": true,
+      "noDefaultCheck": true,
+      "noDefaultSelect": true,
+      "trimmed": true
+     },
+     "touchedFields": {},
+     "isSubmitted": false,
+     "isSubmitting": false,
+     "isSubmitSuccessful": false,
+     "submitCount": 0
+    },
+    "useWatch": [
+     {
+      "text": "new?",
+      "quantity": 9,
+      "flag": false,
+      "other": true,
+      "choice": "a",
+      "notes": "",
+      "pick": "one",
+      "date": "",
+      "noDefault": "",
+      "noDefaultNumber": "<NaN>",
+      "noDefaultCheck": false,
+      "noDefaultSelect": "",
+      "trimmed": ""
+     },
+     9
+    ],
+    "renderWatch": [],
+    "fields": {}
+   },
+   "values": {
+    "text": "new?",
+    "quantity": 9,
+    "flag": false,
+    "other": true,
+    "choice": "a",
+    "notes": "",
+    "pick": "one",
+    "date": "",
+    "noDefault": "",
+    "noDefaultNumber": "<NaN>",
+    "noDefaultCheck": false,
+    "noDefaultSelect": "",
+    "trimmed": ""
+   },
+   "focus": "text",
+   "submits": [
+    {
+     "valid": {
+      "text": "xyz",
+      "quantity": 12,
+      "flag": false,
+      "other": true,
+      "choice": "c",
+      "notes": "line two",
+      "pick": "three",
+      "date": "2024-05-06",
+      "noDefault": "",
+      "noDefaultNumber": 7,
+      "noDefaultCheck": true,
+      "noDefaultSelect": "y",
+      "trimmed": "padded"
+     }
+    }
+   ]
+  },
+  {
+   "label": "submitted after reset(values)",
+   "dom": {
+    "text": "new?",
+    "quantity": "9",
+    "flag": ":off",
+    "other": ":on",
+    "choice": "a",
+    "notes": "",
+    "pick": [
+     "one:on",
+     "two:off",
+     "three:off"
+    ],
+    "date": "",
+    "noDefault": "",
+    "noDefaultNumber": "",
+    "noDefaultCheck": ":off",
+    "noDefaultSelect": "",
+    "trimmed": ""
+   },
+   "view": {
+    "state": {
+     "errors": {},
+     "isDirty": true,
+     "dirtyFields": {
+      "text": true,
+      "noDefault": true,
+      "noDefaultNumber": true,
+      "noDefaultCheck": true,
+      "noDefaultSelect": true,
+      "trimmed": true
+     },
+     "touchedFields": {
+      "text": true
+     },
+     "isSubmitted": true,
+     "isSubmitting": false,
+     "isSubmitSuccessful": true,
+     "submitCount": 1
+    },
+    "useWatch": [
+     {
+      "text": "new?",
+      "quantity": 9,
+      "flag": false,
+      "other": true,
+      "choice": "a",
+      "notes": "",
+      "pick": "one",
+      "date": "",
+      "noDefault": "",
+      "noDefaultNumber": "<NaN>",
+      "noDefaultCheck": false,
+      "noDefaultSelect": "",
+      "trimmed": ""
+     },
+     9
+    ],
+    "renderWatch": [],
+    "fields": {}
+   },
+   "values": {
+    "text": "new?",
+    "quantity": 9,
+    "flag": false,
+    "other": true,
+    "choice": "a",
+    "notes": "",
+    "pick": "one",
+    "date": "",
+    "noDefault": "",
+    "noDefaultNumber": "<NaN>",
+    "noDefaultCheck": false,
+    "noDefaultSelect": "",
+    "trimmed": ""
+   },
+   "focus": "submit",
+   "submits": [
+    {
+     "valid": {
+      "text": "xyz",
+      "quantity": 12,
+      "flag": false,
+      "other": true,
+      "choice": "c",
+      "notes": "line two",
+      "pick": "three",
+      "date": "2024-05-06",
+      "noDefault": "",
+      "noDefaultNumber": 7,
+      "noDefaultCheck": true,
+      "noDefaultSelect": "y",
+      "trimmed": "padded"
+     }
+    },
+    {
+     "valid": {
+      "text": "new?",
+      "quantity": 9,
+      "flag": false,
+      "other": true,
+      "choice": "a",
+      "notes": "",
+      "pick": "one",
+      "date": "",
+      "noDefault": "",
+      "noDefaultNumber": "<NaN>",
+      "noDefaultCheck": false,
+      "noDefaultSelect": "",
+      "trimmed": ""
+     }
+    }
+   ]
+  }
+ ],
+ "no defaultValues: empty form submits what the DOM holds": [
+  {
+   "label": "initial",
+   "dom": {
+    "name": "",
+    "amount": "",
+    "plainNumber": "",
+    "agree": ":off",
+    "visitSelect": "",
+    "firstOption": "a",
+    "remarks": "",
+    "group": [
+     "x:off",
+     "y:off"
+    ]
+   },
+   "view": {
+    "state": {
+     "errors": {},
+     "isDirty": false,
+     "dirtyFields": {},
+     "touchedFields": {},
+     "isSubmitted": false,
+     "isSubmitting": false,
+     "isSubmitSuccessful": false,
+     "submitCount": 0
+    },
+    "useWatch": [
+     "<undefined>",
+     "fallback"
+    ],
+    "renderWatch": [],
+    "fields": {},
+    "getValues": {
+     "name": "",
+     "amount": "<NaN>",
+     "plainNumber": "",
+     "agree": false,
+     "visitSelect": "",
+     "firstOption": "a",
+     "remarks": "",
+     "group": null
+    }
+   },
+   "values": {
+    "name": "",
+    "amount": "<NaN>",
+    "plainNumber": "",
+    "agree": false,
+    "visitSelect": "",
+    "firstOption": "a",
+    "remarks": "",
+    "group": null
+   },
+   "focus": null,
+   "submits": []
+  },
+  {
+   "label": "submitted untouched",
+   "dom": {
+    "name": "",
+    "amount": "",
+    "plainNumber": "",
+    "agree": ":off",
+    "visitSelect": "",
+    "firstOption": "a",
+    "remarks": "",
+    "group": [
+     "x:off",
+     "y:off"
+    ]
+   },
+   "view": {
+    "state": {
+     "errors": {},
+     "isDirty": false,
+     "dirtyFields": {},
+     "touchedFields": {},
+     "isSubmitted": true,
+     "isSubmitting": false,
+     "isSubmitSuccessful": true,
+     "submitCount": 1
+    },
+    "useWatch": [
+     "<undefined>",
+     "fallback"
+    ],
+    "renderWatch": [],
+    "fields": {},
+    "getValues": {
+     "name": "",
+     "amount": "<NaN>",
+     "plainNumber": "",
+     "agree": false,
+     "visitSelect": "",
+     "firstOption": "a",
+     "remarks": "",
+     "group": null
+    }
+   },
+   "values": {
+    "name": "",
+    "amount": "<NaN>",
+    "plainNumber": "",
+    "agree": false,
+    "visitSelect": "",
+    "firstOption": "a",
+    "remarks": "",
+    "group": null
+   },
+   "focus": "submit",
+   "submits": [
+    {
+     "valid": {
+      "name": "",
+      "amount": "<NaN>",
+      "plainNumber": "",
+      "agree": false,
+      "visitSelect": "",
+      "firstOption": "a",
+      "remarks": "",
+      "group": null
+     }
+    }
+   ]
+  },
+  {
+   "label": "setValue updates the select and useWatch",
+   "dom": {
+    "name": "",
+    "amount": "",
+    "plainNumber": "",
+    "agree": ":off",
+    "visitSelect": "2",
+    "firstOption": "a",
+    "remarks": "",
+    "group": [
+     "x:off",
+     "y:off"
+    ]
+   },
+   "view": {
+    "state": {
+     "errors": {},
+     "isDirty": false,
+     "dirtyFields": {},
+     "touchedFields": {},
+     "isSubmitted": true,
+     "isSubmitting": false,
+     "isSubmitSuccessful": true,
+     "submitCount": 1
+    },
+    "useWatch": [
+     "2",
+     "fallback"
+    ],
+    "renderWatch": [],
+    "fields": {},
+    "getValues": {
+     "name": "",
+     "amount": "<NaN>",
+     "plainNumber": "",
+     "agree": false,
+     "visitSelect": "2",
+     "firstOption": "a",
+     "remarks": "",
+     "group": null
+    }
+   },
+   "values": {
+    "name": "",
+    "amount": "<NaN>",
+    "plainNumber": "",
+    "agree": false,
+    "visitSelect": "2",
+    "firstOption": "a",
+    "remarks": "",
+    "group": null
+   },
+   "focus": "submit",
+   "submits": [
+    {
+     "valid": {
+      "name": "",
+      "amount": "<NaN>",
+      "plainNumber": "",
+      "agree": false,
+      "visitSelect": "",
+      "firstOption": "a",
+      "remarks": "",
+      "group": null
+     }
+    }
+   ]
+  },
+  {
+   "label": "user picks another option",
+   "dom": {
+    "name": "",
+    "amount": "",
+    "plainNumber": "",
+    "agree": ":off",
+    "visitSelect": "1",
+    "firstOption": "a",
+    "remarks": "",
+    "group": [
+     "x:off",
+     "y:off"
+    ]
+   },
+   "view": {
+    "state": {
+     "errors": {},
+     "isDirty": true,
+     "dirtyFields": {
+      "name": true,
+      "amount": true,
+      "plainNumber": true,
+      "agree": true,
+      "visitSelect": true,
+      "firstOption": true,
+      "remarks": true,
+      "group": true
+     },
+     "touchedFields": {},
+     "isSubmitted": true,
+     "isSubmitting": false,
+     "isSubmitSuccessful": true,
+     "submitCount": 1
+    },
+    "useWatch": [
+     "1",
+     "fallback"
+    ],
+    "renderWatch": [],
+    "fields": {},
+    "getValues": {
+     "name": "",
+     "amount": "<NaN>",
+     "plainNumber": "",
+     "agree": false,
+     "visitSelect": "1",
+     "firstOption": "a",
+     "remarks": "",
+     "group": null
+    }
+   },
+   "values": {
+    "name": "",
+    "amount": "<NaN>",
+    "plainNumber": "",
+    "agree": false,
+    "visitSelect": "1",
+    "firstOption": "a",
+    "remarks": "",
+    "group": null
+   },
+   "focus": "visitSelect",
+   "submits": [
+    {
+     "valid": {
+      "name": "",
+      "amount": "<NaN>",
+      "plainNumber": "",
+      "agree": false,
+      "visitSelect": "",
+      "firstOption": "a",
+      "remarks": "",
+      "group": null
+     }
+    }
+   ]
+  },
+  {
+   "label": "setValue with shouldDirty / shouldTouch",
+   "dom": {
+    "name": "set",
+    "amount": "4",
+    "plainNumber": "",
+    "agree": ":off",
+    "visitSelect": "1",
+    "firstOption": "a",
+    "remarks": "",
+    "group": [
+     "x:off",
+     "y:off"
+    ]
+   },
+   "view": {
+    "state": {
+     "errors": {},
+     "isDirty": true,
+     "dirtyFields": {
+      "name": true,
+      "amount": true,
+      "plainNumber": true,
+      "agree": true,
+      "visitSelect": true,
+      "firstOption": true,
+      "remarks": true,
+      "group": true
+     },
+     "touchedFields": {
+      "amount": true
+     },
+     "isSubmitted": true,
+     "isSubmitting": false,
+     "isSubmitSuccessful": true,
+     "submitCount": 1
+    },
+    "useWatch": [
+     "1",
+     "set"
+    ],
+    "renderWatch": [],
+    "fields": {},
+    "getValues": {
+     "name": "set",
+     "amount": 4,
+     "plainNumber": "",
+     "agree": false,
+     "visitSelect": "1",
+     "firstOption": "a",
+     "remarks": "",
+     "group": null
+    }
+   },
+   "values": {
+    "name": "set",
+    "amount": 4,
+    "plainNumber": "",
+    "agree": false,
+    "visitSelect": "1",
+    "firstOption": "a",
+    "remarks": "",
+    "group": null
+   },
+   "focus": "visitSelect",
+   "submits": [
+    {
+     "valid": {
+      "name": "",
+      "amount": "<NaN>",
+      "plainNumber": "",
+      "agree": false,
+      "visitSelect": "",
+      "firstOption": "a",
+      "remarks": "",
+      "group": null
+     }
+    }
+   ]
+  },
+  {
+   "label": "reset() without defaults",
+   "dom": {
+    "name": "",
+    "amount": "",
+    "plainNumber": "",
+    "agree": ":off",
+    "visitSelect": "",
+    "firstOption": "a",
+    "remarks": "",
+    "group": [
+     "x:off",
+     "y:off"
+    ]
+   },
+   "view": {
+    "state": {
+     "errors": {},
+     "isDirty": true,
+     "dirtyFields": {},
+     "touchedFields": {},
+     "isSubmitted": false,
+     "isSubmitting": false,
+     "isSubmitSuccessful": false,
+     "submitCount": 0
+    },
+    "useWatch": [
+     "<undefined>",
+     "fallback"
+    ],
+    "renderWatch": [],
+    "fields": {},
+    "getValues": {
+     "name": "",
+     "amount": "<NaN>",
+     "plainNumber": "",
+     "agree": false,
+     "visitSelect": "",
+     "firstOption": "a",
+     "remarks": "",
+     "group": null
+    }
+   },
+   "values": {
+    "name": "",
+    "amount": "<NaN>",
+    "plainNumber": "",
+    "agree": false,
+    "visitSelect": "",
+    "firstOption": "a",
+    "remarks": "",
+    "group": null
+   },
+   "focus": "visitSelect",
+   "submits": [
+    {
+     "valid": {
+      "name": "",
+      "amount": "<NaN>",
+      "plainNumber": "",
+      "agree": false,
+      "visitSelect": "",
+      "firstOption": "a",
+      "remarks": "",
+      "group": null
+     }
+    }
+   ]
+  }
+ ],
+ "checkbox groups": [
+  {
+   "label": "initial",
+   "dom": {
+    "tags": [
+     "x:off",
+     "y:on",
+     "z:off"
+    ],
+    "loose": [
+     "p:off",
+     "q:off"
+    ],
+    "valued": "yes:off"
+   },
+   "view": {
+    "state": {
+     "errors": {},
+     "isDirty": false,
+     "dirtyFields": {},
+     "touchedFields": {},
+     "isSubmitted": false,
+     "isSubmitting": false,
+     "isSubmitSuccessful": false,
+     "submitCount": 0
+    },
+    "useWatch": [
+     [
+      "y"
+     ]
+    ],
+    "renderWatch": [],
+    "fields": {}
+   },
+   "values": {
+    "tags": [
+     "y"
+    ],
+    "single": "",
+    "loose": false,
+    "valued": false
+   },
+   "focus": null,
+   "submits": []
+  },
+  {
+   "label": "two more ticked",
+   "dom": {
+    "tags": [
+     "x:on",
+     "y:on",
+     "z:on"
+    ],
+    "loose": [
+     "p:off",
+     "q:off"
+    ],
+    "valued": "yes:off"
+   },
+   "view": {
+    "state": {
+     "errors": {},
+     "isDirty": true,
+     "dirtyFields": {
+      "tags": true,
+      "loose": true,
+      "valued": true
+     },
+     "touchedFields": {
+      "tags": true
+     },
+     "isSubmitted": false,
+     "isSubmitting": false,
+     "isSubmitSuccessful": false,
+     "submitCount": 0
+    },
+    "useWatch": [
+     [
+      "x",
+      "y",
+      "z"
+     ]
+    ],
+    "renderWatch": [],
+    "fields": {}
+   },
+   "values": {
+    "tags": [
+     "x",
+     "y",
+     "z"
+    ],
+    "single": "",
+    "loose": false,
+    "valued": false
+   },
+   "focus": "tags",
+   "submits": []
+  },
+  {
+   "label": "mixed",
+   "dom": {
+    "tags": [
+     "x:on",
+     "y:off",
+     "z:on"
+    ],
+    "loose": [
+     "p:off",
+     "q:on"
+    ],
+    "valued": "yes:on"
+   },
+   "view": {
+    "state": {
+     "errors": {},
+     "isDirty": true,
+     "dirtyFields": {
+      "tags": true,
+      "loose": true,
+      "valued": true
+     },
+     "touchedFields": {
+      "tags": true,
+      "loose": true
+     },
+     "isSubmitted": false,
+     "isSubmitting": false,
+     "isSubmitSuccessful": false,
+     "submitCount": 0
+    },
+    "useWatch": [
+     [
+      "x",
+      "z"
+     ]
+    ],
+    "renderWatch": [],
+    "fields": {}
+   },
+   "values": {
+    "tags": [
+     "x",
+     "z"
+    ],
+    "single": "",
+    "loose": [
+     "q"
+    ],
+    "valued": "yes"
+   },
+   "focus": "valued",
+   "submits": []
+  },
+  {
+   "label": "submitted",
+   "dom": {
+    "tags": [
+     "x:on",
+     "y:off",
+     "z:on"
+    ],
+    "loose": [
+     "p:off",
+     "q:on"
+    ],
+    "valued": "yes:on"
+   },
+   "view": {
+    "state": {
+     "errors": {},
+     "isDirty": true,
+     "dirtyFields": {
+      "tags": true,
+      "loose": true,
+      "valued": true
+     },
+     "touchedFields": {
+      "tags": true,
+      "loose": true,
+      "valued": true
+     },
+     "isSubmitted": true,
+     "isSubmitting": false,
+     "isSubmitSuccessful": true,
+     "submitCount": 1
+    },
+    "useWatch": [
+     [
+      "x",
+      "z"
+     ]
+    ],
+    "renderWatch": [],
+    "fields": {}
+   },
+   "values": {
+    "tags": [
+     "x",
+     "z"
+    ],
+    "single": "",
+    "loose": [
+     "q"
+    ],
+    "valued": "yes"
+   },
+   "focus": "submit",
+   "submits": [
+    {
+     "valid": {
+      "tags": [
+       "x",
+       "z"
+      ],
+      "single": "",
+      "loose": [
+       "q"
+      ],
+      "valued": "yes"
+     }
+    }
+   ]
+  },
+  {
+   "label": "setValue on the group",
+   "dom": {
+    "tags": [
+     "x:on",
+     "y:off",
+     "z:off"
+    ],
+    "loose": [
+     "p:off",
+     "q:on"
+    ],
+    "valued": "yes:on"
+   },
+   "view": {
+    "state": {
+     "errors": {},
+     "isDirty": true,
+     "dirtyFields": {
+      "tags": true,
+      "loose": true,
+      "valued": true
+     },
+     "touchedFields": {
+      "tags": true,
+      "loose": true,
+      "valued": true
+     },
+     "isSubmitted": true,
+     "isSubmitting": false,
+     "isSubmitSuccessful": true,
+     "submitCount": 1
+    },
+    "useWatch": [
+     [
+      "x"
+     ]
+    ],
+    "renderWatch": [],
+    "fields": {}
+   },
+   "values": {
+    "tags": [
+     "x"
+    ],
+    "single": "",
+    "loose": [
+     "q"
+    ],
+    "valued": "yes"
+   },
+   "focus": "submit",
+   "submits": [
+    {
+     "valid": {
+      "tags": [
+       "x",
+       "z"
+      ],
+      "single": "",
+      "loose": [
+       "q"
+      ],
+      "valued": "yes"
+     }
+    }
+   ]
+  },
+  {
+   "label": "reset",
+   "dom": {
+    "tags": [
+     "x:off",
+     "y:on",
+     "z:off"
+    ],
+    "loose": [
+     "p:off",
+     "q:off"
+    ],
+    "valued": "yes:off"
+   },
+   "view": {
+    "state": {
+     "errors": {},
+     "isDirty": true,
+     "dirtyFields": {},
+     "touchedFields": {},
+     "isSubmitted": false,
+     "isSubmitting": false,
+     "isSubmitSuccessful": false,
+     "submitCount": 0
+    },
+    "useWatch": [
+     [
+      "y"
+     ]
+    ],
+    "renderWatch": [],
+    "fields": {}
+   },
+   "values": {
+    "tags": [
+     "y"
+    ],
+    "single": "",
+    "loose": false,
+    "valued": false
+   },
+   "focus": "submit",
+   "submits": [
+    {
+     "valid": {
+      "tags": [
+       "x",
+       "z"
+      ],
+      "single": "",
+      "loose": [
+       "q"
+      ],
+      "valued": "yes"
+     }
+    }
+   ]
+  }
+ ],
+ "mode onTouched with validate functions": [
+  {
+   "label": "typing before the first blur: not validated",
+   "dom": {
+    "leftEye": "6a",
+    "rightEye": ""
+   },
+   "view": {
+    "state": {
+     "errors": {},
+     "isDirty": true,
+     "dirtyFields": {
+      "leftEye": true,
+      "rightEye": true
+     },
+     "touchedFields": {},
+     "isSubmitted": false,
+     "isSubmitting": false,
+     "isSubmitSuccessful": false,
+     "submitCount": 0
+    },
+    "useWatch": [],
+    "renderWatch": [],
+    "fields": {}
+   },
+   "values": {
+    "leftEye": "6a",
+    "rightEye": ""
+   },
+   "focus": "leftEye",
+   "submits": []
+  },
+  {
+   "label": "left blurred (validated), right not yet",
+   "dom": {
+    "leftEye": "6a",
+    "rightEye": "12345"
+   },
+   "view": {
+    "state": {
+     "errors": {
+      "leftEye": {
+       "type": "validate",
+       "message": "Digits only",
+       "ref": "<input:text leftEye>"
+      }
+     },
+     "isDirty": true,
+     "dirtyFields": {
+      "leftEye": true,
+      "rightEye": true
+     },
+     "touchedFields": {
+      "leftEye": true
+     },
+     "isSubmitted": false,
+     "isSubmitting": false,
+     "isSubmitSuccessful": false,
+     "submitCount": 0
+    },
+    "useWatch": [],
+    "renderWatch": [],
+    "fields": {}
+   },
+   "values": {
+    "leftEye": "6a",
+    "rightEye": "12345"
+   },
+   "focus": "rightEye",
+   "submits": []
+  },
+  {
+   "label": "right blurred",
+   "dom": {
+    "leftEye": "6a",
+    "rightEye": "12345"
+   },
+   "view": {
+    "state": {
+     "errors": {
+      "leftEye": {
+       "type": "validate",
+       "message": "Digits only",
+       "ref": "<input:text leftEye>"
+      },
+      "rightEye": {
+       "ref": "<input:text rightEye>",
+       "type": "short",
+       "message": "Too long"
+      }
+     },
+     "isDirty": true,
+     "dirtyFields": {
+      "leftEye": true,
+      "rightEye": true
+     },
+     "touchedFields": {
+      "leftEye": true,
+      "rightEye": true
+     },
+     "isSubmitted": false,
+     "isSubmitting": false,
+     "isSubmitSuccessful": false,
+     "submitCount": 0
+    },
+    "useWatch": [],
+    "renderWatch": [],
+    "fields": {}
+   },
+   "values": {
+    "leftEye": "6a",
+    "rightEye": "12345"
+   },
+   "focus": null,
+   "submits": []
+  },
+  {
+   "label": "touched field revalidates on change",
+   "dom": {
+    "leftEye": "6",
+    "rightEye": "12345"
+   },
+   "view": {
+    "state": {
+     "errors": {
+      "rightEye": {
+       "ref": "<input:text rightEye>",
+       "type": "short",
+       "message": "Too long"
+      }
+     },
+     "isDirty": true,
+     "dirtyFields": {
+      "leftEye": true,
+      "rightEye": true
+     },
+     "touchedFields": {
+      "leftEye": true,
+      "rightEye": true
+     },
+     "isSubmitted": false,
+     "isSubmitting": false,
+     "isSubmitSuccessful": false,
+     "submitCount": 0
+    },
+    "useWatch": [],
+    "renderWatch": [],
+    "fields": {}
+   },
+   "values": {
+    "leftEye": "6",
+    "rightEye": "12345"
+   },
+   "focus": "leftEye",
+   "submits": []
+  },
+  {
+   "label": "second validate key",
+   "dom": {
+    "leftEye": "6",
+    "rightEye": "1x"
+   },
+   "view": {
+    "state": {
+     "errors": {
+      "rightEye": {
+       "ref": "<input:text rightEye>",
+       "type": "digits",
+       "message": "Digits only"
+      }
+     },
+     "isDirty": true,
+     "dirtyFields": {
+      "leftEye": true,
+      "rightEye": true
+     },
+     "touchedFields": {
+      "leftEye": true,
+      "rightEye": true
+     },
+     "isSubmitted": false,
+     "isSubmitting": false,
+     "isSubmitSuccessful": false,
+     "submitCount": 0
+    },
+    "useWatch": [],
+    "renderWatch": [],
+    "fields": {}
+   },
+   "values": {
+    "leftEye": "6",
+    "rightEye": "1x"
+   },
+   "focus": "rightEye",
+   "submits": []
+  },
+  {
+   "label": "submit blocked",
+   "dom": {
+    "leftEye": "6",
+    "rightEye": "1x"
+   },
+   "view": {
+    "state": {
+     "errors": {
+      "rightEye": {
+       "ref": "<input:text rightEye>",
+       "type": "digits",
+       "message": "Digits only"
+      }
+     },
+     "isDirty": true,
+     "dirtyFields": {
+      "leftEye": true,
+      "rightEye": true
+     },
+     "touchedFields": {
+      "leftEye": true,
+      "rightEye": true
+     },
+     "isSubmitted": true,
+     "isSubmitting": false,
+     "isSubmitSuccessful": false,
+     "submitCount": 1
+    },
+    "useWatch": [],
+    "renderWatch": [],
+    "fields": {}
+   },
+   "values": {
+    "leftEye": "6",
+    "rightEye": "1x"
+   },
+   "focus": "rightEye",
+   "submits": [
+    {
+     "invalid": {
+      "rightEye": {
+       "ref": "<input:text rightEye>",
+       "type": "digits",
+       "message": "Digits only"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "label": "submit ok",
+   "dom": {
+    "leftEye": "6",
+    "rightEye": ""
+   },
+   "view": {
+    "state": {
+     "errors": {},
+     "isDirty": true,
+     "dirtyFields": {
+      "leftEye": true,
+      "rightEye": true
+     },
+     "touchedFields": {
+      "leftEye": true,
+      "rightEye": true
+     },
+     "isSubmitted": true,
+     "isSubmitting": false,
+     "isSubmitSuccessful": true,
+     "submitCount": 2
+    },
+    "useWatch": [],
+    "renderWatch": [],
+    "fields": {}
+   },
+   "values": {
+    "leftEye": "6",
+    "rightEye": ""
+   },
+   "focus": "submit",
+   "submits": [
+    {
+     "invalid": {
+      "rightEye": {
+       "ref": "<input:text rightEye>",
+       "type": "digits",
+       "message": "Digits only"
+      }
+     }
+    },
+    {
+     "valid": {
+      "leftEye": "6",
+      "rightEye": ""
+     }
+    }
+   ]
+  }
+ ],
+ "setValue, setError, trigger, clearErrors": [
+  {
+   "label": "setError",
+   "dom": {
+    "quantity": "",
+    "instructions": "",
+    "degree": "",
+    "after": ""
+   },
+   "view": {
+    "state": {
+     "errors": {
+      "quantity": {
+       "type": "manual",
+       "message": "Only 3 left",
+       "ref": "<input:number quantity>"
+      }
+     },
+     "isDirty": false,
+     "dirtyFields": {},
+     "touchedFields": {},
+     "isSubmitted": false,
+     "isSubmitting": false,
+     "isSubmitSuccessful": false,
+     "submitCount": 0
+    },
+    "useWatch": [
+     ""
+    ],
+    "renderWatch": [],
+    "fields": {}
+   },
+   "values": {
+    "quantity": "<NaN>",
+    "instructions": "",
+    "degree": "",
+    "after": ""
+   },
+   "focus": null,
+   "submits": []
+  },
+  {
+   "label": "typing with a manual error (before submit)",
+   "dom": {
+    "quantity": "2",
+    "instructions": "",
+    "degree": "",
+    "after": ""
+   },
+   "view": {
+    "state": {
+     "errors": {
+      "quantity": {
+       "type": "manual",
+       "message": "Only 3 left",
+       "ref": "<input:number quantity>"
+      }
+     },
+     "isDirty": true,
+     "dirtyFields": {
+      "quantity": true
+     },
+     "touchedFields": {},
+     "isSubmitted": false,
+     "isSubmitting": false,
+     "isSubmitSuccessful": false,
+     "submitCount": 0
+    },
+    "useWatch": [
+     ""
+    ],
+    "renderWatch": [],
+    "fields": {}
+   },
+   "values": {
+    "quantity": 2,
+    "instructions": "",
+    "degree": "",
+    "after": ""
+   },
+   "focus": "quantity",
+   "submits": []
+  },
+  {
+   "label": "setValue shouldDirty + shouldValidate",
+   "dom": {
+    "quantity": "2",
+    "instructions": "",
+    "degree": "",
+    "after": "bad"
+   },
+   "view": {
+    "state": {
+     "errors": {
+      "quantity": {
+       "type": "manual",
+       "message": "Only 3 left",
+       "ref": "<input:number quantity>"
+      },
+      "after": {
+       "type": "validate",
+       "message": "Bad value",
+       "ref": "<input:text after>"
+      }
+     },
+     "isDirty": true,
+     "dirtyFields": {
+      "quantity": true,
+      "after": true
+     },
+     "touchedFields": {},
+     "isSubmitted": false,
+     "isSubmitting": false,
+     "isSubmitSuccessful": false,
+     "submitCount": 0
+    },
+    "useWatch": [
+     "bad"
+    ],
+    "renderWatch": [],
+    "fields": {}
+   },
+   "values": {
+    "quantity": 2,
+    "instructions": "",
+    "degree": "",
+    "after": "bad"
+   },
+   "focus": "quantity",
+   "submits": []
+  },
+  {
+   "label": "valid again",
+   "dom": {
+    "quantity": "2",
+    "instructions": "",
+    "degree": "",
+    "after": "good"
+   },
+   "view": {
+    "state": {
+     "errors": {
+      "quantity": {
+       "type": "manual",
+       "message": "Only 3 left",
+       "ref": "<input:number quantity>"
+      }
+     },
+     "isDirty": true,
+     "dirtyFields": {
+      "quantity": true,
+      "after": true
+     },
+     "touchedFields": {},
+     "isSubmitted": false,
+     "isSubmitting": false,
+     "isSubmitSuccessful": false,
+     "submitCount": 0
+    },
+    "useWatch": [
+     "good"
+    ],
+    "renderWatch": [],
+    "fields": {}
+   },
+   "values": {
+    "quantity": 2,
+    "instructions": "",
+    "degree": "",
+    "after": "good"
+   },
+   "focus": "quantity",
+   "submits": []
+  },
+  {
+   "label": "back to default: not dirty",
+   "dom": {
+    "quantity": "2",
+    "instructions": "",
+    "degree": "",
+    "after": ""
+   },
+   "view": {
+    "state": {
+     "errors": {
+      "quantity": {
+       "type": "manual",
+       "message": "Only 3 left",
+       "ref": "<input:number quantity>"
+      }
+     },
+     "isDirty": true,
+     "dirtyFields": {
+      "quantity": true
+     },
+     "touchedFields": {},
+     "isSubmitted": false,
+     "isSubmitting": false,
+     "isSubmitSuccessful": false,
+     "submitCount": 0
+    },
+    "useWatch": [
+     ""
+    ],
+    "renderWatch": [],
+    "fields": {}
+   },
+   "values": {
+    "quantity": 2,
+    "instructions": "",
+    "degree": "",
+    "after": ""
+   },
+   "focus": "quantity",
+   "submits": []
+  },
+  {
+   "label": "trigger(): every rule",
+   "dom": {
+    "quantity": "2",
+    "instructions": "",
+    "degree": "",
+    "after": ""
+   },
+   "view": {
+    "state": {
+     "errors": {
+      "instructions": {
+       "type": "validate",
+       "message": "Missing!",
+       "ref": "<input:text instructions>"
+      }
+     },
+     "isDirty": true,
+     "dirtyFields": {
+      "quantity": true
+     },
+     "touchedFields": {},
+     "isSubmitted": false,
+     "isSubmitting": false,
+     "isSubmitSuccessful": false,
+     "submitCount": 0
+    },
+    "useWatch": [
+     ""
+    ],
+    "renderWatch": [],
+    "fields": {}
+   },
+   "values": {
+    "quantity": 2,
+    "instructions": "",
+    "degree": "",
+    "after": ""
+   },
+   "focus": "quantity",
+   "submits": []
+  },
+  {
+   "label": "clearErrors(name)",
+   "dom": {
+    "quantity": "2",
+    "instructions": "",
+    "degree": "",
+    "after": ""
+   },
+   "view": {
+    "state": {
+     "errors": {},
+     "isDirty": true,
+     "dirtyFields": {
+      "quantity": true
+     },
+     "touchedFields": {},
+     "isSubmitted": false,
+     "isSubmitting": false,
+     "isSubmitSuccessful": false,
+     "submitCount": 0
+    },
+    "useWatch": [
+     ""
+    ],
+    "renderWatch": [],
+    "fields": {}
+   },
+   "values": {
+    "quantity": 2,
+    "instructions": "",
+    "degree": "",
+    "after": ""
+   },
+   "focus": "quantity",
+   "submits": []
+  },
+  {
+   "label": "clearErrors()",
+   "dom": {
+    "quantity": "2",
+    "instructions": "",
+    "degree": "",
+    "after": ""
+   },
+   "view": {
+    "state": {
+     "errors": {},
+     "isDirty": true,
+     "dirtyFields": {
+      "quantity": true
+     },
+     "touchedFields": {},
+     "isSubmitted": false,
+     "isSubmitting": false,
+     "isSubmitSuccessful": false,
+     "submitCount": 0
+    },
+    "useWatch": [
+     ""
+    ],
+    "renderWatch": [],
+    "fields": {}
+   },
+   "values": {
+    "quantity": 2,
+    "instructions": "",
+    "degree": "",
+    "after": ""
+   },
+   "focus": "quantity",
+   "submits": []
+  },
+  {
+   "label": "submit",
+   "dom": {
+    "quantity": "2",
+    "instructions": "",
+    "degree": "",
+    "after": ""
+   },
+   "view": {
+    "state": {
+     "errors": {
+      "instructions": {
+       "type": "validate",
+       "message": "Missing!",
+       "ref": "<input:text instructions>"
+      }
+     },
+     "isDirty": true,
+     "dirtyFields": {
+      "quantity": true
+     },
+     "touchedFields": {
+      "quantity": true
+     },
+     "isSubmitted": true,
+     "isSubmitting": false,
+     "isSubmitSuccessful": false,
+     "submitCount": 1
+    },
+    "useWatch": [
+     ""
+    ],
+    "renderWatch": [],
+    "fields": {}
+   },
+   "values": {
+    "quantity": 2,
+    "instructions": "",
+    "degree": "",
+    "after": ""
+   },
+   "focus": "instructions",
+   "submits": [
+    {
+     "invalid": {
+      "instructions": {
+       "type": "validate",
+       "message": "Missing!",
+       "ref": "<input:text instructions>"
+      }
+     }
+    }
+   ]
+  }
+ ],
+ "zod resolver: error shapes, parsed values, field array with Controller rows": [
+  {
+   "label": "initial",
+   "dom": {
+    "consultation": "",
+    "count": "",
+    "referredFor": "",
+    "diagnoses.0.category": "",
+    "diagnoses.0.details": ""
+   },
+   "view": {
+    "state": {
+     "errors": {},
+     "isDirty": false,
+     "dirtyFields": {},
+     "touchedFields": {},
+     "isSubmitted": false,
+     "isSubmitting": false,
+     "isSubmitSuccessful": false,
+     "submitCount": 0
+    },
+    "useWatch": [
+     "",
+     [
+      {
+       "details": "",
+       "category": ""
+      }
+     ]
+    ],
+    "renderWatch": [],
+    "fields": {
+     "diagnoses": [
+      {
+       "details": "",
+       "category": "",
+       "id": "#1"
+      }
+     ]
+    }
+   },
+   "values": {
+    "consultation": "",
+    "count": "",
+    "referredFor": "",
+    "referralSummary": "",
+    "diagnoses": [
+     {
+      "details": "",
+      "category": ""
+     }
+    ]
+   },
+   "focus": null,
+   "submits": []
+  },
+  {
+   "label": "invalid submit: nested errors by path, first invalid focused",
+   "dom": {
+    "consultation": "",
+    "count": "",
+    "referredFor": "",
+    "diagnoses.0.category": "",
+    "diagnoses.0.details": ""
+   },
+   "view": {
+    "state": {
+     "errors": {
+      "consultation": {
+       "message": "Consultation is required",
+       "type": "too_small",
+       "ref": "<textarea consultation>"
+      },
+      "diagnoses": [
+       {
+        "details": {
+         "message": "Details are required",
+         "type": "too_small",
+         "ref": "<textarea diagnoses.0.details>"
+        },
+        "category": {
+         "message": "Category is required",
+         "type": "too_small",
+         "ref": {
+          "focus": "<fn>",
+          "select": "<fn>",
+          "setCustomValidity": "<fn>",
+          "reportValidity": "<fn>"
+         }
+        }
+       }
+      ]
+     },
+     "isDirty": false,
+     "dirtyFields": {},
+     "touchedFields": {},
+     "isSubmitted": true,
+     "isSubmitting": false,
+     "isSubmitSuccessful": false,
+     "submitCount": 1
+    },
+    "useWatch": [
+     "",
+     [
+      {
+       "details": "",
+       "category": ""
+      }
+     ]
+    ],
+    "renderWatch": [],
+    "fields": {
+     "diagnoses": [
+      {
+       "details": "",
+       "category": "",
+       "id": "#1"
+      }
+     ]
+    }
+   },
+   "values": {
+    "consultation": "",
+    "count": "",
+    "referredFor": "",
+    "referralSummary": "",
+    "diagnoses": [
+     {
+      "details": "",
+      "category": ""
+     }
+    ]
+   },
+   "focus": "consultation",
+   "submits": [
+    {
+     "invalid": {
+      "consultation": {
+       "message": "Consultation is required",
+       "type": "too_small",
+       "ref": "<textarea consultation>"
+      },
+      "diagnoses": [
+       {
+        "details": {
+         "message": "Details are required",
+         "type": "too_small",
+         "ref": "<textarea diagnoses.0.details>"
+        },
+        "category": {
+         "message": "Category is required",
+         "type": "too_small",
+         "ref": {
+          "focus": "<fn>",
+          "select": "<fn>",
+          "setCustomValidity": "<fn>",
+          "reportValidity": "<fn>"
+         }
+        }
+       }
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "label": "whitespace still invalid (schema trims)",
+   "dom": {
+    "consultation": "  ",
+    "count": "",
+    "referredFor": "",
+    "diagnoses.0.category": "",
+    "diagnoses.0.details": ""
+   },
+   "view": {
+    "state": {
+     "errors": {
+      "consultation": {
+       "message": "Consultation is required",
+       "type": "too_small",
+       "ref": "<textarea consultation>"
+      },
+      "diagnoses": [
+       {
+        "details": {
+         "message": "Details are required",
+         "type": "too_small",
+         "ref": "<textarea diagnoses.0.details>"
+        },
+        "category": {
+         "message": "Category is required",
+         "type": "too_small",
+         "ref": {
+          "focus": "<fn>",
+          "select": "<fn>",
+          "setCustomValidity": "<fn>",
+          "reportValidity": "<fn>"
+         }
+        }
+       }
+      ]
+     },
+     "isDirty": true,
+     "dirtyFields": {
+      "consultation": true
+     },
+     "touchedFields": {},
+     "isSubmitted": true,
+     "isSubmitting": false,
+     "isSubmitSuccessful": false,
+     "submitCount": 1
+    },
+    "useWatch": [
+     "",
+     [
+      {
+       "details": "",
+       "category": ""
+      }
+     ]
+    ],
+    "renderWatch": [],
+    "fields": {
+     "diagnoses": [
+      {
+       "details": "",
+       "category": "",
+       "id": "#1"
+      }
+     ]
+    }
+   },
+   "values": {
+    "consultation": "  ",
+    "count": "",
+    "referredFor": "",
+    "referralSummary": "",
+    "diagnoses": [
+     {
+      "details": "",
+      "category": ""
+     }
+    ]
+   },
+   "focus": "consultation",
+   "submits": [
+    {
+     "invalid": {
+      "consultation": {
+       "message": "Consultation is required",
+       "type": "too_small",
+       "ref": "<textarea consultation>"
+      },
+      "diagnoses": [
+       {
+        "details": {
+         "message": "Details are required",
+         "type": "too_small",
+         "ref": "<textarea diagnoses.0.details>"
+        },
+        "category": {
+         "message": "Category is required",
+         "type": "too_small",
+         "ref": {
+          "focus": "<fn>",
+          "select": "<fn>",
+          "setCustomValidity": "<fn>",
+          "reportValidity": "<fn>"
+         }
+        }
+       }
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "label": "fixed two fields: their errors go on change",
+   "dom": {
+    "consultation": "  Cough",
+    "count": "",
+    "referredFor": "",
+    "diagnoses.0.category": "Injury",
+    "diagnoses.0.details": ""
+   },
+   "view": {
+    "state": {
+     "errors": {
+      "diagnoses": [
+       {
+        "details": {
+         "message": "Details are required",
+         "type": "too_small",
+         "ref": "<textarea diagnoses.0.details>"
+        }
+       }
+      ]
+     },
+     "isDirty": true,
+     "dirtyFields": {
+      "consultation": true,
+      "diagnoses": [
+       {
+        "category": true
+       }
+      ]
+     },
+     "touchedFields": {
+      "consultation": true
+     },
+     "isSubmitted": true,
+     "isSubmitting": false,
+     "isSubmitSuccessful": false,
+     "submitCount": 1
+    },
+    "useWatch": [
+     "",
+     [
+      {
+       "details": "",
+       "category": "Injury"
+      }
+     ]
+    ],
+    "renderWatch": [],
+    "fields": {
+     "diagnoses": [
+      {
+       "details": "",
+       "category": "",
+       "id": "#1"
+      }
+     ]
+    }
+   },
+   "values": {
+    "consultation": "  Cough",
+    "count": "",
+    "referredFor": "",
+    "referralSummary": "",
+    "diagnoses": [
+     {
+      "details": "",
+      "category": "Injury"
+     }
+    ]
+   },
+   "focus": "diagnoses.0.category",
+   "submits": [
+    {
+     "invalid": {
+      "consultation": {
+       "message": "Consultation is required",
+       "type": "too_small",
+       "ref": "<textarea consultation>"
+      },
+      "diagnoses": [
+       {
+        "details": {
+         "message": "Details are required",
+         "type": "too_small",
+         "ref": "<textarea diagnoses.0.details>"
+        },
+        "category": {
+         "message": "Category is required",
+         "type": "too_small",
+         "ref": {
+          "focus": "<fn>",
+          "select": "<fn>",
+          "setCustomValidity": "<fn>",
+          "reportValidity": "<fn>"
+         }
+        }
+       }
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "label": "appended row: focused, validated because already submitted",
+   "dom": {
+    "consultation": "  Cough",
+    "count": "",
+    "referredFor": "",
+    "diagnoses.0.category": "Injury",
+    "diagnoses.0.details": "",
+    "diagnoses.1.category": "",
+    "diagnoses.1.details": ""
+   },
+   "view": {
+    "state": {
+     "errors": {
+      "diagnoses": [
+       {
+        "details": {
+         "message": "Details are required",
+         "type": "too_small",
+         "ref": "<textarea diagnoses.0.details>"
+        }
+       },
+       "<undefined>"
+      ]
+     },
+     "isDirty": true,
+     "dirtyFields": {
+      "consultation": true,
+      "diagnoses": [
+       {
+        "category": true
+       },
+       {
+        "details": true,
+        "category": true
+       }
+      ]
+     },
+     "touchedFields": {
+      "consultation": true,
+      "diagnoses": [
+       {
+        "category": true
+       },
+       "<undefined>"
+      ]
+     },
+     "isSubmitted": true,
+     "isSubmitting": false,
+     "isSubmitSuccessful": false,
+     "submitCount": 1
+    },
+    "useWatch": [
+     "",
+     [
+      {
+       "details": "",
+       "category": "Injury"
+      },
+      {
+       "details": "",
+       "category": ""
+      }
+     ]
+    ],
+    "renderWatch": [],
+    "fields": {
+     "diagnoses": [
+      {
+       "details": "",
+       "category": "Injury",
+       "id": "#1"
+      },
+      {
+       "details": "",
+       "category": "",
+       "id": "#2"
+      }
+     ]
+    }
+   },
+   "values": {
+    "consultation": "  Cough",
+    "count": "",
+    "referredFor": "",
+    "referralSummary": "",
+    "diagnoses": [
+     {
+      "details": "",
+      "category": "Injury"
+     },
+     {
+      "details": "",
+      "category": ""
+     }
+    ]
+   },
+   "focus": "diagnoses.1.details",
+   "submits": [
+    {
+     "invalid": {
+      "consultation": {
+       "message": "Consultation is required",
+       "type": "too_small",
+       "ref": "<textarea consultation>"
+      },
+      "diagnoses": [
+       {
+        "details": {
+         "message": "Details are required",
+         "type": "too_small",
+         "ref": "<textarea diagnoses.0.details>"
+        },
+        "category": {
+         "message": "Category is required",
+         "type": "too_small",
+         "ref": {
+          "focus": "<fn>",
+          "select": "<fn>",
+          "setCustomValidity": "<fn>",
+          "reportValidity": "<fn>"
+         }
+        }
+       }
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "label": "removed row 0: row 1 moved up with its values and state",
+   "dom": {
+    "consultation": "  Cough",
+    "count": "",
+    "referredFor": "",
+    "diagnoses.0.category": "Infection",
+    "diagnoses.0.details": "second"
+   },
+   "view": {
+    "state": {
+     "errors": {},
+     "isDirty": true,
+     "dirtyFields": {
+      "consultation": true,
+      "diagnoses": [
+       {
+        "details": true,
+        "category": true
+       }
+      ]
+     },
+     "touchedFields": {
+      "consultation": true,
+      "diagnoses": [
+       {
+        "details": true,
+        "category": true
+       }
+      ]
+     },
+     "isSubmitted": true,
+     "isSubmitting": false,
+     "isSubmitSuccessful": false,
+     "submitCount": 1
+    },
+    "useWatch": [
+     "",
+     [
+      {
+       "details": "second",
+       "category": "Infection"
+      }
+     ]
+    ],
+    "renderWatch": [],
+    "fields": {
+     "diagnoses": [
+      {
+       "details": "second",
+       "category": "Infection",
+       "id": "#2"
+      }
+     ]
+    }
+   },
+   "values": {
+    "consultation": "  Cough",
+    "count": "",
+    "referredFor": "",
+    "referralSummary": "",
+    "diagnoses": [
+     {
+      "details": "second",
+      "category": "Infection"
+     }
+    ]
+   },
+   "focus": null,
+   "submits": [
+    {
+     "invalid": {
+      "consultation": {
+       "message": "Consultation is required",
+       "type": "too_small",
+       "ref": "<textarea consultation>"
+      },
+      "diagnoses": [
+       {
+        "details": {
+         "message": "Details are required",
+         "type": "too_small",
+         "ref": "<textarea diagnoses.0.details>"
+        },
+        "category": {
+         "message": "Category is required",
+         "type": "too_small",
+         "ref": {
+          "focus": "<fn>",
+          "select": "<fn>",
+          "setCustomValidity": "<fn>",
+          "reportValidity": "<fn>"
+         }
+        }
+       }
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "label": "conditional field shown by watch",
+   "dom": {
+    "consultation": "  Cough",
+    "count": "",
+    "referredFor": "Dental",
+    "referralSummary": "",
+    "diagnoses.0.category": "Infection",
+    "diagnoses.0.details": "second"
+   },
+   "view": {
+    "state": {
+     "errors": {},
+     "isDirty": true,
+     "dirtyFields": {
+      "consultation": true,
+      "diagnoses": [
+       {
+        "details": true,
+        "category": true
+       }
+      ],
+      "referredFor": true
+     },
+     "touchedFields": {
+      "consultation": true,
+      "diagnoses": [
+       {
+        "details": true,
+        "category": true
+       }
+      ]
+     },
+     "isSubmitted": true,
+     "isSubmitting": false,
+     "isSubmitSuccessful": false,
+     "submitCount": 1
+    },
+    "useWatch": [
+     "Dental",
+     [
+      {
+       "details": "second",
+       "category": "Infection"
+      }
+     ]
+    ],
+    "renderWatch": [],
+    "fields": {
+     "diagnoses": [
+      {
+       "details": "second",
+       "category": "Infection",
+       "id": "#2"
+      }
+     ]
+    }
+   },
+   "values": {
+    "consultation": "  Cough",
+    "count": "",
+    "referredFor": "Dental",
+    "referralSummary": "",
+    "diagnoses": [
+     {
+      "details": "second",
+      "category": "Infection"
+     }
+    ]
+   },
+   "focus": "referredFor",
+   "submits": [
+    {
+     "invalid": {
+      "consultation": {
+       "message": "Consultation is required",
+       "type": "too_small",
+       "ref": "<textarea consultation>"
+      },
+      "diagnoses": [
+       {
+        "details": {
+         "message": "Details are required",
+         "type": "too_small",
+         "ref": "<textarea diagnoses.0.details>"
+        },
+        "category": {
+         "message": "Category is required",
+         "type": "too_small",
+         "ref": {
+          "focus": "<fn>",
+          "select": "<fn>",
+          "setCustomValidity": "<fn>",
+          "reportValidity": "<fn>"
+         }
+        }
+       }
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "label": "refine error on the conditional field",
+   "dom": {
+    "consultation": "  Cough",
+    "count": "",
+    "referredFor": "Dental",
+    "referralSummary": "",
+    "diagnoses.0.category": "Infection",
+    "diagnoses.0.details": "second"
+   },
+   "view": {
+    "state": {
+     "errors": {
+      "referralSummary": {
+       "message": "Summary is required for a referral",
+       "type": "custom",
+       "ref": "<input:text referralSummary>"
+      }
+     },
+     "isDirty": true,
+     "dirtyFields": {
+      "consultation": true,
+      "diagnoses": [
+       {
+        "details": true,
+        "category": true
+       }
+      ],
+      "referredFor": true
+     },
+     "touchedFields": {
+      "consultation": true,
+      "diagnoses": [
+       {
+        "details": true,
+        "category": true
+       }
+      ],
+      "referredFor": true
+     },
+     "isSubmitted": true,
+     "isSubmitting": false,
+     "isSubmitSuccessful": false,
+     "submitCount": 2
+    },
+    "useWatch": [
+     "Dental",
+     [
+      {
+       "details": "second",
+       "category": "Infection"
+      }
+     ]
+    ],
+    "renderWatch": [],
+    "fields": {
+     "diagnoses": [
+      {
+       "details": "second",
+       "category": "Infection",
+       "id": "#2"
+      }
+     ]
+    }
+   },
+   "values": {
+    "consultation": "  Cough",
+    "count": "",
+    "referredFor": "Dental",
+    "referralSummary": "",
+    "diagnoses": [
+     {
+      "details": "second",
+      "category": "Infection"
+     }
+    ]
+   },
+   "focus": "referralSummary",
+   "submits": [
+    {
+     "invalid": {
+      "consultation": {
+       "message": "Consultation is required",
+       "type": "too_small",
+       "ref": "<textarea consultation>"
+      },
+      "diagnoses": [
+       {
+        "details": {
+         "message": "Details are required",
+         "type": "too_small",
+         "ref": "<textarea diagnoses.0.details>"
+        },
+        "category": {
+         "message": "Category is required",
+         "type": "too_small",
+         "ref": {
+          "focus": "<fn>",
+          "select": "<fn>",
+          "setCustomValidity": "<fn>",
+          "reportValidity": "<fn>"
+         }
+        }
+       }
+      ]
+     }
+    },
+    {
+     "invalid": {
+      "referralSummary": {
+       "message": "Summary is required for a referral",
+       "type": "custom",
+       "ref": "<input:text referralSummary>"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "label": "max length from the schema",
+   "dom": {
+    "consultation": "  Cough",
+    "count": "",
+    "referredFor": "Dental",
+    "referralSummary": "toolong",
+    "diagnoses.0.category": "Infection",
+    "diagnoses.0.details": "second"
+   },
+   "view": {
+    "state": {
+     "errors": {
+      "referralSummary": {
+       "message": "Too long",
+       "type": "too_big",
+       "ref": "<input:text referralSummary>"
+      }
+     },
+     "isDirty": true,
+     "dirtyFields": {
+      "consultation": true,
+      "diagnoses": [
+       {
+        "details": true,
+        "category": true
+       }
+      ],
+      "referredFor": true,
+      "referralSummary": true
+     },
+     "touchedFields": {
+      "consultation": true,
+      "diagnoses": [
+       {
+        "details": true,
+        "category": true
+       }
+      ],
+      "referredFor": true
+     },
+     "isSubmitted": true,
+     "isSubmitting": false,
+     "isSubmitSuccessful": false,
+     "submitCount": 2
+    },
+    "useWatch": [
+     "Dental",
+     [
+      {
+       "details": "second",
+       "category": "Infection"
+      }
+     ]
+    ],
+    "renderWatch": [],
+    "fields": {
+     "diagnoses": [
+      {
+       "details": "second",
+       "category": "Infection",
+       "id": "#2"
+      }
+     ]
+    }
+   },
+   "values": {
+    "consultation": "  Cough",
+    "count": "",
+    "referredFor": "Dental",
+    "referralSummary": "toolong",
+    "diagnoses": [
+     {
+      "details": "second",
+      "category": "Infection"
+     }
+    ]
+   },
+   "focus": "referralSummary",
+   "submits": [
+    {
+     "invalid": {
+      "consultation": {
+       "message": "Consultation is required",
+       "type": "too_small",
+       "ref": "<textarea consultation>"
+      },
+      "diagnoses": [
+       {
+        "details": {
+         "message": "Details are required",
+         "type": "too_small",
+         "ref": "<textarea diagnoses.0.details>"
+        },
+        "category": {
+         "message": "Category is required",
+         "type": "too_small",
+         "ref": {
+          "focus": "<fn>",
+          "select": "<fn>",
+          "setCustomValidity": "<fn>",
+          "reportValidity": "<fn>"
+         }
+        }
+       }
+      ]
+     }
+    },
+    {
+     "invalid": {
+      "referralSummary": {
+       "message": "Summary is required for a referral",
+       "type": "custom",
+       "ref": "<input:text referralSummary>"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "label": "valid: handler receives the parsed (transformed, trimmed) values",
+   "dom": {
+    "consultation": "  Cough",
+    "count": "3",
+    "referredFor": "Dental",
+    "referralSummary": "xray",
+    "diagnoses.0.category": "Infection",
+    "diagnoses.0.details": "second"
+   },
+   "view": {
+    "state": {
+     "errors": {},
+     "isDirty": true,
+     "dirtyFields": {
+      "consultation": true,
+      "diagnoses": [
+       {
+        "details": true,
+        "category": true
+       }
+      ],
+      "referredFor": true,
+      "referralSummary": true,
+      "count": true
+     },
+     "touchedFields": {
+      "consultation": true,
+      "diagnoses": [
+       {
+        "details": true,
+        "category": true
+       }
+      ],
+      "referredFor": true,
+      "referralSummary": true,
+      "count": true
+     },
+     "isSubmitted": true,
+     "isSubmitting": false,
+     "isSubmitSuccessful": true,
+     "submitCount": 3
+    },
+    "useWatch": [
+     "Dental",
+     [
+      {
+       "details": "second",
+       "category": "Infection"
+      }
+     ]
+    ],
+    "renderWatch": [],
+    "fields": {
+     "diagnoses": [
+      {
+       "details": "second",
+       "category": "Infection",
+       "id": "#2"
+      }
+     ]
+    }
+   },
+   "values": {
+    "consultation": "  Cough",
+    "count": "3",
+    "referredFor": "Dental",
+    "referralSummary": "xray",
+    "diagnoses": [
+     {
+      "details": "second",
+      "category": "Infection"
+     }
+    ]
+   },
+   "focus": "submit",
+   "submits": [
+    {
+     "invalid": {
+      "consultation": {
+       "message": "Consultation is required",
+       "type": "too_small",
+       "ref": "<textarea consultation>"
+      },
+      "diagnoses": [
+       {
+        "details": {
+         "message": "Details are required",
+         "type": "too_small",
+         "ref": "<textarea diagnoses.0.details>"
+        },
+        "category": {
+         "message": "Category is required",
+         "type": "too_small",
+         "ref": {
+          "focus": "<fn>",
+          "select": "<fn>",
+          "setCustomValidity": "<fn>",
+          "reportValidity": "<fn>"
+         }
+        }
+       }
+      ]
+     }
+    },
+    {
+     "invalid": {
+      "referralSummary": {
+       "message": "Summary is required for a referral",
+       "type": "custom",
+       "ref": "<input:text referralSummary>"
+      }
+     }
+    },
+    {
+     "valid": {
+      "consultation": "Cough",
+      "count": 3,
+      "referredFor": "Dental",
+      "referralSummary": "xray",
+      "diagnoses": [
+       {
+        "details": "second",
+        "category": "Infection"
+       }
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "label": "last row removed: array-level error",
+   "dom": {
+    "consultation": "  Cough",
+    "count": "3",
+    "referredFor": "Dental",
+    "referralSummary": "xray"
+   },
+   "view": {
+    "state": {
+     "errors": {
+      "diagnoses": {
+       "<array>": [],
+       "root": {
+        "message": "At least one diagnosis",
+        "type": "too_small",
+        "ref": "<undefined>"
+       }
+      }
+     },
+     "isDirty": true,
+     "dirtyFields": {
+      "consultation": true,
+      "count": true,
+      "referredFor": true,
+      "referralSummary": true,
+      "diagnoses": [
+       {
+        "details": true,
+        "category": true
+       }
+      ]
+     },
+     "touchedFields": {
+      "consultation": true,
+      "diagnoses": [],
+      "referredFor": true,
+      "referralSummary": true,
+      "count": true
+     },
+     "isSubmitted": true,
+     "isSubmitting": false,
+     "isSubmitSuccessful": true,
+     "submitCount": 3
+    },
+    "useWatch": [
+     "Dental",
+     []
+    ],
+    "renderWatch": [],
+    "fields": {
+     "diagnoses": []
+    }
+   },
+   "values": {
+    "consultation": "  Cough",
+    "count": "3",
+    "referredFor": "Dental",
+    "referralSummary": "xray",
+    "diagnoses": []
+   },
+   "focus": null,
+   "submits": [
+    {
+     "invalid": {
+      "consultation": {
+       "message": "Consultation is required",
+       "type": "too_small",
+       "ref": "<textarea consultation>"
+      },
+      "diagnoses": [
+       {
+        "details": {
+         "message": "Details are required",
+         "type": "too_small",
+         "ref": "<textarea diagnoses.0.details>"
+        },
+        "category": {
+         "message": "Category is required",
+         "type": "too_small",
+         "ref": {
+          "focus": "<fn>",
+          "select": "<fn>",
+          "setCustomValidity": "<fn>",
+          "reportValidity": "<fn>"
+         }
+        }
+       }
+      ]
+     }
+    },
+    {
+     "invalid": {
+      "referralSummary": {
+       "message": "Summary is required for a referral",
+       "type": "custom",
+       "ref": "<input:text referralSummary>"
+      }
+     }
+    },
+    {
+     "valid": {
+      "consultation": "Cough",
+      "count": 3,
+      "referredFor": "Dental",
+      "referralSummary": "xray",
+      "diagnoses": [
+       {
+        "details": "second",
+        "category": "Infection"
+       }
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "label": "reset()",
+   "dom": {
+    "consultation": "",
+    "count": "",
+    "referredFor": "",
+    "diagnoses.0.category": "",
+    "diagnoses.0.details": ""
+   },
+   "view": {
+    "state": {
+     "errors": {},
+     "isDirty": false,
+     "dirtyFields": {},
+     "touchedFields": {},
+     "isSubmitted": false,
+     "isSubmitting": false,
+     "isSubmitSuccessful": false,
+     "submitCount": 0
+    },
+    "useWatch": [
+     "",
+     [
+      {
+       "details": "",
+       "category": ""
+      }
+     ]
+    ],
+    "renderWatch": [],
+    "fields": {
+     "diagnoses": [
+      {
+       "details": "",
+       "category": "",
+       "id": "#3"
+      }
+     ]
+    }
+   },
+   "values": {
+    "consultation": "",
+    "count": "",
+    "referredFor": "",
+    "referralSummary": "",
+    "diagnoses": [
+     {
+      "details": "",
+      "category": ""
+     }
+    ]
+   },
+   "focus": null,
+   "submits": [
+    {
+     "invalid": {
+      "consultation": {
+       "message": "Consultation is required",
+       "type": "too_small",
+       "ref": "<textarea consultation>"
+      },
+      "diagnoses": [
+       {
+        "details": {
+         "message": "Details are required",
+         "type": "too_small",
+         "ref": "<textarea diagnoses.0.details>"
+        },
+        "category": {
+         "message": "Category is required",
+         "type": "too_small",
+         "ref": {
+          "focus": "<fn>",
+          "select": "<fn>",
+          "setCustomValidity": "<fn>",
+          "reportValidity": "<fn>"
+         }
+        }
+       }
+      ]
+     }
+    },
+    {
+     "invalid": {
+      "referralSummary": {
+       "message": "Summary is required for a referral",
+       "type": "custom",
+       "ref": "<input:text referralSummary>"
+      }
+     }
+    },
+    {
+     "valid": {
+      "consultation": "Cough",
+      "count": 3,
+      "referredFor": "Dental",
+      "referralSummary": "xray",
+      "diagnoses": [
+       {
+        "details": "second",
+        "category": "Infection"
+       }
+      ]
+     }
+    }
+   ]
+  }
+ ],
+ "field array with registered inputs: ids, values after remove/append/reset": [
+  {
+   "label": "initial rows with ids",
+   "dom": {
+    "remarks": "r",
+    "diagnoses.0.value": "a",
+    "diagnoses.1.value": "b",
+    "diagnoses.2.value": "c"
+   },
+   "view": {
+    "state": {
+     "errors": {},
+     "isDirty": false,
+     "dirtyFields": {},
+     "touchedFields": {},
+     "isSubmitted": false,
+     "isSubmitting": false,
+     "isSubmitSuccessful": false,
+     "submitCount": 0
+    },
+    "useWatch": [],
+    "renderWatch": [],
+    "fields": {
+     "diagnoses": [
+      {
+       "value": "a",
+       "id": "#1"
+      },
+      {
+       "value": "b",
+       "id": "#2"
+      },
+      {
+       "value": "c",
+       "id": "#3"
+      }
+     ]
+    }
+   },
+   "values": {
+    "remarks": "r",
+    "diagnoses": [
+     {
+      "value": "a"
+     },
+     {
+      "value": "b"
+     },
+     {
+      "value": "c"
+     }
+    ]
+   },
+   "focus": null,
+   "submits": []
+  },
+  {
+   "label": "typing does not touch `fields`",
+   "dom": {
+    "remarks": "r",
+    "diagnoses.0.value": "a",
+    "diagnoses.1.value": "bX",
+    "diagnoses.2.value": "c"
+   },
+   "view": {
+    "state": {
+     "errors": {},
+     "isDirty": true,
+     "dirtyFields": {
+      "diagnoses": [
+       "<hole>",
+       {
+        "value": true
+       }
+      ]
+     },
+     "touchedFields": {},
+     "isSubmitted": false,
+     "isSubmitting": false,
+     "isSubmitSuccessful": false,
+     "submitCount": 0
+    },
+    "useWatch": [],
+    "renderWatch": [],
+    "fields": {
+     "diagnoses": [
+      {
+       "value": "a",
+       "id": "#1"
+      },
+      {
+       "value": "b",
+       "id": "#2"
+      },
+      {
+       "value": "c",
+       "id": "#3"
+      }
+     ]
+    }
+   },
+   "values": {
+    "remarks": "r",
+    "diagnoses": [
+     {
+      "value": "a"
+     },
+     {
+      "value": "bX"
+     },
+     {
+      "value": "c"
+     }
+    ]
+   },
+   "focus": "diagnoses.1.value",
+   "submits": []
+  },
+  {
+   "label": "removed first: others keep ids and typed values",
+   "dom": {
+    "remarks": "r",
+    "diagnoses.0.value": "bX",
+    "diagnoses.1.value": "c"
+   },
+   "view": {
+    "state": {
+     "errors": {},
+     "isDirty": true,
+     "dirtyFields": {
+      "diagnoses": [
+       {
+        "value": true
+       },
+       {
+        "value": true
+       },
+       {
+        "value": true
+       }
+      ]
+     },
+     "touchedFields": {
+      "diagnoses": [
+       {
+        "value": true
+       }
+      ]
+     },
+     "isSubmitted": false,
+     "isSubmitting": false,
+     "isSubmitSuccessful": false,
+     "submitCount": 0
+    },
+    "useWatch": [],
+    "renderWatch": [],
+    "fields": {
+     "diagnoses": [
+      {
+       "value": "bX",
+       "id": "#2"
+      },
+      {
+       "value": "c",
+       "id": "#3"
+      }
+     ]
+    }
+   },
+   "values": {
+    "remarks": "r",
+    "diagnoses": [
+     {
+      "value": "bX"
+     },
+     {
+      "value": "c"
+     }
+    ]
+   },
+   "focus": null,
+   "submits": []
+  },
+  {
+   "label": "appended: new id, new input focused",
+   "dom": {
+    "remarks": "r",
+    "diagnoses.0.value": "bX",
+    "diagnoses.1.value": "c",
+    "diagnoses.2.value": ""
+   },
+   "view": {
+    "state": {
+     "errors": {},
+     "isDirty": true,
+     "dirtyFields": {
+      "diagnoses": [
+       {
+        "value": true
+       },
+       {
+        "value": true
+       },
+       {
+        "value": true
+       }
+      ]
+     },
+     "touchedFields": {
+      "diagnoses": [
+       {
+        "value": true
+       },
+       "<undefined>"
+      ]
+     },
+     "isSubmitted": false,
+     "isSubmitting": false,
+     "isSubmitSuccessful": false,
+     "submitCount": 0
+    },
+    "useWatch": [],
+    "renderWatch": [],
+    "fields": {
+     "diagnoses": [
+      {
+       "value": "bX",
+       "id": "#2"
+      },
+      {
+       "value": "c",
+       "id": "#3"
+      },
+      {
+       "value": "",
+       "id": "#4"
+      }
+     ]
+    }
+   },
+   "values": {
+    "remarks": "r",
+    "diagnoses": [
+     {
+      "value": "bX"
+     },
+     {
+      "value": "c"
+     },
+     {
+      "value": ""
+     }
+    ]
+   },
+   "focus": "diagnoses.2.value",
+   "submits": []
+  },
+  {
+   "label": "removed middle",
+   "dom": {
+    "remarks": "r",
+    "diagnoses.0.value": "bX",
+    "diagnoses.1.value": "new"
+   },
+   "view": {
+    "state": {
+     "errors": {},
+     "isDirty": true,
+     "dirtyFields": {
+      "diagnoses": [
+       {
+        "value": true
+       },
+       {
+        "value": true
+       },
+       {
+        "value": true
+       }
+      ]
+     },
+     "touchedFields": {
+      "diagnoses": [
+       {
+        "value": true
+       },
+       {
+        "value": true
+       }
+      ]
+     },
+     "isSubmitted": false,
+     "isSubmitting": false,
+     "isSubmitSuccessful": false,
+     "submitCount": 0
+    },
+    "useWatch": [],
+    "renderWatch": [],
+    "fields": {
+     "diagnoses": [
+      {
+       "value": "bX",
+       "id": "#2"
+      },
+      {
+       "value": "new",
+       "id": "#4"
+      }
+     ]
+    }
+   },
+   "values": {
+    "remarks": "r",
+    "diagnoses": [
+     {
+      "value": "bX"
+     },
+     {
+      "value": "new"
+     }
+    ]
+   },
+   "focus": null,
+   "submits": []
+  },
+  {
+   "label": "submitted",
+   "dom": {
+    "remarks": "r",
+    "diagnoses.0.value": "bX",
+    "diagnoses.1.value": "new"
+   },
+   "view": {
+    "state": {
+     "errors": {},
+     "isDirty": true,
+     "dirtyFields": {
+      "diagnoses": [
+       {
+        "value": true
+       },
+       {
+        "value": true
+       },
+       {
+        "value": true
+       }
+      ]
+     },
+     "touchedFields": {
+      "diagnoses": [
+       {
+        "value": true
+       },
+       {
+        "value": true
+       }
+      ]
+     },
+     "isSubmitted": true,
+     "isSubmitting": false,
+     "isSubmitSuccessful": true,
+     "submitCount": 1
+    },
+    "useWatch": [],
+    "renderWatch": [],
+    "fields": {
+     "diagnoses": [
+      {
+       "value": "bX",
+       "id": "#2"
+      },
+      {
+       "value": "new",
+       "id": "#4"
+      }
+     ]
+    }
+   },
+   "values": {
+    "remarks": "r",
+    "diagnoses": [
+     {
+      "value": "bX"
+     },
+     {
+      "value": "new"
+     }
+    ]
+   },
+   "focus": "submit",
+   "submits": [
+    {
+     "valid": {
+      "remarks": "r",
+      "diagnoses": [
+       {
+        "value": "bX"
+       },
+       {
+        "value": "new"
+       }
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "label": "reset(values): rows replaced, new ids",
+   "dom": {
+    "remarks": "",
+    "diagnoses.0.value": "z"
+   },
+   "view": {
+    "state": {
+     "errors": {},
+     "isDirty": false,
+     "dirtyFields": {},
+     "touchedFields": {},
+     "isSubmitted": false,
+     "isSubmitting": false,
+     "isSubmitSuccessful": false,
+     "submitCount": 0
+    },
+    "useWatch": [],
+    "renderWatch": [],
+    "fields": {
+     "diagnoses": [
+      {
+       "value": "z",
+       "id": "#5"
+      }
+     ]
+    }
+   },
+   "values": {
+    "remarks": "",
+    "diagnoses": [
+     {
+      "value": "z"
+     }
+    ]
+   },
+   "focus": "submit",
+   "submits": [
+    {
+     "valid": {
+      "remarks": "r",
+      "diagnoses": [
+       {
+        "value": "bX"
+       },
+       {
+        "value": "new"
+       }
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "label": "reset()",
+   "dom": {
+    "remarks": "",
+    "diagnoses.0.value": "z"
+   },
+   "view": {
+    "state": {
+     "errors": {},
+     "isDirty": false,
+     "dirtyFields": {},
+     "touchedFields": {},
+     "isSubmitted": false,
+     "isSubmitting": false,
+     "isSubmitSuccessful": false,
+     "submitCount": 0
+    },
+    "useWatch": [],
+    "renderWatch": [],
+    "fields": {
+     "diagnoses": [
+      {
+       "value": "z",
+       "id": "#6"
+      }
+     ]
+    }
+   },
+   "values": {
+    "remarks": "",
+    "diagnoses": [
+     {
+      "value": "z"
+     }
+    ]
+   },
+   "focus": "submit",
+   "submits": [
+    {
+     "valid": {
+      "remarks": "r",
+      "diagnoses": [
+       {
+        "value": "bX"
+       },
+       {
+        "value": "new"
+       }
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "label": "setValue on the array",
+   "dom": {
+    "remarks": "",
+    "diagnoses.0.value": "p",
+    "diagnoses.1.value": "q"
+   },
+   "view": {
+    "state": {
+     "errors": {},
+     "isDirty": false,
+     "dirtyFields": {},
+     "touchedFields": {},
+     "isSubmitted": false,
+     "isSubmitting": false,
+     "isSubmitSuccessful": false,
+     "submitCount": 0
+    },
+    "useWatch": [],
+    "renderWatch": [],
+    "fields": {
+     "diagnoses": [
+      {
+       "value": "p",
+       "id": "#7"
+      },
+      {
+       "value": "q",
+       "id": "#8"
+      }
+     ]
+    }
+   },
+   "values": {
+    "remarks": "",
+    "diagnoses": [
+     {
+      "value": "p"
+     },
+     {
+      "value": "q"
+     }
+    ]
+   },
+   "focus": "submit",
+   "submits": [
+    {
+     "valid": {
+      "remarks": "r",
+      "diagnoses": [
+       {
+        "value": "bX"
+       },
+       {
+        "value": "new"
+       }
+      ]
+     }
+    }
+   ]
+  }
+ ],
+ "field array methods: prepend, insert, swap, move, update, replace": [
+  {
+   "label": "prepend: rows shift down, new row validated and focused",
+   "dom": {
+    "items.0.v": "",
+    "items.1.v": "a",
+    "items.2.v": "b"
+   },
+   "pressed": [
+    "items.2.kind=k2"
+   ],
+   "view": {
+    "state": {
+     "errors": {},
+     "isDirty": true,
+     "dirtyFields": {
+      "items": [
+       {
+        "v": true
+       },
+       {
+        "v": true,
+        "kind": true
+       },
+       {
+        "v": true,
+        "kind": true
+       }
+      ]
+     },
+     "touchedFields": {},
+     "isSubmitted": true,
+     "isSubmitting": false,
+     "isSubmitSuccessful": true,
+     "submitCount": 1
+    },
+    "useWatch": [],
+    "renderWatch": [],
+    "fields": {
+     "items": [
+      {
+       "v": "",
+       "id": "#1"
+      },
+      {
+       "v": "a",
+       "kind": null,
+       "id": "#2"
+      },
+      {
+       "v": "b",
+       "kind": "k2",
+       "id": "#3"
+      }
+     ]
+    }
+   },
+   "values": {
+    "items": [
+     {
+      "v": ""
+     },
+     {
+      "v": "a",
+      "kind": null
+     },
+     {
+      "v": "b",
+      "kind": "k2"
+     }
+    ]
+   },
+   "focus": "items.0.v",
+   "submits": [
+    {
+     "valid": {
+      "items": [
+       {
+        "v": "a",
+        "kind": null
+       },
+       {
+        "v": "b",
+        "kind": "k2"
+       }
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "label": "insert at 1",
+   "dom": {
+    "items.0.v": "",
+    "items.1.v": "ins",
+    "items.2.v": "a",
+    "items.3.v": "b"
+   },
+   "pressed": [
+    "items.3.kind=k2"
+   ],
+   "view": {
+    "state": {
+     "errors": {},
+     "isDirty": true,
+     "dirtyFields": {
+      "items": [
+       {
+        "v": true
+       },
+       {
+        "v": true
+       },
+       {
+        "v": true,
+        "kind": true
+       },
+       {
+        "v": true,
+        "kind": true
+       }
+      ]
+     },
+     "touchedFields": {},
+     "isSubmitted": true,
+     "isSubmitting": false,
+     "isSubmitSuccessful": true,
+     "submitCount": 1
+    },
+    "useWatch": [],
+    "renderWatch": [],
+    "fields": {
+     "items": [
+      {
+       "v": "",
+       "id": "#1"
+      },
+      {
+       "v": "ins",
+       "id": "#4"
+      },
+      {
+       "v": "a",
+       "kind": null,
+       "id": "#2"
+      },
+      {
+       "v": "b",
+       "kind": "k2",
+       "id": "#3"
+      }
+     ]
+    }
+   },
+   "values": {
+    "items": [
+     {
+      "v": ""
+     },
+     {
+      "v": "ins"
+     },
+     {
+      "v": "a",
+      "kind": null
+     },
+     {
+      "v": "b",
+      "kind": "k2"
+     }
+    ]
+   },
+   "focus": "items.0.v",
+   "submits": [
+    {
+     "valid": {
+      "items": [
+       {
+        "v": "a",
+        "kind": null
+       },
+       {
+        "v": "b",
+        "kind": "k2"
+       }
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "label": "swap 0 and 3",
+   "dom": {
+    "items.0.v": "b",
+    "items.1.v": "ins",
+    "items.2.v": "a",
+    "items.3.v": ""
+   },
+   "pressed": [
+    "items.0.kind=k2"
+   ],
+   "view": {
+    "state": {
+     "errors": {},
+     "isDirty": true,
+     "dirtyFields": {
+      "items": [
+       {
+        "v": true,
+        "kind": true
+       },
+       {
+        "v": true
+       },
+       {
+        "v": true,
+        "kind": true
+       },
+       {
+        "v": true
+       }
+      ]
+     },
+     "touchedFields": {},
+     "isSubmitted": true,
+     "isSubmitting": false,
+     "isSubmitSuccessful": true,
+     "submitCount": 1
+    },
+    "useWatch": [],
+    "renderWatch": [],
+    "fields": {
+     "items": [
+      {
+       "v": "b",
+       "kind": "k2",
+       "id": "#3"
+      },
+      {
+       "v": "ins",
+       "id": "#4"
+      },
+      {
+       "v": "a",
+       "kind": null,
+       "id": "#2"
+      },
+      {
+       "v": "",
+       "id": "#1"
+      }
+     ]
+    }
+   },
+   "values": {
+    "items": [
+     {
+      "v": "b",
+      "kind": "k2"
+     },
+     {
+      "v": "ins"
+     },
+     {
+      "v": "a",
+      "kind": null
+     },
+     {
+      "v": ""
+     }
+    ]
+   },
+   "focus": null,
+   "submits": [
+    {
+     "valid": {
+      "items": [
+       {
+        "v": "a",
+        "kind": null
+       },
+       {
+        "v": "b",
+        "kind": "k2"
+       }
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "label": "move 3 to 1",
+   "dom": {
+    "items.0.v": "b",
+    "items.1.v": "",
+    "items.2.v": "ins",
+    "items.3.v": "a"
+   },
+   "pressed": [
+    "items.0.kind=k2"
+   ],
+   "view": {
+    "state": {
+     "errors": {},
+     "isDirty": true,
+     "dirtyFields": {
+      "items": [
+       {
+        "v": true,
+        "kind": true
+       },
+       {
+        "v": true
+       },
+       {
+        "v": true
+       },
+       {
+        "v": true,
+        "kind": true
+       }
+      ]
+     },
+     "touchedFields": {},
+     "isSubmitted": true,
+     "isSubmitting": false,
+     "isSubmitSuccessful": true,
+     "submitCount": 1
+    },
+    "useWatch": [],
+    "renderWatch": [],
+    "fields": {
+     "items": [
+      {
+       "v": "b",
+       "kind": "k2",
+       "id": "#3"
+      },
+      {
+       "v": "",
+       "id": "#1"
+      },
+      {
+       "v": "ins",
+       "id": "#4"
+      },
+      {
+       "v": "a",
+       "kind": null,
+       "id": "#2"
+      }
+     ]
+    }
+   },
+   "values": {
+    "items": [
+     {
+      "v": "b",
+      "kind": "k2"
+     },
+     {
+      "v": ""
+     },
+     {
+      "v": "ins"
+     },
+     {
+      "v": "a",
+      "kind": null
+     }
+    ]
+   },
+   "focus": null,
+   "submits": [
+    {
+     "valid": {
+      "items": [
+       {
+        "v": "a",
+        "kind": null
+       },
+       {
+        "v": "b",
+        "kind": "k2"
+       }
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "label": "update 0",
+   "dom": {
+    "items.0.v": "upd",
+    "items.1.v": "",
+    "items.2.v": "ins",
+    "items.3.v": "a"
+   },
+   "pressed": [
+    "items.0.kind=k1"
+   ],
+   "view": {
+    "state": {
+     "errors": {},
+     "isDirty": true,
+     "dirtyFields": {
+      "items": [
+       {
+        "v": true,
+        "kind": true
+       },
+       {
+        "v": true
+       },
+       {
+        "v": true
+       },
+       {
+        "v": true,
+        "kind": true
+       }
+      ]
+     },
+     "touchedFields": {},
+     "isSubmitted": true,
+     "isSubmitting": false,
+     "isSubmitSuccessful": true,
+     "submitCount": 1
+    },
+    "useWatch": [],
+    "renderWatch": [],
+    "fields": {
+     "items": [
+      {
+       "v": "upd",
+       "kind": "k1",
+       "id": "#5"
+      },
+      {
+       "v": "",
+       "id": "#1"
+      },
+      {
+       "v": "ins",
+       "id": "#4"
+      },
+      {
+       "v": "a",
+       "kind": null,
+       "id": "#2"
+      }
+     ]
+    }
+   },
+   "values": {
+    "items": [
+     {
+      "v": "upd",
+      "kind": "k1"
+     },
+     {
+      "v": ""
+     },
+     {
+      "v": "ins"
+     },
+     {
+      "v": "a",
+      "kind": null
+     }
+    ]
+   },
+   "focus": null,
+   "submits": [
+    {
+     "valid": {
+      "items": [
+       {
+        "v": "a",
+        "kind": null
+       },
+       {
+        "v": "b",
+        "kind": "k2"
+       }
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "label": "remove two",
+   "dom": {
+    "items.0.v": "",
+    "items.1.v": "a"
+   },
+   "view": {
+    "state": {
+     "errors": {},
+     "isDirty": true,
+     "dirtyFields": {
+      "items": [
+       {
+        "v": true
+       },
+       {
+        "v": true,
+        "kind": true
+       }
+      ]
+     },
+     "touchedFields": {},
+     "isSubmitted": true,
+     "isSubmitting": false,
+     "isSubmitSuccessful": true,
+     "submitCount": 1
+    },
+    "useWatch": [],
+    "renderWatch": [],
+    "fields": {
+     "items": [
+      {
+       "v": "",
+       "id": "#1"
+      },
+      {
+       "v": "a",
+       "kind": null,
+       "id": "#2"
+      }
+     ]
+    }
+   },
+   "values": {
+    "items": [
+     {
+      "v": ""
+     },
+     {
+      "v": "a",
+      "kind": null
+     }
+    ]
+   },
+   "focus": null,
+   "submits": [
+    {
+     "valid": {
+      "items": [
+       {
+        "v": "a",
+        "kind": null
+       },
+       {
+        "v": "b",
+        "kind": "k2"
+       }
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "label": "replace",
+   "dom": {
+    "items.0.v": "only"
+   },
+   "view": {
+    "state": {
+     "errors": {},
+     "isDirty": true,
+     "dirtyFields": {
+      "items": [
+       {
+        "v": true
+       },
+       {
+        "v": true
+       }
+      ]
+     },
+     "touchedFields": {},
+     "isSubmitted": true,
+     "isSubmitting": false,
+     "isSubmitSuccessful": true,
+     "submitCount": 1
+    },
+    "useWatch": [],
+    "renderWatch": [],
+    "fields": {
+     "items": [
+      {
+       "v": "only",
+       "id": "#6"
+      }
+     ]
+    }
+   },
+   "values": {
+    "items": [
+     {
+      "v": "only"
+     }
+    ]
+   },
+   "focus": null,
+   "submits": [
+    {
+     "valid": {
+      "items": [
+       {
+        "v": "a",
+        "kind": null
+       },
+       {
+        "v": "b",
+        "kind": "k2"
+       }
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "label": "remove all",
+   "dom": {},
+   "view": {
+    "state": {
+     "errors": {},
+     "isDirty": true,
+     "dirtyFields": {
+      "items": [
+       {
+        "v": true
+       },
+       {
+        "v": true
+       }
+      ]
+     },
+     "touchedFields": {},
+     "isSubmitted": true,
+     "isSubmitting": false,
+     "isSubmitSuccessful": true,
+     "submitCount": 1
+    },
+    "useWatch": [],
+    "renderWatch": [],
+    "fields": {
+     "items": []
+    }
+   },
+   "values": {
+    "items": []
+   },
+   "focus": null,
+   "submits": [
+    {
+     "valid": {
+      "items": [
+       {
+        "v": "a",
+        "kind": null
+       },
+       {
+        "v": "b",
+        "kind": "k2"
+       }
+      ]
+     }
+    }
+   ]
+  }
+ ],
+ "values option: the form follows external data": [
+  {
+   "label": "initial from values",
+   "dom": {
+    "name": "Clinic A",
+    "remarks": "",
+    "isActive": ":on"
+   },
+   "view": {
+    "state": {
+     "errors": {},
+     "isDirty": false,
+     "dirtyFields": {},
+     "touchedFields": {},
+     "isSubmitted": false,
+     "isSubmitting": false,
+     "isSubmitSuccessful": false,
+     "submitCount": 0
+    },
+    "useWatch": [
+     "Clinic A"
+    ],
+    "renderWatch": [],
+    "fields": {},
+    "getValues": {
+     "id": "#1",
+     "name": "Clinic A",
+     "remarks": "",
+     "isActive": true
+    }
+   },
+   "values": {
+    "id": "#1",
+    "name": "Clinic A",
+    "remarks": "",
+    "isActive": true
+   },
+   "focus": null,
+   "submits": []
+  },
+  {
+   "label": "edited: dirty",
+   "dom": {
+    "name": "Clinic A edited",
+    "remarks": "",
+    "isActive": ":off"
+   },
+   "view": {
+    "state": {
+     "errors": {},
+     "isDirty": true,
+     "dirtyFields": {
+      "name": true,
+      "isActive": true
+     },
+     "touchedFields": {
+      "name": true
+     },
+     "isSubmitted": false,
+     "isSubmitting": false,
+     "isSubmitSuccessful": false,
+     "submitCount": 0
+    },
+    "useWatch": [
+     "Clinic A edited"
+    ],
+    "renderWatch": [],
+    "fields": {},
+    "getValues": {
+     "id": "#1",
+     "name": "Clinic A edited",
+     "remarks": "",
+     "isActive": false
+    }
+   },
+   "values": {
+    "id": "#1",
+    "name": "Clinic A edited",
+    "remarks": "",
+    "isActive": false
+   },
+   "focus": "isActive",
+   "submits": []
+  },
+  {
+   "label": "reset(): back to the values",
+   "dom": {
+    "name": "Clinic A",
+    "remarks": "",
+    "isActive": ":on"
+   },
+   "view": {
+    "state": {
+     "errors": {},
+     "isDirty": false,
+     "dirtyFields": {},
+     "touchedFields": {},
+     "isSubmitted": false,
+     "isSubmitting": false,
+     "isSubmitSuccessful": false,
+     "submitCount": 0
+    },
+    "useWatch": [
+     "Clinic A"
+    ],
+    "renderWatch": [],
+    "fields": {},
+    "getValues": {
+     "id": "#1",
+     "name": "Clinic A",
+     "remarks": "",
+     "isActive": true
+    }
+   },
+   "values": {
+    "id": "#1",
+    "name": "Clinic A",
+    "remarks": "",
+    "isActive": true
+   },
+   "focus": "isActive",
+   "submits": []
+  },
+  {
+   "label": "invalid submit",
+   "dom": {
+    "name": "",
+    "remarks": "",
+    "isActive": ":on"
+   },
+   "view": {
+    "state": {
+     "errors": {
+      "name": {
+       "type": "required",
+       "message": "Missing Name!",
+       "ref": "<input:text name>"
+      }
+     },
+     "isDirty": true,
+     "dirtyFields": {
+      "name": true
+     },
+     "touchedFields": {
+      "isActive": true,
+      "name": true
+     },
+     "isSubmitted": true,
+     "isSubmitting": false,
+     "isSubmitSuccessful": false,
+     "submitCount": 1
+    },
+    "useWatch": [
+     ""
+    ],
+    "renderWatch": [],
+    "fields": {},
+    "getValues": {
+     "id": "#1",
+     "name": "",
+     "remarks": "",
+     "isActive": true
+    }
+   },
+   "values": {
+    "id": "#1",
+    "name": "",
+    "remarks": "",
+    "isActive": true
+   },
+   "focus": "name",
+   "submits": [
+    {
+     "invalid": {
+      "name": {
+       "type": "required",
+       "message": "Missing Name!",
+       "ref": "<input:text name>"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "label": "new values: form reset to them",
+   "dom": {
+    "name": "Clinic B",
+    "remarks": "moved",
+    "isActive": ":off"
+   },
+   "view": {
+    "state": {
+     "errors": {},
+     "isDirty": false,
+     "dirtyFields": {},
+     "touchedFields": {},
+     "isSubmitted": false,
+     "isSubmitting": false,
+     "isSubmitSuccessful": false,
+     "submitCount": 0
+    },
+    "useWatch": [
+     "Clinic B"
+    ],
+    "renderWatch": [],
+    "fields": {},
+    "getValues": {
+     "id": "#1",
+     "name": "Clinic B",
+     "remarks": "moved",
+     "isActive": false
+    }
+   },
+   "values": {
+    "id": "#1",
+    "name": "Clinic B",
+    "remarks": "moved",
+    "isActive": false
+   },
+   "focus": "name",
+   "submits": [
+    {
+     "invalid": {
+      "name": {
+       "type": "required",
+       "message": "Missing Name!",
+       "ref": "<input:text name>"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "label": "deeply equal values: edits kept",
+   "dom": {
+    "name": "Clinic B",
+    "remarks": "moved!",
+    "isActive": ":off"
+   },
+   "view": {
+    "state": {
+     "errors": {},
+     "isDirty": true,
+     "dirtyFields": {
+      "remarks": true
+     },
+     "touchedFields": {
+      "name": true
+     },
+     "isSubmitted": false,
+     "isSubmitting": false,
+     "isSubmitSuccessful": false,
+     "submitCount": 0
+    },
+    "useWatch": [
+     "Clinic B"
+    ],
+    "renderWatch": [],
+    "fields": {},
+    "getValues": {
+     "id": "#1",
+     "name": "Clinic B",
+     "remarks": "moved!",
+     "isActive": false
+    }
+   },
+   "values": {
+    "id": "#1",
+    "name": "Clinic B",
+    "remarks": "moved!",
+    "isActive": false
+   },
+   "focus": "remarks",
+   "submits": [
+    {
+     "invalid": {
+      "name": {
+       "type": "required",
+       "message": "Missing Name!",
+       "ref": "<input:text name>"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "label": "submitted",
+   "dom": {
+    "name": "Clinic B",
+    "remarks": "moved!",
+    "isActive": ":off"
+   },
+   "view": {
+    "state": {
+     "errors": {},
+     "isDirty": true,
+     "dirtyFields": {
+      "remarks": true
+     },
+     "touchedFields": {
+      "name": true,
+      "remarks": true
+     },
+     "isSubmitted": true,
+     "isSubmitting": false,
+     "isSubmitSuccessful": true,
+     "submitCount": 1
+    },
+    "useWatch": [
+     "Clinic B"
+    ],
+    "renderWatch": [],
+    "fields": {},
+    "getValues": {
+     "id": "#1",
+     "name": "Clinic B",
+     "remarks": "moved!",
+     "isActive": false
+    }
+   },
+   "values": {
+    "id": "#1",
+    "name": "Clinic B",
+    "remarks": "moved!",
+    "isActive": false
+   },
+   "focus": "submit",
+   "submits": [
+    {
+     "invalid": {
+      "name": {
+       "type": "required",
+       "message": "Missing Name!",
+       "ref": "<input:text name>"
+      }
+     }
+    },
+    {
+     "valid": {
+      "id": "#1",
+      "name": "Clinic B",
+      "remarks": "moved!",
+      "isActive": false
+     }
+    }
+   ]
+  }
+ ],
+ "Controller: rules, value, reset, focus": [
+  {
+   "label": "initial: Controller defaultValue",
+   "dom": {
+    "category": "",
+    "name": ""
+   },
+   "view": {
+    "state": {
+     "errors": {},
+     "isDirty": false,
+     "dirtyFields": {},
+     "touchedFields": {},
+     "isSubmitted": false,
+     "isSubmitting": false,
+     "isSubmitSuccessful": false,
+     "submitCount": 0
+    },
+    "useWatch": [
+     "<undefined>",
+     {}
+    ],
+    "renderWatch": [],
+    "fields": {}
+   },
+   "values": {
+    "name": "",
+    "category": "",
+    "gender": null,
+    "hasCard": null
+   },
+   "focus": null,
+   "submits": []
+  },
+  {
+   "label": "invalid: select focused",
+   "dom": {
+    "category": "",
+    "name": ""
+   },
+   "view": {
+    "state": {
+     "errors": {
+      "name": {
+       "type": "required",
+       "message": "Missing Name!",
+       "ref": "<input:text name>"
+      },
+      "category": {
+       "type": "required",
+       "message": "Missing Category!",
+       "ref": {
+        "focus": "<fn>",
+        "select": "<fn>",
+        "setCustomValidity": "<fn>",
+        "reportValidity": "<fn>"
+       }
+      },
+      "gender": {
+       "type": "validate",
+       "message": "Missing Gender!",
+       "ref": {
+        "name": "gender"
+       }
+      }
+     },
+     "isDirty": false,
+     "dirtyFields": {},
+     "touchedFields": {},
+     "isSubmitted": true,
+     "isSubmitting": false,
+     "isSubmitSuccessful": false,
+     "submitCount": 1
+    },
+    "useWatch": [
+     "<undefined>",
+     {}
+    ],
+    "renderWatch": [],
+    "fields": {}
+   },
+   "values": {
+    "name": "",
+    "category": "",
+    "gender": null,
+    "hasCard": null
+   },
+   "focus": "name",
+   "submits": [
+    {
+     "invalid": {
+      "name": {
+       "type": "required",
+       "message": "Missing Name!",
+       "ref": "<input:text name>"
+      },
+      "category": {
+       "type": "required",
+       "message": "Missing Category!",
+       "ref": {
+        "focus": "<fn>",
+        "select": "<fn>",
+        "setCustomValidity": "<fn>",
+        "reportValidity": "<fn>"
+       }
+      },
+      "gender": {
+       "type": "validate",
+       "message": "Missing Gender!",
+       "ref": {
+        "name": "gender"
+       }
+      }
+     }
+    }
+   ]
+  },
+  {
+   "label": "chosen: errors cleared on change",
+   "dom": {
+    "category": "b",
+    "name": ""
+   },
+   "pressed": [
+    "gender=Female",
+    "hasCard=false"
+   ],
+   "view": {
+    "state": {
+     "errors": {
+      "name": {
+       "type": "required",
+       "message": "Missing Name!",
+       "ref": "<input:text name>"
+      }
+     },
+     "isDirty": true,
+     "dirtyFields": {
+      "name": true,
+      "category": true,
+      "gender": true,
+      "hasCard": true
+     },
+     "touchedFields": {
+      "name": true,
+      "category": true
+     },
+     "isSubmitted": true,
+     "isSubmitting": false,
+     "isSubmitSuccessful": false,
+     "submitCount": 1
+    },
+    "useWatch": [
+     "Female",
+     {
+      "name": "",
+      "category": "b",
+      "gender": "Female",
+      "hasCard": false
+     }
+    ],
+    "renderWatch": [],
+    "fields": {}
+   },
+   "values": {
+    "name": "",
+    "category": "b",
+    "gender": "Female",
+    "hasCard": false
+   },
+   "focus": "hasCard=false",
+   "submits": [
+    {
+     "invalid": {
+      "name": {
+       "type": "required",
+       "message": "Missing Name!",
+       "ref": "<input:text name>"
+      },
+      "category": {
+       "type": "required",
+       "message": "Missing Category!",
+       "ref": {
+        "focus": "<fn>",
+        "select": "<fn>",
+        "setCustomValidity": "<fn>",
+        "reportValidity": "<fn>"
+       }
+      },
+      "gender": {
+       "type": "validate",
+       "message": "Missing Gender!",
+       "ref": {
+        "name": "gender"
+       }
+      }
+     }
+    }
+   ]
+  },
+  {
+   "label": "valid submit",
+   "dom": {
+    "category": "b",
+    "name": "n"
+   },
+   "pressed": [
+    "gender=Female",
+    "hasCard=false"
+   ],
+   "view": {
+    "state": {
+     "errors": {},
+     "isDirty": true,
+     "dirtyFields": {
+      "name": true,
+      "category": true,
+      "gender": true,
+      "hasCard": true
+     },
+     "touchedFields": {
+      "name": true,
+      "category": true
+     },
+     "isSubmitted": true,
+     "isSubmitting": false,
+     "isSubmitSuccessful": true,
+     "submitCount": 2
+    },
+    "useWatch": [
+     "Female",
+     {
+      "name": "n",
+      "category": "b",
+      "gender": "Female",
+      "hasCard": false
+     }
+    ],
+    "renderWatch": [],
+    "fields": {}
+   },
+   "values": {
+    "name": "n",
+    "category": "b",
+    "gender": "Female",
+    "hasCard": false
+   },
+   "focus": "submit",
+   "submits": [
+    {
+     "invalid": {
+      "name": {
+       "type": "required",
+       "message": "Missing Name!",
+       "ref": "<input:text name>"
+      },
+      "category": {
+       "type": "required",
+       "message": "Missing Category!",
+       "ref": {
+        "focus": "<fn>",
+        "select": "<fn>",
+        "setCustomValidity": "<fn>",
+        "reportValidity": "<fn>"
+       }
+      },
+      "gender": {
+       "type": "validate",
+       "message": "Missing Gender!",
+       "ref": {
+        "name": "gender"
+       }
+      }
+     }
+    },
+    {
+     "valid": {
+      "name": "n",
+      "category": "b",
+      "gender": "Female",
+      "hasCard": false
+     }
+    }
+   ]
+  },
+  {
+   "label": "reset(): controlled fields empty again",
+   "dom": {
+    "category": "",
+    "name": ""
+   },
+   "view": {
+    "state": {
+     "errors": {},
+     "isDirty": true,
+     "dirtyFields": {},
+     "touchedFields": {},
+     "isSubmitted": false,
+     "isSubmitting": false,
+     "isSubmitSuccessful": false,
+     "submitCount": 0
+    },
+    "useWatch": [
+     "<undefined>",
+     {}
+    ],
+    "renderWatch": [],
+    "fields": {}
+   },
+   "values": {
+    "name": "",
+    "category": "",
+    "gender": null,
+    "hasCard": null
+   },
+   "focus": "submit",
+   "submits": [
+    {
+     "invalid": {
+      "name": {
+       "type": "required",
+       "message": "Missing Name!",
+       "ref": "<input:text name>"
+      },
+      "category": {
+       "type": "required",
+       "message": "Missing Category!",
+       "ref": {
+        "focus": "<fn>",
+        "select": "<fn>",
+        "setCustomValidity": "<fn>",
+        "reportValidity": "<fn>"
+       }
+      },
+      "gender": {
+       "type": "validate",
+       "message": "Missing Gender!",
+       "ref": {
+        "name": "gender"
+       }
+      }
+     }
+    },
+    {
+     "valid": {
+      "name": "n",
+      "category": "b",
+      "gender": "Female",
+      "hasCard": false
+     }
+    }
+   ]
+  },
+  {
+   "label": "rules still apply after reset without touching the fields",
+   "dom": {
+    "category": "",
+    "name": ""
+   },
+   "view": {
+    "state": {
+     "errors": {
+      "name": {
+       "type": "required",
+       "message": "Missing Name!",
+       "ref": "<input:text name>"
+      },
+      "category": {
+       "type": "required",
+       "message": "Missing Category!",
+       "ref": {
+        "focus": "<fn>",
+        "select": "<fn>",
+        "setCustomValidity": "<fn>",
+        "reportValidity": "<fn>"
+       }
+      },
+      "gender": {
+       "type": "validate",
+       "message": "Missing Gender!",
+       "ref": {
+        "name": "gender"
+       }
+      }
+     },
+     "isDirty": true,
+     "dirtyFields": {},
+     "touchedFields": {},
+     "isSubmitted": true,
+     "isSubmitting": false,
+     "isSubmitSuccessful": false,
+     "submitCount": 1
+    },
+    "useWatch": [
+     "<undefined>",
+     {}
+    ],
+    "renderWatch": [],
+    "fields": {}
+   },
+   "values": {
+    "name": "",
+    "category": "",
+    "gender": null,
+    "hasCard": null
+   },
+   "focus": "name",
+   "submits": [
+    {
+     "invalid": {
+      "name": {
+       "type": "required",
+       "message": "Missing Name!",
+       "ref": "<input:text name>"
+      },
+      "category": {
+       "type": "required",
+       "message": "Missing Category!",
+       "ref": {
+        "focus": "<fn>",
+        "select": "<fn>",
+        "setCustomValidity": "<fn>",
+        "reportValidity": "<fn>"
+       }
+      },
+      "gender": {
+       "type": "validate",
+       "message": "Missing Gender!",
+       "ref": {
+        "name": "gender"
+       }
+      }
+     }
+    },
+    {
+     "valid": {
+      "name": "n",
+      "category": "b",
+      "gender": "Female",
+      "hasCard": false
+     }
+    },
+    {
+     "invalid": {
+      "name": {
+       "type": "required",
+       "message": "Missing Name!",
+       "ref": "<input:text name>"
+      },
+      "category": {
+       "type": "required",
+       "message": "Missing Category!",
+       "ref": {
+        "focus": "<fn>",
+        "select": "<fn>",
+        "setCustomValidity": "<fn>",
+        "reportValidity": "<fn>"
+       }
+      },
+      "gender": {
+       "type": "validate",
+       "message": "Missing Gender!",
+       "ref": {
+        "name": "gender"
+       }
+      }
+     }
+    }
+   ]
+  },
+  {
+   "label": "setValue on a controlled field",
+   "dom": {
+    "category": "",
+    "name": ""
+   },
+   "pressed": [
+    "gender=Male"
+   ],
+   "view": {
+    "state": {
+     "errors": {
+      "name": {
+       "type": "required",
+       "message": "Missing Name!",
+       "ref": "<input:text name>"
+      },
+      "category": {
+       "type": "required",
+       "message": "Missing Category!",
+       "ref": {
+        "focus": "<fn>",
+        "select": "<fn>",
+        "setCustomValidity": "<fn>",
+        "reportValidity": "<fn>"
+       }
+      }
+     },
+     "isDirty": true,
+     "dirtyFields": {},
+     "touchedFields": {},
+     "isSubmitted": true,
+     "isSubmitting": false,
+     "isSubmitSuccessful": false,
+     "submitCount": 1
+    },
+    "useWatch": [
+     "Male",
+     {
+      "name": "",
+      "category": "",
+      "gender": "Male",
+      "hasCard": null
+     }
+    ],
+    "renderWatch": [],
+    "fields": {}
+   },
+   "values": {
+    "name": "",
+    "category": "",
+    "gender": "Male",
+    "hasCard": null
+   },
+   "focus": "name",
+   "submits": [
+    {
+     "invalid": {
+      "name": {
+       "type": "required",
+       "message": "Missing Name!",
+       "ref": "<input:text name>"
+      },
+      "category": {
+       "type": "required",
+       "message": "Missing Category!",
+       "ref": {
+        "focus": "<fn>",
+        "select": "<fn>",
+        "setCustomValidity": "<fn>",
+        "reportValidity": "<fn>"
+       }
+      },
+      "gender": {
+       "type": "validate",
+       "message": "Missing Gender!",
+       "ref": {
+        "name": "gender"
+       }
+      }
+     }
+    },
+    {
+     "valid": {
+      "name": "n",
+      "category": "b",
+      "gender": "Female",
+      "hasCard": false
+     }
+    },
+    {
+     "invalid": {
+      "name": {
+       "type": "required",
+       "message": "Missing Name!",
+       "ref": "<input:text name>"
+      },
+      "category": {
+       "type": "required",
+       "message": "Missing Category!",
+       "ref": {
+        "focus": "<fn>",
+        "select": "<fn>",
+        "setCustomValidity": "<fn>",
+        "reportValidity": "<fn>"
+       }
+      },
+      "gender": {
+       "type": "validate",
+       "message": "Missing Gender!",
+       "ref": {
+        "name": "gender"
+       }
+      }
+     }
+    }
+   ]
+  }
+ ],
+ "watch() while rendering, conditional fields, subscribe, isSubmitting": [
+  {
+   "label": "initial",
+   "dom": {
+    "hasFlag": ":off",
+    "color": "#ffffff",
+    "other": ""
+   },
+   "view": {
+    "state": {
+     "isDirty": false,
+     "isSubmitting": false,
+     "isSubmitted": false,
+     "errors": {}
+    },
+    "useWatch": [],
+    "renderWatch": [
+     "#ffffff",
+     [
+      false,
+      ""
+     ]
+    ],
+    "fields": {}
+   },
+   "values": {
+    "hasFlag": false,
+    "age": "",
+    "color": "#ffffff",
+    "other": ""
+   },
+   "focus": null,
+   "submits": []
+  },
+  {
+   "label": "flag on: field appears",
+   "dom": {
+    "hasFlag": ":on",
+    "age": "",
+    "color": "#ffffff",
+    "other": ""
+   },
+   "view": {
+    "state": {
+     "isDirty": true,
+     "isSubmitting": false,
+     "isSubmitted": false,
+     "errors": {}
+    },
+    "useWatch": [],
+    "renderWatch": [
+     "#ffffff",
+     [
+      true,
+      ""
+     ]
+    ],
+    "fields": {}
+   },
+   "values": {
+    "hasFlag": true,
+    "age": "",
+    "color": "#ffffff",
+    "other": ""
+   },
+   "focus": "hasFlag",
+   "submits": [],
+   "events": [
+    {
+     "subscribed": {
+      "hasFlag": true,
+      "age": "",
+      "color": "#ffffff",
+      "other": ""
+     }
+    },
+    {
+     "subscribed": {
+      "hasFlag": true,
+      "age": "",
+      "color": "#ffffff",
+      "other": ""
+     }
+    }
+   ]
+  },
+  {
+   "label": "typed",
+   "dom": {
+    "hasFlag": ":on",
+    "age": "12",
+    "color": "#ffffff0",
+    "other": ""
+   },
+   "view": {
+    "state": {
+     "isDirty": true,
+     "isSubmitting": false,
+     "isSubmitted": false,
+     "errors": {}
+    },
+    "useWatch": [],
+    "renderWatch": [
+     "#ffffff0",
+     [
+      true,
+      "12"
+     ]
+    ],
+    "fields": {}
+   },
+   "values": {
+    "hasFlag": true,
+    "age": "12",
+    "color": "#ffffff0",
+    "other": ""
+   },
+   "focus": "color",
+   "submits": [],
+   "events": [
+    {
+     "subscribed": {
+      "hasFlag": true,
+      "age": "",
+      "color": "#ffffff",
+      "other": ""
+     }
+    },
+    {
+     "subscribed": {
+      "hasFlag": true,
+      "age": "",
+      "color": "#ffffff",
+      "other": ""
+     }
+    },
+    {
+     "subscribed": {
+      "hasFlag": true,
+      "age": "1",
+      "color": "#ffffff",
+      "other": ""
+     }
+    },
+    {
+     "subscribed": {
+      "hasFlag": true,
+      "age": "1",
+      "color": "#ffffff",
+      "other": ""
+     }
+    },
+    {
+     "subscribed": {
+      "hasFlag": true,
+      "age": "12",
+      "color": "#ffffff",
+      "other": ""
+     }
+    },
+    {
+     "subscribed": {
+      "hasFlag": true,
+      "age": "12",
+      "color": "#ffffff",
+      "other": ""
+     }
+    },
+    {
+     "subscribed": {
+      "hasFlag": true,
+      "age": "12",
+      "color": "#ffffff0",
+      "other": ""
+     }
+    },
+    {
+     "subscribed": {
+      "hasFlag": true,
+      "age": "12",
+      "color": "#ffffff0",
+      "other": ""
+     }
+    }
+   ]
+  },
+  {
+   "label": "flag off: field gone, value kept",
+   "dom": {
+    "hasFlag": ":off",
+    "color": "#ffffff0",
+    "other": ""
+   },
+   "view": {
+    "state": {
+     "isDirty": true,
+     "isSubmitting": false,
+     "isSubmitted": false,
+     "errors": {}
+    },
+    "useWatch": [],
+    "renderWatch": [
+     "#ffffff0",
+     [
+      false,
+      "12"
+     ]
+    ],
+    "fields": {}
+   },
+   "values": {
+    "hasFlag": false,
+    "age": "12",
+    "color": "#ffffff0",
+    "other": ""
+   },
+   "focus": "hasFlag",
+   "submits": [],
+   "events": [
+    {
+     "subscribed": {
+      "hasFlag": true,
+      "age": "",
+      "color": "#ffffff",
+      "other": ""
+     }
+    },
+    {
+     "subscribed": {
+      "hasFlag": true,
+      "age": "",
+      "color": "#ffffff",
+      "other": ""
+     }
+    },
+    {
+     "subscribed": {
+      "hasFlag": true,
+      "age": "1",
+      "color": "#ffffff",
+      "other": ""
+     }
+    },
+    {
+     "subscribed": {
+      "hasFlag": true,
+      "age": "1",
+      "color": "#ffffff",
+      "other": ""
+     }
+    },
+    {
+     "subscribed": {
+      "hasFlag": true,
+      "age": "12",
+      "color": "#ffffff",
+      "other": ""
+     }
+    },
+    {
+     "subscribed": {
+      "hasFlag": true,
+      "age": "12",
+      "color": "#ffffff",
+      "other": ""
+     }
+    },
+    {
+     "subscribed": {
+      "hasFlag": true,
+      "age": "12",
+      "color": "#ffffff0",
+      "other": ""
+     }
+    },
+    {
+     "subscribed": {
+      "hasFlag": true,
+      "age": "12",
+      "color": "#ffffff0",
+      "other": ""
+     }
+    },
+    {
+     "subscribed": {
+      "hasFlag": false,
+      "age": "12",
+      "color": "#ffffff0",
+      "other": ""
+     }
+    },
+    {
+     "subscribed": {
+      "hasFlag": false,
+      "age": "12",
+      "color": "#ffffff0",
+      "other": ""
+     }
+    }
+   ]
+  },
+  {
+   "label": "cleared by code",
+   "dom": {
+    "hasFlag": ":off",
+    "color": "#ffffff0",
+    "other": ""
+   },
+   "view": {
+    "state": {
+     "isDirty": true,
+     "isSubmitting": false,
+     "isSubmitted": false,
+     "errors": {}
+    },
+    "useWatch": [],
+    "renderWatch": [
+     "#ffffff0",
+     [
+      false,
+      ""
+     ]
+    ],
+    "fields": {}
+   },
+   "values": {
+    "hasFlag": false,
+    "age": "",
+    "color": "#ffffff0",
+    "other": ""
+   },
+   "focus": "hasFlag",
+   "submits": [],
+   "events": [
+    {
+     "subscribed": {
+      "hasFlag": true,
+      "age": "",
+      "color": "#ffffff",
+      "other": ""
+     }
+    },
+    {
+     "subscribed": {
+      "hasFlag": true,
+      "age": "",
+      "color": "#ffffff",
+      "other": ""
+     }
+    },
+    {
+     "subscribed": {
+      "hasFlag": true,
+      "age": "1",
+      "color": "#ffffff",
+      "other": ""
+     }
+    },
+    {
+     "subscribed": {
+      "hasFlag": true,
+      "age": "1",
+      "color": "#ffffff",
+      "other": ""
+     }
+    },
+    {
+     "subscribed": {
+      "hasFlag": true,
+      "age": "12",
+      "color": "#ffffff",
+      "other": ""
+     }
+    },
+    {
+     "subscribed": {
+      "hasFlag": true,
+      "age": "12",
+      "color": "#ffffff",
+      "other": ""
+     }
+    },
+    {
+     "subscribed": {
+      "hasFlag": true,
+      "age": "12",
+      "color": "#ffffff0",
+      "other": ""
+     }
+    },
+    {
+     "subscribed": {
+      "hasFlag": true,
+      "age": "12",
+      "color": "#ffffff0",
+      "other": ""
+     }
+    },
+    {
+     "subscribed": {
+      "hasFlag": false,
+      "age": "12",
+      "color": "#ffffff0",
+      "other": ""
+     }
+    },
+    {
+     "subscribed": {
+      "hasFlag": false,
+      "age": "12",
+      "color": "#ffffff0",
+      "other": ""
+     }
+    },
+    {
+     "subscribed": {
+      "hasFlag": false,
+      "age": "",
+      "color": "#ffffff0",
+      "other": ""
+     }
+    }
+   ]
+  },
+  {
+   "label": "an unwatched field does not re-render the watchers",
+   "dom": {
+    "hasFlag": ":off",
+    "color": "#ffffff0",
+    "other": "o"
+   },
+   "view": {
+    "state": {
+     "isDirty": true,
+     "isSubmitting": false,
+     "isSubmitted": false,
+     "errors": {}
+    },
+    "useWatch": [],
+    "renderWatch": [
+     "#ffffff0",
+     [
+      false,
+      ""
+     ]
+    ],
+    "fields": {}
+   },
+   "values": {
+    "hasFlag": false,
+    "age": "",
+    "color": "#ffffff0",
+    "other": "o"
+   },
+   "focus": "other",
+   "submits": [],
+   "events": [
+    {
+     "subscribed": {
+      "hasFlag": true,
+      "age": "",
+      "color": "#ffffff",
+      "other": ""
+     }
+    },
+    {
+     "subscribed": {
+      "hasFlag": true,
+      "age": "",
+      "color": "#ffffff",
+      "other": ""
+     }
+    },
+    {
+     "subscribed": {
+      "hasFlag": true,
+      "age": "1",
+      "color": "#ffffff",
+      "other": ""
+     }
+    },
+    {
+     "subscribed": {
+      "hasFlag": true,
+      "age": "1",
+      "color": "#ffffff",
+      "other": ""
+     }
+    },
+    {
+     "subscribed": {
+      "hasFlag": true,
+      "age": "12",
+      "color": "#ffffff",
+      "other": ""
+     }
+    },
+    {
+     "subscribed": {
+      "hasFlag": true,
+      "age": "12",
+      "color": "#ffffff",
+      "other": ""
+     }
+    },
+    {
+     "subscribed": {
+      "hasFlag": true,
+      "age": "12",
+      "color": "#ffffff0",
+      "other": ""
+     }
+    },
+    {
+     "subscribed": {
+      "hasFlag": true,
+      "age": "12",
+      "color": "#ffffff0",
+      "other": ""
+     }
+    },
+    {
+     "subscribed": {
+      "hasFlag": false,
+      "age": "12",
+      "color": "#ffffff0",
+      "other": ""
+     }
+    },
+    {
+     "subscribed": {
+      "hasFlag": false,
+      "age": "12",
+      "color": "#ffffff0",
+      "other": ""
+     }
+    },
+    {
+     "subscribed": {
+      "hasFlag": false,
+      "age": "",
+      "color": "#ffffff0",
+      "other": ""
+     }
+    },
+    {
+     "subscribed": {
+      "hasFlag": false,
+      "age": "",
+      "color": "#ffffff0",
+      "other": "o"
+     }
+    }
+   ]
+  },
+  {
+   "label": "submitting",
+   "dom": {
+    "hasFlag": ":off",
+    "color": "#ffffff0",
+    "other": "o"
+   },
+   "view": {
+    "state": {
+     "isDirty": true,
+     "isSubmitting": true,
+     "isSubmitted": false,
+     "errors": {}
+    },
+    "useWatch": [],
+    "renderWatch": [
+     "#ffffff0",
+     [
+      false,
+      ""
+     ]
+    ],
+    "fields": {}
+   },
+   "values": {
+    "hasFlag": false,
+    "age": "",
+    "color": "#ffffff0",
+    "other": "o"
+   },
+   "focus": "submit",
+   "submits": [
+    {
+     "valid": {
+      "hasFlag": false,
+      "age": "",
+      "color": "#ffffff0",
+      "other": "o"
+     }
+    }
+   ],
+   "events": [
+    {
+     "subscribed": {
+      "hasFlag": true,
+      "age": "",
+      "color": "#ffffff",
+      "other": ""
+     }
+    },
+    {
+     "subscribed": {
+      "hasFlag": true,
+      "age": "",
+      "color": "#ffffff",
+      "other": ""
+     }
+    },
+    {
+     "subscribed": {
+      "hasFlag": true,
+      "age": "1",
+      "color": "#ffffff",
+      "other": ""
+     }
+    },
+    {
+     "subscribed": {
+      "hasFlag": true,
+      "age": "1",
+      "color": "#ffffff",
+      "other": ""
+     }
+    },
+    {
+     "subscribed": {
+      "hasFlag": true,
+      "age": "12",
+      "color": "#ffffff",
+      "other": ""
+     }
+    },
+    {
+     "subscribed": {
+      "hasFlag": true,
+      "age": "12",
+      "color": "#ffffff",
+      "other": ""
+     }
+    },
+    {
+     "subscribed": {
+      "hasFlag": true,
+      "age": "12",
+      "color": "#ffffff0",
+      "other": ""
+     }
+    },
+    {
+     "subscribed": {
+      "hasFlag": true,
+      "age": "12",
+      "color": "#ffffff0",
+      "other": ""
+     }
+    },
+    {
+     "subscribed": {
+      "hasFlag": false,
+      "age": "12",
+      "color": "#ffffff0",
+      "other": ""
+     }
+    },
+    {
+     "subscribed": {
+      "hasFlag": false,
+      "age": "12",
+      "color": "#ffffff0",
+      "other": ""
+     }
+    },
+    {
+     "subscribed": {
+      "hasFlag": false,
+      "age": "",
+      "color": "#ffffff0",
+      "other": ""
+     }
+    },
+    {
+     "subscribed": {
+      "hasFlag": false,
+      "age": "",
+      "color": "#ffffff0",
+      "other": "o"
+     }
+    }
+   ]
+  },
+  {
+   "label": "submitted",
+   "dom": {
+    "hasFlag": ":off",
+    "color": "#ffffff0",
+    "other": "o"
+   },
+   "view": {
+    "state": {
+     "isDirty": true,
+     "isSubmitting": false,
+     "isSubmitted": true,
+     "errors": {}
+    },
+    "useWatch": [],
+    "renderWatch": [
+     "#ffffff0",
+     [
+      false,
+      ""
+     ]
+    ],
+    "fields": {}
+   },
+   "values": {
+    "hasFlag": false,
+    "age": "",
+    "color": "#ffffff0",
+    "other": "o"
+   },
+   "focus": "submit",
+   "submits": [
+    {
+     "valid": {
+      "hasFlag": false,
+      "age": "",
+      "color": "#ffffff0",
+      "other": "o"
+     }
+    }
+   ],
+   "events": [
+    {
+     "subscribed": {
+      "hasFlag": true,
+      "age": "",
+      "color": "#ffffff",
+      "other": ""
+     }
+    },
+    {
+     "subscribed": {
+      "hasFlag": true,
+      "age": "",
+      "color": "#ffffff",
+      "other": ""
+     }
+    },
+    {
+     "subscribed": {
+      "hasFlag": true,
+      "age": "1",
+      "color": "#ffffff",
+      "other": ""
+     }
+    },
+    {
+     "subscribed": {
+      "hasFlag": true,
+      "age": "1",
+      "color": "#ffffff",
+      "other": ""
+     }
+    },
+    {
+     "subscribed": {
+      "hasFlag": true,
+      "age": "12",
+      "color": "#ffffff",
+      "other": ""
+     }
+    },
+    {
+     "subscribed": {
+      "hasFlag": true,
+      "age": "12",
+      "color": "#ffffff",
+      "other": ""
+     }
+    },
+    {
+     "subscribed": {
+      "hasFlag": true,
+      "age": "12",
+      "color": "#ffffff0",
+      "other": ""
+     }
+    },
+    {
+     "subscribed": {
+      "hasFlag": true,
+      "age": "12",
+      "color": "#ffffff0",
+      "other": ""
+     }
+    },
+    {
+     "subscribed": {
+      "hasFlag": false,
+      "age": "12",
+      "color": "#ffffff0",
+      "other": ""
+     }
+    },
+    {
+     "subscribed": {
+      "hasFlag": false,
+      "age": "12",
+      "color": "#ffffff0",
+      "other": ""
+     }
+    },
+    {
+     "subscribed": {
+      "hasFlag": false,
+      "age": "",
+      "color": "#ffffff0",
+      "other": ""
+     }
+    },
+    {
+     "subscribed": {
+      "hasFlag": false,
+      "age": "",
+      "color": "#ffffff0",
+      "other": "o"
+     }
+    }
+   ]
+  }
+ ]
+}

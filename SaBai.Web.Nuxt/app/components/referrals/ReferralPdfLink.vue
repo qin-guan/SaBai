@@ -33,7 +33,7 @@ const accessibleName = computed(() => (props.patientName ? `Download referral PD
 function onClick(event: MouseEvent) {
   if (!isOnline.value) {
     event.preventDefault()
-    toast.warning('PDF reports require an internet connection.')
+    toast.warning('The PDF needs an internet connection.')
   }
 }
 </script>
@@ -49,7 +49,7 @@ function onClick(event: MouseEvent) {
       :href="paths.referralPdf(props.referralId)"
       target="_blank"
       rel="noopener noreferrer"
-      :title="isOnline ? accessibleName : 'PDF reports require an internet connection'"
+      :title="isOnline ? accessibleName : 'The PDF needs an internet connection'"
       :aria-label="accessibleName"
       @click="onClick"
     >

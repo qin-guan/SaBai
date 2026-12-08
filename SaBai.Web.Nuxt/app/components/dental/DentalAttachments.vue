@@ -33,9 +33,9 @@ const uploading = ref(false)
 
 const blockedReason = computed(() => {
   if (!props.saved)
-    return 'Save the dental consultation first, then attach files to it.'
+    return 'Save the dental consult first, then attach files.'
   if (!isOnline.value)
-    return 'Uploading files needs a connection to the server.'
+    return 'You need a connection to upload files.'
   return null
 })
 
@@ -64,7 +64,7 @@ async function onPick(event: Event) {
         added++
       }
       catch (err) {
-        toast.error(`${file.name} - ${describeLoadError(err, 'The file could not be attached.')}`)
+        toast.error(`${file.name}: ${describeLoadError(err, "Couldn't attach the file.")}`)
       }
     }
   }
@@ -73,7 +73,7 @@ async function onPick(event: Event) {
   }
   if (added > 0) {
     description.value = ''
-    toast.success(added === 1 ? 'File attached' : `${added} files attached`)
+    toast.success(added === 1 ? 'File attached.' : `${added} files attached.`)
   }
 }
 
@@ -83,11 +83,11 @@ async function confirmRemove() {
     return
   try {
     await remove.mutateAsync(target.fileId)
-    toast.success('Attachment removed')
+    toast.success('Attachment removed.')
     removing.value = null
   }
   catch (err) {
-    toast.error(describeLoadError(err, 'The attachment could not be removed.'))
+    toast.error(describeLoadError(err, "Couldn't remove the attachment."))
   }
 }
 </script>
@@ -125,7 +125,7 @@ async function confirmRemove() {
     </p>
 
     <StateMessage v-if="isLoading" kind="loading" message="Loading attachments…" />
-    <StateMessage v-else-if="isError && !data" kind="error" :message="describeLoadError(error, 'Attachments could not be loaded.')" />
+    <StateMessage v-else-if="isError && !data" kind="error" :message="describeLoadError(error, 'Couldn\'t load attachments.')" />
     <p v-else-if="attachments.length === 0" class="text-xs text-muted-foreground touch:text-sm">
       No files attached.
     </p>
@@ -155,7 +155,7 @@ async function confirmRemove() {
           size="sm"
           class="text-destructive"
           :disabled="!isOnline"
-          :title="isOnline ? undefined : 'Removing needs a connection'"
+          :title="isOnline ? undefined : 'You need a connection to remove files'"
           :aria-label="`Remove ${attachment.fileName}`"
           @click="removing = attachment"
         >
@@ -166,10 +166,10 @@ async function confirmRemove() {
 
     <AppDialog v-if="removing" title="Remove attachment" size="sm" @close="removing = null">
       <p class="text-sm text-foreground">
-        Remove <strong class="break-all">{{ removing.fileName }}</strong> from this dental consultation?
+        Remove <strong class="break-all">{{ removing.fileName }}</strong> from this dental consult?
       </p>
       <p class="mt-2 text-xs text-muted-foreground">
-        The file stays in the patient's files; it is only detached from this consultation.
+        The file stays in the patient's files. It's only removed from this consult.
       </p>
       <template #footer>
         <Button variant="outline" @click="removing = null">

@@ -21,7 +21,7 @@ export type AllocationChoice = Record<string, number>;
 
 /** Whether units can be taken from the batch at all, and if not, why. */
 export function batchUnavailableReason(batch: Pick<BatchOption, "isExpired" | "maxQuantity">): string | null {
-  if (batch.isExpired) return "Expired: cannot be dispensed";
+  if (batch.isExpired) return "Expired, can't be dispensed";
   if (batch.maxQuantity <= 0) return "Fully reserved for other orders";
   return null;
 }
@@ -117,14 +117,14 @@ export function validateChoice(
     const quantity = choice[batch.stockId] ?? 0;
     if (quantity === 0) continue;
     if (!Number.isInteger(quantity) || quantity < 0) message = "Quantities must be whole numbers.";
-    else if (batch.isExpired) message = "An expired batch cannot be dispensed.";
+    else if (batch.isExpired) message = "You can't dispense from an expired batch.";
     else if (quantity > batch.maxQuantity) message = `Only ${formatQuantity(batch.maxQuantity, unit)} can be taken from one of the batches.`;
     if (message) break;
   }
   if (!message) {
     if (total === 0) message = "Choose at least one batch.";
     else if (total < orderQuantity) message = `Choose ${formatQuantity(orderQuantity - total, unit)} more.`;
-    else if (total > orderQuantity) message = `${formatQuantity(total - orderQuantity, unit)} too many: the order is for ${formatQuantity(orderQuantity, unit)}.`;
+    else if (total > orderQuantity) message = `${formatQuantity(total - orderQuantity, unit)} too many. The order is for ${formatQuantity(orderQuantity, unit)}.`;
   }
   return { valid: message === null, message, allocations, total };
 }

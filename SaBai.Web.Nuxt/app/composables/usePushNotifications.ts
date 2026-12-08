@@ -91,7 +91,7 @@ export function usePushNotifications() {
   async function turnOn() {
     const publicKey = config.data.value?.publicKey
     if (!publicKey)
-      throw new Error('Notifications are not set up on this server.')
+      throw new Error("Notifications aren't set up on this server.")
 
     permission.value = await Notification.requestPermission()
     if (permission.value !== 'granted')
@@ -126,7 +126,7 @@ export function usePushNotifications() {
 
   async function turnOff() {
     if (!(await stopPushOnThisDevice()))
-      throw new Error('Unable to reach the server. Notifications are still on.')
+      throw new Error("Couldn't reach the server. Notifications are still on.")
     isSubscribed.value = false
     await refreshConfig()
   }

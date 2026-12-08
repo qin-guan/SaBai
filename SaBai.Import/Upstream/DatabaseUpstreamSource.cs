@@ -1,5 +1,6 @@
 using System.Data;
 using System.Data.Common;
+using System.Globalization;
 using Amazon.S3;
 using Amazon.S3.Model;
 using Npgsql;
@@ -152,14 +153,43 @@ public sealed class DatabaseUpstreamSource : IUpstreamSource, IDisposable
 
         public const string DentalDiagnoses = "SELECT dental_id, description FROM dental_diagnosis ORDER BY id";
 
+        /// <summary>
+        /// The referrals, with the dental row (<c>{0}</c>) and the visit (<c>{1}</c>) a referral without a
+        /// consult belongs to: column expressions from <see cref="ReferralLinkColumns"/>, or <c>NULL</c>.
+        /// </summary>
         public const string Referrals =
             """
             SELECT id, referred_for, referral_notes, referral_state::text, referral_outcome, consult_id, created_at::timestamptz,
                    referral_summary, updated_at::timestamptz, referred_to_id, member_in_charge_id, guardians_contacted::text,
                    class_of_service::text, description_of_service, patient_summary_from_screening, remarks_at_booth,
                    referral_run_id, member_on_run_id, present_at_referral_party, follow_up, doctors_updated,
-                   amount_paid_usd::text, amount_paid_riels, member_who_paid_id
+                   amount_paid_usd::text, amount_paid_riels, member_who_paid_id, ({0})::int, ({1})::int
             FROM referrals ORDER BY id
+            """;
+
+        /// <summary>
+        /// Columns of <c>referrals</c> that link a row to <c>dental</c> or to <c>visits</c>: single-column
+        /// foreign keys to those tables, else columns named <c>dental_id</c> or <c>visit_id</c>. Upstream
+        /// referrals without a consult are dental referrals, and this is how the import finds their dental consult
+        /// whatever upstream named the column.
+        /// </summary>
+        public const string ReferralLinkColumns =
+            """
+            SELECT target, col FROM (
+                SELECT t.relname::text AS target, a.attname::text AS col, 0 AS rank
+                FROM pg_constraint k
+                JOIN pg_class s ON s.oid = k.conrelid
+                JOIN pg_namespace n ON n.oid = s.relnamespace
+                JOIN pg_class t ON t.oid = k.confrelid
+                JOIN pg_attribute a ON a.attrelid = k.conrelid AND a.attnum = k.conkey[1]
+                WHERE k.contype = 'f' AND cardinality(k.conkey) = 1 AND s.relname = 'referrals'
+                  AND n.nspname = ANY (current_schemas(false)) AND t.relname IN ('dental', 'visits')
+                UNION ALL
+                SELECT CASE column_name WHEN 'dental_id' THEN 'dental' ELSE 'visits' END, column_name::text, 1
+                FROM information_schema.columns
+                WHERE table_schema = ANY (current_schemas(false)) AND table_name = 'referrals'
+                  AND column_name IN ('dental_id', 'visit_id')
+            ) c ORDER BY rank, col
             """;
 
         /// <summary>Bus runs: <c>date</c> and <c>time</c> are plain local values, read as text.</summary>
@@ -347,7 +377,11 @@ public sealed class DatabaseUpstreamSource : IUpstreamSource, IDisposable
                 .ToDictionary(g => g.Key, g => (IReadOnlyList<string>)[.. g.Select(x => x.Text)]);
             var dental = await List("dental", Sql.Dental, r => ReadDental(r, dentalDiagnoses));
             var dentalAttachments = await List("dental_attachments", Sql.DentalAttachments, r => new UpDentalAttachment(r.GetInt32(0), r.GetInt32(1)));
-            var referrals = await List("referrals", Sql.Referrals, ReadReferral);
+            var links = await QueryAsync(conn, tx, Sql.ReferralLinkColumns, r => (Target: r.GetString(0), Column: r.GetString(1)), ct);
+            var dentalLink = links.Where(x => x.Target == "dental").Select(x => x.Column).FirstOrDefault();
+            var visitLink = links.Where(x => x.Target == "visits").Select(x => x.Column).FirstOrDefault();
+            var referrals = await List("referrals", string.Format(CultureInfo.InvariantCulture, Sql.Referrals, Column(dentalLink), Column(visitLink)), ReadReferral);
+            var dentalReferrals = referrals.Where(x => x.ConsultId is null).ToList();
             var runs = await List("referral_runs", Sql.ReferralRuns, r => new UpReferralRun(
                 r.GetInt32(0), r.GetString(1), r.GetString(2), r.GetBoolean(3), Time(r, 4), Time(r, 5)));
             var partners = await List("referral_partners", Sql.ReferralPartners, r => new UpReferralPartner(
@@ -384,6 +418,15 @@ public sealed class DatabaseUpstreamSource : IUpstreamSource, IDisposable
                 notes.Add(
                     "upstream database has no eyesight after-glasses columns (it is older than upstream's migration 0044): "
                         + "eyesight is imported without acuity after glasses; migrate it and re-run to fill them in");
+            }
+
+            if (dentalReferrals.Count > 0)
+            {
+                notes.Add(
+                    $"{dentalReferrals.Count} upstream referral(s) have no consult and are taken to be dental referrals: "
+                        + (dentalLink is not null ? $"linked to their dental consult by referrals.{dentalLink}"
+                            : visitLink is not null ? $"linked to the dental consult of their visit (referrals.{visitLink})"
+                            : "upstream's referrals table has no column linking them to dental or to a visit, so they fail (see the failures)"));
             }
 
             AddCount(notes, unmapped.Orphans, "files with no patient", "files whose patient was deleted upstream (not reachable from the patient loop)");
@@ -644,10 +687,14 @@ public sealed class DatabaseUpstreamSource : IUpstreamSource, IDisposable
 
     private static UpReferral ReadReferral(DbDataReader r) =>
         new(
-            r.GetInt32(0), r.GetString(1), Str(r, 2), r.GetString(3), Str(r, 4), r.GetInt32(5), Time(r, 6),
+            r.GetInt32(0), r.GetString(1), Str(r, 2), r.GetString(3), Str(r, 4), Int(r, 5), Time(r, 6),
             Str(r, 7), Time(r, 8), NullableGuid(r, 9), NullableGuid(r, 10), Str(r, 11), Str(r, 12), Str(r, 13), Str(r, 14), Str(r, 15),
-            Int(r, 16), NullableGuid(r, 17), r.GetBoolean(18), r.GetBoolean(19), r.GetBoolean(20), Str(r, 21), Int(r, 22), NullableGuid(r, 23)
+            Int(r, 16), NullableGuid(r, 17), r.GetBoolean(18), r.GetBoolean(19), r.GetBoolean(20), Str(r, 21), Int(r, 22), NullableGuid(r, 23),
+            Int(r, 24), Int(r, 25)
         );
+
+    /// <summary>A column name from the catalog as a quoted identifier, or <c>NULL</c> for none.</summary>
+    private static string Column(string? name) => name is null ? "NULL" : $"\"{name.Replace("\"", "\"\"")}\"";
 
     private static Guid? NullableGuid(DbDataReader r, int i) => r.IsDBNull(i) ? null : r.GetGuid(i);
 

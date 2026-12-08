@@ -221,7 +221,7 @@ export function buildReferralBillsCsv(items: readonly ReferralListItem[], lookup
     'Village',
     'Referred For',
     'Partner Clinic',
-    'PN Member Who Paid',
+    'PN Who Paid',
     'Amount USD',
     'Amount KHR',
   ]
@@ -249,7 +249,7 @@ export function buildReferralBillsCsv(items: readonly ReferralListItem[], lookup
 export function buildPnLedgerCsv(entries: readonly PnLedgerEntryResponse[]): string {
   const header = [
     'Date',
-    'PN Member',
+    'PN',
     'Type',
     'Debit Account',
     'Credit Account',

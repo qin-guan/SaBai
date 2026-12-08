@@ -45,9 +45,9 @@ const titleError = computed(() => {
     return null
   const trimmed = title.value.trim()
   if (!trimmed)
-    return 'Notification title is required.'
+    return 'Enter a title.'
   if (trimmed.length > 255)
-    return 'Title must be 255 characters or fewer.'
+    return 'Use 255 characters or fewer.'
   return null
 })
 
@@ -56,9 +56,9 @@ const bodyError = computed(() => {
     return null
   const trimmed = body.value.trim()
   if (!trimmed)
-    return 'Notification message is required.'
+    return 'Enter a message.'
   if (trimmed.length > 5000)
-    return 'Message must be 5000 characters or fewer.'
+    return 'Use 5000 characters or fewer.'
   return null
 })
 
@@ -73,14 +73,14 @@ async function handleSend() {
       body: body.value,
       severity: severity.value,
     })
-    toast.success('Push notification sent to all staff devices.')
+    toast.success('Notification sent to all staff devices.')
     title.value = ''
     body.value = ''
     severity.value = 'info'
     submitted.value = false
   }
   catch (err) {
-    toast.error(describeLoadError(err, 'Unable to send push notification.'))
+    toast.error(describeLoadError(err, 'Couldn\'t send the notification.'))
   }
 }
 
@@ -102,11 +102,11 @@ async function handleDelete() {
     return
   try {
     await deleteMutation.mutateAsync(activeToDelete.value.id)
-    toast.success('Notification removed from history.')
+    toast.success('Notification deleted.')
     activeToDelete.value = null
   }
   catch (err) {
-    toast.error(describeLoadError(err, 'Unable to delete notification.'))
+    toast.error(describeLoadError(err, 'Couldn\'t delete the notification.'))
   }
 }
 
@@ -122,7 +122,7 @@ function formatDateTime(iso: string) {
   <div class="flex flex-col gap-4">
     <PageHeader
       title="Notifications"
-      description="Compose and send clinic-wide broadcasts and push notifications to all staff devices."
+      description="Send a message to every staff device."
       :breadcrumbs="[{ label: 'Home', to: '/' }, { label: 'Settings', to: paths.settings() }, { label: 'Notifications' }]"
     />
 
@@ -137,10 +137,10 @@ function formatDateTime(iso: string) {
           variant="outline"
           class="border-success/40 bg-success-subtle text-success"
         >
-          <PhCheckCircle aria-hidden="true" /> Push service active
+          <PhCheckCircle aria-hidden="true" /> Notifications working
         </Badge>
         <Badge v-else variant="outline" class="border-destructive/40 bg-destructive-subtle text-destructive">
-          <PhBellSlash aria-hidden="true" /> Push keys unconfigured
+          <PhBellSlash aria-hidden="true" /> Push keys not set up
         </Badge>
         <span class="text-xs text-muted-foreground touch:text-sm">
           {{ config.data.value.deviceCount }} staff device{{ config.data.value.deviceCount === 1 ? '' : 's' }} registered
@@ -149,10 +149,10 @@ function formatDateTime(iso: string) {
 
       <div class="flex items-center gap-2">
         <span v-if="status === 'on'" class="inline-flex items-center gap-1 text-xs text-success">
-          <PhBellRinging class="size-3.5" aria-hidden="true" /> This device receives notifications
+          <PhBellRinging class="size-3.5" aria-hidden="true" /> This device gets notifications
         </span>
         <span v-else class="inline-flex items-center gap-1 text-xs text-muted-foreground">
-          <PhBellSlash class="size-3.5" aria-hidden="true" /> This device is not subscribed
+          <PhBellSlash class="size-3.5" aria-hidden="true" /> Notifications are off on this device
         </span>
         <Button variant="ghost" size="sm" as-child>
           <NuxtLink :to="paths.account()">
@@ -165,7 +165,7 @@ function formatDateTime(iso: string) {
     <!-- Compose notification panel -->
     <AppPanel title="Send notification">
       <form class="flex flex-col gap-4" @submit.prevent="handleSend">
-        <FormField label="Title" required :error="titleError" hint="A short summary displayed prominently in the push notification (max 255 chars).">
+        <FormField label="Title" required :error="titleError" hint="Shown in bold on the notification. Up to 255 characters.">
           <template #default="{ id, describedby, invalid }">
             <Input
               :id="id"
@@ -173,12 +173,12 @@ function formatDateTime(iso: string) {
               :aria-describedby="describedby"
               :aria-invalid="invalid"
               maxlength="255"
-              placeholder="e.g. Clinic closing early, Patient transfer alert"
+              placeholder="e.g. Clinic closing early today"
             />
           </template>
         </FormField>
 
-        <FormField label="Severity" hint="Sets the visual urgency pill on staff screens.">
+        <FormField label="Severity" hint="How urgent it looks on staff screens.">
           <div class="flex flex-wrap items-center gap-3">
             <ChoiceGroup v-model="severity" :options="severityOptions" />
             <Badge
@@ -186,21 +186,21 @@ function formatDateTime(iso: string) {
               variant="outline"
               class="border-band-border bg-accent text-accent-foreground"
             >
-              <PhBell aria-hidden="true" /> Info notice
+              <PhBell aria-hidden="true" /> Info
             </Badge>
             <Badge
               v-else-if="severity === 'warning'"
               variant="outline"
               class="border-warning/40 bg-warning-subtle text-warning"
             >
-              <PhWarning aria-hidden="true" /> Warning alert
+              <PhWarning aria-hidden="true" /> Warning
             </Badge>
             <Badge
               v-else-if="severity === 'critical'"
               variant="outline"
               class="border-destructive/40 bg-destructive-subtle text-destructive"
             >
-              <PhWarningCircle aria-hidden="true" /> Critical urgent
+              <PhWarningCircle aria-hidden="true" /> Critical
             </Badge>
           </div>
         </FormField>
@@ -209,7 +209,7 @@ function formatDateTime(iso: string) {
           label="Message"
           required
           :error="bodyError"
-          :hint="`${body.length}/5000 characters. Detailed body of the notification shown when tapped or expanded.`"
+          :hint="`${body.length}/5000 characters. Shown when someone opens the notification.`"
         >
           <template #default="{ id, describedby, invalid }">
             <Textarea
@@ -219,14 +219,13 @@ function formatDateTime(iso: string) {
               :aria-invalid="invalid"
               maxlength="5000"
               rows="3"
-              placeholder="Enter message for staff devices..."
             />
           </template>
         </FormField>
 
         <div class="flex flex-wrap items-center justify-between gap-2 pt-2">
           <p class="text-xs text-muted-foreground touch:text-sm">
-            Notifications are sent to all staff devices and saved to clinic history.
+            Goes to every staff device and is saved in the history below.
             <span class="hidden kb:inline"><ShortcutHint keys="Ctrl+S" /> to send</span>
           </p>
           <div class="flex items-center gap-2">
@@ -244,7 +243,7 @@ function formatDateTime(iso: string) {
               :disabled="sendMutation.isPending.value || !title.trim() || !body.trim()"
             >
               <PhPaperPlaneTilt aria-hidden="true" />
-              {{ sendMutation.isPending.value ? 'Sending...' : 'Send push notification' }}
+              {{ sendMutation.isPending.value ? 'Sending...' : 'Send notification' }}
             </Button>
           </div>
         </div>
@@ -259,9 +258,9 @@ function formatDateTime(iso: string) {
         </Button>
       </template>
 
-      <StateMessage v-if="isLoading" kind="loading" message="Loading notifications history..." />
-      <StateMessage v-else-if="isError" kind="error" :message="describeLoadError(loadError, 'Unable to load notifications history.')" />
-      <StateMessage v-else-if="!broadcasts || broadcasts.length === 0" message="No notifications have been sent yet." />
+      <StateMessage v-if="isLoading" kind="loading" message="Loading notification history..." />
+      <StateMessage v-else-if="isError" kind="error" :message="describeLoadError(loadError, 'Couldn\'t load notification history.')" />
+      <StateMessage v-else-if="!broadcasts || broadcasts.length === 0" message="No notifications sent yet." />
 
       <Table v-else class="grid-table stack-table">
         <TableHeader>
@@ -355,13 +354,13 @@ function formatDateTime(iso: string) {
     <!-- Delete confirmation dialog -->
     <AppDialog
       v-if="activeToDelete"
-      title="Delete Notification"
+      title="Delete notification?"
       size="sm"
       @close="cancelDelete"
     >
       <p class="text-sm">
-        Are you sure you want to delete notification
-        <strong>"{{ activeToDelete.title }}"</strong> from clinic history?
+        Delete
+        <strong>"{{ activeToDelete.title }}"</strong> from the history?
       </p>
       <template #footer>
         <Button variant="outline" @click="cancelDelete">
@@ -373,7 +372,7 @@ function formatDateTime(iso: string) {
           @click="handleDelete"
         >
           <PhTrash aria-hidden="true" />
-          {{ deleteMutation.isPending.value ? 'Deleting...' : 'Delete' }}
+          {{ deleteMutation.isPending.value ? 'Deleting...' : 'Delete notification' }}
         </Button>
       </template>
     </AppDialog>

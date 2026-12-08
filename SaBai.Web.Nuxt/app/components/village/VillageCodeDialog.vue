@@ -64,15 +64,15 @@ async function submit() {
     return
   errors.value = {}
   if (!form.value.code.trim())
-    errors.value.code = 'Missing Code!'
+    errors.value.code = 'Enter a code.'
   if (!form.value.name.trim())
-    errors.value.name = 'Missing Name!'
+    errors.value.name = 'Enter a name.'
   if (Object.keys(errors.value).length) {
     focusFirstInvalid(formEl.value)
     return
   }
   if (isEditing.value && !isDirty.value) {
-    toast.error('Fields not changed!')
+    toast.error('Nothing has changed.')
     return
   }
 
@@ -86,7 +86,7 @@ async function submit() {
     if (props.village) {
       const outcome = await update.mutateAsync({ id: props.village.id, ...fields })
       emit('close')
-      notifySaved(outcome, 'Village code updated!')
+      notifySaved(outcome, 'Village code updated.')
     }
     else {
       // The id is chosen here so a create queued offline can be referenced right away.
@@ -97,12 +97,12 @@ async function submit() {
       }
       catch {}
       emit('close')
-      notifySaved(outcome, 'Village code created!')
+      notifySaved(outcome, 'Village code created.')
     }
   }
   catch (err) {
     console.error(err)
-    toast.error(getApiErrorMessage(err, isEditing.value ? 'Unable to update village code.' : 'Unable to create village code.'))
+    toast.error(getApiErrorMessage(err, isEditing.value ? 'Couldn\'t update the village code.' : 'Couldn\'t create the village code.'))
   }
 }
 
@@ -110,13 +110,13 @@ useSaveShortcut(submit)
 </script>
 
 <template>
-  <AppDialog :title="isEditing ? 'Edit Village Code' : 'New Village Code'" size="sm" @close="emit('close')">
+  <AppDialog :title="isEditing ? 'Edit village code' : 'New village code'" size="sm" @close="emit('close')">
     <form id="village-code-form" ref="formEl" novalidate class="flex flex-col gap-3" @submit.prevent="submit">
       <FormField v-slot="{ id, describedby, invalid }" label="Code" required :error="errors.code">
         <Input :id="id" v-model="form.code" placeholder="e.g. V001" :aria-describedby="describedby" :aria-invalid="invalid || undefined" />
       </FormField>
       <FormField v-slot="{ id, describedby, invalid }" label="Name" required :error="errors.name">
-        <Input :id="id" v-model="form.name" placeholder="Central Village" :aria-describedby="describedby" :aria-invalid="invalid || undefined" />
+        <Input :id="id" v-model="form.name" placeholder="e.g. Central Village" :aria-describedby="describedby" :aria-invalid="invalid || undefined" />
       </FormField>
       <FormField v-slot="{ id }" label="Color">
         <div class="flex gap-2">
@@ -126,7 +126,7 @@ useSaveShortcut(submit)
       </FormField>
       <div class="flex items-center gap-2">
         <Checkbox id="village-visible" v-model="form.isVisible" />
-        <Label for="village-visible">Is Visible?</Label>
+        <Label for="village-visible">Visible</Label>
       </div>
     </form>
     <template #footer>

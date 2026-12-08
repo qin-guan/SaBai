@@ -58,13 +58,13 @@ export function useAttachDentalFile(visitId: MaybeRefOrGetter<string>, patientId
       const problem = uploadFileError(file)
       if (problem) throw new Error(problem)
       const patient = toValue(patientId)
-      if (!patient) throw new Error('The patient is not known yet. Reload the page and try again.')
+      if (!patient) throw new Error("The patient hasn't loaded yet. Reload the page and try again.")
 
       const [uploaded] = await saBaiAPIEndpointsFilesCreatePostEndpoint({
         ...apiConfig,
         body: { patientId: patient, files: [file], descriptions: [description?.trim() ?? ''] },
       }).unwrap()
-      if (!uploaded) throw new Error('The file was not stored. Try again.')
+      if (!uploaded) throw new Error("Couldn't upload the file. Try again.")
       try {
         return await saBaiAPIEndpointsDentalAttachmentsAddPostEndpoint({
           ...apiConfig,
@@ -109,12 +109,12 @@ export function useUploadPatientImage(patientId: MaybeRefOrGetter<string | undef
       const problem = imageFileError(file)
       if (problem) throw new Error(problem)
       const patient = toValue(patientId)
-      if (!patient) throw new Error('The patient is not known yet. Reload the page and try again.')
+      if (!patient) throw new Error("The patient hasn't loaded yet. Reload the page and try again.")
       const [uploaded] = await saBaiAPIEndpointsFilesCreatePostEndpoint({
         ...apiConfig,
         body: { patientId: patient, files: [file], descriptions: [description?.trim() ?? ''] },
       }).unwrap()
-      if (!uploaded) throw new Error('The file was not stored. Try again.')
+      if (!uploaded) throw new Error("Couldn't upload the file. Try again.")
       return { id: uploaded.id, fileName: file.name }
     },
     onSuccess: () => queryClient.invalidateQueries({ queryKey: queryKeys.patientFiles(toValue(patientId) ?? '') }),

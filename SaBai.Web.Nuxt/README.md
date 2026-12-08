@@ -40,6 +40,15 @@ the dev server adds Vue dev-mode checks and the DevTools modules.
 | `app/components/orders` | The pharmacist's orders: `OrderQueueCard` (one patient's pending orders), `OrderHistoryTable`, `ChangeBatchDialog`, and the order, cancel and medication-picker pieces shared with the consult form. |
 | `app/utils` | Framework-free logic ported from SaBai.Web (UUIDv7 generator, formatting, vitals, splits, eyesight, dental mapping). |
 
+## Old design
+
+**Switch back to old design** (sidebar footer and sign-in page) opens a
+one-for-one copy of `SaBai.Web` under `/classic`; **Try the new design** in its
+sidebar returns. The choice is remembered on the device, and links to new-design
+pages then open the matching old page. The old design has no offline mode: it
+sends writes already queued in the new design but downloads nothing. Page titles
+never contain patient names in either design. See `app/classic/README.md`.
+
 ## Long lists
 
 List pages (patients, referrals, bills and ledger, orders, stock, brands,

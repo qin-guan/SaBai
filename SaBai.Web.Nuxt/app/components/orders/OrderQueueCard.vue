@@ -56,7 +56,7 @@ const sex = computed(() => (props.patient?.gender === 'female' ? 'F' : props.pat
             {{ name }}
           </template>
         </h2>
-        <p class="flex flex-wrap items-center gap-x-2 text-xs text-muted-foreground touch:text-[0.8125rem]">
+        <p class="flex flex-wrap items-center gap-x-2 text-xs text-muted-foreground touch:text-xs">
           <PatientCode :id="group.patient.displayId" :village-code="group.patient.villageCode" :display-id="group.patient.displayId" />
           <span v-if="props.patient?.dateOfBirth">{{ calculateAge(props.patient.dateOfBirth) }} y{{ sex ? ` · ${sex}` : '' }}</span>
           <span>{{ orderCount }} {{ orderCount === 1 ? 'order' : 'orders' }} to dispense</span>
@@ -74,7 +74,7 @@ const sex = computed(() => (props.patient?.gender === 'female' ? 'F' : props.pat
           <li
             v-for="(diagnosis, index) in visit.diagnoses"
             :key="index"
-            class="border border-border bg-muted px-1.5 py-0.5 text-[0.6875rem] touch:text-xs"
+            class="border border-border bg-muted px-1.5 py-0.5 text-[0.8125rem] touch:text-xs"
           >
             <span v-if="diagnosis.category" class="font-semibold text-muted-foreground">{{ diagnosis.category }}: </span>{{ diagnosis.details }}
           </li>
@@ -124,7 +124,7 @@ const sex = computed(() => (props.patient?.gender === 'female' ? 'F' : props.pat
                 {{ order.medicationName }}
                 <span
                   v-if="order.isLowStock"
-                  class="inline-flex items-center border border-warning-border bg-warning-subtle px-1.5 py-0.5 text-[0.6875rem] font-semibold text-warning"
+                  class="inline-flex items-center border border-warning-border bg-warning-subtle px-1.5 py-0.5 text-[0.8125rem] font-semibold text-warning"
                 >Low stock</span>
               </span>
             </TableCell>
@@ -149,7 +149,7 @@ const sex = computed(() => (props.patient?.gender === 'female' ? 'F' : props.pat
             </TableCell>
             <TableCell data-label="Instructions" class="min-w-44 whitespace-normal">
               <p>{{ order.dosageInstructions }}</p>
-              <p v-if="props.orders.get(order.orderId)?.remarks" class="text-xs text-muted-foreground touch:text-[0.8125rem]">
+              <p v-if="props.orders.get(order.orderId)?.remarks" class="text-xs text-muted-foreground touch:text-xs">
                 <span class="font-semibold">Remarks:</span> {{ props.orders.get(order.orderId)?.remarks }}
               </p>
             </TableCell>

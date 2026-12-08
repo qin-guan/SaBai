@@ -47,6 +47,20 @@ export function toRegistrationFormValues(
   return values;
 }
 
+/** Nothing answered: the registration form's defaults, and the baseline a new patient's answers are sent against. */
+export function blankRegistrationFormValues(): RegistrationFormValues {
+  const values = {
+    registrationRemarks: "",
+    scoliosis: "",
+    pallor: null,
+  } as RegistrationFormValues;
+  for (const { flag, age } of ALL_PUBERTY_ITEMS) {
+    values[flag] = null;
+    values[age] = "";
+  }
+  return values;
+}
+
 type Patch = SaBaiAPIEndpointsPatientsUpdatePatchRequest;
 
 /**

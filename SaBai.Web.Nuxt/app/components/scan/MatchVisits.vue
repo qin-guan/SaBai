@@ -24,7 +24,7 @@ const visits = computed(() =>
     <li v-for="(visit, index) in visits" :key="visit.id" class="flex flex-col gap-1 border border-border px-2 py-1">
       <p class="flex min-w-0 items-center gap-2 text-xs touch:text-sm">
         <span class="size-2 shrink-0" :style="{ backgroundColor: visit.villageColorHex }" aria-hidden="true" />
-        <span class="truncate">#{{ visits.length - index }} · {{ formatVisitDate(visit.date) }} — {{ visit.villageName }}</span>
+        <span class="truncate">#{{ visits.length - index }} · {{ formatVisitDate(visit.date) }} · {{ visit.villageName }}</span>
       </p>
       <JourneyTracker :journey="visit.journey" :patient-id="props.patientId" :visit-id="visit.id" size="compact" />
     </li>

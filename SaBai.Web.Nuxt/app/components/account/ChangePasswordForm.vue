@@ -20,9 +20,9 @@ const change = useMutation({
     }),
   onSuccess: () => {
     form.value = { currentPassword: '', newPassword: '', confirm: '' }
-    toast.success('Password changed. Other devices have been signed out.')
+    toast.success('Password changed. Your other devices were signed out.')
   },
-  onError: err => toast.error(getApiErrorMessage(err, 'Unable to change password.')),
+  onError: err => toast.error(getApiErrorMessage(err, 'Couldn\'t change your password.')),
 })
 
 function submit() {
@@ -32,7 +32,7 @@ function submit() {
   if (form.value.newPassword.length < MIN_LENGTH)
     errors.value.newPassword = `Use at least ${MIN_LENGTH} characters.`
   else if (form.value.newPassword !== form.value.confirm)
-    errors.value.confirm = 'Passwords do not match.'
+    errors.value.confirm = 'The passwords don\'t match.'
   if (Object.keys(errors.value).length === 0)
     change.mutate()
 }

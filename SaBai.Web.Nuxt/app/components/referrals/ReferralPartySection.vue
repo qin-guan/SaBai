@@ -20,7 +20,7 @@ const checks = [
 <template>
   <div class="flex flex-col gap-3">
     <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
-      <FormField v-slot="{ id }" label="PN member on the run">
+      <FormField v-slot="{ id }" label="PN on the run">
         <NativeSelect :id="id" v-model="model.memberOnRunId">
           <NativeSelectOption value="">
             Not chosen
@@ -33,7 +33,7 @@ const checks = [
     </div>
 
     <FormField v-slot="{ id }" label="Results from the referral party">
-      <Textarea :id="id" v-model="model.referralPartyResults" :rows="3" placeholder="What the partner clinic found or did" />
+      <Textarea :id="id" v-model="model.referralPartyResults" :rows="3" placeholder="e.g. Echo done, review in 1 month" />
     </FormField>
 
     <fieldset class="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:gap-x-6">

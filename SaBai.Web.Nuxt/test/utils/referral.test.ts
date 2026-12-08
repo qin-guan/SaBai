@@ -69,8 +69,8 @@ describe('referral constants & options', () => {
     for (const opt of REFERRAL_STATE_OPTIONS) {
       expect(opt.label).toBe(REFERRAL_STATE_LABELS[opt.value])
     }
-    expect(REFERRAL_STATE_LABELS.CompletedSuccess).toBe('Completed (Success)')
-    expect(REFERRAL_STATE_LABELS.CompletedFailure).toBe('Completed (Failure)')
+    expect(REFERRAL_STATE_LABELS.CompletedSuccess).toBe('Completed (success)')
+    expect(REFERRAL_STATE_LABELS.CompletedFailure).toBe('Completed (failure)')
   })
 
   it('defines referral categories including AdvancedVision label hint', () => {
@@ -82,7 +82,7 @@ describe('referral constants & options', () => {
     expect(REFERRAL_CATEGORIES).toContain('Others')
 
     const advancedVisionOpt = REFERRAL_CATEGORY_OPTIONS.find(o => o.value === 'AdvancedVision')
-    expect(advancedVisionOpt?.label).toBe('AdvancedVision [Within clinic]')
+    expect(advancedVisionOpt?.label).toBe('Advanced vision (within clinic)')
   })
 
   it('returns valid badge classes for each state using clinical tokens', () => {
@@ -197,8 +197,8 @@ describe('referrals overhaul helpers', () => {
   })
 
   it('exposes labels for service classes and guardians contacted and max riels', () => {
-    expect(REFERRAL_SERVICE_CLASS_LABELS.ImagingDiagnostics).toBe('Imaging/Diagnostics')
-    expect(GUARDIANS_CONTACTED_LABELS.NotApplicable).toBe('Not Applicable')
+    expect(REFERRAL_SERVICE_CLASS_LABELS.ImagingDiagnostics).toBe('Imaging/diagnostics')
+    expect(GUARDIANS_CONTACTED_LABELS.NotApplicable).toBe('Not applicable')
     expect(MAX_RIELS).toBe(2_147_483_647)
   })
 })
@@ -254,7 +254,7 @@ describe('referral workflow form', () => {
     values.money.amountPaidRiels = '40000'
     values.party.presentAtReferralParty = true
     values.party.memberOnRunId = 'u1'
-    expect(referralStepSummary('booth', values, names)).toBe('Kantha Bopha, Chronic Management')
+    expect(referralStepSummary('booth', values, names)).toBe('Kantha Bopha, Chronic management')
     expect(referralStepSummary('money', values, names)).toBe('40,000 riels')
     expect(referralStepSummary('party', values, names)).toBe('Attended, Run by Sokha')
   })

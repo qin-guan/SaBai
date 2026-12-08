@@ -103,7 +103,7 @@ async function save() {
     editing.value = null
   }
   catch (e) {
-    toast.error(getApiErrorMessage(e, 'Failed to save the dental referral.'))
+    toast.error(getApiErrorMessage(e, "Couldn't save the dental referral."))
   }
 }
 </script>
@@ -111,7 +111,7 @@ async function save() {
 <template>
   <div class="flex flex-col gap-3">
     <p v-if="!props.dentalConsultId" class="text-xs text-muted-foreground touch:text-sm">
-      Save the dental consultation first. A referral belongs to the saved consultation.
+      Save the dental consult first, then add referrals.
     </p>
 
     <template v-else>
@@ -174,7 +174,7 @@ async function save() {
         </div>
         <div class="flex gap-2">
           <Button type="button" variant="success" :disabled="saving" @click="save">
-            {{ saving ? 'Saving…' : editing === 'new' ? 'Add Referral' : 'Save Referral' }}
+            {{ saving ? 'Saving…' : editing === 'new' ? 'Add referral' : 'Save referral' }}
           </Button>
           <Button type="button" variant="outline" :disabled="saving" @click="cancel">
             Cancel
@@ -182,8 +182,8 @@ async function save() {
         </div>
       </div>
 
-      <Button v-else variant="outline" class="self-start" @click="startAdd">
-        <PhPlus aria-hidden="true" /> Add Referral
+      <Button v-else variant="add" class="w-full" @click="startAdd">
+        <PhPlus aria-hidden="true" /> Add referral
       </Button>
     </template>
   </div>

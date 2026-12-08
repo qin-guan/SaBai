@@ -81,7 +81,7 @@ watch(
 )
 
 const fields = [
-  { key: 'pastMedicalHistory', label: 'Past Medical History' },
+  { key: 'pastMedicalHistory', label: 'Past medical history' },
   { key: 'consultation', label: 'Consultation' },
 ] as const
 const trailing = [
@@ -97,6 +97,7 @@ const trailing = [
     :title="`Previous consults from this visit (${consults.length})`"
     description="Earlier notes for this visit"
     collapsible
+    default-open
     :force-open="hasHighlightedConsult"
     collapse-key="previous-consults"
     flush
@@ -117,7 +118,7 @@ const trailing = [
             </p>
             <span
               v-if="consult.id === props.highlightConsultId"
-              class="border border-band-border bg-banner px-1.5 py-0.5 text-[0.6875rem] font-semibold text-chrome"
+              class="border border-band-border bg-banner px-1.5 py-0.5 text-[0.8125rem] font-semibold text-chrome"
             >
               Referred consult
             </span>
@@ -167,7 +168,7 @@ const trailing = [
             >
               Pharmacy queue →
             </NuxtLink>
-            <Button size="sm" variant="outline" type="button" :aria-label="`Add a medication order to the consult of ${formatVisitDate(consult.date)}`" @click="adding = consult.id">
+            <Button size="sm" variant="add" type="button" :aria-label="`Add a medication order to the consult from ${formatVisitDate(consult.date)}`" @click="adding = consult.id">
               <PhPlus aria-hidden="true" /> Add order
             </Button>
           </div>

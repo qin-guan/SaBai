@@ -37,7 +37,7 @@ export async function setPatientPhotoAndFace(patientId: string, dataUrl: string)
   }
   catch (error) {
     if (getApiErrorStatus(error) === 403)
-      return { enrolled: false, reason: getApiErrorMessage(error, 'Face recognition consent has not been granted for this patient.') }
+      return { enrolled: false, reason: getApiErrorMessage(error, "This patient hasn't given face recognition consent.") }
     throw error
   }
   return { enrolled: true }

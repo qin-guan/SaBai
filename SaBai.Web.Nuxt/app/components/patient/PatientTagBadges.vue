@@ -76,7 +76,7 @@ function toggle(tag: string) {
         >
           <Badge
             :variant="partitioned.hasHiddenSelected ? 'default' : 'outline'"
-            class="cursor-pointer px-1.5 font-mono text-[0.6875rem] tabular-nums transition-colors hover:bg-accent hover:text-accent-foreground"
+            class="cursor-pointer px-1.5 font-mono text-[0.8125rem] tabular-nums transition-colors hover:bg-accent hover:text-accent-foreground"
           >
             +{{ partitioned.hidden.length }}
           </Badge>
@@ -85,7 +85,7 @@ function toggle(tag: string) {
       <PopoverContent align="start" class="w-60 p-2" @click.stop>
         <div class="mb-1.5 flex items-center justify-between gap-2 text-xs font-semibold text-chrome">
           <span>Tags ({{ partitioned.ordered.length }})</span>
-          <span class="text-[0.6875rem] font-normal text-muted-foreground">Click to filter</span>
+          <span class="text-[0.8125rem] font-normal text-muted-foreground">Click to filter</span>
         </div>
         <div class="flex flex-wrap gap-1">
           <button

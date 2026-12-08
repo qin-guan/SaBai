@@ -135,7 +135,7 @@ async function save(dispense: boolean) {
     emit('close')
   }
   catch (err) {
-    serverError.value = getApiErrorMessage(err, dispense ? 'The order could not be dispensed.' : 'The batches could not be saved.')
+    serverError.value = getApiErrorMessage(err, dispense ? "Couldn't dispense the order." : "Couldn't save the batches.")
     // Someone else may have taken stock meanwhile: show the batches as they are now.
     refetch()
   }
@@ -151,12 +151,12 @@ useSaveShortcut(() => save(false))
     size="lg"
     @close="emit('close')"
   >
-    <StateMessage v-if="isPending" kind="loading" message="Loading the batches this order can be dispensed from…" />
+    <StateMessage v-if="isPending" kind="loading" message="Loading batches…" />
     <div v-else-if="isError || !options" class="flex flex-col items-start gap-2">
       <StateMessage
         kind="error"
         class="w-full"
-        :message="describeLoadError(error, 'The batches could not be loaded. Choosing a batch needs a connection; the order can still be dispensed from the batches already reserved.')"
+        :message="describeLoadError(error, 'Couldn\'t load the batches. You need a connection to choose a batch, but you can still dispense from the batches already reserved.')"
       />
       <Button variant="outline" size="sm" @click="refetch()">
         Try again
@@ -170,7 +170,7 @@ useSaveShortcut(() => save(false))
           <span v-if="!check.valid && check.total > 0" class="ml-1 text-xs font-medium text-warning touch:text-sm">· {{ check.message }}</span>
         </p>
         <Button variant="outline" size="sm" :disabled="isSystemDefault" data-reset-default @click="reset">
-          <PhArrowCounterClockwise aria-hidden="true" /> Reset to system default
+          <PhArrowCounterClockwise aria-hidden="true" /> Reset to default
         </Button>
       </div>
 
@@ -204,26 +204,26 @@ useSaveShortcut(() => save(false))
               <span class="text-muted-foreground">{{ batch.location }}</span>
               <span
                 v-if="(systemDefault[batch.stockId] ?? 0) > 0"
-                class="border border-border bg-muted px-1.5 text-[0.6875rem] font-semibold text-muted-foreground"
-              >System default</span>
+                class="border border-border bg-muted px-1.5 text-[0.8125rem] font-semibold text-muted-foreground"
+              >Default</span>
               <span
                 v-if="!batchUnavailableReason(batch)"
-                class="ml-auto text-xs font-semibold text-primary group-hover:underline touch:text-[0.8125rem]"
+                class="ml-auto text-xs font-semibold text-primary group-hover:underline touch:text-xs"
               >
                 {{ coversOrder(batch, quantity) ? `Use for all ${formatQuantity(quantity, unit)}` : `Take all ${formatQuantity(batch.maxQuantity, unit)}` }}
               </span>
             </span>
-            <span class="flex flex-wrap items-center gap-x-2 text-xs tabular-nums touch:text-[0.8125rem]">
+            <span class="flex flex-wrap items-center gap-x-2 text-xs tabular-nums touch:text-xs">
               <span :class="batch.isExpired ? 'font-semibold text-destructive' : expiryState(batch.expiry) === 'soon' ? 'font-semibold text-warning' : 'text-muted-foreground'">
                 {{ batch.isExpired ? 'Expired' : 'Expires' }} {{ formatExpiryDate(batch.expiry) }}
               </span>
               <span class="text-muted-foreground">· {{ formatQuantity(batch.quantity, unit) }} on hand</span>
               <span class="text-muted-foreground">· {{ formatQuantity(batch.maxQuantity, unit) }} free for this order</span>
             </span>
-            <span v-if="batchUnavailableReason(batch)" class="text-xs font-semibold text-destructive touch:text-[0.8125rem]">
+            <span v-if="batchUnavailableReason(batch)" class="text-xs font-semibold text-destructive touch:text-xs">
               {{ batchUnavailableReason(batch) }}
             </span>
-            <span v-else-if="batch.remarks" class="text-xs text-muted-foreground italic touch:text-[0.8125rem]">{{ batch.remarks }}</span>
+            <span v-else-if="batch.remarks" class="text-xs text-muted-foreground italic touch:text-xs">{{ batch.remarks }}</span>
           </button>
           <div class="flex justify-center gap-0.5 border-t border-border px-3 py-2 max-sm:items-center max-sm:gap-3 sm:flex-col sm:border-t-0 sm:border-l">
             <label :for="`take-${batch.stockId}`" class="text-xs font-semibold touch:text-sm">Take</label>
@@ -245,14 +245,14 @@ useSaveShortcut(() => save(false))
               data-take-quantity
               />
             </div>
-            <span :id="`take-${batch.stockId}-max`" class="text-[0.6875rem] tabular-nums touch:text-xs" :class="overLimit(batch) ? 'font-semibold text-destructive' : 'text-muted-foreground max-sm:sr-only'">
+            <span :id="`take-${batch.stockId}-max`" class="text-[0.8125rem] tabular-nums touch:text-xs" :class="overLimit(batch) ? 'font-semibold text-destructive' : 'text-muted-foreground max-sm:sr-only'">
               {{ batchUnavailableReason(batch) ? 'Not available' : `Up to ${formatQuantity(batch.maxQuantity, unit)}` }}
             </span>
           </div>
         </li>
       </ul>
       <p v-if="batches.length === 0" class="text-xs text-muted-foreground touch:text-sm" role="status">
-        There is no batch of this medication to choose from.
+        No batches of this medication to choose from.
       </p>
       <p v-if="isFetching" class="text-xs text-muted-foreground touch:text-sm" role="status">
         Refreshing the batches…

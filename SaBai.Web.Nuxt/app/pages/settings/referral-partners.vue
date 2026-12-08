@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/button'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import type { ReferralPartner } from '@/composables/useReferralPartners'
 
-useHead({ title: "Referral Partners · Sa'Bai" })
+useHead({ title: "Referral partners · Sa'Bai" })
 
 const { data: partners, isLoading, isError, error } = useReferralPartnersList()
 const deletePartner = useDeleteReferralPartner()
@@ -32,14 +32,14 @@ function close() {
 async function confirmDelete() {
   if (!active.value || deletePartner.isPending.value) return
   try {
-    notifySaved(await deletePartner.mutateAsync(active.value.id), 'Referral partner deleted')
+    notifySaved(await deletePartner.mutateAsync(active.value.id), 'Referral partner deleted.')
     close()
   }
   catch (err) {
     toast.error(
       getApiErrorMessage(
         err,
-        'Unable to delete referral partner. If referrals already reference this partner, deactivate it instead.',
+        'Couldn\'t delete the referral partner. If any referrals use it, deactivate it instead.',
       ),
     )
   }
@@ -49,22 +49,22 @@ async function confirmDelete() {
 <template>
   <div>
     <PageHeader
-      title="Referral Partners"
-      description="Manage partner clinics and hospitals for patient referrals."
-      :breadcrumbs="[{ label: 'Home', to: '/' }, { label: 'Settings', to: paths.settings() }, { label: 'Referral Partners' }]"
+      title="Referral partners"
+      description="Clinics and hospitals you refer patients to."
+      :breadcrumbs="[{ label: 'Home', to: '/' }, { label: 'Settings', to: paths.settings() }, { label: 'Referral partners' }]"
     >
       <template #actions>
         <Button @click="openEdit(null)">
-          <PhPlus aria-hidden="true" /> New Referral Partner
+          <PhPlus aria-hidden="true" /> New referral partner
         </Button>
       </template>
     </PageHeader>
 
     <AppPanel title="Referral partners" flush>
       <StateMessage v-if="isLoading" kind="loading" message="Loading referral partners..." />
-      <StateMessage v-else-if="isError && !partners" kind="error" :message="describeLoadError(error, 'Failed to load referral partners.')" />
+      <StateMessage v-else-if="isError && !partners" kind="error" :message="describeLoadError(error, 'Couldn\'t load referral partners.')" />
       <div v-else-if="!partners || partners.length === 0" class="px-3 py-10 text-center text-xs text-muted-foreground touch:text-sm" role="status">
-        No referral partners yet. Add a clinic or hospital to get started.
+        No referral partners yet. Add a clinic or hospital.
       </div>
       <Table v-else class="grid-table stack-table">
         <TableHeader>
@@ -110,20 +110,20 @@ async function confirmDelete() {
 
     <AppDialog
       v-if="mode === 'deleting' && active"
-      title="Confirm Deletion"
+      title="Delete referral partner?"
       size="sm"
       @close="close"
     >
       <p class="text-sm text-foreground">
-        Are you sure you want to delete <strong>{{ active.name }}</strong>?
+        Delete <strong>{{ active.name }}</strong>?
       </p>
       <p class="mt-2 text-xs text-muted-foreground">
-        Partners that are already referenced by referrals cannot be deleted — deactivate them instead.
+        You can't delete a partner that referrals already use. Deactivate it instead.
       </p>
       <template #footer>
         <Button variant="outline" @click="close">Cancel</Button>
         <Button variant="destructive" :disabled="deletePartner.isPending.value" @click="confirmDelete">
-          <PhTrash aria-hidden="true" /> {{ deletePartner.isPending.value ? 'Deleting...' : 'Confirm' }}
+          <PhTrash aria-hidden="true" /> {{ deletePartner.isPending.value ? 'Deleting...' : 'Delete partner' }}
         </Button>
       </template>
     </AppDialog>

@@ -79,7 +79,7 @@ async function readFile(event: Event) {
     text.value = (await file.text()).replace(/^﻿/, '')
   }
   catch {
-    toast.error('Could not read that file.')
+    toast.error('Couldn\'t read that file.')
   }
 }
 
@@ -120,10 +120,10 @@ const create = useMutation({
     const rowErrors = readBulkCreateRowErrors(err)
     if (rowErrors.size > 0) {
       serverErrors.value = rowErrors
-      toast.error('No accounts were created. Fix the marked rows and try again.')
+      toast.error('No accounts created. Fix the marked rows and try again.')
     }
     else {
-      toast.error(getApiErrorMessage(err, 'Unable to create the staff users.'))
+      toast.error(getApiErrorMessage(err, 'Couldn\'t create the staff users.'))
     }
   },
 })
@@ -142,7 +142,7 @@ async function copyCredentials() {
     toast.success('Usernames and passwords copied.')
   }
   catch {
-    toast.error('Could not copy. Download the file instead.')
+    toast.error('Couldn\'t copy. Download the file instead.')
   }
 }
 
@@ -163,7 +163,7 @@ function close() {
 
 <template>
   <AppDialog
-    :title="created ? 'Staff Users Created' : 'Add Many Staff Users'"
+    :title="created ? 'Staff users created' : 'Add many staff users'"
     size="xl"
     @close="close"
   >
@@ -171,8 +171,8 @@ function close() {
       <StateMessage
         :kind="closeBlocked && !credentialsSaved ? 'error' : 'warning'"
         :message="closeBlocked && !credentialsSaved
-          ? 'The passwords have not been copied or downloaded and cannot be shown again. Save them now, or close again to leave without them.'
-          : 'Copy or download these sign-in details now and hand them out. The passwords are not shown again; each person can change theirs under My Account.'"
+          ? 'You haven\'t copied or downloaded the passwords, and they can\'t be shown again. Save them now, or close again to leave without them.'
+          : 'Copy or download these sign-in details now and hand them out. You won\'t see the passwords again. Each person can change theirs in My account.'"
       />
       <div class="flex flex-wrap gap-2">
         <Button size="sm" variant="outline" @click="copyCredentials">
@@ -212,10 +212,10 @@ function close() {
 
     <form v-else id="staff-bulk-form" novalidate class="flex flex-col gap-3" @submit.prevent="submit">
       <p>
-        One person per line, pasted from a spreadsheet or typed as comma-separated values. Columns, in order:
+        One person per line. Paste from a spreadsheet or type values separated by commas. Columns, in order:
         <span class="font-mono">{{ STAFF_IMPORT_COLUMNS.join(', ') }}</span>.
         Only the username is required. Separate several roles or tags with <span class="font-mono">;</span>.
-        An empty password gets a random one, shown after the accounts are created.
+        Leave the password empty to get a random one. You'll see it after the accounts are created.
       </p>
       <div class="flex flex-wrap gap-2">
         <input ref="fileInput" type="file" accept=".csv,.tsv,.txt,text/csv,text/plain" class="sr-only" tabindex="-1" aria-hidden="true" @change="readFile">

@@ -70,7 +70,7 @@ async function submit() {
     notifySaved(outcome, `Split ${formatQuantity(props.stock.availableQuantity, unit.value)} of ${props.stock.brandName} into ${payload.length} batches.`)
   }
   catch (err) {
-    error.value = getApiErrorMessage(err, 'The batch could not be split.')
+    error.value = getApiErrorMessage(err, "Couldn't split the batch.")
   }
 }
 

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { PhCaretRight, PhNewspaper, PhSignOut, PhUserCircle } from '@phosphor-icons/vue'
+import { PhCaretRight, PhClockCounterClockwise, PhNewspaper, PhSignOut, PhUserCircle } from '@phosphor-icons/vue'
 import {
   Sidebar,
   SidebarContent,
@@ -53,6 +53,7 @@ watch(() => route.fullPath, () => {
 })
 
 const signOut = useSignOut()
+const { switchToClassic } = useDesignPreference()
 
 const versionConfig = useRuntimeConfig().public
 </script>
@@ -153,6 +154,12 @@ const versionConfig = useRuntimeConfig().public
           </SidebarMenuButton>
         </SidebarMenuItem>
         <SidebarMenuItem>
+          <SidebarMenuButton tooltip="Switch back to old design" @click="switchToClassic()">
+            <PhClockCounterClockwise aria-hidden="true" />
+            <span>Switch back to old design</span>
+          </SidebarMenuButton>
+        </SidebarMenuItem>
+        <SidebarMenuItem>
           <SidebarMenuButton tooltip="Sign out" @click="signOut">
             <PhSignOut aria-hidden="true" />
             <span>Sign out</span>
@@ -160,7 +167,7 @@ const versionConfig = useRuntimeConfig().public
         </SidebarMenuItem>
       </SidebarMenu>
       <p
-        class="px-2 pb-1 text-[10px] leading-none text-muted-foreground select-all group-data-[collapsible=icon]:hidden"
+        class="px-2 pb-1 text-[0.75rem] leading-none text-muted-foreground select-all group-data-[collapsible=icon]:hidden"
         :title="appVersionTitle(versionConfig)"
         data-testid="app-version"
       >

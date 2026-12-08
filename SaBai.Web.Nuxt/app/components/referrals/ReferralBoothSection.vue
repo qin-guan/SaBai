@@ -48,7 +48,7 @@ const partnerOptions = computed(() =>
         </NativeSelect>
       </FormField>
 
-      <FormField v-slot="{ id }" label="PN member in charge">
+      <FormField v-slot="{ id }" label="PN in charge">
         <NativeSelect :id="id" v-model="model.memberInChargeId">
           <NativeSelectOption value="">
             Not chosen
@@ -61,7 +61,7 @@ const partnerOptions = computed(() =>
 
       <div class="flex flex-col justify-end gap-1 sm:pb-1.5">
         <p v-if="props.isAdult" class="text-xs text-muted-foreground touch:text-sm">
-          Guardians: not needed, the patient is an adult.
+          The patient is an adult, so no need to contact guardians.
         </p>
         <div v-else class="flex items-center gap-2">
           <Checkbox
@@ -75,7 +75,7 @@ const partnerOptions = computed(() =>
     </div>
 
     <FormField v-slot="{ id }" label="Description of service">
-      <Textarea :id="id" v-model="model.descriptionOfService" :rows="2" placeholder="What the patient is being referred for, e.g. cardiology review and echo" />
+      <Textarea :id="id" v-model="model.descriptionOfService" :rows="2" placeholder="e.g. Cardiology review and echo" />
     </FormField>
     <FormField v-slot="{ id }" label="Patient summary from screening">
       <Textarea :id="id" v-model="model.patientSummaryFromScreening" :rows="2" />

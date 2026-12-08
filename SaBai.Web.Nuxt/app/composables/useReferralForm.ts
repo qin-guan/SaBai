@@ -117,7 +117,7 @@ export function useReferralForm(referral: Ref<ReferralDetail | undefined>, formE
     }
     // Saved steps stay saved; failed ones keep their edits for another try.
     for (const { step, error } of failed)
-      toast.error(`${REFERRAL_PART_LABELS[step]} not saved: ${getApiErrorMessage(error, 'the server did not accept it. Try again.')}`)
+      toast.error(`${REFERRAL_PART_LABELS[step]} not saved: ${getApiErrorMessage(error, "the server didn't accept it. Try again.")}`)
   }
 
   /** Puts every step back to what is saved. */

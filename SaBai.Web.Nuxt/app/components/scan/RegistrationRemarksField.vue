@@ -14,7 +14,7 @@ withDefaults(defineProps<{ disabled?: boolean, rows?: number }>(), { disabled: f
   <FormField
     v-slot="{ id, describedby }"
     label="Registration remarks"
-    :hint="`${model.length}/${REGISTRATION_REMARKS_MAX_LENGTH}. Optional notes from registration, saved on this visit.`"
+    :hint="`${model.length}/${REGISTRATION_REMARKS_MAX_LENGTH}. Optional. Saved on this visit.`"
   >
     <Textarea
       :id="id"
@@ -23,7 +23,7 @@ withDefaults(defineProps<{ disabled?: boolean, rows?: number }>(), { disabled: f
       :disabled="disabled"
       :maxlength="REGISTRATION_REMARKS_MAX_LENGTH"
       :aria-describedby="describedby"
-      placeholder="Optional notes from registration"
+      placeholder="e.g. Came with grandmother"
     />
   </FormField>
 </template>

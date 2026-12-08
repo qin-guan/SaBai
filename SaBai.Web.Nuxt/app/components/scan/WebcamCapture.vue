@@ -94,7 +94,8 @@ function capture() {
   canvas.width = el.videoWidth
   canvas.height = el.videoHeight
   canvas.getContext('2d')?.drawImage(el, 0, 0)
-  image.value = canvas.toDataURL('image/jpeg', 1)
+  // Quality 1 makes a file several times larger for no visible gain.
+  image.value = canvas.toDataURL('image/jpeg', 0.85)
 }
 
 // Keyboard: C captures, R / T opens the camera or retakes.
@@ -144,7 +145,7 @@ useKeyShortcut('t', openCamera, { enabled: () => !cameraIsOpen.value && !image.v
       <span
         v-if="cameraIsOpen && props.headGuide && cameraReady"
         class="pointer-events-none absolute inset-x-0 top-1 text-center text-xs text-white drop-shadow touch:text-sm"
-      >Fit your face inside the oval</span>
+      >Fit the face inside the oval</span>
       <span
         v-if="cameraIsOpen && !cameraReady && !cameraError"
         class="absolute inset-x-0 bottom-0 bg-black/60 px-2 py-1 text-center text-xs text-white touch:text-sm"
@@ -158,10 +159,10 @@ useKeyShortcut('t', openCamera, { enabled: () => !cameraIsOpen.value && !image.v
 
     <div class="flex flex-wrap items-center justify-center gap-2">
       <template v-if="cameraIsOpen">
-        <Button variant="success" :disabled="!cameraReady" @click="capture">
+        <Button variant="success" size="lg" :disabled="!cameraReady" @click="capture">
           <PhCamera aria-hidden="true" /> Capture <ShortcutHint class="hidden kb:inline-flex" keys="C" />
         </Button>
-        <Button variant="outline" aria-label="Switch camera" :disabled="!cameraReady && !cameraError" @click="switchCamera">
+        <Button variant="outline" size="icon-lg" aria-label="Switch camera" :disabled="!cameraReady && !cameraError" @click="switchCamera">
           <PhCameraRotate aria-hidden="true" />
         </Button>
         <!-- No cancel before a photo exists: there is nothing to go back to. -->
@@ -169,15 +170,15 @@ useKeyShortcut('t', openCamera, { enabled: () => !cameraIsOpen.value && !image.v
           <PhX aria-hidden="true" /> Cancel
         </Button>
       </template>
-      <Button v-else-if="!image" variant="success" @click="openCamera">
-        <PhCamera aria-hidden="true" /> Take Photo <ShortcutHint class="hidden kb:inline-flex" keys="T" />
+      <Button v-else-if="!image" variant="success" size="lg" @click="openCamera">
+        <PhCamera aria-hidden="true" /> Take photo <ShortcutHint class="hidden kb:inline-flex" keys="T" />
       </Button>
       <Button
         v-else
         variant="destructive"
         @click="() => { openCamera(); image = null }"
       >
-        <PhCameraRotate aria-hidden="true" /> Retake Photo <ShortcutHint class="hidden kb:inline-flex" keys="R" />
+        <PhCameraRotate aria-hidden="true" /> Retake photo <ShortcutHint class="hidden kb:inline-flex" keys="R" />
       </Button>
     </div>
   </div>

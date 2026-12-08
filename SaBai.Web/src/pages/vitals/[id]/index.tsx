@@ -512,14 +512,7 @@ function VitalsForm({
         </div>
       </FormSection>
 
-      {/* Urinalysis */}
-      <FormSection title="Urinalysis" description="Urine test findings.">
-        <RHFTextArea
-          name="urineTest"
-          label="Urinalysis Diagnostics (Leukocytes, Nitrites, Protein notes)"
-          rows={3}
-        />
-      </FormSection>
+      {/* Urinalysis is hidden; a saved urine test is still loaded and kept. */}
 
       {/* Additional remarks */}
       <FormSection

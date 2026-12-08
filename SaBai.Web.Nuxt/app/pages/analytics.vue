@@ -22,7 +22,7 @@ const { data, isLoading, isError, error, isFetching } = useDailyAnalytics(range,
     <StateMessage
       v-if="isError && !data"
       kind="error"
-      :message="describeLoadError(error, 'Unable to load analytics. Only admin, member, doctor and auditor accounts can open this page.')"
+      :message="describeLoadError(error, 'Couldn\'t load analytics. Only admin, member, doctor and auditor accounts can open this page.')"
     />
     <StateMessage v-else-if="isLoading || !data" kind="loading" message="Loading analytics..." />
     <div v-else :aria-busy="isFetching" :class="isFetching && 'opacity-60'">

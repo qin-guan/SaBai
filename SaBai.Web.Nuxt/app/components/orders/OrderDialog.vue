@@ -47,7 +47,7 @@ const quantityUnitLabel = computed(() => quantityUnit(selected.value?.unit, form
 
 function validate() {
   const next: Record<string, string | null> = {}
-  if (!form.value.ingredientId) next.ingredientId = 'Please select a medication'
+  if (!form.value.ingredientId) next.ingredientId = 'Choose a medication'
   else if (selected.value?.outOfStock) next.ingredientId = `${selected.value.name} is out of stock`
   next.quantity = orderQuantityError(form.value.quantity, selected.value)
   if (!form.value.dosageInstructions.trim()) next.dosageInstructions = 'Dosage instructions are required'
@@ -76,7 +76,7 @@ async function save() {
         remarks: remarks !== (order.remarks ?? null) ? remarks : undefined,
       }
       if (Object.values(changes).every(v => v === undefined)) {
-        serverError.value = 'Nothing has changed.'
+        serverError.value = "You haven't changed anything."
         return
       }
       const outcome = await updateOrderMutation.mutateAsync({
@@ -108,7 +108,7 @@ async function save() {
     emit('close')
   }
   catch (error) {
-    serverError.value = getApiErrorMessage(error, isEdit.value ? 'Failed to update the order.' : 'Failed to place the order.')
+    serverError.value = getApiErrorMessage(error, isEdit.value ? "Couldn't update the order." : "Couldn't place the order.")
   }
 }
 
@@ -118,7 +118,7 @@ useSaveShortcut(save)
 <template>
   <AppDialog
     :title="isEdit ? 'Change order' : 'Add medication order'"
-    :description="isEdit ? 'Only a pending order can be changed. A new quantity or medication reserves stock again.' : 'Stock is reserved for the order as soon as it is placed.'"
+    :description="isEdit ? 'A new quantity or medication reserves stock again.' : 'Stock is reserved as soon as you place the order.'"
     size="md"
     @close="emit('close')"
   >
@@ -131,7 +131,7 @@ useSaveShortcut(save)
         <PhWarningOctagon class="mt-px size-3.5 shrink-0" aria-hidden="true" />
         {{ serverError }}
       </div>
-      <StateMessage v-if="!availability.data.value && availability.isError.value" kind="error" :message="describeLoadError(availability.error.value, 'Could not load the medication list.')" />
+      <StateMessage v-if="!availability.data.value && availability.isError.value" kind="error" :message="describeLoadError(availability.error.value, 'Couldn\'t load the medication list.')" />
       <div class="grid grid-cols-1 gap-2 sm:grid-cols-[1fr_11rem]">
         <FormField v-slot="{ id, describedby, invalid }" label="Medication (active ingredient)" required :error="errors.ingredientId">
           <IngredientPicker
@@ -166,7 +166,7 @@ useSaveShortcut(save)
         />
       </FormField>
       <FormField v-slot="{ id }" label="Order remarks">
-        <Input :id="id" v-model="form.remarks" placeholder="Optional notes for the pharmacist..." />
+        <Input :id="id" v-model="form.remarks" placeholder="e.g. Patient prefers syrup" />
       </FormField>
     </form>
     <template #footer>

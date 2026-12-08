@@ -1,4 +1,4 @@
-import { isBelowP3Months } from "./growthPercentile";
+import { ageInMonths, isBelowP3Months } from "./growthPercentile";
 import { classifyBloodPressure, FEVER_THRESHOLD_C, isFever } from "./vitals";
 
 /*
@@ -7,9 +7,27 @@ import { classifyBloodPressure, FEVER_THRESHOLD_C, isFever } from "./vitals";
  * field, so it cannot appear here.
  */
 
+export type FlagSeverity = "critical" | "warning";
+
+/** Vitals-summary cells a flag can mark (the blood pressure cell shows both readings). */
+export type FlagVitalsField =
+  | "height"
+  | "weight"
+  | "bloodPressure"
+  | "temperature"
+  | "hemocueCount"
+  | "bloodGlucoseFasting"
+  | "bloodGlucoseNonFasting"
+  | "hba1c"
+  | "diabetesMellitus";
+
 export interface ClinicalFlag {
   /** Short name shown on the tag. */
   label: string;
+  /** Critical findings get the red band, the rest the amber one. */
+  severity: FlagSeverity;
+  /** Severity per vitals cell the flag points at, so the summary can mark exactly those. */
+  fields?: Partial<Record<FlagVitalsField, FlagSeverity>>;
   /** Why it was flagged (the reading or note), shown beside the name. */
   detail?: string;
 }
@@ -40,6 +58,23 @@ export interface FlagContext {
   ageMonths?: number;
 }
 
+/*
+ * Limits at which a finding is critical (red) instead of a warning (amber).
+ * For clinician review: anything flagged but not past these stays amber.
+ */
+export const CRITICAL_THRESHOLDS = {
+  /** Hypertensive crisis: systolic at or above, or diastolic at or above (mmHg). */
+  hypertensiveCrisis: { systolic: 180, diastolic: 120 },
+  /** Hypotension is critical on systolic at or below this (mmHg); a low diastolic alone is a warning. */
+  hypotensionSystolic: 90,
+  /** Any fasting or non-fasting glucose reading at or above this (mmol/L). */
+  glucose: 16.7,
+  /** WHO severe anaemia: haemoglobin below this (g/dL), under 5 years and 5 or older. */
+  severeAnaemia: { under5: 7, from5: 8 },
+  /** Fever at or above this (°C). */
+  fever: 39.0,
+} as const;
+
 export const DIABETES_THRESHOLDS = { fasting: 7, nonFasting: 11.1, hba1c: 6.5 } as const;
 
 /** Haemoglobin below this (g/dL) is flagged as low: WHO anaemia limits by age and sex. */
@@ -57,6 +92,32 @@ export function hasScoliosis(note: string | null | undefined): boolean {
   return !/^(none|normal|no|nil|nad|n\/?a|nothing|not seen|absent|negative|-)$/.test(text);
 }
 
+/** Age in whole years at the visit (the anaemia limits depend on it). */
+export function ageAtVisit(dateOfBirth: string | Date, visitDate: string | Date): number {
+  const ms = new Date(visitDate).getTime() - new Date(dateOfBirth).getTime();
+  return Math.floor(ms / (365.25 * 24 * 60 * 60 * 1000));
+}
+
+/** Flag context for a patient at a visit; shared by the alert band and the vitals summary. */
+export function flagContextFor(patient: { dateOfBirth: string; gender: string }, visitDate: string | Date): FlagContext {
+  return {
+    age: ageAtVisit(patient.dateOfBirth, visitDate),
+    gender: patient.gender,
+    ageMonths: ageInMonths(patient.dateOfBirth, visitDate),
+  };
+}
+
+/** Vitals cells to mark, with the worst severity among the flags that point at each. */
+export function flaggedVitalFields(flags: ClinicalFlag[]): Partial<Record<FlagVitalsField, FlagSeverity>> {
+  const marked: Partial<Record<FlagVitalsField, FlagSeverity>> = {};
+  for (const flag of flags) {
+    for (const [field, severity] of Object.entries(flag.fields ?? {}) as [FlagVitalsField, FlagSeverity][]) {
+      if (marked[field] !== "critical") marked[field] = severity;
+    }
+  }
+  return marked;
+}
+
 export function clinicalFlags(
   vitals: FlagVitals | null | undefined,
   child: FlagChildVitals | null | undefined,
@@ -64,8 +125,8 @@ export function clinicalFlags(
 ): ClinicalFlag[] {
   const flags: ClinicalFlag[] = [];
 
-  if (child?.pallor === true) flags.push({ label: "Pallor" });
-  if (hasScoliosis(child?.scoliosis)) flags.push({ label: "Scoliosis", detail: child!.scoliosis!.trim() });
+  if (child?.pallor === true) flags.push({ label: "Pallor", severity: "warning" });
+  if (hasScoliosis(child?.scoliosis)) flags.push({ label: "Scoliosis", severity: "warning", detail: child!.scoliosis!.trim() });
 
   if (vitals) {
     const { systolic, diastolic } = vitals;
@@ -73,32 +134,57 @@ export function clinicalFlags(
       const status = classifyBloodPressure(systolic, diastolic);
       if (status) {
         const label = { HTN: "High blood pressure", "Pre-HTN": "Raised blood pressure", Hypotension: "Hypotension" }[status];
-        flags.push({ label, detail: `${systolic}/${diastolic} mmHg` });
+        const { hypertensiveCrisis, hypotensionSystolic } = CRITICAL_THRESHOLDS;
+        const critical =
+          status === "Hypotension"
+            ? systolic <= hypotensionSystolic
+            : systolic >= hypertensiveCrisis.systolic || diastolic >= hypertensiveCrisis.diastolic;
+        const severity: FlagSeverity = critical ? "critical" : "warning";
+        flags.push({ label, severity, fields: { bloodPressure: severity }, detail: `${systolic}/${diastolic} mmHg` });
       }
     }
 
     const glucose: string[] = [];
-    if (vitals.bloodGlucoseFasting != null && vitals.bloodGlucoseFasting >= DIABETES_THRESHOLDS.fasting)
+    const glucoseFields: Partial<Record<FlagVitalsField, FlagSeverity>> = {};
+    const glucoseSeverity = (reading: number): FlagSeverity => (reading >= CRITICAL_THRESHOLDS.glucose ? "critical" : "warning");
+    if (vitals.bloodGlucoseFasting != null && vitals.bloodGlucoseFasting >= DIABETES_THRESHOLDS.fasting) {
       glucose.push(`fasting glucose ${vitals.bloodGlucoseFasting} mmol/L`);
-    if (vitals.bloodGlucoseNonFasting != null && vitals.bloodGlucoseNonFasting >= DIABETES_THRESHOLDS.nonFasting)
+      glucoseFields.bloodGlucoseFasting = glucoseSeverity(vitals.bloodGlucoseFasting);
+    }
+    if (vitals.bloodGlucoseNonFasting != null && vitals.bloodGlucoseNonFasting >= DIABETES_THRESHOLDS.nonFasting) {
       glucose.push(`non-fasting glucose ${vitals.bloodGlucoseNonFasting} mmol/L`);
-    if (vitals.hba1c != null && vitals.hba1c >= DIABETES_THRESHOLDS.hba1c) glucose.push(`HbA1c ${vitals.hba1c}%`);
-    if (vitals.diabetesMellitus === true) flags.push({ label: "Diabetes", detail: "known history" });
-    if (glucose.length) flags.push({ label: "High blood glucose", detail: glucose.join(", ") });
+      glucoseFields.bloodGlucoseNonFasting = glucoseSeverity(vitals.bloodGlucoseNonFasting);
+    }
+    if (vitals.hba1c != null && vitals.hba1c >= DIABETES_THRESHOLDS.hba1c) {
+      glucose.push(`HbA1c ${vitals.hba1c}%`);
+      glucoseFields.hba1c = "warning";
+    }
+    if (vitals.diabetesMellitus === true)
+      flags.push({ label: "Diabetes", severity: "warning", fields: { diabetesMellitus: "warning" }, detail: "known history" });
+    if (glucose.length) {
+      // Only a glucose reading can make this critical; HbA1c alone stays a warning.
+      const critical = Object.values(glucoseFields).includes("critical");
+      flags.push({ label: "High blood glucose", severity: critical ? "critical" : "warning", fields: glucoseFields, detail: glucose.join(", ") });
+    }
 
     const hbLimit = lowHemoglobinLimit(context);
-    if (vitals.hemocueCount != null && vitals.hemocueCount < hbLimit)
-      flags.push({ label: "Low haemoglobin", detail: `${vitals.hemocueCount} g/dL (below ${hbLimit})` });
-    if (isFever(vitals.temperature))
-      flags.push({ label: "Fever", detail: `${vitals.temperature} °C (above ${FEVER_THRESHOLD_C})` });
+    if (vitals.hemocueCount != null && vitals.hemocueCount < hbLimit) {
+      const severeLimit = context.age < 5 ? CRITICAL_THRESHOLDS.severeAnaemia.under5 : CRITICAL_THRESHOLDS.severeAnaemia.from5;
+      const severity: FlagSeverity = vitals.hemocueCount < severeLimit ? "critical" : "warning";
+      flags.push({ label: "Low haemoglobin", severity, fields: { hemocueCount: severity }, detail: `${vitals.hemocueCount} g/dL (below ${hbLimit})` });
+    }
+    if (isFever(vitals.temperature)) {
+      const severity: FlagSeverity = vitals.temperature! >= CRITICAL_THRESHOLDS.fever ? "critical" : "warning";
+      flags.push({ label: "Fever", severity, fields: { temperature: severity }, detail: `${vitals.temperature} °C (above ${FEVER_THRESHOLD_C})` });
+    }
 
     // CDC 2000 3rd percentile for age and sex (children and teens only; sex is male or female on the chart).
     if (context.ageMonths !== undefined) {
       const sex = context.gender === "female" ? "female" : "male";
       if (isBelowP3Months("height", sex, context.ageMonths, vitals.height))
-        flags.push({ label: "Low height", detail: `${vitals.height} cm, below CDC 3rd percentile` });
+        flags.push({ label: "Low height", severity: "warning", fields: { height: "warning" }, detail: `${vitals.height} cm, below CDC 3rd percentile` });
       if (isBelowP3Months("weight", sex, context.ageMonths, vitals.weight))
-        flags.push({ label: "Low weight", detail: `${vitals.weight} kg, below CDC 3rd percentile` });
+        flags.push({ label: "Low weight", severity: "warning", fields: { weight: "warning" }, detail: `${vitals.weight} kg, below CDC 3rd percentile` });
     }
   }
   return flags;

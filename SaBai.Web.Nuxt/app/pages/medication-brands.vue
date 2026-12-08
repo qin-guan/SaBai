@@ -4,7 +4,7 @@ import { Button } from '@/components/ui/button'
 import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select'
 import { Table, TableBody, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 
-useHead({ title: "Medication Brands · Sa'Bai" })
+useHead({ title: "Medication brands · Sa'Bai" })
 
 /** The Brands tab of the Stock screen: every brand with its active ingredient and what is in stock of it. */
 const { data: brands, isPending, isError, error } = useMedicationBrands()
@@ -85,14 +85,14 @@ function clearFilters() {
     </template>
 
     <section aria-label="Brands" class="border border-border bg-card">
-      <StateMessage v-if="!brands && isError" kind="error" :message="describeLoadError(error, 'The brands could not be loaded. Check the connection and reload.')" />
+      <StateMessage v-if="!brands && isError" kind="error" :message="describeLoadError(error, 'Couldn\'t load the brands. Check the connection and reload.')" />
       <StateMessage v-else-if="!brands && isPending" kind="loading" message="Loading brands…" />
       <div v-else-if="!brands || brands.length === 0" class="flex flex-col items-center gap-2 px-3 py-10 text-center" role="status">
         <p class="font-semibold">
           No brands yet
         </p>
         <p class="text-xs text-muted-foreground touch:text-sm">
-          Add the brands each active ingredient is stocked as; batches are added per brand.
+          Add the brands each active ingredient comes in. Then add batches for each brand.
         </p>
         <Button size="sm" :disabled="ingredientsLoading" @click="adding = true">
           <PhPlus aria-hidden="true" /> Add brand

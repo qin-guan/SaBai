@@ -86,7 +86,7 @@ export function usePatientEditForm(
       return false
     }
     if (Object.keys(registrationFormErrors.value).length) {
-      toast.error('Please check the puberty ages before saving.')
+      toast.error('Check the puberty ages before you save.')
       focusFirstInvalid(formEl.value)
       return false
     }
@@ -118,10 +118,10 @@ export function usePatientEditForm(
       toast.error(
         status === 409 && registration
           // Registration details are kept on the patient's earliest visit, so a patient with no visit cannot take them.
-          ? `${getApiErrorMessage(error, 'The patient has no visit yet.')} The registration details need a visit: start a visit for this patient first, or clear the registration fields. Nothing was saved.`
+          ? `${getApiErrorMessage(error, 'The patient has no visit yet.')} Nothing was saved. Registration details need a visit. Start a visit for this patient first, or clear the registration fields.`
           : status === 409 || status === 412
-            ? getApiErrorMessage(error, 'Failed to update patient. Please try again.')
-            : 'Failed to update patient. Please try again.',
+            ? getApiErrorMessage(error, "Couldn't update the patient. Try again.")
+            : "Couldn't update the patient. Try again.",
       )
       return false
     }
@@ -129,7 +129,7 @@ export function usePatientEditForm(
     if (newPhoto.value) {
       // The photo and face enrolment need the server, and the patient must exist there.
       if (outcome.queued || !isOnline.value) {
-        toast.warning('Patient details are saved, but the photo and face enrolment need a connection. Add the photo again once online.')
+        toast.warning("Patient details saved. The photo and face enrolment need a connection, so add the photo again when you're online.")
       }
       else {
         try {
@@ -137,11 +137,11 @@ export function usePatientEditForm(
           queryClient.invalidateQueries({ queryKey: queryKeys.patientPhoto(id) })
           queryClient.invalidateQueries({ queryKey: queryKeys.patients() })
           if (!face.enrolled)
-            toast.warning(`Photo saved, but the face was not enrolled: ${face.reason}`, { description: FACE_CONSENT_HINT })
+            toast.warning(`Photo saved, but the face wasn't enrolled: ${face.reason}`, { description: FACE_CONSENT_HINT })
         }
         catch (error) {
           console.error('Error saving patient photo/face:', error)
-          toast.error(getApiErrorMessage(error, 'Patient updated, but the photo or face could not be saved.'))
+          toast.error(getApiErrorMessage(error, "Patient saved, but couldn't save the photo or face."))
         }
       }
       newPhoto.value = null
@@ -150,7 +150,7 @@ export function usePatientEditForm(
     baseline.value = JSON.stringify(form.value)
     saved.value = { ...form.value.registration }
     draft.clear(form.value)
-    notifySaved(outcome, 'Patient details updated successfully!')
+    notifySaved(outcome, 'Patient details saved.')
     return true
   }
 

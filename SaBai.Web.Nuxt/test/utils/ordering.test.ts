@@ -80,7 +80,7 @@ describe("orderQuantityError", () => {
   it("caps the quantity at what is available", () => {
     expect(orderQuantityError("5", option)).toBeNull();
     expect(orderQuantityError("6", option)).toBe("Only 5 tablets available");
-    expect(orderQuantityError("1", { remaining: 0, unit: "tablet" })).toBe("Out of stock: choose another medication");
+    expect(orderQuantityError("1", { remaining: 0, unit: "tablet" })).toBe("Out of stock. Choose another medication.");
   });
 });
 

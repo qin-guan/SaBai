@@ -65,12 +65,12 @@ const label = computed(() => `${props.item.brandName} at ${props.item.location}`
         <span>{{ formatExpiryDate(item.expiry) }}</span>
         <span
           v-if="expiry === 'expired'"
-          class="inline-flex items-center border border-destructive/40 bg-destructive-subtle px-1.5 py-0.5 text-[0.6875rem] font-semibold text-destructive"
+          class="inline-flex items-center border border-destructive/40 bg-destructive-subtle px-1.5 py-0.5 text-[0.8125rem] font-semibold text-destructive"
           :title="expiryText"
         >Expired</span>
         <span
           v-else-if="expiry === 'soon'"
-          class="inline-flex items-center border border-warning-border bg-warning-subtle px-1.5 py-0.5 text-[0.6875rem] font-semibold text-warning"
+          class="inline-flex items-center border border-warning-border bg-warning-subtle px-1.5 py-0.5 text-[0.8125rem] font-semibold text-warning"
         >{{ expiryText.replace('Expires ', '') }}</span>
       </span>
     </TableCell>
@@ -114,7 +114,7 @@ const label = computed(() => `${props.item.brandName} at ${props.item.location}`
               <PhArrowsSplit aria-hidden="true" />
               <span class="flex flex-col">
                 <span>Split batch</span>
-                <span v-if="!canSplit" class="text-[0.6875rem] text-muted-foreground">All of it is reserved</span>
+                <span v-if="!canSplit" class="text-[0.8125rem] text-muted-foreground">All of it is reserved</span>
               </span>
             </DropdownMenuItem>
           </DropdownMenuContent>

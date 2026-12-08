@@ -73,6 +73,17 @@ export function hasDrugAllergy(drugAllergy: string | null | undefined) {
   return !!value && !/^(nil|nkda|none|no|-|n\/a|na|គ្មាន|មិនមាន|ទេ|គ្មានអាឡែស៊ី)$/i.test(value);
 }
 
+/** Stored as the drug allergy when staff record that the patient has none (read as "no allergy" by `hasDrugAllergy`). */
+export const NO_KNOWN_DRUG_ALLERGIES = "NKDA";
+
+export type DrugAllergyAnswer = "" | "none" | "has";
+
+/** Which answer a stored drug allergy is: not asked yet, explicitly none, or a list of allergies. */
+export function drugAllergyAnswer(drugAllergy: string | null | undefined): DrugAllergyAnswer {
+  if (!cleanKhmerText(drugAllergy)) return "";
+  return hasDrugAllergy(drugAllergy) ? "has" : "none";
+}
+
 export const RECENT_VISIT_MS = 24 * 60 * 60_000;
 
 /**

@@ -30,9 +30,9 @@ const tabs = computed(() => [
 ] as const)
 
 const descriptions = {
-  stock: 'Every batch on the shelves, by active ingredient and brand, with what is reserved for pending orders.',
-  brands: 'The brands each active ingredient is stocked as.',
-  ingredients: 'What doctors order by: the unit it is counted in and the level below which it is flagged as low.',
+  stock: 'Every batch by active ingredient and brand, and what is reserved for pending orders.',
+  brands: 'The brands each active ingredient comes in.',
+  ingredients: 'What doctors order, the unit it is counted in and its low-stock level.',
 }
 
 /** Esc clears a typed search first; with an empty box it does what it does everywhere (go back). */
@@ -64,7 +64,7 @@ const current = computed(() => tabs.value.find(t => t.key === props.tab)!)
           v-for="t in tabs"
           :key="t.key"
           :to="t.to"
-          class="flex h-9 min-w-0 items-center justify-center gap-1.5 border-r border-band-border px-3 text-[0.8125rem] font-bold text-chrome hover:bg-accent focus-visible:bg-accent focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring max-sm:flex-1 max-sm:px-1.5 touch:h-11 touch:text-sm"
+          class="flex h-9 min-w-0 items-center justify-center gap-1.5 border-r border-band-border px-3 text-xs font-bold text-chrome hover:bg-accent focus-visible:bg-accent focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring max-sm:flex-1 max-sm:px-1.5 touch:h-11 touch:text-sm"
           :class="t.key === props.tab && 'bg-card shadow-[inset_0_3px_0_var(--color-primary)] hover:bg-card'"
           :aria-current="t.key === props.tab ? 'page' : undefined"
           :data-stock-tab="t.key"

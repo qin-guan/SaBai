@@ -135,7 +135,7 @@ describe('referralBills helpers', () => {
     const csv = buildReferralBillsCsv([bill], lookup)
     const lines = csv.split('\r\n')
     expect(lines).toHaveLength(2)
-    expect(lines[0]).toContain('PN Member Who Paid,Amount USD,Amount KHR')
+    expect(lines[0]).toContain('PN Who Paid,Amount USD,Amount KHR')
     expect(lines[1]).toContain('"Chan, ""Sokha"""')
     expect(lines[1]).toContain('Siem Reap Hospital,Dara,12.50,40000')
 

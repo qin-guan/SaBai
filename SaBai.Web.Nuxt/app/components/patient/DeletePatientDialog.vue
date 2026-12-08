@@ -16,11 +16,11 @@ async function confirm() {
   serverError.value = null
   try {
     await deletePatient.mutateAsync(props.patientId)
-    toast.success(`${props.name} was deleted.`, { description: 'An admin can restore them from Settings → Deleted patients.' })
+    toast.success(`${props.name} deleted.`, { description: 'An admin can restore them from Settings → Deleted patients.' })
     emit('deleted')
   }
   catch (error) {
-    serverError.value = getApiErrorMessage(error, 'Failed to delete the patient. Deleting needs a connection.')
+    serverError.value = getApiErrorMessage(error, 'Couldn\'t delete the patient. Deleting needs a connection.')
   }
 }
 </script>
@@ -31,7 +31,7 @@ async function confirm() {
       <span class="font-semibold">{{ props.name }}</span> and all their visits will be hidden from every list and search.
     </p>
     <p class="mt-2 text-xs text-muted-foreground touch:text-sm">
-      Nothing is erased: their records, photo and face are kept, and an admin can restore them from Settings → Deleted patients.
+      Nothing is erased. Their records, photo and face are kept, and an admin can restore them from Settings → Deleted patients.
     </p>
     <FormErrorNote v-if="serverError" :message="serverError" class="mt-2" />
     <template #footer>

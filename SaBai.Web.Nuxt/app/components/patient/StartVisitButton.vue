@@ -15,9 +15,11 @@ import { normalizeRegistrationRemarks } from '~/utils/registrationRemarks'
 const props = withDefaults(defineProps<{
   patientId: string
   name: string
-  size?: 'default' | 'sm'
+  size?: 'default' | 'sm' | 'lg'
+  /** `outline` where starting a visit is not the screen's main action (a station form, whose save is). */
+  variant?: 'success' | 'outline'
   remarks?: string
-}>(), { size: 'default', remarks: undefined })
+}>(), { size: 'default', variant: 'success', remarks: undefined })
 
 const { start, busy, villageLoading, creating, duplicate, confirm, cancel } = useStartVisit()
 
@@ -42,16 +44,16 @@ async function startWithRemarks() {
 
 <template>
   <Button
-    variant="success"
+    :variant="props.variant"
     :size="props.size"
     :disabled="busy || villageLoading"
     :aria-label="`Start a new visit for ${name}`"
     @click.stop.prevent="onClick"
   >
-    <PhPlus aria-hidden="true" /> {{ busy ? 'Starting…' : 'New Visit' }}
+    <PhPlus aria-hidden="true" /> {{ busy ? 'Starting…' : 'New visit' }}
   </Button>
 
-  <AppDialog v-if="asking" title="New Visit" size="sm" @close="asking = false">
+  <AppDialog v-if="asking" title="New visit" size="sm" @close="asking = false">
     <p class="mb-3">
       Start a visit for {{ name }}.
     </p>
@@ -61,23 +63,23 @@ async function startWithRemarks() {
         Cancel
       </Button>
       <Button variant="success" @click="startWithRemarks">
-        Start Visit
+        Start visit
       </Button>
     </template>
   </AppDialog>
 
-  <AppDialog v-if="duplicate" title="Duplicate Visit" size="sm" @close="cancel">
+  <AppDialog v-if="duplicate" title="Start another visit?" size="sm" @close="cancel">
     <p>
       A visit was just opened for {{ name }}<template v-if="duplicate.existingVisitDate">
         at {{ duplicate.existingVisitDate.toLocaleTimeString() }}
-      </template>. Start another visit anyway, or cancel to keep using it?
+      </template>. Start another one anyway?
     </p>
     <template #footer>
       <Button variant="outline" @click="cancel">
         Cancel
       </Button>
       <Button variant="success" :disabled="creating" @click="confirm">
-        {{ creating ? 'Creating...' : 'Confirm' }}
+        {{ creating ? 'Starting…' : 'Start another visit' }}
       </Button>
     </template>
   </AppDialog>

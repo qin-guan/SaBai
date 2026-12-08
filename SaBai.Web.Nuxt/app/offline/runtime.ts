@@ -46,13 +46,20 @@ const CHANNEL_NAME = 'sabai-outbox'
 /** Messages between this app's tabs. */
 const OUTBOX_CHANGED = 'changed'
 const SIGNED_OUT = 'signed-out'
-/** The service worker's cache of patient photos (see service-worker/sw.ts). */
-const PATIENT_MEDIA_CACHE = 'sabai-patient-media'
+/** The service worker's caches of patient photos and their thumbnails (see service-worker/sw.ts). */
+const PATIENT_MEDIA_CACHES = ['sabai-patient-media', 'sabai-patient-thumbnails']
+/**
+ * How long after the page starts the automatic offline download may begin.
+ * It fetches every list alongside the first screen's own requests, so on
+ * opening the app it waits until that screen has had time to load.
+ */
+export const PREFETCH_START_DELAY_MS = 8000
+let prefetchTimer: ReturnType<typeof setTimeout> | undefined
 
 /** Deletes the service worker's cached patient photos (sign-out, another user signing in). */
 async function clearPatientMediaCache(): Promise<void> {
   try {
-    await globalThis.caches?.delete(PATIENT_MEDIA_CACHE)
+    await Promise.all(PATIENT_MEDIA_CACHES.map(name => globalThis.caches?.delete(name)))
   }
   catch (error) {
     console.warn('Could not clear cached patient photos', error)
@@ -175,6 +182,24 @@ export function setOfflineUser(user: OutboxUser | null): void {
   for (const listener of userListeners) listener(currentUser)
 }
 
+/**
+ * Downloads the offline working set if it is due: at once when the page has
+ * been open a while (signing in, moving between pages), otherwise once
+ * {@link PREFETCH_START_DELAY_MS} have passed since the page started.
+ */
+function scheduleOfflinePrefetch(): void {
+  if (prefetchTimer !== undefined) return
+  const run = () => {
+    prefetchTimer = undefined
+    // Signed out or disconnected while waiting: the next sign-in or page asks again.
+    if (!runtime || !currentUser || runtime.connectivity.getState().offline) return
+    void maybeRunOfflinePrefetch(runtime.queryClient, { roles: currentRoles })
+  }
+  const wait = PREFETCH_START_DELAY_MS - performance.now()
+  if (wait <= 0) run()
+  else prefetchTimer = setTimeout(run, wait)
+}
+
 /** Replays the outbox; a 401 means the session ended, so the user is sent to sign in. */
 function replayOutbox(): Promise<ReplayResult> {
   return getOfflineRuntime().outbox.replay().then((result) => {
@@ -204,16 +229,22 @@ export function mutateOffline<TVars, TResult>(
  * After sign-in (called on every authenticated navigation; cheap when there
  * is nothing to do): records who is signed in, sends their queued writes and,
  * while online, downloads the offline working set if it has not been
- * downloaded recently.
+ * downloaded recently (not in the first seconds after opening the app).
  */
-export function startOfflineSync(user: OutboxUser, roles: readonly string[] = []): void {
+export function startOfflineSync(
+  user: OutboxUser,
+  roles: readonly string[] = [],
+  { prefetch = true }: { prefetch?: boolean } = {},
+): void {
   if (!runtime) return
   setOfflineUser(user)
   currentRoles = roles
-  const { outbox, connectivity, queryClient } = runtime
+  const { outbox, connectivity } = runtime
   if (connectivity.getState().offline) return
   if (outbox.sendableCount() > 0 && !outbox.isReplaying()) void replayOutbox()
-  void maybeRunOfflinePrefetch(queryClient, { roles: currentRoles })
+  // The old design (/classic) does not work offline: it still sends writes
+  // queued in the new design, but downloads nothing.
+  if (prefetch) scheduleOfflinePrefetch()
 }
 
 /**

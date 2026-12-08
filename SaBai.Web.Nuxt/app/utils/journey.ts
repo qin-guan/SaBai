@@ -146,11 +146,11 @@ export type PatientJourneyStatus =
 
 export const PATIENT_JOURNEY_STATUS_OPTIONS: { value: PatientJourneyStatus, label: string }[] = [
   { value: 'in-progress', label: 'In progress' },
-  { value: 'waiting:vitals', label: 'Waiting: Vitals' },
-  { value: 'waiting:vision', label: 'Waiting: Vision' },
-  { value: 'waiting:consults', label: 'Waiting: Consult' },
-  { value: 'waiting:dental', label: 'Waiting: Dental' },
-  { value: 'waiting:pharmacy', label: 'Waiting: Pharmacy' },
+  { value: 'waiting:vitals', label: 'Waiting for vitals' },
+  { value: 'waiting:vision', label: 'Waiting for vision' },
+  { value: 'waiting:consults', label: 'Waiting for consult' },
+  { value: 'waiting:dental', label: 'Waiting for dental' },
+  { value: 'waiting:pharmacy', label: 'Waiting for pharmacy' },
   { value: 'complete', label: 'Visit complete' },
   { value: 'unfinished', label: 'Left unfinished (over 24 h)' },
   { value: 'no-visit', label: 'No visit yet' },

@@ -223,6 +223,77 @@ public sealed class DatabaseSourceImportTests(AppFixture fixture)
     }
 
     [Test]
+    public async Task UpstreamReferralsWithoutAConsult_AreImportedAsDentalReferralsOfTheirDentalConsult()
+    {
+        const string variant = "sabai_import_upstream_dental_referrals_fixture";
+        var ct = CancellationToken.None;
+        var upstream = await UpstreamConnectionStringAsync();
+        var server = new NpgsqlConnectionStringBuilder(upstream) { Database = "postgres" }.ConnectionString;
+        await ExecuteAsync(server, $"DROP DATABASE IF EXISTS {variant} WITH (FORCE)");
+        await ExecuteAsync(server, $"CREATE DATABASE {variant}");
+        var database = new NpgsqlConnectionStringBuilder(server) { Database = variant }.ConnectionString;
+        using var host = await BuildServicesAsync();
+        Guid[] added = [Ids.Referral(880004), Ids.Referral(880005), Ids.Referral(880006)];
+        try
+        {
+            foreach (var fixtureFile in new[] { "upstream-database-schema.sql", "upstream-database-seed.sql" })
+            {
+                await ExecuteAsync(database, await File.ReadAllTextAsync(Path.Combine(AppContext.BaseDirectory, "Import", "Fixtures", fixtureFile)));
+            }
+
+            // The link to the dental row is found by its foreign key, whatever the column is called.
+            await ExecuteAsync(database, "ALTER TABLE referrals ALTER COLUMN consult_id DROP NOT NULL, ADD COLUMN dental_record integer REFERENCES dental (id)");
+            // 880004 and 880005: dental 885001, which also has referral columns (not imported again: its priority and
+            // facility go on 880004, the first). 880006: dental 885002, no referral columns. 880007: nothing links it.
+            await ExecuteAsync(database, """
+                INSERT INTO referrals (id, referred_for, referral_state, consult_id, dental_record, created_at) VALUES
+                  (880004, 'Extraction', 'New', NULL, 885001, '2025-07-01 03:00:00'),
+                  (880005, 'Orthodontics', 'Seen', NULL, 885001, '2025-07-01 04:00:00'),
+                  (880006, 'Restorative', 'New', NULL, 885002, '2025-07-02 04:00:00'),
+                  (880007, 'Perio', 'New', NULL, NULL, '2025-07-02 05:00:00')
+                """);
+
+            using var source = new DatabaseUpstreamSource(database);
+            var report = new ImportReport();
+            await new DataImporter(host.Services, report, dryRun: false, _ => { }).RunAsync(await source.FetchSnapshotAsync(_ => { }, ct), ct);
+
+            await Assert.That(report.Failures.Where(x => x.Entity == "referrals").Select(x => x.Key).ToArray()).IsEquivalentTo(new[] { "880007" });
+            await Assert.That(report.Failures.Single(x => x.Key == "880007").Reason).Contains("nothing links it to a dental record");
+            await Assert.That(report.Notes.Any(x => x.StartsWith("4 upstream referral(s) have no consult and are taken to be dental referrals") && x.Contains("referrals.dental_record"))).IsTrue();
+            await Assert.That(report.Notes.Any(x => x.Contains("dental 885001") && x.Contains("referrals table's are imported"))).IsTrue();
+
+            await using var scope = host.Services.CreateAsyncScope();
+            var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+            var first = await db.Referrals.SingleAsync(x => x.Id == Ids.Referral(880004), ct);
+            await Assert.That(first.Kind).IsEqualTo(ReferralKind.Dental);
+            await Assert.That(first.ConsultId).IsNull();
+            await Assert.That(first.DentalConsultId).IsEqualTo(Ids.Dental(885001));
+            await Assert.That(first.VisitId).IsEqualTo(Ids.Visit(820001));
+            await Assert.That(first.ReferredFor).IsEqualTo("Extraction");
+            await Assert.That(first.Priority).IsEqualTo(ReferralPriority.Urgent);
+            await Assert.That(first.RecommendedFacility).IsEqualTo("Database Dental Clinic");
+            var second = await db.Referrals.SingleAsync(x => x.Id == Ids.Referral(880005), ct);
+            await Assert.That(second.DentalConsultId).IsEqualTo(Ids.Dental(885001));
+            await Assert.That(second.ReferralState).IsEqualTo(ReferralState.Seen);
+            await Assert.That(second.Priority).IsNull();
+            var other = await db.Referrals.SingleAsync(x => x.Id == Ids.Referral(880006), ct);
+            await Assert.That(other.Kind).IsEqualTo(ReferralKind.Dental);
+            await Assert.That(other.DentalConsultId).IsEqualTo(Ids.Dental(885002));
+            await Assert.That(other.VisitId).IsEqualTo(Ids.Visit(820002));
+        }
+        finally
+        {
+            await using (var scope = host.Services.CreateAsyncScope())
+            {
+                await scope.ServiceProvider.GetRequiredService<AppDbContext>().Referrals.Where(x => added.Contains(x.Id)).ExecuteDeleteAsync(ct);
+            }
+
+            NpgsqlConnection.ClearAllPools();
+            await ExecuteAsync(server, $"DROP DATABASE IF EXISTS {variant} WITH (FORCE)");
+        }
+    }
+
+    [Test]
     public async Task ARerun_FillsEmptyRegistrationRemarks_ButNeverOverwritesRemarksEnteredInSaBai()
     {
         var ct = CancellationToken.None;

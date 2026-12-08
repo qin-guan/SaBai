@@ -8,7 +8,7 @@ import { Checkbox } from '@/components/ui/checkbox'
 import { Label } from '@/components/ui/label'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 
-useHead({ title: "Village Codes · Sa'Bai" })
+useHead({ title: "Village codes · Sa'Bai" })
 
 const showHidden = ref(false)
 const { data, isPending, isError, error } = useVillageCodesList(showHidden)
@@ -37,11 +37,11 @@ async function confirmDelete(village: VillageCode) {
   try {
     const outcome = await remove.mutateAsync({ id: village.id, code: village.code, name: village.name })
     close()
-    notifySaved(outcome, 'Village code deleted!')
+    notifySaved(outcome, 'Village code deleted.')
   }
   catch (err) {
     console.error(err)
-    toast.error(getApiErrorMessage(err, 'Unable to delete village code. Check that there are no visits with this village code before deleting.'))
+    toast.error(getApiErrorMessage(err, 'Couldn\'t delete the village code. If any visits use it, hide it instead.'))
   }
 }
 </script>
@@ -49,23 +49,23 @@ async function confirmDelete(village: VillageCode) {
 <template>
   <div>
     <PageHeader
-      title="Village Codes"
-      :breadcrumbs="[{ label: 'Home', to: '/' }, { label: 'Settings', to: paths.settings() }, { label: 'Village Codes' }]"
+      title="Village codes"
+      :breadcrumbs="[{ label: 'Home', to: '/' }, { label: 'Settings', to: paths.settings() }, { label: 'Village codes' }]"
     >
       <template #actions>
         <div class="flex items-center gap-2">
           <Checkbox id="show-hidden" v-model="showHidden" />
-          <Label for="show-hidden">Show Hidden</Label>
+          <Label for="show-hidden">Show hidden</Label>
         </div>
         <Button @click="openEdit(null)">
-          <PhPlus aria-hidden="true" /> New Village Code
+          <PhPlus aria-hidden="true" /> New village code
         </Button>
       </template>
     </PageHeader>
 
     <AppPanel title="Village codes" flush>
-      <StateMessage v-if="!data && isError" kind="error" :message="describeLoadError(error, 'Unable to load village codes.')" />
-      <StateMessage v-else-if="!data && isPending" kind="loading" message="Loading Village Codes..." />
+      <StateMessage v-if="!data && isError" kind="error" :message="describeLoadError(error, 'Couldn\'t load village codes.')" />
+      <StateMessage v-else-if="!data && isPending" kind="loading" message="Loading village codes..." />
       <Table v-else class="grid-table stack-table">
         <TableHeader>
           <TableRow>
@@ -114,7 +114,7 @@ async function confirmDelete(village: VillageCode) {
     </AppPanel>
 
     <VillageCodeDialog v-if="mode === 'editing'" :village="active" @close="close" />
-    <AppDialog v-if="mode === 'deleting' && active" title="Confirm Deletion" size="sm" @close="close">
+    <AppDialog v-if="mode === 'deleting' && active" title="Delete village code?" size="sm" @close="close">
       <p>Code: <span class="font-mono font-semibold">{{ active.code }}</span></p>
       <p>Name: {{ active.name }}</p>
       <template #footer>
@@ -122,7 +122,7 @@ async function confirmDelete(village: VillageCode) {
           Cancel
         </Button>
         <Button variant="destructive" :disabled="remove.isPending.value" @click="confirmDelete(active)">
-          <PhTrash aria-hidden="true" /> {{ remove.isPending.value ? 'Deleting...' : 'Confirm' }}
+          <PhTrash aria-hidden="true" /> {{ remove.isPending.value ? 'Deleting...' : 'Delete village code' }}
         </Button>
       </template>
     </AppDialog>

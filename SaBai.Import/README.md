@@ -319,7 +319,17 @@ facility (a priority alone does not count) gets one referral, in the `dental ref
 The referral starts in state New (upstream has no state for it). A re-run updates only these fields: the state, run, booth, party and
 money sections that staff fill in SaBai are never touched, and a referral is never deleted when upstream clears the columns. A dental
 row superseded by a later one for the same visit (see Dental above) contributes none. Both sources read the columns
-(`dentalRouter.getByVisitId` returns them over tRPC). Upstream `referrals` rows stay Medical; their `VisitId` is the visit of their consult.
+(`dentalRouter.getByVisitId` returns them over tRPC).
+
+**Referrals without a consult.** An upstream `referrals` row with no `consult_id` is taken to be a dental referral and imported in the
+`referrals` stage (id from the referral id, as any referral) with `Kind` = Dental, `ConsultId` null and every `referrals` column as
+above. Its dental consult is found through a column of `referrals` that links it to `dental` (a single-column foreign key to `dental`,
+whatever it is called, else a column named `dental_id`) or, without one, to `visits` (foreign key, else `visit_id`: the dental consult
+SaBai keeps for that visit). A row naming a superseded dental row goes to the one kept for its visit. A row that nothing links to an
+imported dental consult fails, with the reason. The run's notes say how many there were and which column linked them. When a dental
+consult has such referrals, its `dental` referral columns do not make another one (noted, with the dental ids): their priority and
+recommended facility go on the first (lowest id) of them. Upstream `referrals` rows with a consult stay Medical; their `VisitId` is
+the visit of their consult.
 
 ### Dental files
 

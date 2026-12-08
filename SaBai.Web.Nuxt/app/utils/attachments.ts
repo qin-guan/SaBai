@@ -37,10 +37,10 @@ export function uploadFileError(file: { name: string, size: number }): string | 
   if (file.size === 0)
     return `${name} - The file is empty.`
   if (file.size > MAX_UPLOAD_BYTES)
-    return `${name} - The file is too large (${formatFileSize(file.size)}). The most is 25 MB.`
+    return `${name} - The file is too large (${formatFileSize(file.size)}). The limit is 25 MB.`
   const lower = name.toLowerCase()
   if (!UPLOAD_EXTENSIONS.some(extension => lower.endsWith(extension)))
-    return `${name} - Only PDF, JPEG, PNG and DOCX files can be uploaded.`
+    return `${name} - You can only upload PDF, JPEG, PNG and DOCX files.`
   return null
 }
 
@@ -58,6 +58,6 @@ export function imageFileError(file: { name: string, size: number }): string | n
   const lower = name.toLowerCase()
   // A nameless file gets the shared message; a document (PDF, DOCX) is allowed there but not here.
   if (name && !IMAGE_EXTENSIONS.some(extension => lower.endsWith(extension)))
-    return `${name} - Only JPEG and PNG images can be used.`
+    return `${name} - Use a JPEG or PNG image.`
   return uploadFileError(file)
 }

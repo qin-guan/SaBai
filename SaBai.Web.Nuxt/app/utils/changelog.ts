@@ -46,17 +46,17 @@ export const CHANGELOG_DAYS: ChangelogDay[] = [
   {
     date: '2026-11-16',
     label: 'November 16, 2026',
-    summary: 'PWA update handling on login and Point Nurse referral filtering',
+    summary: 'App updates on the sign-in page and PN filter for referrals',
     entries: [
       {
-        title: 'Surface and auto-apply PWA updates on the login page',
-        description: 'Pending Progressive Web App updates are now surfaced and automatically applied on the login screen so clinic devices start on the latest build.',
+        title: 'App updates install on the sign-in page',
+        description: 'The sign-in page now installs app updates, so every device runs the latest version.',
         category: 'fix',
         prs: [61],
       },
       {
-        title: 'Filter referrals by Point Nurse and keep registration submit pending',
-        description: 'Added Point Nurse filtering on referral runs and kept the registration submit button in a pending state until the request completes to prevent duplicate submissions.',
+        title: 'Filter referrals by PN',
+        description: 'You can filter referral runs by PN. The registration button now stays busy until the save finishes, so a patient isn\'t registered twice.',
         category: 'feature',
         prs: [59],
       },
@@ -65,23 +65,23 @@ export const CHANGELOG_DAYS: ChangelogDay[] = [
   {
     date: '2026-11-15',
     label: 'November 15, 2026',
-    summary: 'PN referral bills consolidation and double-entry ledger',
+    summary: 'PN referral bills and PN ledger',
     entries: [
       {
-        title: 'PN referral bills consolidation and reimbursement management',
-        description: 'Added the PN Referral Bills page to consolidate referral expenses, review clinic-owed and PN-owed balances, and settle reimbursements in USD and KHR.',
+        title: 'New PN referral bills page',
+        description: 'See all referral costs in one place, check what the clinic owes each PN and what each PN owes the clinic, and settle up in USD or KHR.',
         category: 'feature',
         prs: [55],
       },
       {
-        title: 'Per-person double-entry PN ledger',
-        description: 'Replaced ad-hoc referral reimbursements with a per-person double-entry Point Nurse ledger for accurate balance tracking and settlements.',
+        title: 'A ledger for each PN',
+        description: 'Each PN now has their own ledger, so balances and payments add up correctly.',
         category: 'improvement',
         prs: [57],
       },
       {
-        title: 'NumericInput and safe number coercion in PN ledger modals',
-        description: 'Updated PN ledger modals to use NumericInput with safe number coercion for reliable currency entry.',
+        title: 'Money entry fixed in the PN ledger',
+        description: 'Amounts typed into the PN ledger dialogs now save correctly.',
         category: 'fix',
         prs: [58],
       },
@@ -90,41 +90,41 @@ export const CHANGELOG_DAYS: ChangelogDay[] = [
   {
     date: '2026-11-14',
     label: 'November 14, 2026',
-    summary: 'Offline-first PWA, patient tags, HIPAA privacy controls, and .NET 11',
+    summary: 'Offline use, patient tags, HIPAA privacy and server upgrade',
     entries: [
       {
-        title: 'Offline-first PWA with cached reads, REST outbox, and UUIDv7 keys',
-        description: 'Added offline-first support with local query caching, a REST mutation outbox, conflict handling, and a Sync status page under Settings.',
+        title: 'Work offline',
+        description: 'The app keeps working without internet and sends your changes when you\'re back online. Check progress in Settings > Sync.',
         category: 'feature',
         prs: [46, 52, 53],
       },
       {
-        title: 'Patient tags, inline creation, and multiselect table filtering',
-        description: 'Added tag browsing and filtering across patients and staff, inline tag search and creation in TagInput, multiselect tag/status filters, and a compact tags column in the patient table.',
+        title: 'Patient tags',
+        description: 'Add tags to patients and staff, create a new tag as you type, filter tables by several tags or statuses, and see tags in the patient list.',
         category: 'feature',
         prs: [45, 48, 50, 56],
       },
       {
-        title: 'HL7 FHIR R4 facade and HIPAA privacy & consent controls',
-        description: 'Added HL7 FHIR R4 interoperability endpoints and frontend views for HIPAA access logs, patient consents (including during registration), and disclosures.',
+        title: 'HIPAA privacy and consent',
+        description: 'New pages for HIPAA access logs, patient consents and disclosures. You can record consent at registration. Other health systems can now read records using HL7 FHIR R4.',
         category: 'feature',
         prs: [40, 44, 54],
       },
       {
-        title: 'Biometric consent, file upload, and telemetry security fixes',
-        description: 'Hardened biometric consent enforcement, file upload validation, and telemetry handling alongside offline outbox fixes.',
+        title: 'Security fixes',
+        description: 'Stricter checks on face scan consent and file uploads, plus fixes for saving changes offline.',
         category: 'security',
         prs: [53],
       },
       {
-        title: 'Single-form referral save, vitals height fix, and table polish',
-        description: 'Unified referrals into a single form with one save action, fixed vitals height entry, removed duplicate patient filters from station tables, and aligned referrals and notifications pages with app conventions.',
+        title: 'Simpler referral form and vitals fix',
+        description: 'Referrals now use one form with one Save button. Height entry in vitals works again, and station tables no longer show the patient filter twice.',
         category: 'improvement',
         prs: [42, 43, 47],
       },
       {
-        title: 'Upgrade backend to .NET 11 and streamline Compose setup',
-        description: 'Upgraded the API and test projects to .NET 11, pinned EF Core packages to 10.0.12 for Npgsql compatibility, and simplified Docker Compose configuration.',
+        title: 'Server upgraded to .NET 11',
+        description: 'Behind-the-scenes server upgrade (.NET 11, EF Core 10.0.12, simpler Docker Compose setup). Nothing changes for volunteers.',
         category: 'platform',
         prs: [41, 49, 51],
       },
@@ -133,23 +133,23 @@ export const CHANGELOG_DAYS: ChangelogDay[] = [
   {
     date: '2026-11-13',
     label: 'November 13, 2026',
-    summary: 'Referrals overhaul, consultation PDFs, and PWA push notifications',
+    summary: 'New referrals, consult PDFs and push notifications',
     entries: [
       {
-        title: 'Referrals overhaul, partner management, and Point Nurse role',
-        description: 'Overhauled referral tracking with partner clinic/hospital management, the Point Nurse (PN) role, consultation PDF export, direct links to originating consults, two-tier visit card headers, and mobile layout polish.',
+        title: 'New referrals and the PN role',
+        description: 'Referrals were rebuilt. Manage partner clinics and hospitals, use the new PN role, save a consult as a PDF, and open the consult a referral came from. Visit cards and phone layouts are also clearer.',
         category: 'feature',
         prs: [33, 35, 36, 37, 38, 39],
       },
       {
-        title: 'PWA support with Web Push notifications and clinic broadcasts',
-        description: 'Added installable PWA support with Web Push notifications and a Settings → Notifications UI to compose and send clinic-wide broadcasts.',
+        title: 'Install the app and get notifications',
+        description: 'Install the app on a device to get push notifications. Admins can send a message to every staff device from Settings > Notifications.',
         category: 'feature',
         prs: [31, 32],
       },
       {
-        title: 'Mobile audit log view and stacked table layout',
-        description: 'Fixed the audit log layout and stacked table rows on mobile viewports.',
+        title: 'Audit log on phones',
+        description: 'The audit log and other tables are now easier to read on phones.',
         category: 'fix',
         prs: [34],
       },
@@ -158,11 +158,11 @@ export const CHANGELOG_DAYS: ChangelogDay[] = [
   {
     date: '2026-11-12',
     label: 'November 12, 2026',
-    summary: 'Referral outcome API support',
+    summary: 'Referral outcomes',
     entries: [
       {
-        title: 'PATCH /referrals/{id}/outcome endpoint',
-        description: 'Added the backend endpoint to record and update referral outcomes.',
+        title: 'Save referral outcomes',
+        description: 'The server can now save and update the outcome of a referral.',
         category: 'feature',
         prs: [29],
       },
@@ -171,23 +171,23 @@ export const CHANGELOG_DAYS: ChangelogDay[] = [
   {
     date: '2026-11-11',
     label: 'November 11, 2026',
-    summary: 'Khmer language support, Esc navigation, and shared dental files',
+    summary: 'Khmer support, Esc to go back and dental images',
     entries: [
       {
-        title: 'App-wide Khmer text, font, and search support',
-        description: 'Added Noto Sans Khmer fonts across the web app and consultation PDFs, Khmer numeral/text utilities, and Khmer-aware patient and universal search.',
+        title: 'Khmer text and search',
+        description: 'Khmer text and numbers now show correctly in the app and in consult PDFs, and you can search for patients in Khmer.',
         category: 'feature',
         prs: [27],
       },
       {
-        title: 'Esc keyboard shortcut for logical back navigation',
-        description: 'Pressing Esc now navigates up the page hierarchy (for example, from a station form back to its station queue or from a patient record to the patient list).',
+        title: 'Press Esc to go back',
+        description: 'Esc takes you up one level, for example from a station form to its queue, or from a patient to the patient list.',
         category: 'improvement',
         prs: [26],
       },
       {
-        title: 'Upstream sync and dental image file links',
-        description: 'Synced upstream updates and generalized stored files so dental images are linked as shared Files records.',
+        title: 'Dental images stored as files',
+        description: 'Dental images are now saved the same way as other patient files.',
         category: 'improvement',
         prs: [24],
       },
@@ -196,11 +196,11 @@ export const CHANGELOG_DAYS: ChangelogDay[] = [
   {
     date: '2026-11-10',
     label: 'November 10, 2026',
-    summary: 'Station queue view simplification',
+    summary: 'Simpler station queue',
     entries: [
       {
-        title: 'Simplify station queue view and remove calendar-day cutoff',
-        description: 'Simplified the station queue view and removed the calendar-day cutoff so active visits remain visible across days.',
+        title: 'Simpler station queue',
+        description: 'The station queue is simpler, and open visits stay in the queue after midnight.',
         category: 'improvement',
         prs: [25],
       },

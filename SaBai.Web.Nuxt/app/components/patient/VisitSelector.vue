@@ -24,7 +24,7 @@ const selected = computed(() => props.visits?.find(v => v.id.toString() === mode
         <div class="w-full sm:w-72">
           <NativeSelect :id="id" v-model="model">
             <NativeSelectOption value="">
-              Select a visit
+              Choose a visit
             </NativeSelectOption>
             <NativeSelectOption v-for="visit in props.visits" :key="visit.id" :value="visit.id.toString()">
               #{{ props.visits.length - props.visits.indexOf(visit) }} · {{ formatVisitDate(visit.date) }} · {{ visit.villageName }}

@@ -55,6 +55,6 @@ const summary = computed(() => `${heading.value}: ${items.value.join(', ')}`)
     :class="recorded ? 'border-band-border text-muted-foreground' : 'border-warning-border bg-warning-subtle font-semibold text-warning'"
   >
     <component :is="recorded ? PhCheck : PhQuestion" class="size-3.5 shrink-0" weight="bold" aria-hidden="true" />
-    {{ recorded ? 'No known drug allergies' : 'Drug allergies not recorded — ask the patient and add them to their details' }}
+    {{ recorded ? 'No known drug allergies' : 'Drug allergies not recorded. Ask the patient and add them to their details.' }}
   </p>
 </template>

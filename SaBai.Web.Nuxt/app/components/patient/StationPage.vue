@@ -43,34 +43,36 @@ const journeySummary = computed(() => {
     return ''
   const next = nextStep(journey)
   const { done, total } = requiredProgress(journey)
-  return next ? `Next: ${next.label} · ${done} of ${total} required done` : 'All needed stations done'
+  return next ? `Next: ${next.label} · ${done} of ${total} required done` : 'All required stations done'
 })
 
-useHead({ title: () => `${props.title}${props.patient ? ` — ${formatPatientNameWithId(props.patient.name, props.patient.displayId)}` : ''} · Sa'Bai` })
+// No patient name in the title: titles are kept in the browser's history.
+useHead({ title: () => `${props.title} · Sa'Bai` })
 </script>
 
 <template>
   <div>
-    <div v-if="props.isLoading" class="flex flex-col gap-2" role="status" aria-label="Loading patient and visits...">
+    <div v-if="props.isLoading" class="flex flex-col gap-2" role="status" aria-label="Loading patient and visits…">
       <Skeleton class="h-6 w-64" />
       <Skeleton class="h-16 w-full" />
       <Skeleton class="h-10 w-full" />
       <Skeleton class="h-64 w-full" />
     </div>
-    <StateMessage v-else-if="!props.patient" kind="error" message="Patient not found" />
+    <StateMessage v-else-if="!props.patient" kind="error" message="Patient not found." />
     <template v-else>
       <PageHeader :title="`${props.title} — ${formatPatientNameWithId(props.patient.name, props.patient.displayId)}`" :breadcrumbs="crumbs" hide-title />
       <PatientBanner :patient="props.patient" :to="paths.patientDetail(props.patient.id)">
         <template #actions>
-          <Button v-if="props.allowEdit" variant="outline" @click="isEditing = true">
-            <PhPencilSimple aria-hidden="true" /> Edit Patient Details
+          <!-- Secondary: quiet, so the visit actions and the form's save stand out. -->
+          <Button v-if="props.allowEdit" variant="ghost" @click="isEditing = true">
+            <PhPencilSimple aria-hidden="true" /> Edit details
           </Button>
-          <Button as-child variant="outline">
+          <Button as-child variant="ghost">
             <NuxtLink :to="paths.patientDetail(props.patient.id)">
               <PhIdentificationCard aria-hidden="true" /> Patient record
             </NuxtLink>
           </Button>
-          <StartVisitButton :patient-id="props.patient.id" :name="props.patient.name" />
+          <StartVisitButton :patient-id="props.patient.id" :name="props.patient.name" variant="outline" />
         </template>
       </PatientBanner>
       <VisitSelector

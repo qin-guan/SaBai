@@ -33,7 +33,7 @@ async function submit() {
   nameError.value = ''
 
   if (!form.value.name.trim()) {
-    nameError.value = 'Partner name is required.'
+    nameError.value = 'Enter the partner name.'
     focusFirstInvalid(formEl.value)
     return
   }
@@ -41,15 +41,15 @@ async function submit() {
   const values = { name: form.value.name, remarks: form.value.remarks, isActive: form.value.isActive }
   try {
     if (isEditing.value) {
-      notifySaved(await updatePartner.mutateAsync({ id: props.partner!.id, ...values }), 'Referral partner updated')
+      notifySaved(await updatePartner.mutateAsync({ id: props.partner!.id, ...values }), 'Referral partner updated.')
     }
     else {
-      notifySaved(await createPartner.mutateAsync(values), 'Referral partner created')
+      notifySaved(await createPartner.mutateAsync(values), 'Referral partner added.')
     }
     emit('close')
   }
   catch (err) {
-    toast.error(getApiErrorMessage(err, isEditing.value ? 'Unable to update referral partner.' : 'Unable to create referral partner.'))
+    toast.error(getApiErrorMessage(err, isEditing.value ? "Couldn't update the referral partner." : "Couldn't add the referral partner."))
   }
 }
 
@@ -57,9 +57,9 @@ useSaveShortcut(submit)
 </script>
 
 <template>
-  <AppDialog :title="isEditing ? `Edit ${props.partner!.name}` : 'New Referral Partner'" size="sm" @close="emit('close')">
+  <AppDialog :title="isEditing ? `Edit ${props.partner!.name}` : 'New referral partner'" size="sm" @close="emit('close')">
     <form id="referral-partner-form" ref="formEl" novalidate class="flex flex-col gap-3" @submit.prevent="submit">
-      <FormField v-slot="{ id, describedby, invalid }" label="Partner Name" required :error="nameError">
+      <FormField v-slot="{ id, describedby, invalid }" label="Partner name" required :error="nameError">
         <Input
           :id="id"
           v-model="form.name"
@@ -74,7 +74,7 @@ useSaveShortcut(submit)
           :id="id"
           v-model="form.remarks"
           rows="3"
-          placeholder="Optional remarks..."
+          placeholder="e.g. Eye clinic, 2nd floor. Open Mon–Fri."
           :aria-describedby="describedby"
         />
       </FormField>
@@ -86,7 +86,7 @@ useSaveShortcut(submit)
           @update:model-value="(v) => { form.isActive = v === true }"
         />
         <Label for="partner-active" class="text-xs font-semibold">
-          Active (available in referral booth dropdown)
+          Active (shown at the referral booth)
         </Label>
       </div>
     </form>
@@ -96,7 +96,7 @@ useSaveShortcut(submit)
         Cancel
       </Button>
       <Button type="submit" form="referral-partner-form" variant="success" :disabled="saving">
-        <PhFloppyDisk aria-hidden="true" /> {{ saving ? 'Saving…' : 'Save' }}
+        <PhFloppyDisk aria-hidden="true" /> {{ saving ? 'Saving…' : 'Save partner' }}
       </Button>
     </template>
   </AppDialog>

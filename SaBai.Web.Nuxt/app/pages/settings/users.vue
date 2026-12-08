@@ -25,7 +25,7 @@ import { Input } from '@/components/ui/input'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 
 definePageMeta({ requiresAdmin: true })
-useHead({ title: "Staff Users · Sa'Bai" })
+useHead({ title: "Staff users · Sa'Bai" })
 
 const { data, isLoading, isError: queryFailed, error: loadError } = useStaffUsersList()
 const isError = computed(() => queryFailed.value && !data.value)
@@ -93,18 +93,18 @@ function action(run: (id: string) => Promise<unknown>, success: (u: StaffUser) =
 }
 const lock = action(
   id => saBaiAPIEndpointsAuthUsersLockPostEndpoint({ ...apiConfig, path: { id }, throwOnError: true }),
-  u => `${u.nickname} is locked and has been signed out.`,
-  'Unable to lock the account.',
+  u => `${u.nickname} locked and signed out.`,
+  'Couldn\'t lock the account.',
 )
 const unlock = action(
   id => saBaiAPIEndpointsAuthUsersUnlockPostEndpoint({ ...apiConfig, path: { id }, throwOnError: true }),
   u => `${u.nickname} can sign in again.`,
-  'Unable to unlock the account.',
+  'Couldn\'t unlock the account.',
 )
 const resetTwoFactor = action(
   id => saBaiAPIEndpointsAuthUsersResetTwoFactorPostEndpoint({ ...apiConfig, path: { id }, throwOnError: true }),
-  u => `Two-factor is off for ${u.nickname}.`,
-  'Unable to reset two-factor.',
+  u => `Two-factor turned off for ${u.nickname}.`,
+  'Couldn\'t reset two-factor.',
 )
 
 function lockedLabel(user: StaffUser) {
@@ -118,18 +118,18 @@ function lockedLabel(user: StaffUser) {
 <template>
   <div class="flex flex-col gap-3">
     <PageHeader
-      title="Staff Users"
-      description="Accounts that can sign in to this clinic deployment."
-      :breadcrumbs="[{ label: 'Home', to: '/' }, { label: 'Settings', to: paths.settings() }, { label: 'Staff Users' }]"
+      title="Staff users"
+      description="Everyone who can sign in to the app."
+      :breadcrumbs="[{ label: 'Home', to: '/' }, { label: 'Settings', to: paths.settings() }, { label: 'Staff users' }]"
       class="mb-0!"
     >
       <template #actions>
         <Input v-model="filter" type="search" placeholder="Filter by name, username, role, tag…" aria-label="Filter staff users" class="w-56 max-sm:w-full" />
         <Button variant="outline" @click="open('bulk', null)">
-          <PhUsersThree aria-hidden="true" /> Add Many
+          <PhUsersThree aria-hidden="true" /> Add many
         </Button>
         <Button @click="open('edit', null)">
-          <PhPlus aria-hidden="true" /> New Staff User
+          <PhPlus aria-hidden="true" /> New staff user
         </Button>
       </template>
     </PageHeader>
@@ -160,7 +160,7 @@ function lockedLabel(user: StaffUser) {
 
     <AppPanel title="Staff" flush>
       <StateMessage v-if="isLoading" kind="loading" message="Loading staff users..." />
-      <StateMessage v-else-if="isError" kind="error" :message="describeLoadError(loadError, 'Unable to load staff users.')" />
+      <StateMessage v-else-if="isError" kind="error" :message="describeLoadError(loadError, 'Couldn\'t load staff users.')" />
       <template v-else>
         <Table class="grid-table stack-table">
           <TableHeader>
@@ -332,8 +332,8 @@ function lockedLabel(user: StaffUser) {
 
     <AppDialog v-if="mode === 'reset-2fa' && active" :title="`Reset two-factor for ${active.nickname}?`" size="sm" @close="close">
       <p>
-        For a lost or replaced phone. <strong>{{ active.userName }}</strong> will sign in with just their password and
-        can set up a new authenticator under My Account.
+        For a lost or replaced phone. <strong>{{ active.userName }}</strong> will sign in with only their password and
+        can set up a new authenticator in My account.
       </p>
       <template #footer>
         <Button variant="outline" @click="close">

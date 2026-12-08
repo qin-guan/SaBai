@@ -24,7 +24,7 @@ export type GuardiansContacted = (typeof GUARDIANS_CONTACTED)[number]
 export const GUARDIANS_CONTACTED_LABELS: Record<GuardiansContacted, string> = {
   Yes: 'Yes',
   No: 'No',
-  NotApplicable: 'Not Applicable',
+  NotApplicable: 'Not applicable',
 }
 
 export const REFERRAL_SERVICE_CLASSES = [
@@ -36,10 +36,10 @@ export const REFERRAL_SERVICE_CLASSES = [
 export type ReferralServiceClass = (typeof REFERRAL_SERVICE_CLASSES)[number]
 
 export const REFERRAL_SERVICE_CLASS_LABELS: Record<ReferralServiceClass, string> = {
-  ChronicManagement: 'Chronic Management',
-  ImagingDiagnostics: 'Imaging/Diagnostics',
-  DefinitiveTreatment: 'Definitive Treatment',
-  SymptomaticTreatment: 'Symptomatic Treatment',
+  ChronicManagement: 'Chronic management',
+  ImagingDiagnostics: 'Imaging/diagnostics',
+  DefinitiveTreatment: 'Definitive treatment',
+  SymptomaticTreatment: 'Symptomatic treatment',
 }
 
 export const REFERRAL_SERVICE_CLASS_OPTIONS: Option<ReferralServiceClass>[] = REFERRAL_SERVICE_CLASSES.map(c => ({
@@ -71,8 +71,8 @@ export const REFERRAL_STATE_LABELS: Record<SaBaiAPIDomainReferralStateKey, strin
   Seen: 'Seen',
   Outgoing: 'Outgoing',
   Completed: 'Completed',
-  CompletedSuccess: 'Completed (Success)',
-  CompletedFailure: 'Completed (Failure)',
+  CompletedSuccess: 'Completed (success)',
+  CompletedFailure: 'Completed (failure)',
   None: 'None',
 }
 
@@ -94,7 +94,7 @@ export type ReferralCategory = (typeof REFERRAL_CATEGORIES)[number]
 
 export const REFERRAL_CATEGORY_OPTIONS: Option<ReferralCategory>[] = REFERRAL_CATEGORIES.map(category => ({
   value: category,
-  label: category === 'AdvancedVision' ? 'AdvancedVision [Within clinic]' : category,
+  label: category === 'AdvancedVision' ? 'Advanced vision (within clinic)' : category === 'Not Referred' ? 'Not referred' : category,
 }))
 
 /**
@@ -452,7 +452,7 @@ export function referralStepSummary(
       const p = values.party
       const parts = [
         p.presentAtReferralParty ? 'Attended' : null,
-        p.memberOnRunId ? `Run by ${names.member(p.memberOnRunId) ?? 'PN member'}` : null,
+        p.memberOnRunId ? `Run by ${names.member(p.memberOnRunId) ?? 'PN'}` : null,
         p.followUp ? 'Follow up' : null,
         p.doctorsUpdated ? 'Doctors updated' : null,
       ].filter(Boolean)
@@ -464,7 +464,7 @@ export function referralStepSummary(
         m.amountPaidUsd.trim() && `US$${m.amountPaidUsd.trim()}`,
         m.amountPaidRiels.trim() && `${Number(m.amountPaidRiels).toLocaleString('en-US')} riels`,
       ].filter(Boolean)
-      return parts.length ? parts.join(' + ') : `Paid by ${names.member(m.memberWhoPaidId) ?? 'PN member'}`
+      return parts.length ? parts.join(' + ') : `Paid by ${names.member(m.memberWhoPaidId) ?? 'PN'}`
     }
     case 'outcome': {
       const line = values.outcome.referralOutcome.trim().split('\n')[0]!

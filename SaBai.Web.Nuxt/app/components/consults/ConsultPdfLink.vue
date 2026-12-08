@@ -25,7 +25,7 @@ const { isOnline } = useSyncState()
 function onClick(event: MouseEvent) {
   if (!isOnline.value) {
     event.preventDefault()
-    toast.warning('PDF reports require an internet connection.')
+    toast.warning('The PDF needs an internet connection.')
   }
 }
 </script>
@@ -41,7 +41,7 @@ function onClick(event: MouseEvent) {
       :href="paths.consultPdf(props.consultId)"
       target="_blank"
       rel="noopener noreferrer"
-      :title="isOnline ? `Open consult PDF report` : 'PDF reports require an internet connection'"
+      :title="isOnline ? `Open consult PDF report` : 'The PDF needs an internet connection.'"
       :aria-label="`Open consult PDF report`"
       @click="onClick"
     >

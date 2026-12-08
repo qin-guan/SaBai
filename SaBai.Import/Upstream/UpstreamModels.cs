@@ -106,7 +106,9 @@ public sealed record UpConsult(
 /// <summary>
 /// An upstream <c>referrals</c> row. Everything after <see cref="CreatedAt"/> was added to upstream
 /// later (booth, party and money sections, partner, run, summary: migrations 0032 to 0040) and
-/// defaults when an older upstream does not return it.
+/// defaults when an older upstream does not return it. A row without <see cref="ConsultId"/> is a
+/// dental referral: <see cref="DentalId"/> (or else <see cref="VisitId"/>) says which dental consult,
+/// when upstream's <c>referrals</c> table has a column linking it to <c>dental</c> (or to <c>visits</c>).
 /// </summary>
 public sealed record UpReferral(
     int Id,
@@ -114,7 +116,7 @@ public sealed record UpReferral(
     string? ReferralNotes,
     string ReferralState,
     string? ReferralOutcome,
-    int ConsultId,
+    int? ConsultId,
     DateTimeOffset CreatedAt,
     string? ReferralSummary = null,
     DateTimeOffset? UpdatedAt = null,
@@ -135,7 +137,10 @@ public sealed record UpReferral(
     // Money section (numeric(10,2) arrives as a string)
     string? AmountPaidUsd = null,
     int? AmountPaidRiels = null,
-    Guid? MemberWhoPaidId = null
+    Guid? MemberWhoPaidId = null,
+    // Dental referrals (no consult): the dental row, or the visit, the referral belongs to
+    int? DentalId = null,
+    int? VisitId = null
 );
 
 /// <summary>

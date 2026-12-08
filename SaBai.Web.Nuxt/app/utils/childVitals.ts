@@ -2,7 +2,8 @@ import type { ChildVitalsFields, PubertyFields, VitalsChildVitals, VitalsPuberty
 
 /*
  * Child vitals (pallor, scoliosis …) and the puberty assessment are recorded on
- * the vitals form for children. The form keeps every answer as text ('' =
+ * the registration form for children (on the first visit's vitals record). The
+ * form keeps every answer as text ('' =
  * unanswered, 'true'/'false' for yes/no) so it can be compared and drafted
  * like the rest of the form.
  */

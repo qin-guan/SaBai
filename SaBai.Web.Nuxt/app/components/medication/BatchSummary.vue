@@ -27,7 +27,7 @@ const expiry = computed(() => batchExpiryFlag(props.stock))
     </div>
     <dl class="grid grid-cols-3 divide-x divide-border text-center">
       <div class="px-2 py-1.5">
-        <dt class="text-xs text-muted-foreground touch:text-[0.8125rem]">
+        <dt class="text-xs text-muted-foreground touch:text-xs">
           On hand
         </dt>
         <dd class="font-semibold tabular-nums">
@@ -35,7 +35,7 @@ const expiry = computed(() => batchExpiryFlag(props.stock))
         </dd>
       </div>
       <div class="px-2 py-1.5">
-        <dt class="text-xs text-muted-foreground touch:text-[0.8125rem]">
+        <dt class="text-xs text-muted-foreground touch:text-xs">
           Reserved
         </dt>
         <dd class="font-semibold tabular-nums">
@@ -43,7 +43,7 @@ const expiry = computed(() => batchExpiryFlag(props.stock))
         </dd>
       </div>
       <div class="px-2 py-1.5">
-        <dt class="text-xs text-muted-foreground touch:text-[0.8125rem]">
+        <dt class="text-xs text-muted-foreground touch:text-xs">
           Available
         </dt>
         <dd class="font-bold tabular-nums">

@@ -36,7 +36,7 @@ async function submit() {
   if (!form.value.date)
     errors.value.date = 'Choose the date of the run.'
   else if (form.value.date !== props.run?.date && form.value.date < todayIsoDate())
-    errors.value.date = 'A run cannot be on a day that has already passed.'
+    errors.value.date = "Choose a date that hasn't passed yet."
   if (!form.value.time)
     errors.value.time = 'Choose the time the run leaves.'
   if (errors.value.date || errors.value.time) {
@@ -47,13 +47,13 @@ async function submit() {
 
   try {
     if (props.run)
-      notifySaved(await updateRun.mutateAsync({ id: props.run.id, ...form.value }), 'Referral run updated')
+      notifySaved(await updateRun.mutateAsync({ id: props.run.id, ...form.value }), 'Referral run updated.')
     else
-      notifySaved(await createRun.mutateAsync(form.value), 'Referral run created')
+      notifySaved(await createRun.mutateAsync(form.value), 'Referral run added.')
     emit('close')
   }
   catch (err) {
-    toast.error(getApiErrorMessage(err, isEditing.value ? 'Unable to update the run.' : 'Unable to create the run.'))
+    toast.error(getApiErrorMessage(err, isEditing.value ? "Couldn't update the run." : "Couldn't add the run."))
   }
 }
 
@@ -100,7 +100,7 @@ useSaveShortcut(submit)
         Cancel
       </Button>
       <Button type="submit" form="referral-run-form" variant="success" :disabled="saving">
-        <PhFloppyDisk aria-hidden="true" /> {{ saving ? 'Saving…' : 'Save' }}
+        <PhFloppyDisk aria-hidden="true" /> {{ saving ? 'Saving…' : 'Save run' }}
       </Button>
     </template>
   </AppDialog>

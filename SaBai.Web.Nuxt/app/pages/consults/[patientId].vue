@@ -34,14 +34,15 @@ watch(
     :visits="visits"
     :selected-visit="selectedVisit"
     :is-loading="isLoading || (requestedConsultId !== null && isConsultLoading)"
-    empty-message="No visits found for this patient. Please create a visit first to record a consult."
-    choose-message="Please choose a visit to record a consult."
+    empty-message="This patient has no visits. Start a visit first to record a consult."
+    choose-message="Choose a visit to record a consult."
   >
     <template #default="{ visit, patient: p }">
       <ClinicalFlags :visit-id="visit.id" :visit-date="visit.date" :patient="p" class="mb-3" />
       <div class="grid grid-cols-1 gap-3 lg:grid-cols-2 lg:items-start">
         <aside class="flex min-w-0 flex-col gap-3 lg:sticky lg:top-16 lg:max-h-[calc(100dvh-5rem)] lg:overflow-y-auto" aria-label="This visit's vitals, vision and previous consults">
-          <VisitSummaryPanel :patient-id="p.id" :visit-id="visit.id" :registration-remarks="visit.registrationRemarks" />
+          <VisitSummaryPanel :patient-id="p.id" :visit-id="visit.id" :registration-remarks="visit.registrationRemarks" :patient="p" :visit-date="visit.date" />
+          <VitalsFlowsheet :patient-id="p.id" :current-visit-id="visit.id" collapsible collapse-key="consult-vitals-flowsheet" :default-open="false" />
           <PreviousConsults :visit-id="visit.id" :highlight-consult-id="requestedConsultId" :patient="p" :visit="visit" />
         </aside>
         <ConsultForm :key="visit.id" :visit-id="visit.id" :patient-name="p.name" :patient="p" :visit="visit" />

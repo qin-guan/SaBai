@@ -16,6 +16,15 @@ export function getApiErrorStatus(error: unknown): number | undefined {
   return undefined;
 }
 
+/**
+ * "Nothing recorded yet": the per-visit record endpoints answer 404 (or 400) for
+ * a visit that has no such record. That is an empty state, not a failed load.
+ */
+export function isNoRecordError(error: unknown): boolean {
+  const status = getApiErrorStatus(error);
+  return status === 404 || status === 400;
+}
+
 export function isUnauthorizedError(error: unknown): boolean {
   return getApiErrorStatus(error) === 401;
 }
@@ -25,7 +34,7 @@ export function isUnauthorizedError(error: unknown): boolean {
  * RFC 7807 ProblemDetails, so prefer `detail`/`title`, then the first field
  * validation error.
  */
-export function getApiErrorMessage(error: unknown, fallback = "Something went wrong."): string {
+export function getApiErrorMessage(error: unknown, fallback = "Couldn't do that. Try again."): string {
   if (!error || typeof error !== "object") return fallback;
 
   const { data, message } = error as ApiErrorLike;

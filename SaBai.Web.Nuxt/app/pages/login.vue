@@ -13,11 +13,12 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 
 definePageMeta({ layout: 'blank' })
-useHead({ title: "Log in · Sa'Bai" })
+useHead({ title: "Sign in · Sa'Bai" })
 
 const route = useRoute()
 const queryClient = useQueryClient()
 const { $pwa } = useNuxtApp()
+const { switchToClassic } = useDesignPreference()
 
 /** `password` first; `code` when the account has two-factor on. */
 const step = ref<'password' | 'code'>('password')
@@ -89,11 +90,11 @@ async function submit() {
   catch (err) {
     const status = getApiErrorStatus(err)
     if (step.value === 'code' && status === 401)
-      error.value = useRecoveryCode.value ? 'That recovery code is not valid.' : 'That code is not valid. Check the time on your phone and try again.'
+      error.value = useRecoveryCode.value ? 'That recovery code isn\'t valid.' : 'That code isn\'t valid. Check the time on your phone, then try again.'
     else if (status === 401)
-      error.value = 'Invalid username or password.'
+      error.value = 'Wrong username or password.'
     else
-      error.value = getApiErrorMessage(err, 'Unable to sign in.')
+      error.value = getApiErrorMessage(err, 'Try again.')
   }
 }
 
@@ -116,7 +117,7 @@ function backToPassword() {
       <div class="w-full max-w-sm border border-border bg-card">
         <div class="border-b border-band-border bg-band px-4 py-2">
           <h1 class="text-sm font-bold text-chrome">
-            {{ step === 'password' ? 'Log in to Sabai' : 'Two-factor authentication' }}
+            {{ step === 'password' ? 'Sign in to Sa\'Bai' : 'Two-factor authentication' }}
           </h1>
         </div>
         <form class="flex flex-col gap-3 p-4" @submit.prevent="submit">
@@ -185,14 +186,14 @@ function backToPassword() {
             <PhWarningOctagon class="mt-px size-4 shrink-0" aria-hidden="true" />
             <div>
               <p class="font-bold">
-                Login failed
+                Couldn't sign in
               </p>
               <p>{{ error }}</p>
             </div>
           </div>
           <Button type="submit" class="w-full" :disabled="signIn.isPending.value">
             <PhSignIn aria-hidden="true" />
-            {{ signIn.isPending.value ? 'Signing in...' : step === 'password' ? 'Continue' : 'Verify' }}
+            {{ signIn.isPending.value ? 'Signing in…' : step === 'password' ? 'Continue' : 'Sign in' }}
           </Button>
 
           <div v-if="step === 'code'" class="flex flex-wrap items-center justify-between gap-2 text-xs touch:text-sm">
@@ -211,6 +212,11 @@ function backToPassword() {
             Forgot your password? Ask a clinic admin to set a new one.
           </p>
         </form>
+        <p class="border-t border-border px-4 py-2 text-xs text-muted-foreground touch:text-sm">
+          <button type="button" class="underline-offset-2 hover:underline" @click="switchToClassic()">
+            Switch back to old design
+          </button>
+        </p>
       </div>
     </main>
   </div>

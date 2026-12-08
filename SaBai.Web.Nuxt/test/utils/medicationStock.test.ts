@@ -16,7 +16,7 @@ describe("validateSplits", () => {
   it("rejects when there are no splits", () => {
     expect(validateSplits([], 10)).toEqual({
       success: false,
-      message: "Submitting without a split does nothing!",
+      message: "Add at least 2 new batches.",
     });
   });
 
@@ -24,7 +24,7 @@ describe("validateSplits", () => {
     expect(validateSplits([makeSplit({ quantity: 10 })], 10)).toEqual({
       success: false,
       message:
-        "Please use the editing function instead to edit a single split!",
+        "A split needs at least 2 new batches. To change this batch, edit it instead.",
     });
   });
 
@@ -35,7 +35,7 @@ describe("validateSplits", () => {
 
     expect(validateSplits(splits, splits.length)).toEqual({
       success: false,
-      message: "Please do not exceed " + MAX_SPLITS + " splits!",
+      message: "Split into " + MAX_SPLITS + " batches at most.",
     });
   });
 
@@ -47,7 +47,7 @@ describe("validateSplits", () => {
 
     expect(validateSplits(splits, 10)).toEqual({
       success: false,
-      message: "Child stock quantity does not equal parent stock quantity!",
+      message: "The new batches must add up to the batch quantity.",
     });
   });
 
@@ -56,7 +56,7 @@ describe("validateSplits", () => {
 
     expect(validateSplits(splits, 10)).toEqual({
       success: false,
-      message: "Splits are not distinct!",
+      message: "Two of the new batches are the same. Change one of them.",
     });
   });
 
@@ -87,7 +87,7 @@ describe("validateSplits", () => {
     const splits = [makeSplit({ quantity: 1 }), makeSplit({ quantity: 1, location: "Shelf B" })];
     expect(validateSplits(splits, 0, 5)).toEqual({
       success: false,
-      message: "All of this stock is reserved for pending orders, so none of it can be split off.",
+      message: "All of this batch is reserved for pending orders, so you can't split it.",
     });
   });
 
@@ -95,10 +95,10 @@ describe("validateSplits", () => {
     const splits = [makeSplit({ quantity: 5 }), makeSplit({ quantity: 5, location: "Shelf B" })];
     expect(validateSplits(splits, 6, 4)).toEqual({
       success: false,
-      message: "The new batches must add up to the 6 units that are not reserved (now 10); 4 are reserved for pending orders.",
+      message: "The new batches must add up to the 6 units that are not reserved (now 10). The other 4 are reserved for pending orders.",
     });
     expect(validateSplits(splits, 6, 4, "tablet").message).toBe(
-      "The new batches must add up to the 6 tablets that are not reserved (now 10 tablets); 4 tablets are reserved for pending orders.",
+      "The new batches must add up to the 6 tablets that are not reserved (now 10 tablets). The other 4 tablets are reserved for pending orders.",
     );
     expect(validateSplits(splits, 6, 0, "mL").message).toBe("The new batches must add up to 6 mL (now 10 mL).");
     const fitting = [makeSplit({ quantity: 2 }), makeSplit({ quantity: 4, location: "Shelf B" })];

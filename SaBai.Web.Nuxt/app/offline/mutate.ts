@@ -26,7 +26,7 @@ export interface OfflineMutationRuntime {
 
 /** Shown when a live save hits a change someone else made since the data was loaded. */
 export const LIVE_CONFLICT_MESSAGE
-  = 'Not saved: someone else changed this record after it was loaded here. Their version has been reloaded; check it and save again.'
+  = 'Not saved. Someone else changed this record while you had it open. Their version is now loaded. Check it, then save again.'
 
 /**
  * The server time the write is based on: when the data it was made from was

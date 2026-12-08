@@ -47,7 +47,7 @@ async function submit() {
     notifySaved(outcome, `Added ${form.value.name.trim()}.`)
   }
   catch (err) {
-    serverError.value = getApiErrorMessage(err, 'The active ingredient could not be added.')
+    serverError.value = getApiErrorMessage(err, "Couldn't add the active ingredient.")
   }
 }
 

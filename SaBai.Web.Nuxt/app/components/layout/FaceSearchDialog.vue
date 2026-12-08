@@ -38,7 +38,7 @@ async function open(patientId: string | number, target: PatientLinkTarget | unde
       <StateMessage
         v-if="!isOnline"
         kind="warning"
-        message="Face search requires an internet connection. Use Universal Search (Ctrl+K) to find patients offline."
+        message="Face search needs a connection. Use search (Ctrl+K) to find patients offline."
       />
       <WebcamCapture v-model="image" :size="280" />
 
@@ -46,7 +46,7 @@ async function open(patientId: string | number, target: PatientLinkTarget | unde
       <StateMessage
         v-else-if="search.isError.value"
         kind="error"
-        :message="describeLoadError(search.error.value, 'Face search failed. Try again.')"
+        :message="describeLoadError(search.error.value, 'Couldn\'t search by face. Try again.')"
       />
       <div v-else-if="image && matches.length === 0" class="flex flex-col items-center gap-2 py-4 text-center">
         <PhUserFocus class="size-10 text-muted-foreground/50" aria-hidden="true" />

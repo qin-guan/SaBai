@@ -144,7 +144,7 @@ export function orderQuantityError(
   const quantity = Number(text);
   if (!Number.isInteger(quantity) || quantity < 1) return "Quantity must be a whole number of at least 1";
   if (!option) return null;
-  if (option.remaining <= 0) return "Out of stock: choose another medication";
+  if (option.remaining <= 0) return "Out of stock. Choose another medication.";
   if (quantity > option.remaining) return `Only ${formatQuantity(option.remaining, option.unit)} available`;
   return null;
 }

@@ -1,9 +1,21 @@
 <script setup lang="ts">
+import { PhWarning } from '@phosphor-icons/vue'
+import type { SaBaiAPIEndpointsPatientsGetResponse } from '@sabai/sdk/types'
+import type { FlagVitalsField } from '~/utils/clinicalFlags'
+import { clinicalFlags, flaggedVitalFields, flagContextFor } from '~/utils/clinicalFlags'
+
 /**
  * Read-only vitals and vision for the visit, shown beside the consult form,
- * with the remarks entered at registration / check-in.
+ * with the remarks entered at registration / check-in. Values flagged by the
+ * clinical alerts are marked in the grid too.
  */
-const props = defineProps<{ patientId: string, visitId: string, registrationRemarks?: string | null }>()
+const props = defineProps<{
+  patientId: string
+  visitId: string
+  registrationRemarks?: string | null
+  patient: Pick<SaBaiAPIEndpointsPatientsGetResponse, 'dateOfBirth' | 'gender'>
+  visitDate: string
+}>()
 
 // Visits cached before the field existed have none.
 const registrationRemarks = computed(() => registrationRemarksOf({ registrationRemarks: props.registrationRemarks }))
@@ -13,11 +25,22 @@ const eyesightQuery = useVisitEyesight(() => props.visitId)
 const vitals = computed(() => vitalsQuery.data.value ?? null)
 const eyesight = computed(() => eyesightQuery.data.value ?? null)
 
+// Marks come from the same flags as the alert bands, so the thresholds live in one place.
+const { data: child } = useVitalsChildVitals(() => vitals.value?.id)
+const flagged = computed(() => flaggedVitalFields(clinicalFlags(vitals.value, child.value, flagContextFor(props.patient, props.visitDate))))
+
 const show = (v: unknown) => (v === null || v === undefined || v === '' || v === '-' ? '-' : String(v))
 
-type SummaryRow = { label: string, value: unknown, alert?: boolean }
+type SummaryRow = { label: string, value: unknown, unit?: string, field?: FlagVitalsField }
 
-/** Vitals grouped as on the vitals form; a positive diabetes answer stands out. */
+/** Value with its unit, or the dash for a missing reading. */
+const display = (row: SummaryRow) => {
+  const text = show(row.value)
+  return row.unit && text !== '-' ? `${text} ${row.unit}` : text
+}
+const severityOf = (row: SummaryRow) => (row.field ? flagged.value[row.field] : undefined)
+
+/** Vitals grouped as on the vitals form; flagged readings are marked by severity. */
 const vitalGroups = computed<{ title: string, rows: SummaryRow[] }[]>(() => {
   const v = vitals.value
   if (!v)
@@ -26,27 +49,27 @@ const vitalGroups = computed<{ title: string, rows: SummaryRow[] }[]>(() => {
     {
       title: 'Anthropometric',
       rows: [
-        { label: 'Height', value: v.height },
-        { label: 'Weight', value: v.weight },
-        { label: 'BMI', value: computeBmi(v.height != null ? String(v.height) : null, v.weight != null ? String(v.weight) : null) },
+        { label: 'Height', value: v.height, unit: 'cm', field: 'height' },
+        { label: 'Weight', value: v.weight, unit: 'kg', field: 'weight' },
+        { label: 'BMI', value: computeBmi(v.height != null ? String(v.height) : null, v.weight != null ? String(v.weight) : null), unit: 'kg/m²' },
       ],
     },
     {
-      title: 'Cardiovascular / General',
+      title: 'Cardiovascular / general',
       rows: [
-        { label: 'Blood Pressure (Systolic / Diastolic) / mmHg', value: formatBloodPressure(v.systolic, v.diastolic) },
-        { label: 'Heart Rate', value: v.heartRate },
-        { label: 'Temperature', value: v.temperature },
-        { label: 'Hemocue Hb Count', value: v.hemocueCount },
+        { label: 'Blood pressure', value: formatBloodPressure(v.systolic, v.diastolic), unit: 'mmHg', field: 'bloodPressure' },
+        { label: 'Heart rate', value: v.heartRate, unit: 'bpm' },
+        { label: 'Body temperature', value: v.temperature, unit: '°C', field: 'temperature' },
+        { label: 'Hemocue hemoglobin count', value: v.hemocueCount, unit: 'g/dL', field: 'hemocueCount' },
       ],
     },
     {
       title: 'Metabolic',
       rows: [
-        { label: 'Non-Fasting Blood Glucose', value: v.bloodGlucoseNonFasting },
-        { label: 'Fasting Blood Glucose', value: v.bloodGlucoseFasting },
-        { label: 'HbA1c', value: v.hba1c },
-        { label: 'Diabetes Mellitus?', value: formatDiabetes(v.diabetesMellitus ?? null), alert: v.diabetesMellitus === true },
+        { label: 'Non-fasting blood glucose', value: v.bloodGlucoseNonFasting, unit: 'mmol/L', field: 'bloodGlucoseNonFasting' },
+        { label: 'Fasting blood glucose', value: v.bloodGlucoseFasting, unit: 'mmol/L', field: 'bloodGlucoseFasting' },
+        { label: 'HbA1c', value: v.hba1c, unit: '%', field: 'hba1c' },
+        { label: 'Diabetes mellitus?', value: formatDiabetes(v.diabetesMellitus ?? null), field: 'diabetesMellitus' },
       ],
     },
   ]
@@ -54,20 +77,22 @@ const vitalGroups = computed<{ title: string, rows: SummaryRow[] }[]>(() => {
 
 const nlpEyes = computed(() => eyesWithReading(eyesight.value, 'NLP'))
 const hmEyes = computed(() => eyesWithReading(eyesight.value, 'HM'))
-// A failed vision read must not look like "no findings".
-const eyesightFailed = computed(() => eyesightQuery.isError.value && !eyesight.value)
+// A failed vision read must not look like "no findings"; a visit with no vision record (404) is not a failure.
+const eyesightFailed = computed(() =>
+  eyesightQuery.isError.value && !eyesight.value && !isNoRecordError(eyesightQuery.error.value),
+)
 
 const eyeRows = computed(() => {
   const e = eyesight.value
   if (!e)
     return []
   return [
-    { label: 'Right Eye', value: e.rightEyeDegree },
-    { label: 'Left Eye', value: e.leftEyeDegree },
-    { label: 'Right Eye After Glasses', value: e.rightEyeDegreeAfterGlasses },
-    { label: 'Left Eye After Glasses', value: e.leftEyeDegreeAfterGlasses },
-    { label: 'Right Eye Pinhole', value: e.rightEyePinhole },
-    { label: 'Left Eye Pinhole', value: e.leftEyePinhole },
+    { label: 'Right eye', value: e.rightEyeDegree },
+    { label: 'Left eye', value: e.leftEyeDegree },
+    { label: 'Right eye after glasses', value: e.rightEyeDegreeAfterGlasses },
+    { label: 'Left eye after glasses', value: e.leftEyeDegreeAfterGlasses },
+    { label: 'Right eye pinhole', value: e.rightEyePinhole },
+    { label: 'Left eye pinhole', value: e.leftEyePinhole },
   ]
 })
 </script>
@@ -94,7 +119,7 @@ const eyeRows = computed(() => {
           :to="paths.vitalsDetail(props.patientId, props.visitId)"
           class="text-xs font-semibold text-primary hover:underline touch:text-sm"
         >
-          {{ vitals ? 'Edit Vitals →' : 'Record Vitals →' }}
+          {{ vitals ? 'Edit vitals →' : 'Record vitals →' }}
         </NuxtLink>
       </template>
       <StateMessage v-if="!vitals" message="No vitals recorded for this visit." />
@@ -108,15 +133,20 @@ const eyeRows = computed(() => {
               <dt class="text-xs touch:text-xs font-semibold text-muted-foreground">
                 {{ row.label }}
               </dt>
-              <dd class="font-semibold tabular-nums" :class="row.alert && 'font-bold text-destructive'">
-                {{ show(row.value) }}
+              <dd
+                class="font-semibold tabular-nums"
+                :class="{ 'font-bold text-destructive': severityOf(row) === 'critical', 'font-bold text-warning': severityOf(row) === 'warning' }"
+              >
+                <PhWarning v-if="severityOf(row)" class="mr-0.5 inline size-3.5 align-text-bottom" weight="bold" aria-hidden="true" />
+                <span v-if="severityOf(row)" class="sr-only">{{ severityOf(row) === 'critical' ? 'critical' : 'abnormal' }}: </span>
+                {{ display(row) }}
               </dd>
             </div>
           </dl>
         </section>
         <div class="border-b border-border px-2 py-1.5">
           <p class="text-xs touch:text-xs font-semibold text-muted-foreground">
-            Urinalysis Diagnostics
+            Urinalysis diagnostics
           </p>
           <p class="whitespace-pre-wrap">
             {{ show(vitals.urineTest) }}
@@ -132,7 +162,7 @@ const eyeRows = computed(() => {
         </div>
         <div class="px-2 py-1.5">
           <p class="text-xs touch:text-xs font-semibold text-muted-foreground">
-            Additional Clinical Remarks
+            Additional clinical remarks
           </p>
           <p class="whitespace-pre-wrap">
             {{ show(vitals.others) }}
@@ -154,10 +184,10 @@ const eyeRows = computed(() => {
           :to="paths.visionUpdateGlasses(props.patientId, props.visitId)"
           class="text-xs font-semibold text-primary hover:underline touch:text-sm"
         >
-          {{ eyesight ? 'Edit Vision →' : 'Record Vision →' }}
+          {{ eyesight ? 'Edit vision →' : 'Record vision →' }}
         </NuxtLink>
       </template>
-      <StateMessage v-if="eyesightFailed" kind="error" message="Unable to load vision records. HM/NLP findings could not be checked." />
+      <StateMessage v-if="eyesightFailed" kind="error" message="Couldn't load the vision record, so HM and NLP findings can't be checked." />
       <StateMessage v-else-if="!eyesight" message="No vision recorded for this visit." />
       <dl v-else class="grid grid-cols-2 sm:grid-cols-4">
         <div v-for="row in eyeRows" :key="row.label" class="border-r border-b border-border px-2 py-1.5">

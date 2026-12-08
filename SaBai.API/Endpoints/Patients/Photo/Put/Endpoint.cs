@@ -34,7 +34,8 @@ public sealed class Endpoint(
         var photo = await PatientPhoto.ReadValidatedAsync(this, req.Image, nameof(req.Image), ct);
         ThrowIfAnyErrors();
 
-        var (bytes, contentType) = photo!.Value;
+        // Stored no larger than the app needs, with a thumbnail beside it for lists.
+        var (bytes, contentType) = PatientPhoto.ForStorage(photo!.Value);
         var key = PatientPhoto.BuildKey(patient.Id, contentType);
 
         await using (var stream = new MemoryStream(bytes))
@@ -53,6 +54,15 @@ public sealed class Endpoint(
                 ct
             );
         }
+
+        await PatientPhoto.StoreThumbnailAsync(
+            s3,
+            storage,
+            key,
+            PatientPhoto.Thumbnail(photo.Value.Image),
+            logger,
+            ct
+        );
 
         var previousKey = patient.PhotoStoredFileName;
         patient.PhotoStoredFileName = key;

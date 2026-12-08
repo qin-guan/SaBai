@@ -14,14 +14,14 @@ import { saveDental } from '~/offline/mutations/visitRecords'
 const props = defineProps<{ visitId: string, patientId?: string, patientName?: string }>()
 
 const SECTIONS = [
-  { id: 'dental-history', title: 'Dental History', tab: 'Dental History' },
-  { id: 'chief-complaint', title: 'Chief Complaint', tab: 'Complaint' },
-  { id: 'clinical-examination', title: 'Clinical Examination', tab: 'Clinical Examination' },
-  { id: 'dental-diagnosis', title: 'Dental Diagnosis', tab: 'Diagnosis' },
-  { id: 'treatment-provided', title: 'Treatment Provided', tab: 'Treatment Provided' },
+  { id: 'dental-history', title: 'Dental history', tab: 'Dental history' },
+  { id: 'chief-complaint', title: 'Chief complaint', tab: 'Complaint' },
+  { id: 'clinical-examination', title: 'Clinical examination', tab: 'Clinical examination' },
+  { id: 'dental-diagnosis', title: 'Dental diagnosis', tab: 'Diagnosis' },
+  { id: 'treatment-provided', title: 'Treatment provided', tab: 'Treatment provided' },
   { id: 'referral', title: 'Referral', tab: 'Referral' },
   { id: 'remarks', title: 'Remarks', tab: 'Remarks' },
-  { id: 'mouth-photo', title: 'Mouth Photo', tab: 'Mouth Photo' },
+  { id: 'mouth-photo', title: 'Mouth photo', tab: 'Mouth photo' },
   { id: 'attachments', title: 'Attachments', tab: 'Attachments' },
 ] as const
 
@@ -81,10 +81,10 @@ async function submit() {
     serviceTimer.saved()
     load(values)
     draft.clear(values)
-    notifySaved(outcome, 'Dental consultation saved.')
+    notifySaved(outcome, 'Dental consult saved.')
   }
   catch (error) {
-    toast.error(getApiErrorMessage(error, 'Failed to save dental consultation.'))
+    toast.error(getApiErrorMessage(error, "Couldn't save the dental consult."))
   }
 }
 
@@ -98,12 +98,12 @@ const extraIds = { brushingFrequency: useId(), sugarConsumption: useId() }
 </script>
 
 <template>
-  <StateMessage v-if="isLoading" kind="loading" message="Loading dental consultation" />
-  <form v-else ref="formEl" novalidate aria-label="Dental consultation" @submit.prevent="submit"
+  <StateMessage v-if="isLoading" kind="loading" message="Loading dental consult…" />
+  <form v-else ref="formEl" novalidate aria-label="Dental consult" @submit.prevent="submit"
     @keydown.enter="enterMovesToNextField">
     <!-- Section jump bar: sticks under the app bar; scrolls sideways on phones. -->
     <nav
-      aria-label="Dental consultation sections"
+      aria-label="Dental consult sections"
       class="sticky z-20 mb-3 flex gap-px overflow-x-auto border border-border bg-band"
       :style="{ top: 'var(--app-header-h)' }"
     >
@@ -145,14 +145,14 @@ const extraIds = { brushingFrequency: useId(), sugarConsumption: useId() }
         </div>
         <div class="mt-3">
           <FormField v-slot="{ id }" label="Other dental history (optional)">
-            <Input :id="id" v-model="form.otherDentalHistory" placeholder="e.g. braces, previous filling..." />
+            <Input :id="id" v-model="form.otherDentalHistory" placeholder="e.g. Braces, previous filling" />
           </FormField>
         </div>
       </AppPanel>
 
       <AppPanel :id="SECTIONS[1].id" :step="2" :title="SECTIONS[1].title">
         <FormField v-slot="{ id }" label="Chief complaint" hide-label>
-          <Input :id="id" v-model="form.chiefComplaint" placeholder="What brings the patient to the dental station?" />
+          <Input :id="id" v-model="form.chiefComplaint" placeholder="e.g. Toothache, lower left, 3 days" />
         </FormField>
       </AppPanel>
 
@@ -203,8 +203,8 @@ const extraIds = { brushingFrequency: useId(), sugarConsumption: useId() }
               <PhTrash aria-hidden="true" /> <span class="hidden sm:inline">Remove</span>
             </Button>
           </div>
-          <Button variant="outline" class="self-start" @click="addDiagnosis">
-            <PhPlus aria-hidden="true" /> Add Diagnosis
+          <Button variant="add" class="w-full" @click="addDiagnosis">
+            <PhPlus aria-hidden="true" /> Add diagnosis
           </Button>
         </div>
       </AppPanel>
@@ -239,15 +239,15 @@ const extraIds = { brushingFrequency: useId(), sugarConsumption: useId() }
 
       <AppPanel :id="SECTIONS[6].id" :step="7" :title="SECTIONS[6].title">
         <FormField v-slot="{ id }" label="Remarks" hide-label>
-          <Textarea :id="id" v-model="form.remarks" :rows="3" placeholder="Additional notes..." />
+          <Textarea :id="id" v-model="form.remarks" :rows="3" />
         </FormField>
       </AppPanel>
 
-      <AppPanel :id="SECTIONS[7].id" :step="8" :title="SECTIONS[7].title" description="A photo of the patient's mouth.">
+      <AppPanel :id="SECTIONS[7].id" :step="8" :title="SECTIONS[7].title">
         <MouthPhotoSection v-model="form.imageFileId" :patient-id="props.patientId" :saved-file-id="data?.imageFileId" />
       </AppPanel>
 
-      <AppPanel :id="SECTIONS[8].id" :step="9" :title="SECTIONS[8].title" description="X-rays, photos and reports for this consultation.">
+      <AppPanel :id="SECTIONS[8].id" :step="9" :title="SECTIONS[8].title" description="X-rays, photos and reports for this consult.">
         <DentalAttachments :visit-id="props.visitId" :patient-id="props.patientId" :saved="!!data?.id" />
       </AppPanel>
     </div>
@@ -255,16 +255,16 @@ const extraIds = { brushingFrequency: useId(), sugarConsumption: useId() }
     <SaveBar>
       <span v-if="isDirty" class="text-xs font-semibold text-warning touch:text-sm">Unsaved changes</span>
       <Button variant="outline" :disabled="!isDirty" @click="form = draft.discard()">
-        <PhArrowCounterClockwise aria-hidden="true" /> Reset<span class="hidden sm:inline">&nbsp;Form</span>
+        <PhArrowCounterClockwise aria-hidden="true" /> Reset<span class="hidden sm:inline">&nbsp;form</span>
       </Button>
       <Button type="submit" variant="success" :disabled="saving">
         <PhFloppyDisk aria-hidden="true" />
         <template v-if="saving">Saving…</template>
         <template v-else>
-          Save<span class="hidden sm:inline">&nbsp;Dental Consultation</span>
+          Save<span class="hidden sm:inline">&nbsp;dental consult</span>
         </template>
       </Button>
     </SaveBar>
-    <UnsavedChangesDialog :guard="guard" what="the dental consultation" />
+    <UnsavedChangesDialog :guard="guard" what="the dental consult" />
   </form>
 </template>

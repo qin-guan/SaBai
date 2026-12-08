@@ -84,7 +84,7 @@ function labelFor(value: string) {
           <Badge
             v-if="model.length > 0"
             variant="default"
-            class="h-4 min-w-4 px-1 text-[0.6875rem] leading-none"
+            class="h-5 min-w-5 px-1 text-[0.75rem] leading-none"
           >
             {{ model.length }}
           </Badge>
@@ -109,7 +109,7 @@ function labelFor(value: string) {
           <Badge
             v-if="model.length > 0"
             variant="default"
-            class="h-4 px-1 text-[0.6875rem] leading-none"
+            class="h-5 px-1 text-[0.75rem] leading-none"
           >
             {{ model.length }}
           </Badge>

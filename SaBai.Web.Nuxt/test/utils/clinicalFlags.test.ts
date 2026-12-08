@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { clinicalFlags, hasScoliosis } from '~/utils/clinicalFlags'
+import { clinicalFlags, flaggedVitalFields, hasScoliosis } from '~/utils/clinicalFlags'
 
 const adult = { age: 40, gender: 'female' }
 const labels = (...args: Parameters<typeof clinicalFlags>) => clinicalFlags(...args).map(f => f.label)
@@ -55,5 +55,77 @@ describe('clinical flags', () => {
     expect(labels({ height: 79 }, null, { age: 2, gender: 'male', ageMonths: 24 })).toEqual(['Low height'])
     expect(labels({ height: 79 }, null, { age: 2, gender: 'female', ageMonths: 24 })).toEqual([])
     expect(labels({ height: 112 }, null, { age: 8, gender: 'female', ageMonths: 96 })).toEqual(['Low height'])
+  })
+
+  describe('severity tiers', () => {
+    const severity = (vitals: Parameters<typeof clinicalFlags>[0], context = adult, child: Parameters<typeof clinicalFlags>[1] = null) =>
+      clinicalFlags(vitals, child, context).map(f => `${f.label}:${f.severity}`)
+
+    it('makes blood pressure critical only from 180 systolic or 120 diastolic', () => {
+      expect(severity({ systolic: 179, diastolic: 119 })).toEqual(['High blood pressure:warning'])
+      expect(severity({ systolic: 180, diastolic: 80 })).toEqual(['High blood pressure:critical'])
+      expect(severity({ systolic: 150, diastolic: 120 })).toEqual(['High blood pressure:critical'])
+      expect(severity({ systolic: 132, diastolic: 78 })).toEqual(['Raised blood pressure:warning'])
+    })
+
+    it('makes hypotension critical on systolic, a warning on diastolic alone', () => {
+      expect(severity({ systolic: 90, diastolic: 70 })).toEqual(['Hypotension:critical'])
+      expect(severity({ systolic: 85, diastolic: 55 })).toEqual(['Hypotension:critical'])
+      expect(severity({ systolic: 100, diastolic: 60 })).toEqual(['Hypotension:warning'])
+    })
+
+    it('makes glucose critical from 16.7 mmol/L on either reading; diabetes history is a warning', () => {
+      expect(severity({ bloodGlucoseFasting: 16.6 })).toEqual(['High blood glucose:warning'])
+      expect(severity({ bloodGlucoseFasting: 16.7 })).toEqual(['High blood glucose:critical'])
+      expect(severity({ bloodGlucoseNonFasting: 16.6 })).toEqual(['High blood glucose:warning'])
+      expect(severity({ bloodGlucoseNonFasting: 16.7 })).toEqual(['High blood glucose:critical'])
+      expect(severity({ hba1c: 12 })).toEqual(['High blood glucose:warning'])
+      expect(severity({ diabetesMellitus: true })).toEqual(['Diabetes:warning'])
+    })
+
+    it('makes haemoglobin critical below 8 g/dL (7 under age 5)', () => {
+      expect(severity({ hemocueCount: 7.9 })).toEqual(['Low haemoglobin:critical'])
+      expect(severity({ hemocueCount: 8 })).toEqual(['Low haemoglobin:warning'])
+      const toddler = { age: 3, gender: 'male' }
+      expect(severity({ hemocueCount: 6.9 }, toddler)).toEqual(['Low haemoglobin:critical'])
+      expect(severity({ hemocueCount: 7 }, toddler)).toEqual(['Low haemoglobin:warning'])
+    })
+
+    it('makes fever critical from 39.0 °C', () => {
+      expect(severity({ temperature: 38.9 })).toEqual(['Fever:warning'])
+      expect(severity({ temperature: 39.0 })).toEqual(['Fever:critical'])
+    })
+
+    it('keeps pallor, scoliosis, low height and low weight as warnings', () => {
+      expect(severity(null, adult, { pallor: true, scoliosis: 'curve' })).toEqual(['Pallor:warning', 'Scoliosis:warning'])
+      expect(severity({ height: 105, weight: 15 }, { age: 8, gender: 'male', ageMonths: 96 })).toEqual(['Low height:warning', 'Low weight:warning'])
+    })
+  })
+
+  describe('flaggedVitalFields', () => {
+    it('maps flags to vitals cells with their severity', () => {
+      const flags = clinicalFlags({ systolic: 185, diastolic: 90, temperature: 38, hemocueCount: 7.5 }, null, adult)
+      expect(flaggedVitalFields(flags)).toEqual({ bloodPressure: 'critical', temperature: 'warning', hemocueCount: 'critical' })
+    })
+
+    it('marks only the glucose readings that are over their limit, and the worst severity wins', () => {
+      const flags = clinicalFlags({ bloodGlucoseFasting: 17, bloodGlucoseNonFasting: 12, hba1c: 7, diabetesMellitus: true }, null, adult)
+      expect(flaggedVitalFields(flags)).toEqual({
+        bloodGlucoseFasting: 'critical',
+        bloodGlucoseNonFasting: 'warning',
+        hba1c: 'warning',
+        diabetesMellitus: 'warning',
+      })
+      expect(flaggedVitalFields([
+        { label: 'a', severity: 'warning', fields: { height: 'warning' } },
+        { label: 'b', severity: 'critical', fields: { height: 'critical' } },
+        { label: 'c', severity: 'warning', fields: { height: 'warning' } },
+      ])).toEqual({ height: 'critical' })
+    })
+
+    it('is empty when nothing is flagged', () => {
+      expect(flaggedVitalFields([])).toEqual({})
+      expect(flaggedVitalFields(clinicalFlags({ systolic: 118, diastolic: 76 }, null, adult))).toEqual({})
+    })
   })
 })

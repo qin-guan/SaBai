@@ -37,6 +37,8 @@ export const queryKeys = {
   patientsWithLatestVisit: () => ["patients", "with-latest-visit"] as const,
   patient: (id: string | number) => ["patients", "detail", id] as const,
   patientVisits: (id: string | number) => ["patients", "visits", id] as const,
+  /** Under `patients()` so saving a station record (which invalidates it) refreshes the flowsheet too. */
+  patientVitals: (patientId: string | number) => ["patients", "vitals", patientId] as const,
   patientPhoto: (id: string | number) => ["patient-photo", id] as const,
   deletedPatients: () => ["deleted-patients"] as const,
   faceSearch: (image: string) => ["patient-face-search", image] as const,

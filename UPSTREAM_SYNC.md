@@ -348,7 +348,13 @@ This resolves the open decision on #526 (dental referrals on the referrals page)
 - Importer: `dental.referred_for/referral_priority/referral_notes/recommended_facility` become a Dental-kind referral with the id
   `DeterministicIds.DentalReferral(dentalId)`, linked to the imported dental consult and its visit, only when there is a reason other
   than `not referred`, notes or a facility (a priority alone makes none). A re-run updates only reason, notes, priority and
-  facility, never its state or anything staff did with it. Both sources. Upstream `referrals` rows stay Medical with the visit of their consult.
+  facility, never its state or anything staff did with it. Both sources.
+  Upstream `referrals` rows with a consult stay Medical with the visit of their consult. **Owner decision (Dec 2026):** an upstream
+  `referrals` row without a `consult_id` is a dental referral. The importer finds its dental consult through a `referrals` column linking
+  it to `dental` (foreign key, else `dental_id`) or else to `visits`, imports it as Dental-kind, and then skips the dental row's own
+  column referral (its priority and facility go on the first such referral). A row nothing links fails with a reason instead of stopping
+  the import (it used to stop the whole run with "Column 'consult_id' is null"). Not done: the sync writer still writes dental referrals
+  onto the `dental` columns only, never as `referrals` rows.
 
 Upstream #528 (registration fields on the edit patient form) is decided and ported in the API: `PATCH /patients/{id}` takes
 `registrationRemarks`, `scoliosis`, `pallor`, `voiceChange(Age)`, `pubarche(Age)`, `menarche(Age)` and `thelarche(Age)` and upserts them on the
@@ -374,3 +380,14 @@ stock-change trigger refuses a write without `app.current_user_id`, so every sto
 acting staff member, or bypasses the trigger when there is none); broadcast sender (`created_by`); a visit delete with a dental record.
 Skipped on purpose: patient soft delete (no upstream column), staff renames, fields with no upstream column. When a port adds a SaBai
 field or table that upstream has, add it to the writer and the audit table in the same change.
+
+## Registration-time child assessment (Dec 2026)
+
+Owner decision, reversing the earlier "not port" of #415 (puberty at registration): the child health assessment and puberty
+are recorded on the register-patient form, not the vitals form, and urinalysis is hidden from the vitals form (a saved urine
+test is still loaded and kept). Frontend only, no API change. Nuxt: the register form shows the full child health assessment
+(under 18) and puberty (8 to 17, once a gender is chosen); when anything is answered the registration opens an empty vitals
+record and the child vitals and puberty records are created on it (queued behind the registration offline). SaBai.Web: the
+register page shows the registration child fields (scoliosis, pallor, gendered puberty) and sends them with
+`PATCH /patients/{id}` after the registration. Either way the first visit then has a vitals row, which the journey reads as
+vitals done.

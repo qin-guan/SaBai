@@ -9,7 +9,7 @@ export function computeBmi(height: string | number | null, weight: string | numb
   const h = height ? Number(normalizeKhmerDigits(cleanKhmerText(String(height)))) : NaN;
   const w = weight ? Number(normalizeKhmerDigits(cleanKhmerText(String(weight)))) : NaN;
   if (!h || !w || Number.isNaN(h) || Number.isNaN(w)) {
-    return "Invalid/Missing Height or Weight";
+    return "Needs height and weight";
   }
   const metres = h / 100;
   return (w / (metres * metres)).toFixed(2);
@@ -30,7 +30,7 @@ export function formatBloodPressure(
 /** Formats the nullable "diabetes mellitus" tri-state used in the legacy app. */
 export function formatDiabetes(value: boolean | null | undefined): string {
   if (value === null || value === undefined) {
-    return "Not Applicable";
+    return "Not applicable";
   }
   return value ? "Yes" : "No";
 }

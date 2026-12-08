@@ -32,6 +32,9 @@ public sealed class DataImporter(IServiceProvider services, ImportReport report,
     private readonly Dictionary<Guid, Guid> _users = [];
     /// <summary>Upstream referral run id → bus run here (normally the derived id; see runs stage).</summary>
     private readonly Dictionary<int, Guid> _runs = [];
+    /// <summary>Imported upstream dental rows by id, and per visit the one SaBai keeps (see <see cref="DentalAsync"/>).</summary>
+    private readonly Dictionary<int, UpDental> _dental = [];
+    private readonly Dictionary<int, int> _keptDentalOfVisit = [];
     private Guid _importUser;
     private readonly DateTimeOffset _now = DateTimeOffset.UtcNow;
     private int _emptyStock;
@@ -114,7 +117,7 @@ public sealed class DataImporter(IServiceProvider services, ImportReport report,
         }, ct);
 
         // Upstream keeps the referral summary on the referrals only; SaBai also keeps it on the consult.
-        var referralsByConsult = up.Referrals.ToLookup(x => x.ConsultId);
+        var referralsByConsult = up.Referrals.Where(x => x.ConsultId is not null).ToLookup(x => x.ConsultId!.Value);
         // Upstream's referral row only has its consult; SaBai also keeps the consult's visit on the referral.
         var visitOfConsult = up.Consults.ToDictionary(x => x.Id, x => x.VisitId);
         await StageAsync("consults", up.Consults, x => x.Id.ToString(), x => Ids.Consult(x.Id), (AppDbContext db, UpConsult x, Consult? consult) =>
@@ -142,8 +145,16 @@ public sealed class DataImporter(IServiceProvider services, ImportReport report,
 
         if (up.Dental is { } dental)
         {
-            await DentalAsync(dental, visitDates, ct);
+            await DentalAsync(dental, up.Referrals, visitDates, ct);
         }
+
+        // Upstream referrals without a consult are dental referrals; the first (lowest id) of each dental consult
+        // also takes the priority and recommended facility upstream keeps on the dental row.
+        var firstOfDental = up.Referrals.Where(x => x.ConsultId is null)
+            .Select(x => (Referral: x, Dental: DentalOf(x)))
+            .Where(x => x.Dental is not null)
+            .GroupBy(x => x.Dental!.Value)
+            .ToDictionary(g => g.Min(x => x.Referral.Id), g => g.Key);
 
         await StageAsync("referral partners", up.ReferralPartners, x => x.Id.ToString(), x => Ids.ReferralPartner(x.Id), (AppDbContext db, UpReferralPartner x, ReferralPartner? partner) =>
         {
@@ -159,7 +170,25 @@ public sealed class DataImporter(IServiceProvider services, ImportReport report,
         var missingRun = new HashSet<int>();
         await StageAsync("referrals", up.Referrals, x => x.Id.ToString(), x => Ids.Referral(x.Id), (AppDbContext db, UpReferral x, Referral? referral) =>
         {
-            Require(Ids.Consult(x.ConsultId), "consult", x.ConsultId);
+            int? dentalId = null;
+            Guid visit;
+            if (x.ConsultId is { } consultId)
+            {
+                Require(Ids.Consult(consultId), "consult", consultId);
+                visit = Ids.Visit(visitOfConsult.TryGetValue(consultId, out var consultVisit)
+                    ? consultVisit
+                    : throw new MappingException($"its consult {consultId} was not imported"));
+            }
+            else
+            {
+                dentalId = DentalOf(x) ?? throw new MappingException(
+                    x.DentalId is { } d ? $"it has no consult and its dental record {d} was not imported"
+                    : x.VisitId is { } v ? $"it has no consult and its visit {v} has no imported dental record"
+                    : "it has no consult and nothing links it to a dental record");
+                Require(Ids.Dental(dentalId.Value), "dental consult", dentalId.Value);
+                visit = Ids.Visit(_dental[dentalId.Value].VisitId!.Value);
+            }
+
             var isNew = referral is null;
             referral ??= new Referral { Id = Ids.Referral(x.Id), ReferredFor = "" };
 
@@ -187,9 +216,12 @@ public sealed class DataImporter(IServiceProvider services, ImportReport report,
 
             UpstreamMapper.Apply(x, referral, new UpstreamMapper.ReferralLinks(
                 partner, run, Member(x.MemberInChargeId), Member(x.MemberOnRunId), Member(x.MemberWhoPaidId),
-                Ids.Visit(visitOfConsult.TryGetValue(x.ConsultId, out var consultVisit)
-                    ? consultVisit
-                    : throw new MappingException($"its consult {x.ConsultId} was not imported"))));
+                visit, dentalId is { } dentalConsult ? Ids.Dental(dentalConsult) : null));
+            if (dentalId is { } ofDental && firstOfDental.ContainsKey(x.Id))
+            {
+                UpstreamMapper.ApplyDentalReferralExtras(_dental[ofDental], referral);
+            }
+
             return Track(db, referral, isNew);
         }, ct);
         if (missingPartner.Count > 0)
@@ -346,13 +378,26 @@ public sealed class DataImporter(IServiceProvider services, ImportReport report,
     /// and the others are skipped and noted. The mouth photo and attachments are linked by the media
     /// phase, once the files exist.
     /// </summary>
-    private async Task DentalAsync(IReadOnlyList<UpDental> rows, IReadOnlyDictionary<int, DateTimeOffset> visitDates, CancellationToken ct)
+    private async Task DentalAsync(
+        IReadOnlyList<UpDental> rows, IReadOnlyList<UpReferral> referrals, IReadOnlyDictionary<int, DateTimeOffset> visitDates, CancellationToken ct)
     {
         var superseded = rows.Where(x => x.VisitId is not null)
             .GroupBy(x => x.VisitId!.Value)
             .SelectMany(g => g.OrderByDescending(x => x.CreatedAt).ThenByDescending(x => x.Id).Skip(1)
                 .Select(x => (Row: x, Kept: g.OrderByDescending(y => y.CreatedAt).ThenByDescending(y => y.Id).First().Id)))
             .ToDictionary(x => x.Row.Id, x => x.Kept);
+        foreach (var row in rows.Where(x => x.VisitId is not null))
+        {
+            _dental[row.Id] = row;
+            if (!superseded.ContainsKey(row.Id))
+            {
+                _keptDentalOfVisit[row.VisitId!.Value] = row.Id;
+            }
+        }
+
+        // Dental consults that upstream's referrals table has referrals for: those are the dental referrals,
+        // so the referral columns of the dental row do not make another one.
+        var referredInTable = referrals.Where(x => x.ConsultId is null).Select(DentalOf).OfType<int>().ToHashSet();
 
         foreach (var (id, kept) in superseded.OrderBy(x => x.Key))
         {
@@ -381,6 +426,16 @@ public sealed class DataImporter(IServiceProvider services, ImportReport report,
         // The referral columns of each dental row that records one become a Dental-kind referral, with an id
         // derived from the dental id so a re-run updates it. Superseded rows are not imported, so neither are theirs.
         var referralRows = rows.Where(x => !superseded.ContainsKey(x.Id) && x.VisitId is not null && UpstreamMapper.HasDentalReferral(x)).ToList();
+        var inTable = referralRows.Where(x => referredInTable.Contains(x.Id)).Select(x => x.Id).ToList();
+        if (inTable.Count > 0)
+        {
+            referralRows = [.. referralRows.Where(x => !referredInTable.Contains(x.Id))];
+            report.Note(
+                $"{inTable.Count} dental record(s) have referral columns and referrals in upstream's referrals table "
+                    + $"(dental {string.Join(", ", inTable)}): the referrals table's are imported, and the columns' priority and "
+                    + "recommended facility go on the first of them");
+        }
+
         await StageAsync("dental referrals", referralRows, x => x.Id.ToString(), x => Ids.DentalReferral(x.Id), (AppDbContext db, UpDental x, Referral? referral) =>
         {
             Require(Ids.Dental(x.Id), "dental consult", x.Id);
@@ -398,6 +453,21 @@ public sealed class DataImporter(IServiceProvider services, ImportReport report,
                     + "SaBai's image is a file link, filled from dental.mouth_photo_file_id by the media phase)"
             );
         }
+    }
+
+    /// <summary>
+    /// The imported dental row a referral without a consult belongs to: the row it names (or, when that row
+    /// was superseded, the one SaBai kept for its visit), else the one kept for the visit it names. Null when
+    /// there is none.
+    /// </summary>
+    private int? DentalOf(UpReferral referral)
+    {
+        if (referral.DentalId is { } dentalId)
+        {
+            return _dental.TryGetValue(dentalId, out var row) && _keptDentalOfVisit.TryGetValue(row.VisitId!.Value, out var kept) ? kept : null;
+        }
+
+        return referral.VisitId is { } visitId && _keptDentalOfVisit.TryGetValue(visitId, out var ofVisit) ? ofVisit : null;
     }
 
     /// <summary>The staff account standing in for an upstream user (null for no user).</summary>

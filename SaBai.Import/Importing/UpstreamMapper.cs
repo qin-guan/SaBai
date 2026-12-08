@@ -286,7 +286,9 @@ public static class UpstreamMapper
     }
 
     /// <summary>The SaBai rows a referral points at, resolved by the caller (null: not set).</summary>
-    public sealed record ReferralLinks(Guid? ReferredTo = null, Guid? Run = null, Guid? MemberInCharge = null, Guid? MemberOnRun = null, Guid? MemberWhoPaid = null, Guid? Visit = null);
+    public sealed record ReferralLinks(
+        Guid? ReferredTo = null, Guid? Run = null, Guid? MemberInCharge = null, Guid? MemberOnRun = null, Guid? MemberWhoPaid = null,
+        Guid? Visit = null, Guid? DentalConsult = null);
 
     /// <summary>
     /// Upstream states by name. Upstream now has New, Seen and Completed (migration 0034 dropped
@@ -324,14 +326,26 @@ public static class UpstreamMapper
     /// SaBai keeps two fields (the page's "Referral Outcome" and the party section's "Referral party
     /// results"), and the column cannot say which one a row was written for, so both get the text:
     /// every SaBai screen shows what upstream recorded and nothing is dropped.
+    /// A referral without a consult is a dental referral: Kind Dental, linked to the dental consult the
+    /// caller found for it (<see cref="ReferralLinks.DentalConsult"/>).
     /// </summary>
     public static void Apply(UpReferral up, Referral target, ReferralLinks? links = null)
     {
         links ??= new ReferralLinks();
-        target.Kind = ReferralKind.Medical;
-        target.ConsultId = DeterministicIds.Consult(up.ConsultId);
-        target.DentalConsultId = null;
-        // The visit of the referral's consult, which the caller looks up (upstream's row only has the consult).
+        if (up.ConsultId is { } consultId)
+        {
+            target.Kind = ReferralKind.Medical;
+            target.ConsultId = DeterministicIds.Consult(consultId);
+            target.DentalConsultId = null;
+        }
+        else
+        {
+            target.Kind = ReferralKind.Dental;
+            target.ConsultId = null;
+            target.DentalConsultId = links.DentalConsult ?? throw new MappingException("it has no consult and no dental consult");
+        }
+
+        // The visit of the referral's consult or dental consult, which the caller looks up.
         if (links.Visit is { } visit)
         {
             target.VisitId = visit;
@@ -419,6 +433,24 @@ public static class UpstreamMapper
         if (target.CreatedAt == default)
         {
             target.CreatedAt = up.CreatedAt ?? fallbackCreatedAt ?? default;
+        }
+    }
+
+    /// <summary>
+    /// The priority and recommended facility upstream keeps on a dental row, put on a dental referral
+    /// from upstream's referrals table (those have no such columns). Only values upstream holds are set.
+    /// </summary>
+    public static void ApplyDentalReferralExtras(UpDental up, Referral target)
+    {
+        target.Priority = Label(up.ReferralPriority, "referral_priority", new Dictionary<string, ReferralPriority>
+        {
+            ["urgent"] = ReferralPriority.Urgent,
+            ["early"] = ReferralPriority.Early,
+            ["routine"] = ReferralPriority.Routine,
+        }) ?? target.Priority;
+        if (!string.IsNullOrWhiteSpace(up.RecommendedFacility))
+        {
+            target.RecommendedFacility = up.RecommendedFacility;
         }
     }
 

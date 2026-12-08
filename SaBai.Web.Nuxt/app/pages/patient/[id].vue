@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { PhClockCounterClockwise, PhTrash } from '@phosphor-icons/vue'
+import { PhArrowRight, PhClockCounterClockwise, PhTrash } from '@phosphor-icons/vue'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -49,15 +49,15 @@ useHead({ title: () => `${patient.value?.name ?? 'Patient'} · Sa'Bai` })
       />
       <PatientBanner :patient="patient">
         <template #actions>
-          <Button v-if="isAdmin" as-child variant="outline">
+          <Button v-if="isAdmin" as-child variant="ghost">
             <NuxtLink :to="paths.settingsAuditLog({ entityType: 'Patient', entityId: patient.id })">
               <PhClockCounterClockwise aria-hidden="true" /> Audit log
             </NuxtLink>
           </Button>
-          <Button v-if="isAdmin" variant="outline" class="text-destructive" @click="confirmingDelete = true">
+          <Button v-if="isAdmin" variant="ghost" class="text-destructive" @click="confirmingDelete = true">
             <PhTrash aria-hidden="true" /> Delete
           </Button>
-          <StartVisitButton :patient-id="patient.id" :name="patient.name" />
+          <StartVisitButton :patient-id="patient.id" :name="patient.name" size="lg" />
         </template>
       </PatientBanner>
       <DeletePatientDialog
@@ -77,9 +77,12 @@ useHead({ title: () => `${patient.value?.name ?? 'Patient'} · Sa'Bai` })
             :default-open="!visitsLoading && !current"
           >
             <template #headerActions>
-              <Badge v-if="next" variant="default" class="font-semibold">
-                Next: {{ next.label }}
-              </Badge>
+              <!-- The record's main action: open the station the patient goes to next. -->
+              <Button v-if="next && current" as-child size="sm">
+                <NuxtLink :to="patientLinkFor(next.key, patient.id, current.id)">
+                  Next: {{ next.label }} <PhArrowRight aria-hidden="true" />
+                </NuxtLink>
+              </Button>
               <Badge
                 v-else-if="current"
                 variant="outline"

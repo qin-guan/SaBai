@@ -183,7 +183,7 @@ const CHART_ROWS = 5
       :class="showChart && 'min-[1128px]:col-start-1'"
       @discard="form = draft.discard()"
     />
-    <AppPanel title="Body Measurements" description="General physical measurements.">
+    <AppPanel title="Body Measurements">
       <div class="grid grid-cols-2 items-end gap-3 lg:grid-cols-4">
         <FormField v-slot="{ id }" label="Height (cm)">
           <NumericInput :id="id" v-model="form.height" unit="cm" step="0.1" :class="heightBelowP3 && FLAG_FIELD_CLASS" />
@@ -206,7 +206,7 @@ const CHART_ROWS = 5
       </div>
     </AppPanel>
 
-    <AppPanel title="Cardiovascular" description="Blood pressure and heart rate readings.">
+    <AppPanel title="Cardiovascular">
       <div class="grid grid-cols-2 items-end gap-3 md:grid-cols-3">
         <FormField v-slot="{ id }" label="Systolic Blood Pressure (mmHg)">
           <NumericInput :id="id" v-model="form.systolic" unit="mmHg" />
@@ -232,7 +232,7 @@ const CHART_ROWS = 5
       </div>
     </AppPanel>
 
-    <AppPanel title="Blood & Metabolic" description="Blood glucose, haemoglobin and diabetes status.">
+    <AppPanel title="Blood & Metabolic">
       <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <FormField v-slot="{ id }" label="Fasting Blood Glucose (mmol/L)">
           <NumericInput :id="id" v-model="form.bloodGlucoseFasting" unit="mmol/L" step="0.01" />
@@ -258,7 +258,7 @@ const CHART_ROWS = 5
       </div>
     </AppPanel>
 
-    <AppPanel title="Additional Remarks" description="Any additional clinical notes." collapsible :default-open="!!form.others">
+    <AppPanel title="Additional Remarks" collapsible :default-open="!!form.others">
       <FormField v-slot="{ id }" label="Additional Clinical Remarks">
         <Textarea :id="id" v-model="form.others" :rows="3" />
       </FormField>

@@ -225,7 +225,7 @@ function applyGuide(values: Partial<GuideResults>) {
           class="grid grid-cols-1 gap-3 py-3 first:pt-0 md:grid-cols-[12rem_1fr_1fr] md:items-start"
         >
           <div class="flex flex-col items-start gap-1.5 md:pt-6">
-            <h3 class="text-[0.8125rem] font-bold text-chrome touch:text-sm">
+            <h3 class="text-xs font-bold text-chrome touch:text-sm">
               {{ section.title }}
             </h3>
             <Button

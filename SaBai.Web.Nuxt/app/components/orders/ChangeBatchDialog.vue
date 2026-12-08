@@ -204,26 +204,26 @@ useSaveShortcut(() => save(false))
               <span class="text-muted-foreground">{{ batch.location }}</span>
               <span
                 v-if="(systemDefault[batch.stockId] ?? 0) > 0"
-                class="border border-border bg-muted px-1.5 text-[0.6875rem] font-semibold text-muted-foreground"
+                class="border border-border bg-muted px-1.5 text-[0.8125rem] font-semibold text-muted-foreground"
               >System default</span>
               <span
                 v-if="!batchUnavailableReason(batch)"
-                class="ml-auto text-xs font-semibold text-primary group-hover:underline touch:text-[0.8125rem]"
+                class="ml-auto text-xs font-semibold text-primary group-hover:underline touch:text-xs"
               >
                 {{ coversOrder(batch, quantity) ? `Use for all ${formatQuantity(quantity, unit)}` : `Take all ${formatQuantity(batch.maxQuantity, unit)}` }}
               </span>
             </span>
-            <span class="flex flex-wrap items-center gap-x-2 text-xs tabular-nums touch:text-[0.8125rem]">
+            <span class="flex flex-wrap items-center gap-x-2 text-xs tabular-nums touch:text-xs">
               <span :class="batch.isExpired ? 'font-semibold text-destructive' : expiryState(batch.expiry) === 'soon' ? 'font-semibold text-warning' : 'text-muted-foreground'">
                 {{ batch.isExpired ? 'Expired' : 'Expires' }} {{ formatExpiryDate(batch.expiry) }}
               </span>
               <span class="text-muted-foreground">· {{ formatQuantity(batch.quantity, unit) }} on hand</span>
               <span class="text-muted-foreground">· {{ formatQuantity(batch.maxQuantity, unit) }} free for this order</span>
             </span>
-            <span v-if="batchUnavailableReason(batch)" class="text-xs font-semibold text-destructive touch:text-[0.8125rem]">
+            <span v-if="batchUnavailableReason(batch)" class="text-xs font-semibold text-destructive touch:text-xs">
               {{ batchUnavailableReason(batch) }}
             </span>
-            <span v-else-if="batch.remarks" class="text-xs text-muted-foreground italic touch:text-[0.8125rem]">{{ batch.remarks }}</span>
+            <span v-else-if="batch.remarks" class="text-xs text-muted-foreground italic touch:text-xs">{{ batch.remarks }}</span>
           </button>
           <div class="flex justify-center gap-0.5 border-t border-border px-3 py-2 max-sm:items-center max-sm:gap-3 sm:flex-col sm:border-t-0 sm:border-l">
             <label :for="`take-${batch.stockId}`" class="text-xs font-semibold touch:text-sm">Take</label>
@@ -245,7 +245,7 @@ useSaveShortcut(() => save(false))
               data-take-quantity
               />
             </div>
-            <span :id="`take-${batch.stockId}-max`" class="text-[0.6875rem] tabular-nums touch:text-xs" :class="overLimit(batch) ? 'font-semibold text-destructive' : 'text-muted-foreground max-sm:sr-only'">
+            <span :id="`take-${batch.stockId}-max`" class="text-[0.8125rem] tabular-nums touch:text-xs" :class="overLimit(batch) ? 'font-semibold text-destructive' : 'text-muted-foreground max-sm:sr-only'">
               {{ batchUnavailableReason(batch) ? 'Not available' : `Up to ${formatQuantity(batch.maxQuantity, unit)}` }}
             </span>
           </div>

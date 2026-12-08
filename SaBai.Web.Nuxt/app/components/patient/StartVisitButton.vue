@@ -15,9 +15,11 @@ import { normalizeRegistrationRemarks } from '~/utils/registrationRemarks'
 const props = withDefaults(defineProps<{
   patientId: string
   name: string
-  size?: 'default' | 'sm'
+  size?: 'default' | 'sm' | 'lg'
+  /** `outline` where starting a visit is not the screen's main action (a station form, whose save is). */
+  variant?: 'success' | 'outline'
   remarks?: string
-}>(), { size: 'default', remarks: undefined })
+}>(), { size: 'default', variant: 'success', remarks: undefined })
 
 const { start, busy, villageLoading, creating, duplicate, confirm, cancel } = useStartVisit()
 
@@ -42,7 +44,7 @@ async function startWithRemarks() {
 
 <template>
   <Button
-    variant="success"
+    :variant="props.variant"
     :size="props.size"
     :disabled="busy || villageLoading"
     :aria-label="`Start a new visit for ${name}`"

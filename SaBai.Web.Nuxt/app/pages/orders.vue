@@ -284,7 +284,7 @@ async function handleDelete(order: MedicationOrder) {
             {{ cell.count ?? '–' }}
           </span>
         </span>
-        <span class="truncate text-xs text-muted-foreground touch:text-[0.8125rem]">{{ cell.detail }}</span>
+        <span class="truncate text-xs text-muted-foreground touch:text-xs">{{ cell.detail }}</span>
       </button>
     </div>
 

@@ -64,7 +64,7 @@ const current = computed(() => tabs.value.find(t => t.key === props.tab)!)
           v-for="t in tabs"
           :key="t.key"
           :to="t.to"
-          class="flex h-9 min-w-0 items-center justify-center gap-1.5 border-r border-band-border px-3 text-[0.8125rem] font-bold text-chrome hover:bg-accent focus-visible:bg-accent focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring max-sm:flex-1 max-sm:px-1.5 touch:h-11 touch:text-sm"
+          class="flex h-9 min-w-0 items-center justify-center gap-1.5 border-r border-band-border px-3 text-xs font-bold text-chrome hover:bg-accent focus-visible:bg-accent focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring max-sm:flex-1 max-sm:px-1.5 touch:h-11 touch:text-sm"
           :class="t.key === props.tab && 'bg-card shadow-[inset_0_3px_0_var(--color-primary)] hover:bg-card'"
           :aria-current="t.key === props.tab ? 'page' : undefined"
           :data-stock-tab="t.key"

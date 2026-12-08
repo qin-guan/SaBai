@@ -117,7 +117,7 @@ const trailing = [
             </p>
             <span
               v-if="consult.id === props.highlightConsultId"
-              class="border border-band-border bg-banner px-1.5 py-0.5 text-[0.6875rem] font-semibold text-chrome"
+              class="border border-band-border bg-banner px-1.5 py-0.5 text-[0.8125rem] font-semibold text-chrome"
             >
               Referred consult
             </span>

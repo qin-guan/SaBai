@@ -282,7 +282,7 @@ const gridCols = 'md:grid-cols-[2rem_minmax(9rem,1fr)_minmax(0,2fr)_5.5rem_11rem
             {{ isLoading ? '–' : cell.count }}
           </span>
         </span>
-        <span v-if="cell.detail" class="truncate text-xs text-muted-foreground touch:text-[0.8125rem]">{{ cell.detail }}</span>
+        <span v-if="cell.detail" class="truncate text-xs text-muted-foreground touch:text-xs">{{ cell.detail }}</span>
       </button>
     </div>
 
@@ -449,7 +449,7 @@ const gridCols = 'md:grid-cols-[2rem_minmax(9rem,1fr)_minmax(0,2fr)_5.5rem_11rem
                   <span class="sr-only">Open referral for</span>
                   {{ r.patientName }}
                 </NuxtLink>
-                <p class="flex flex-wrap items-center gap-x-2 text-xs text-muted-foreground touch:text-[0.8125rem]">
+                <p class="flex flex-wrap items-center gap-x-2 text-xs text-muted-foreground touch:text-xs">
                   <PatientCode :village-code="r.villageCode" :village-color-hex="r.villageColorHex" :id="r.patientId" :display-id="r.patientDisplayId ?? r.villageCode" />
                   <span class="tabular-nums md:hidden">{{ shortDate(r.createdAt) }}</span>
                 </p>

@@ -71,7 +71,7 @@ function clearFilters() {
       <div role="group" aria-label="Show" class="flex border border-band-border bg-card max-sm:w-full">
         <button
           type="button"
-          class="flex h-8 items-center justify-center gap-1.5 border-r border-band-border px-2.5 text-xs font-semibold whitespace-nowrap max-sm:flex-1 touch:h-11 touch:text-[0.8125rem]"
+          class="flex h-8 items-center justify-center gap-1.5 border-r border-band-border px-2.5 text-xs font-semibold whitespace-nowrap max-sm:flex-1 touch:h-11 touch:text-xs"
           :class="!lowOnly ? 'bg-chrome text-white' : 'text-chrome hover:bg-accent'"
           :aria-pressed="!lowOnly"
           @click="lowOnly = false"
@@ -80,7 +80,7 @@ function clearFilters() {
         </button>
         <button
           type="button"
-          class="flex h-8 items-center justify-center gap-1.5 px-2.5 text-xs font-semibold whitespace-nowrap max-sm:flex-1 touch:h-11 touch:text-[0.8125rem]"
+          class="flex h-8 items-center justify-center gap-1.5 px-2.5 text-xs font-semibold whitespace-nowrap max-sm:flex-1 touch:h-11 touch:text-xs"
           :class="lowOnly ? 'bg-chrome text-white' : 'text-chrome hover:bg-accent'"
           :aria-pressed="lowOnly"
           @click="lowOnly = true"

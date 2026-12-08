@@ -76,7 +76,7 @@ const live = (item: MedicationStockRow | null) => (item && stock.value?.find(row
           v-for="f in flags"
           :key="f.key"
           type="button"
-          class="flex h-8 items-center justify-center gap-1.5 border-r border-band-border px-2.5 text-xs font-semibold whitespace-nowrap last:border-r-0 max-sm:flex-1 max-sm:px-1 touch:h-11 touch:text-[0.8125rem]"
+          class="flex h-8 items-center justify-center gap-1.5 border-r border-band-border px-2.5 text-xs font-semibold whitespace-nowrap last:border-r-0 max-sm:flex-1 max-sm:px-1 touch:h-11 touch:text-xs"
           :class="flag === f.key ? 'bg-chrome text-white' : 'text-chrome hover:bg-accent'"
           :aria-pressed="flag === f.key"
           :data-stock-flag="f.key"
@@ -159,17 +159,17 @@ const live = (item: MedicationStockRow | null) => (item && stock.value?.find(row
               :class="group.isLow && 'shadow-[inset_3px_0_0_var(--color-destructive)]'"
             >
               <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
-                <h2 class="text-[0.8125rem] font-bold text-chrome touch:text-sm">
+                <h2 class="text-xs font-bold text-chrome touch:text-sm">
                   {{ group.ingredientName }}
                 </h2>
                 <span
                   v-if="group.isLow"
-                  class="inline-flex items-center gap-1 border border-destructive/40 bg-destructive-subtle px-1.5 py-0.5 text-[0.6875rem] font-semibold text-destructive"
+                  class="inline-flex items-center gap-1 border border-destructive/40 bg-destructive-subtle px-1.5 py-0.5 text-[0.8125rem] font-semibold text-destructive"
                 >
                   <PhWarning class="size-3" weight="fill" aria-hidden="true" />
                   {{ group.isOut ? 'Out of stock' : 'Low stock' }}
                 </span>
-                <dl class="flex flex-wrap items-baseline gap-x-4 gap-y-0.5 text-xs tabular-nums sm:ml-auto touch:text-[0.8125rem]">
+                <dl class="flex flex-wrap items-baseline gap-x-4 gap-y-0.5 text-xs tabular-nums sm:ml-auto touch:text-xs">
                   <div class="flex gap-1.5">
                     <dt class="text-muted-foreground">
                       Available

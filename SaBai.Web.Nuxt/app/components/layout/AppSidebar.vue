@@ -160,7 +160,7 @@ const versionConfig = useRuntimeConfig().public
         </SidebarMenuItem>
       </SidebarMenu>
       <p
-        class="px-2 pb-1 text-[10px] leading-none text-muted-foreground select-all group-data-[collapsible=icon]:hidden"
+        class="px-2 pb-1 text-[0.75rem] leading-none text-muted-foreground select-all group-data-[collapsible=icon]:hidden"
         :title="appVersionTitle(versionConfig)"
         data-testid="app-version"
       >

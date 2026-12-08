@@ -21,7 +21,7 @@ const props = defineProps<{
     <li
       v-for="a in props.allocations"
       :key="a.stockId"
-      class="grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-x-3 border-l-2 border-band-border pl-2 text-xs touch:text-[0.8125rem]"
+      class="grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-x-3 border-l-2 border-band-border pl-2 text-xs touch:text-xs"
       data-allocation
     >
       <span class="min-w-0 break-words whitespace-normal">
@@ -31,7 +31,7 @@ const props = defineProps<{
       <span class="font-semibold whitespace-nowrap tabular-nums">{{ formatQuantity(a.quantity, props.unit) }}</span>
     </li>
   </ul>
-  <p v-else-if="props.pending" class="text-xs whitespace-normal text-muted-foreground italic touch:text-[0.8125rem]">
+  <p v-else-if="props.pending" class="text-xs whitespace-normal text-muted-foreground italic touch:text-xs">
     Batches are chosen when the order reaches the server.
   </p>
 </template>

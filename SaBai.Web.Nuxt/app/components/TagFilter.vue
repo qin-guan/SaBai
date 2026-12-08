@@ -88,7 +88,7 @@ function clear() {
           <Badge
             v-if="model.length > 0"
             variant="default"
-            class="h-4 min-w-4 px-1 text-[0.6875rem] leading-none"
+            class="h-5 min-w-5 px-1 text-[0.75rem] leading-none"
           >
             {{ model.length }}
           </Badge>
@@ -108,7 +108,7 @@ function clear() {
           <Badge
             v-if="model.length > 0"
             variant="default"
-            class="h-4 px-1 text-[0.6875rem] leading-none"
+            class="h-5 px-1 text-[0.75rem] leading-none"
           >
             {{ model.length }}{{ model.length > 1 ? ` · ${matchMode === 'all' ? 'All' : 'Any'}` : '' }}
           </Badge>
@@ -120,7 +120,7 @@ function clear() {
         <div class="flex items-center justify-between gap-2">
           <span class="text-xs font-bold text-chrome">Filter by tag</span>
           <div
-            class="inline-flex border border-border bg-muted/40 p-0.5 text-[0.6875rem]"
+            class="inline-flex border border-border bg-muted/40 p-0.5 text-[0.8125rem]"
             role="group"
             aria-label="Tag match mode"
           >
@@ -192,7 +192,7 @@ function clear() {
         </ul>
 
         <div v-if="model.length > 0" class="flex items-center justify-between border-t border-border pt-1.5">
-          <span class="text-[0.6875rem] text-muted-foreground">
+          <span class="text-[0.8125rem] text-muted-foreground">
             {{ model.length }} selected ({{ matchMode === 'all' ? 'all' : 'any' }})
           </span>
           <button

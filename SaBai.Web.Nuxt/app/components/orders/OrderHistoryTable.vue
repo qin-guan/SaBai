@@ -57,7 +57,7 @@ const hasActions = computed(() => props.hasActions ?? props.orders.some(o => o.s
       <TableRow v-for="order in props.orders" :key="order.id" :data-order-id="order.id">
         <TableCell data-stack="title" class="font-semibold whitespace-normal">
           {{ order.activeIngredientName }}
-          <p v-if="props.patientNames?.get(order.id)" class="text-xs font-normal text-muted-foreground touch:text-[0.8125rem]">
+          <p v-if="props.patientNames?.get(order.id)" class="text-xs font-normal text-muted-foreground touch:text-xs">
             for {{ props.patientNames.get(order.id) }}
           </p>
         </TableCell>
@@ -66,7 +66,7 @@ const hasActions = computed(() => props.hasActions ?? props.orders.some(o => o.s
         </TableCell>
         <TableCell data-label="Status" class="whitespace-nowrap">
           <OrderStatusBadge :status="order.status" />
-          <p v-if="order.status === 'DISPENSED' && order.dispensedAt" class="mt-0.5 text-xs text-muted-foreground tabular-nums touch:text-[0.8125rem]">
+          <p v-if="order.status === 'DISPENSED' && order.dispensedAt" class="mt-0.5 text-xs text-muted-foreground tabular-nums touch:text-xs">
             <time :datetime="order.dispensedAt">{{ formatLogTime(order.dispensedAt) }}</time>
           </p>
         </TableCell>
@@ -81,11 +81,11 @@ const hasActions = computed(() => props.hasActions ?? props.orders.some(o => o.s
         </TableCell>
         <TableCell data-label="Instructions" class="min-w-44 whitespace-normal">
           <p>{{ order.dosageInstructions }}</p>
-          <p v-if="order.remarks" class="text-xs text-muted-foreground touch:text-[0.8125rem]">
+          <p v-if="order.remarks" class="text-xs text-muted-foreground touch:text-xs">
             <span class="font-semibold">Remarks:</span> {{ order.remarks }}
           </p>
         </TableCell>
-        <TableCell data-label="Ordered" class="text-xs whitespace-nowrap text-muted-foreground tabular-nums touch:text-[0.8125rem]">
+        <TableCell data-label="Ordered" class="text-xs whitespace-nowrap text-muted-foreground tabular-nums touch:text-xs">
           <time :datetime="order.createdAt">{{ formatLogTime(order.createdAt) }}</time>
         </TableCell>
         <TableCell v-if="hasActions" data-stack="actions" class="text-right" :class="order.status === 'DISPENSED' || (order.status === 'CANCELLED' && !props.canDelete) ? 'max-md:hidden!' : ''">

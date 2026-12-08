@@ -105,19 +105,19 @@ const expiry = computed(() => batchExpiryFlag(props.stock))
                   :to="paths.patientDetail(event.dispensing.patientId)"
                   class="font-semibold text-primary underline-offset-2 hover:underline"
                 >{{ event.dispensing.patientName }}</NuxtLink>
-                <span class="ml-1.5 font-mono text-xs text-muted-foreground tabular-nums touch:text-[0.8125rem]">{{ event.dispensing.patientDisplayId }}</span>
+                <span class="ml-1.5 font-mono text-xs text-muted-foreground tabular-nums touch:text-xs">{{ event.dispensing.patientDisplayId }}</span>
               </template>
               <span v-else class="font-semibold text-muted-foreground">Patient not recorded</span>
             </p>
             <p class="text-right font-bold whitespace-nowrap tabular-nums">
               {{ formatQuantity(dispensedUnits(event), unit) }}
             </p>
-            <p class="text-xs text-muted-foreground touch:text-[0.8125rem]">
+            <p class="text-xs text-muted-foreground touch:text-xs">
               <time :datetime="event.createdAt">{{ formatLogTime(event.createdAt) }}</time> · by {{ event.userName || 'unknown' }}
             </p>
             <p
               v-if="event.dispensing && event.dispensing.orderQuantity !== dispensedUnits(event)"
-              class="text-right text-xs text-muted-foreground touch:text-[0.8125rem]"
+              class="text-right text-xs text-muted-foreground touch:text-xs"
             >
               of an order for {{ formatQuantity(event.dispensing.orderQuantity, unit) }}
             </p>
@@ -149,7 +149,7 @@ const expiry = computed(() => batchExpiryFlag(props.stock))
               </template>
               <span v-else class="text-xs text-muted-foreground">no quantity change</span>
             </p>
-            <div class="min-w-0 text-xs text-muted-foreground touch:text-[0.8125rem]">
+            <div class="min-w-0 text-xs text-muted-foreground touch:text-xs">
               <p v-for="detail in event.details" :key="detail" class="break-words text-foreground">
                 {{ detail }}
               </p>
@@ -157,7 +157,7 @@ const expiry = computed(() => batchExpiryFlag(props.stock))
                 <time :datetime="event.createdAt">{{ formatLogTime(event.createdAt) }}</time> · by {{ event.userName || 'unknown' }}
               </p>
             </div>
-            <p v-if="event.quantityAfter !== null" class="text-right text-xs text-muted-foreground tabular-nums touch:text-[0.8125rem]">
+            <p v-if="event.quantityAfter !== null" class="text-right text-xs text-muted-foreground tabular-nums touch:text-xs">
               {{ formatQuantity(event.quantityAfter, unit) }} left
             </p>
           </li>

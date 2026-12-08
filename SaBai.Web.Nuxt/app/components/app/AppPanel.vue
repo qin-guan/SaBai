@@ -74,7 +74,7 @@ function toggle() {
   <section :id="props.id" :aria-labelledby="headingId" class="scroll-mt-28 border border-border bg-card">
     <header
       v-if="props.title || $slots.title || $slots.actions || $slots.headerActions"
-      class="bg-band px-3 py-1.5"
+      class="bg-band px-3 py-2"
       :class="open && 'border-b border-band-border'"
     >
       <!-- Two-tier layout: used when twoTier prop is true or #headerActions slot is provided -->
@@ -83,7 +83,7 @@ function toggle() {
           <h2
             v-if="props.title || $slots.title"
             :id="headingId"
-            class="flex min-w-0 shrink-0 items-center gap-2 text-[0.8125rem] font-bold text-chrome touch:text-sm"
+            class="flex min-w-0 shrink-0 items-center gap-2 text-sm font-bold text-chrome"
           >
             <component
               :is="props.collapsible ? 'button' : 'span'"
@@ -139,7 +139,7 @@ function toggle() {
           <h2
             v-if="props.title || $slots.title"
             :id="headingId"
-            class="flex shrink-0 items-center gap-2 text-[0.8125rem] font-bold text-chrome touch:text-sm"
+            class="flex shrink-0 items-center gap-2 text-sm font-bold text-chrome"
           >
             <component
               :is="props.collapsible ? 'button' : 'span'"

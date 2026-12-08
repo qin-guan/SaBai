@@ -158,10 +158,10 @@ useKeyShortcut('t', openCamera, { enabled: () => !cameraIsOpen.value && !image.v
 
     <div class="flex flex-wrap items-center justify-center gap-2">
       <template v-if="cameraIsOpen">
-        <Button variant="success" :disabled="!cameraReady" @click="capture">
+        <Button variant="success" size="lg" :disabled="!cameraReady" @click="capture">
           <PhCamera aria-hidden="true" /> Capture <ShortcutHint class="hidden kb:inline-flex" keys="C" />
         </Button>
-        <Button variant="outline" aria-label="Switch camera" :disabled="!cameraReady && !cameraError" @click="switchCamera">
+        <Button variant="outline" size="icon-lg" aria-label="Switch camera" :disabled="!cameraReady && !cameraError" @click="switchCamera">
           <PhCameraRotate aria-hidden="true" />
         </Button>
         <!-- No cancel before a photo exists: there is nothing to go back to. -->
@@ -169,7 +169,7 @@ useKeyShortcut('t', openCamera, { enabled: () => !cameraIsOpen.value && !image.v
           <PhX aria-hidden="true" /> Cancel
         </Button>
       </template>
-      <Button v-else-if="!image" variant="success" @click="openCamera">
+      <Button v-else-if="!image" variant="success" size="lg" @click="openCamera">
         <PhCamera aria-hidden="true" /> Take Photo <ShortcutHint class="hidden kb:inline-flex" keys="T" />
       </Button>
       <Button

@@ -62,15 +62,16 @@ useHead({ title: () => `${props.title}${props.patient ? ` — ${formatPatientNam
       <PageHeader :title="`${props.title} — ${formatPatientNameWithId(props.patient.name, props.patient.displayId)}`" :breadcrumbs="crumbs" hide-title />
       <PatientBanner :patient="props.patient" :to="paths.patientDetail(props.patient.id)">
         <template #actions>
-          <Button v-if="props.allowEdit" variant="outline" @click="isEditing = true">
-            <PhPencilSimple aria-hidden="true" /> Edit Patient Details
+          <!-- Secondary: quiet, so the visit actions and the form's save stand out. -->
+          <Button v-if="props.allowEdit" variant="ghost" @click="isEditing = true">
+            <PhPencilSimple aria-hidden="true" /> Edit details
           </Button>
-          <Button as-child variant="outline">
+          <Button as-child variant="ghost">
             <NuxtLink :to="paths.patientDetail(props.patient.id)">
               <PhIdentificationCard aria-hidden="true" /> Patient record
             </NuxtLink>
           </Button>
-          <StartVisitButton :patient-id="props.patient.id" :name="props.patient.name" />
+          <StartVisitButton :patient-id="props.patient.id" :name="props.patient.name" variant="outline" />
         </template>
       </PatientBanner>
       <VisitSelector

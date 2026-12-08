@@ -1,11 +1,13 @@
 <script setup lang="ts">
+import { PhCaretDown } from '@phosphor-icons/vue'
 import type { PatientDetail } from '~/composables/usePatientData'
 import { Badge } from '@/components/ui/badge'
 
 /**
  * Patient banner ("storyboard"): who you are charting on, always at the top of
- * a patient's screens — photo, name, ID, age/sex, DOB and the drug allergy
- * flagged in red.
+ * a patient's screens. Kept to what identifies the patient at a glance —
+ * photo, name, ID, age/sex and the drug allergy flagged in red; "More" shows
+ * the date of birth, identification number and cards (remembered on this device).
  */
 const props = defineProps<{
   patient: PatientDetail
@@ -20,68 +22,84 @@ const cards = computed(() =>
     props.patient.hasSabaiCard && 'Sabai',
   ].filter(Boolean) as string[],
 )
+const detailsId = useId()
+const { open: showDetails, toggle: toggleDetails } = usePersistedToggle('patient-banner-details', false)
 </script>
 
 <template>
   <section aria-label="Patient" class="mb-3 border border-band-border bg-banner">
-    <div class="flex flex-col gap-2 px-3 py-2 sm:flex-row sm:flex-wrap sm:items-center sm:gap-x-4">
-    <div class="flex min-w-0 items-center gap-3 sm:flex-1">
-    <PatientPhoto :patient-id="props.patient.id" :has-photo="props.patient.hasPhoto" :size="48" alt="" zoomable :name="props.patient.name" />
-    <div class="min-w-0 flex-1">
-      <div class="flex flex-wrap items-center gap-2">
-        <p class="text-base font-bold leading-snug break-words sm:text-lg">
-          <NuxtLink v-if="props.to" :to="props.to" class="hover:text-primary hover:underline" :title="`Open ${props.patient.name}'s record`">
-            {{ props.patient.name }}
-          </NuxtLink>
-          <template v-else>
-            {{ props.patient.name }}
-          </template>
-        </p>
-        <Badge v-for="tag in props.patient.tags ?? []" :key="tag" variant="secondary">
-          {{ tag }}
-        </Badge>
+    <div class="flex flex-col gap-2 px-3 py-2.5 sm:flex-row sm:flex-wrap sm:items-center sm:gap-x-4">
+      <div class="flex min-w-0 items-center gap-3 sm:flex-1">
+        <PatientPhoto :patient-id="props.patient.id" :has-photo="props.patient.hasPhoto" :size="48" alt="" zoomable :name="props.patient.name" />
+        <div class="min-w-0 flex-1">
+          <div class="flex flex-wrap items-center gap-2">
+            <p class="text-lg font-bold leading-snug break-words sm:text-xl">
+              <NuxtLink v-if="props.to" :to="props.to" class="hover:text-primary hover:underline" :title="`Open ${props.patient.name}'s record`">
+                {{ props.patient.name }}
+              </NuxtLink>
+              <template v-else>
+                {{ props.patient.name }}
+              </template>
+            </p>
+            <Badge v-for="tag in props.patient.tags ?? []" :key="tag" variant="secondary">
+              {{ tag }}
+            </Badge>
+          </div>
+          <div class="mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-0.5">
+            <dl class="flex flex-wrap gap-x-3 gap-y-0.5">
+              <div class="flex gap-1">
+                <dt class="sr-only">
+                  ID
+                </dt>
+                <dd class="font-mono font-semibold">
+                  {{ props.patient.displayId }}
+                </dd>
+              </div>
+              <div class="flex gap-1">
+                <dt class="sr-only">
+                  Age and sex
+                </dt>
+                <dd>
+                  {{ calculateAge(props.patient.dateOfBirth) }} y · <span class="capitalize">{{ props.patient.gender }}</span>
+                </dd>
+              </div>
+            </dl>
+            <button
+              type="button"
+              class="inline-flex cursor-pointer items-center gap-1 text-xs font-semibold text-primary hover:underline touch:min-h-11"
+              :aria-expanded="showDetails"
+              :aria-controls="detailsId"
+              @click="toggleDetails"
+            >
+              {{ showDetails ? 'Less' : 'More' }}
+              <PhCaretDown class="size-3.5 transition-transform motion-reduce:transition-none" :class="showDetails && 'rotate-180'" aria-hidden="true" />
+            </button>
+          </div>
+          <dl v-show="showDetails" :id="detailsId" class="mt-1 flex flex-wrap gap-x-4 gap-y-0.5 text-xs">
+            <div class="flex gap-1">
+              <dt class="text-muted-foreground">
+                Born
+              </dt>
+              <dd>{{ new Date(props.patient.dateOfBirth).toLocaleDateString() }}</dd>
+            </div>
+            <div class="flex gap-1">
+              <dt class="text-muted-foreground">
+                ID No.
+              </dt>
+              <dd>{{ props.patient.identificationNumber || '—' }}</dd>
+            </div>
+            <div class="flex gap-1">
+              <dt class="text-muted-foreground">
+                Cards
+              </dt>
+              <dd>{{ cards.length ? cards.join(', ') : 'None' }}</dd>
+            </div>
+          </dl>
+        </div>
       </div>
-      <dl class="mt-0.5 flex flex-wrap gap-x-4 gap-y-0.5 text-xs touch:text-sm">
-        <div class="flex gap-1">
-          <dt class="text-muted-foreground">
-            ID
-          </dt>
-          <dd class="font-mono font-semibold">
-            {{ props.patient.displayId }}
-          </dd>
-        </div>
-        <div class="flex gap-1">
-          <dt class="sr-only">
-            Age and sex
-          </dt>
-          <dd>
-            {{ calculateAge(props.patient.dateOfBirth) }} y · <span class="capitalize">{{ props.patient.gender }}</span>
-          </dd>
-        </div>
-        <div class="flex gap-1">
-          <dt class="text-muted-foreground">
-            DOB
-          </dt>
-          <dd>{{ new Date(props.patient.dateOfBirth).toLocaleDateString() }}</dd>
-        </div>
-        <div v-if="props.patient.identificationNumber" class="flex gap-1">
-          <dt class="text-muted-foreground">
-            ID No.
-          </dt>
-          <dd>{{ props.patient.identificationNumber }}</dd>
-        </div>
-        <div v-if="cards.length" class="flex gap-1">
-          <dt class="text-muted-foreground">
-            Cards
-          </dt>
-          <dd>{{ cards.join(', ') }}</dd>
-        </div>
-      </dl>
-    </div>
-    </div>
-    <div v-if="$slots.actions" class="flex flex-wrap gap-2 max-sm:[&>*]:flex-1">
-      <slot name="actions" />
-    </div>
+      <div v-if="$slots.actions" class="flex flex-wrap items-center gap-2 max-sm:[&>*]:flex-1">
+        <slot name="actions" />
+      </div>
     </div>
     <!-- Like a red allergy wristband: always attached to the patient, full width. -->
     <AllergyFlag :allergy="props.patient.drugAllergy" variant="full" />

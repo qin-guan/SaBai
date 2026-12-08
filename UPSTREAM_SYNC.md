@@ -273,3 +273,14 @@ boundary 90/60 now counts as low. In `SaBai.Web`, scoliosis is free text here, s
 Also fixed: `SaBai.Web`'s village-codes page test failed about two runs in three, on `main` too (it
 typed into the "new village code" dialog before it had opened). It now waits for the dialog, the same fix
 upstream made. `SaBai.Web`'s tests are not run by CI.
+
+## After `2c79029` (upstream `main` through `225e3341`)
+
+- #529 (retry options when the face search fails): both frontends now offer "Try again" on the error state
+  of the face-match screen. Link existing patient and Register new patient were already there in both, so
+  upstream's duplicate buttons were not added.
+- **Open decision, #528** (registration fields on the edit patient form): upstream edits the registration
+  fields (scoliosis, pallor, puberty, registration remarks) after the fact, stored on the patient's
+  earliest visit. `SaBai.Web` has no pediatric registration section (#415 was skipped) and the API has no
+  way to edit a visit's registration remarks. It would need an update path for remarks and an editor for
+  the vitals-side fields.

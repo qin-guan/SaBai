@@ -440,6 +440,73 @@ describe("ScanFacePage", () => {
     ).toBeInTheDocument();
   });
 
+  it("offers Try again, Link Existing Patient and Register New Patient when the face search fails", async () => {
+    const user = userEvent.setup();
+    mocks.search.mockRejectedValue({ status: 500 });
+
+    renderWithQueryClient(
+      <VillageCodeProvider>
+        <ScanFacePage />
+      </VillageCodeProvider>,
+    );
+
+    await user.click(screen.getByRole("button", { name: "Capture" }));
+    await screen.findByText(
+      "Face search failed. Try again or register the patient manually.",
+    );
+
+    expect(
+      screen.getByRole("button", { name: "Try again" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Link Existing Patient" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Register New Patient" }),
+    ).toBeInTheDocument();
+  });
+
+  it("retries the face search with the same photo from Try again", async () => {
+    const user = userEvent.setup();
+    mocks.search.mockRejectedValueOnce({ status: 500 });
+
+    renderWithQueryClient(
+      <VillageCodeProvider>
+        <ScanFacePage />
+      </VillageCodeProvider>,
+    );
+
+    await user.click(screen.getByRole("button", { name: "Capture" }));
+    await user.click(await screen.findByRole("button", { name: "Try again" }));
+
+    await waitFor(() => expect(mocks.search).toHaveBeenCalledTimes(2));
+    expect(mocks.search).toHaveBeenLastCalledWith(
+      expect.objectContaining({ body: { image: expect.any(File) } }),
+    );
+    expect(
+      await screen.findByText("No matching patients found."),
+    ).toBeInTheDocument();
+  });
+
+  it("switches to registration from the failed face search state", async () => {
+    const user = userEvent.setup();
+    mocks.search.mockRejectedValue({ status: 500 });
+
+    renderWithQueryClient(
+      <VillageCodeProvider>
+        <ScanFacePage />
+      </VillageCodeProvider>,
+    );
+
+    await user.click(screen.getByRole("button", { name: "Capture" }));
+    await screen.findByRole("button", { name: "Try again" });
+    await user.click(
+      screen.getByRole("button", { name: "Register New Patient" }),
+    );
+
+    expect(screen.queryByRole("button", { name: "Try again" })).toBeNull();
+  });
+
   it("shows an error toast when patient creation fails", async () => {
     const user = userEvent.setup();
 

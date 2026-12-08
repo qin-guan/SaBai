@@ -26,11 +26,17 @@ const matches = computed(() => search.data.value ?? [])
     </template>
 
     <StateMessage v-if="search.isLoading.value" kind="loading" message="Searching for matches…" />
-    <StateMessage
-      v-else-if="search.isError.value"
-      kind="error"
-      :message="describeLoadError(search.error.value, 'Face search failed. Try again or register the patient manually.')"
-    />
+    <div v-else-if="search.isError.value" class="flex flex-col items-start gap-2 p-3">
+      <StateMessage
+        kind="error"
+        class="w-full"
+        :message="describeLoadError(search.error.value, 'Face search failed. Try again or register the patient manually.')"
+      />
+      <!-- Retries with the same photo; searching by name and registering stay available beside this panel. -->
+      <Button variant="outline" size="sm" :disabled="search.isFetching.value" @click="search.refetch()">
+        Try again
+      </Button>
+    </div>
     <div v-else-if="matches.length === 0" class="flex flex-col items-center gap-2 py-8 text-center">
       <PhUserFocus class="size-12 text-muted-foreground/50" aria-hidden="true" />
       <p class="text-xs text-muted-foreground touch:text-sm" role="status">

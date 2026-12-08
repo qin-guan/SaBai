@@ -157,12 +157,22 @@ export default function MatchingPatients({
       )}
 
       {search.isError && (
-        <p className="mt-4 text-sm text-red-500">
-          {getApiErrorMessage(
-            search.error,
-            "Face search failed. Try again or register the patient manually.",
-          )}
-        </p>
+        <div className="mt-4 flex flex-col items-start gap-3">
+          <p className="text-sm text-red-500">
+            {getApiErrorMessage(
+              search.error,
+              "Face search failed. Try again or register the patient manually.",
+            )}
+          </p>
+          {/* Link Existing Patient and Register New Patient stay in the header above. */}
+          <Button
+            onClick={() => search.refetch()}
+            colour="emerald"
+            variant="outline"
+            title="Try again"
+            disabled={search.isFetching}
+          />
+        </div>
       )}
 
       {!search.isLoading && !search.isError && matches.length === 0 && (

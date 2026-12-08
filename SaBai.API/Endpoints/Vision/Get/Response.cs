@@ -34,5 +34,6 @@ public sealed record AcuityResponse(
     string? LeftEyePinhole,
     string? RightEyePinhole,
     string? LeftEyeDegreeAfterGlasses,
-    string? RightEyeDegreeAfterGlasses
+    string? RightEyeDegreeAfterGlasses,
+    LowVisionResults? LowVisionResults
 );

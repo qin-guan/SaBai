@@ -18,12 +18,13 @@ public sealed class Endpoint(AppDbContext db) : Endpoint<Request, Response>
 
     public override async Task HandleAsync(Request req, CancellationToken ct)
     {
-        var leftEyeDegree = EyesightRules.NormalizeAcuity(req.LeftEyeDegree);
-        var rightEyeDegree = EyesightRules.NormalizeAcuity(req.RightEyeDegree);
+        // Checked before any lookup; the readings are applied with their low-vision checks below.
+        _ = EyesightRules.NormalizeAcuity(req.LeftEyeDegree);
+        _ = EyesightRules.NormalizeAcuity(req.RightEyeDegree);
         var leftEyePinhole = EyesightRules.NormalizePinhole(req.LeftEyePinhole);
         var rightEyePinhole = EyesightRules.NormalizePinhole(req.RightEyePinhole);
-        var leftEyeDegreeAfterGlasses = EyesightRules.NormalizeAcuity(req.LeftEyeDegreeAfterGlasses);
-        var rightEyeDegreeAfterGlasses = EyesightRules.NormalizeAcuity(req.RightEyeDegreeAfterGlasses);
+        _ = EyesightRules.NormalizeAcuity(req.LeftEyeDegreeAfterGlasses);
+        _ = EyesightRules.NormalizeAcuity(req.RightEyeDegreeAfterGlasses);
 
         _ = await db
             .Visits.AsNoTracking()
@@ -54,18 +55,19 @@ public sealed class Endpoint(AppDbContext db) : Endpoint<Request, Response>
         {
             Id = req.Id ?? Guid.CreateVersion7(),
             VisitId = req.VisitId,
-            LeftEyeDegree = leftEyeDegree,
-            RightEyeDegree = rightEyeDegree,
             LeftEyePinhole = leftEyePinhole,
             RightEyePinhole = rightEyePinhole,
-            LeftEyeDegreeAfterGlasses = leftEyeDegreeAfterGlasses,
-            RightEyeDegreeAfterGlasses = rightEyeDegreeAfterGlasses,
             LeftAstigmatism = FreeText.Normalize(req.LeftAstigmatism),
             RightAstigmatism = FreeText.Normalize(req.RightAstigmatism),
             Comments = FreeText.Normalize(req.Comments),
             LeftPrescribedGlassesDegree = FreeText.Normalize(req.LeftPrescribedGlassesDegree),
             RightPrescribedGlassesDegree = FreeText.Normalize(req.RightPrescribedGlassesDegree),
         };
+        EyesightRules.Apply(
+            eyesight,
+            new AcuityReadings(req.LeftEyeDegree, req.RightEyeDegree, req.LeftEyeDegreeAfterGlasses, req.RightEyeDegreeAfterGlasses),
+            req.LowVisionResults
+        );
         db.Eyesights.Add(eyesight);
         try
         {

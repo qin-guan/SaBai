@@ -1,3 +1,4 @@
+using SaBai.API.Domain;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 
@@ -86,7 +87,8 @@ public sealed record UpEyesight(
     string? LeftPrescribedGlassesDegree,
     string? RightPrescribedGlassesDegree,
     string? LeftEyeDegreeAfterGlasses = null,
-    string? RightEyeDegreeAfterGlasses = null
+    string? RightEyeDegreeAfterGlasses = null,
+    LowVisionResults? LowVisionResults = null
 );
 
 public sealed record UpDiagnosis(int Id, string Details, string? Category, int ConsultId);

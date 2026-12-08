@@ -261,13 +261,13 @@ non-batched GET `/api/trpc/<procedure>?input=<url-encoded JSON>`. Upstream confi
 | `visits` | `visitsRouter.list` | `Visit` | Status `started` (upstream has no visit status). `registration_remarks` (upstream #522, migration 0043) becomes `RegistrationRemarks`, trimmed, blank as null. A re-run fills it only while SaBai's value is empty: remarks entered or edited in SaBai are never overwritten. An upstream without the column (database) or without the field in `visitsRouter.list` (tRPC) imports visits without remarks. |
 | `vitals` | `vitalsRouter.getByVisitId` | `Vitals` | `RecordedAt` = visit date (upstream does not record it). |
 | `puberty` | `pubertyRouter.getByVitalId` | `PubertyAssessment` | |
-| `eyesight` | `eyesightRouter.getByVisitId` | `Eyesight` | `RecordedAt` = visit date. `left/right_eye_degree_after_glasses` (upstream #532, migration 0044) become `Left/RightEyeDegreeAfterGlasses`; an upstream without them imports eyesight without them (noted). |
+| `eyesight` | `eyesightRouter.getByVisitId` | `Eyesight` | `RecordedAt` = visit date. `left/right_eye_degree_after_glasses` (upstream #532, migration 0044) become `Left/RightEyeDegreeAfterGlasses`; an upstream without them imports eyesight without them (noted). `low_vision_results` (upstream #545, migration 0047: counting-fingers, hand-movement and light checks per acuity reading) becomes `LowVisionResults`; optional the same way. |
 | `consults` | `consultsRouter.getByVisitId` | `Consult` | `DoctorId` → placeholder staff account (see Users). Upstream keeps referrals in their own table, so `Consult.ReferredFor/ReferralNotes` stay null. `ReferralSummary` = the summary of the consult's first referral (lowest id) that has one (upstream has it on the referrals only; SaBai keeps it on both and keeps them in step). |
-| `diagnosis` | (inside consults) | `Diagnosis` | Category by name; unknown text → `Others` with `(category: <text>)` appended to the details. |
+| `diagnosis` | (inside consults) | `Diagnosis` | Category by name; unknown text → `Others` with `(category: <text>)` appended to the details. Blank details (upstream allows them) are imported as `NIL`. |
 | `referrals` | `referralRouter.list` | `Referral` | Every column; see [Referrals](#referrals). |
 | `referral_runs` | `referralRunsRouter.list` | `ReferralRun` | Date, time, accepting flag, `CreatedAt`; past dates are kept (only the API refuses them). If a run already exists here at the same date and time, referrals are linked to it and it is left unchanged (noted), as with villages. |
 | `referral_partners` | `referralPartnersRouter.list` | `ReferralPartner` | |
-| `dental` (+ `dental_diagnosis`) | `dentalRouter.getByVisitId` per visit (database source: table) | `DentalConsult` | See Dental below. |
+| `dental` (+ `dental_diagnosis`) | `dentalRouter.getByVisitId` per visit (database source: table) | `DentalConsult` | See Dental below. `brushing_frequency` takes upstream's daily options (#539, migration 0045: more than twice a day, once a day, less than once a day, never); a database older than 0045 has the old options, which become the daily option upstream's migration moved them to (3+ times → more than twice a day, once and twice → once a day, occasionally → less than once a day). |
 | `dental` mouth photo, `dental_attachments` (media) | `dentalRouter.getByVisitId`, `filesRouter.listByVisitId` | `DentalConsult.ImageFileId`, `DentalAttachment` | See [Dental files](#dental-files). |
 | `medication_active_ingredients` | `medicationActiveIngredientsRouter.list` | `MedicationActiveIngredient` | |
 | `medication_brands` | `medicationBrandRouter.list` | `MedicationBrand` | |
@@ -328,7 +328,9 @@ whatever it is called, else a column named `dental_id`) or, without one, to `vis
 SaBai keeps for that visit). A row naming a superseded dental row goes to the one kept for its visit. A row that nothing links to an
 imported dental consult fails, with the reason. The run's notes say how many there were and which column linked them. When a dental
 consult has such referrals, its `dental` referral columns do not make another one (noted, with the dental ids): their priority and
-recommended facility go on the first (lowest id) of them. Upstream `referrals` rows with a consult stay Medical; their `VisitId` is
+recommended facility go on the first (lowest id) of them. Upstream's migration 0046 (#543) makes such a row for every dental
+referral, with a trigger: `referred_for` is just `Dental` and the summary is `<reason> · <priority>`. For those rows the reason comes
+from the dental row's `referred_for`, and a summary that is only that made-up text is not kept (one staff wrote is). Upstream `referrals` rows with a consult stay Medical; their `VisitId` is
 the visit of their consult.
 
 ### Dental files

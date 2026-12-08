@@ -127,14 +127,19 @@ public static class UpstreamMapper
         target.CurrentToothache = up.CurrentToothache;
         target.ToothSensitivity = up.ToothSensitivity;
         target.BleedingGums = up.BleedingGums;
-        target.BrushingFrequency = Label(up.BrushingFrequency, "brushing_frequency", new Dictionary<string, BrushingFrequency>
+        // Upstream migration 0045 (#539) replaced the options with daily ones; an older database still has the old
+        // labels, which become the daily option upstream's migration moved them to.
+        target.BrushingFrequency = BrushingFrequencies.Current(Label(up.BrushingFrequency, "brushing_frequency", new Dictionary<string, BrushingFrequency>
         {
+            ["more than twice a day"] = BrushingFrequency.MoreThanTwiceADay,
+            ["once a day"] = BrushingFrequency.OnceADay,
+            ["less than once a day"] = BrushingFrequency.LessThanOnceADay,
+            ["never"] = BrushingFrequency.Never,
             ["once"] = BrushingFrequency.Once,
             ["twice"] = BrushingFrequency.Twice,
             ["3+ times"] = BrushingFrequency.ThreeOrMore,
             ["occasionally"] = BrushingFrequency.Occasionally,
-            ["never"] = BrushingFrequency.Never,
-        });
+        }));
         target.FluorideToothpaste = YesNo(up.FluorideToothpaste, "fluoride_toothpaste");
         target.SugarConsumption = Label(up.SugarConsumption, "sugar_consumption", new Dictionary<string, SugarConsumption>
         {
@@ -257,6 +262,7 @@ public static class UpstreamMapper
         target.RightPrescribedGlassesDegree = up.RightPrescribedGlassesDegree;
         target.LeftEyeDegreeAfterGlasses = up.LeftEyeDegreeAfterGlasses;
         target.RightEyeDegreeAfterGlasses = up.RightEyeDegreeAfterGlasses;
+        target.LowVisionResults = up.LowVisionResults is { IsEmpty: false } results ? results.Copy() : null;
         target.RecordedAt = visitDate;
     }
 
@@ -277,9 +283,13 @@ public static class UpstreamMapper
         target.DoctorId = doctorId;
     }
 
+    /// <summary>What an upstream diagnosis with blank details is imported as.</summary>
+    public const string EmptyDiagnosisDetails = "NIL";
+
     public static void Apply(UpDiagnosis up, Diagnosis target)
     {
-        var (category, details) = MapDiagnosis(up.Category, Required(up.Details, "details"));
+        // Upstream has diagnoses with blank details; SaBai requires some text, so they are imported as "NIL".
+        var (category, details) = MapDiagnosis(up.Category, string.IsNullOrWhiteSpace(up.Details) ? EmptyDiagnosisDetails : up.Details);
         target.ConsultId = DeterministicIds.Consult(up.ConsultId);
         target.Category = category;
         target.Details = details;
@@ -452,7 +462,35 @@ public static class UpstreamMapper
         {
             target.RecommendedFacility = up.RecommendedFacility;
         }
+
+        // Upstream migration 0046 (#543) keeps a dental referral as a referrals row its trigger fills from the
+        // dental row: referred_for is just "Dental" and the summary is "<reason> · <priority>". The reason
+        // comes from the dental row instead, and the made-up summary is not kept as one.
+        if (string.Equals(target.ReferredFor?.Trim(), UpstreamDentalReferredFor, StringComparison.OrdinalIgnoreCase)
+            && !string.IsNullOrWhiteSpace(up.ReferredFor)
+            && !string.Equals(up.ReferredFor.Trim(), "not referred", StringComparison.OrdinalIgnoreCase))
+        {
+            var reason = DentalReferralReason.UpstreamLabels.FirstOrDefault(x => string.Equals(x, up.ReferredFor.Trim(), StringComparison.OrdinalIgnoreCase));
+            if (reason is not null)
+            {
+                target.ReferredFor = DentalReferralReason.FromUpstream(reason);
+            }
+
+            var derived = string.Join(" · ", new[] { up.ReferredFor, up.ReferralPriority }.Where(x => !string.IsNullOrEmpty(x)));
+            if (string.Equals(target.ReferralSummary, derived, StringComparison.Ordinal))
+            {
+                target.ReferralSummary = null;
+            }
+
+            if (string.IsNullOrWhiteSpace(target.ReferralNotes) && !string.IsNullOrWhiteSpace(up.ReferralNotes))
+            {
+                target.ReferralNotes = up.ReferralNotes;
+            }
+        }
     }
+
+    /// <summary>The referred_for upstream's dental referral trigger (migration 0046) writes on the referrals row.</summary>
+    public const string UpstreamDentalReferredFor = "Dental";
 
     /// <summary>
     /// A bus run. Past dates are fine here: the API refuses them when a run is created or moved,

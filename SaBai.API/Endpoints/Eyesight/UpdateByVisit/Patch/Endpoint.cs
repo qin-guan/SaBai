@@ -22,15 +22,11 @@ public sealed class Endpoint(AppDbContext db) : Endpoint<Request, Response>
             ct
         );
 
-        if (req.LeftEyeDegree is not null)
-        {
-            entity.LeftEyeDegree = EyesightRules.NormalizeAcuity(req.LeftEyeDegree);
-        }
-
-        if (req.RightEyeDegree is not null)
-        {
-            entity.RightEyeDegree = EyesightRules.NormalizeAcuity(req.RightEyeDegree);
-        }
+        EyesightRules.Apply(
+            entity,
+            new AcuityReadings(req.LeftEyeDegree, req.RightEyeDegree, req.LeftEyeDegreeAfterGlasses, req.RightEyeDegreeAfterGlasses),
+            req.LowVisionResults
+        );
 
         if (req.LeftEyePinhole is not null)
         {
@@ -40,16 +36,6 @@ public sealed class Endpoint(AppDbContext db) : Endpoint<Request, Response>
         if (req.RightEyePinhole is not null)
         {
             entity.RightEyePinhole = EyesightRules.NormalizePinhole(req.RightEyePinhole);
-        }
-
-        if (req.LeftEyeDegreeAfterGlasses is not null)
-        {
-            entity.LeftEyeDegreeAfterGlasses = EyesightRules.NormalizeAcuity(req.LeftEyeDegreeAfterGlasses);
-        }
-
-        if (req.RightEyeDegreeAfterGlasses is not null)
-        {
-            entity.RightEyeDegreeAfterGlasses = EyesightRules.NormalizeAcuity(req.RightEyeDegreeAfterGlasses);
         }
 
         if (req.LeftAstigmatism is not null)

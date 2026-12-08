@@ -235,6 +235,13 @@ public static class UpstreamTables
                     .Set("right_prescribed_glasses_degree", x.RightPrescribedGlassesDegree)
                     .Set("left_eye_degree_after_glasses", x.LeftEyeDegreeAfterGlasses)
                     .Set("right_eye_degree_after_glasses", x.RightEyeDegreeAfterGlasses)
+                    .Set(
+                        "low_vision_results",
+                        x.LowVisionResults is { IsEmpty: false } lowVision
+                            ? System.Text.Json.JsonSerializer.Serialize(lowVision, System.Text.Json.JsonSerializerOptions.Web)
+                            : null,
+                        "jsonb"
+                    )
         );
 
         yield return Entity<Consult>(
@@ -533,13 +540,12 @@ public static class UpstreamTables
             .Set("bleeding_gums", x.BleedingGums)
             .Set(
                 "brushing_frequency",
-                x.BrushingFrequency switch
+                BrushingFrequencies.Current(x.BrushingFrequency) switch
                 {
                     null => null,
-                    BrushingFrequency.Once => "once",
-                    BrushingFrequency.Twice => "twice",
-                    BrushingFrequency.ThreeOrMore => "3+ times",
-                    BrushingFrequency.Occasionally => "occasionally",
+                    BrushingFrequency.MoreThanTwiceADay => "more than twice a day",
+                    BrushingFrequency.OnceADay => "once a day",
+                    BrushingFrequency.LessThanOnceADay => "less than once a day",
                     BrushingFrequency.Never => "never",
                     var other => throw new InvalidOperationException($"unknown brushing frequency {other}"),
                 },

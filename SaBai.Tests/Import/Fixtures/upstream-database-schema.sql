@@ -1,6 +1,6 @@
 -- project-sabai's public schema (Drizzle/Supabase), from a pg_dump of an upstream project, reduced to
 -- what loads on plain Postgres: enums, tables, sequences, keys, indexes and the RLS flag on consults.
--- Current to upstream migration 0044 (eyesight after-glasses acuity), 0043 (visits.registration_remarks) and 0042 (referral booth/party/money, runs, partners, summary, dental referral,
+-- Current to upstream migration 0047 (eyesight low-vision checks), 0045 (daily brushing frequency), 0044 (eyesight after-glasses acuity), 0043 (visits.registration_remarks) and 0042 (referral booth/party/money, runs, partners, summary, dental referral,
 -- mouth photo, attachments; referral_state is New/Seen/Completed). Tables added by migrations 0032 to 0042 are
 -- written as plain CREATE TABLEs at their place below.
 -- Left out: Supabase extensions/roles/grants, the auth.users foreign key, and the stock-change trigger
@@ -19,10 +19,9 @@ CREATE TYPE "public"."dental_absent_present_not_assessed" AS ENUM (
 );
 
 CREATE TYPE "public"."dental_brushing_frequency" AS ENUM (
-    'once',
-    'twice',
-    '3+ times',
-    'occasionally',
+    'more than twice a day',
+    'once a day',
+    'less than once a day',
     'never'
 );
 
@@ -325,7 +324,8 @@ CREATE TABLE IF NOT EXISTS "public"."eyesight" (
     "left_prescribed_glasses_degree" "text",
     "right_prescribed_glasses_degree" "text",
     "right_eye_degree_after_glasses" "text",
-    "left_eye_degree_after_glasses" "text"
+    "left_eye_degree_after_glasses" "text",
+    "low_vision_results" "jsonb"
 );
 
 CREATE SEQUENCE IF NOT EXISTS "public"."eyesight_id_seq"

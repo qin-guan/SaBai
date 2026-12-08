@@ -19,6 +19,13 @@ public sealed record Request
     /// <summary>Visual acuity with the fitted glasses on; same notation as the eye degrees.</summary>
     public string? RightEyeDegreeAfterGlasses { get; init; }
 
+    /// <summary>
+    /// Counting-fingers, hand-movement and light checks per acuity reading. A reading sent with checks is stored as
+    /// the acuity the checks stand for (CF, HM, LP or NLP), except a 6/60 or 6/120 reading, which is kept with the
+    /// checks alongside. A reading sent without checks clears its checks; checks of readings not mentioned are kept.
+    /// </summary>
+    public global::SaBai.API.Domain.LowVisionResults? LowVisionResults { get; init; }
+
     public string? LeftAstigmatism { get; init; }
 
     public string? RightAstigmatism { get; init; }

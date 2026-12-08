@@ -346,7 +346,7 @@ public sealed class DatabaseSourceImportTests(AppFixture fixture)
         {
             await ExecuteAsync(oldDatabase, await File.ReadAllTextAsync(Path.Combine(AppContext.BaseDirectory, "Import", "Fixtures", "upstream-database-schema.sql")));
             await ExecuteAsync(oldDatabase, "ALTER TABLE visits DROP COLUMN registration_remarks");
-            await ExecuteAsync(oldDatabase, "ALTER TABLE eyesight DROP COLUMN left_eye_degree_after_glasses, DROP COLUMN right_eye_degree_after_glasses");
+            await ExecuteAsync(oldDatabase, "ALTER TABLE eyesight DROP COLUMN left_eye_degree_after_glasses, DROP COLUMN right_eye_degree_after_glasses, DROP COLUMN low_vision_results");
             await ExecuteAsync(oldDatabase, "INSERT INTO village_codes (id, code, name, color_hex) VALUES (1, 'OLD', 'Old', '#000000')");
             await ExecuteAsync(oldDatabase, "INSERT INTO patients (id, name, gender, drug_allergy, date_of_birth, has_poor_card, has_bs2_card, has_sabai_card, patient_image_public_id) VALUES (1, 'Old Patient', 'male', '', '1990-01-01', false, false, false, '')");
             await ExecuteAsync(oldDatabase, "INSERT INTO visits (id, date, patient_id, village_code_id) VALUES (1, '2025-01-01 00:00:00+00', 1, 1)");
@@ -360,6 +360,8 @@ public sealed class DatabaseSourceImportTests(AppFixture fixture)
             await Assert.That(snapshot.Eyesight.Single().LeftEyeDegree).IsEqualTo("6/9");
             await Assert.That(snapshot.Eyesight.Single().LeftEyeDegreeAfterGlasses).IsNull();
             await Assert.That(snapshot.Notes.Any(x => x.Contains("after-glasses") && x.Contains("0044"))).IsTrue();
+            await Assert.That(snapshot.Notes.Any(x => x.Contains("low_vision_results") && x.Contains("0047"))).IsTrue();
+            await Assert.That(snapshot.Eyesight.Single().LowVisionResults).IsNull();
         }
         finally
         {
@@ -782,12 +784,17 @@ public sealed class DatabaseSourceImportTests(AppFixture fixture)
         var eyesight = await db.Eyesights.SingleAsync(x => x.Id == Ids.Eyesight(840001));
         await Assert.That(eyesight.LeftEyeDegreeAfterGlasses).IsEqualTo("6/6");
         await Assert.That(eyesight.RightEyeDegreeAfterGlasses).IsEqualTo("6/5");
+        // Low-vision checks (upstream #545, migration 0047), read from upstream's camelCase jsonb.
+        await Assert.That(eyesight.LowVisionResults!.RightEyeDegree!.Fingers).IsEqualTo(false);
+        await Assert.That(eyesight.LowVisionResults.RightEyeDegree.Hand).IsEqualTo(true);
+        await Assert.That(eyesight.LowVisionResults.RightEyeDegree.Light).IsNull();
+        await Assert.That(eyesight.LowVisionResults.LeftEyeDegree).IsNull();
 
         // Dental (one per visit upstream): history, examination, treatment, referral and the photo.
         var dental = await db.DentalConsults.Include(x => x.Attachments).SingleAsync(x => x.VisitId == Ids.Visit(820001));
         await Assert.That(dental.Id).IsEqualTo(Ids.Dental(885001));
         await Assert.That(dental.Diagnoses).IsEquivalentTo(new[] { "Dental caries", "Gingivitis" });
-        await Assert.That(dental.BrushingFrequency).IsEqualTo(BrushingFrequency.ThreeOrMore);
+        await Assert.That(dental.BrushingFrequency).IsEqualTo(BrushingFrequency.MoreThanTwiceADay);
         await Assert.That(dental.Lymphadenopathy).IsEqualTo(Lymphadenopathy.NotAssessed);
         await Assert.That(dental.Caries).IsEqualTo(CariesStatus.NonCavitated);
         await Assert.That(dental.FacialSwelling).IsEqualTo(AbsentPresent.Present);

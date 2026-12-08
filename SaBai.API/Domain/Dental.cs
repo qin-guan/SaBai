@@ -169,13 +169,34 @@ public enum YesNoUnknown
     Unknown,
 }
 
+/// <summary>
+/// How often the patient brushes, per day (upstream #539, migration 0045). The last four values are the
+/// options used before that change: still accepted from older clients (an offline form queued earlier) and
+/// stored as the daily option upstream moved them to (see <see cref="BrushingFrequencies.Current"/>).
+/// </summary>
 public enum BrushingFrequency
 {
+    MoreThanTwiceADay,
+    OnceADay,
+    LessThanOnceADay,
+    Never,
     Once,
     Twice,
     ThreeOrMore,
     Occasionally,
-    Never,
+}
+
+public static class BrushingFrequencies
+{
+    /// <summary>The daily option for a value, mapping the pre-0045 options as upstream's migration did.</summary>
+    public static BrushingFrequency? Current(BrushingFrequency? value) =>
+        value switch
+        {
+            BrushingFrequency.ThreeOrMore => BrushingFrequency.MoreThanTwiceADay,
+            BrushingFrequency.Once or BrushingFrequency.Twice => BrushingFrequency.OnceADay,
+            BrushingFrequency.Occasionally => BrushingFrequency.LessThanOnceADay,
+            _ => value,
+        };
 }
 
 public enum SugarConsumption

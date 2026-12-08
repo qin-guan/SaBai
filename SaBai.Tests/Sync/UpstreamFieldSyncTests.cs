@@ -53,7 +53,15 @@ public sealed class UpstreamFieldSyncTests(AppFixture fixture)
         var (patientId, visitId) = await world.RegisterChildAsync(null);
         var eyesightId = await world.CreateAsync(
             "/eyesight",
-            new { visitId, leftEyeDegree = "6/18", rightEyeDegree = "6/24", leftEyeDegreeAfterGlasses = "6/9-3", rightEyeDegreeAfterGlasses = "6/6" }
+            new
+            {
+                visitId,
+                leftEyeDegree = "6/18",
+                rightEyeDegree = "6/120",
+                leftEyeDegreeAfterGlasses = "6/9-3",
+                rightEyeDegreeAfterGlasses = "6/6",
+                lowVisionResults = new { rightEyeDegree = new { fingers = false, hand = true, light = (bool?)null } },
+            }
         );
 
         // Act
@@ -65,6 +73,11 @@ public sealed class UpstreamFieldSyncTests(AppFixture fixture)
             "SELECT left_eye_degree_after_glasses, right_eye_degree_after_glasses FROM eyesight WHERE id = @id",
             ("id", key)
         );
+        var lowVision = await world.ScalarAsync<string>(
+            "SELECT low_vision_results #>> '{rightEyeDegree,hand}' FROM eyesight WHERE id = @id",
+            ("id", key)
+        );
+        var rightEye = await world.ScalarAsync<string>("SELECT right_eye_degree FROM eyesight WHERE id = @id", ("id", key));
         var cleared = await world.Admin.PatchAsJsonAsync($"/eyesight/{eyesightId}", new { leftEyeDegreeAfterGlasses = "" }, ApiJson.Options);
         await world.WriteAsync(nameof(Eyesight), eyesightId);
         var afterClear = await world.RowAsync(
@@ -75,6 +88,9 @@ public sealed class UpstreamFieldSyncTests(AppFixture fixture)
         // Assert
         await Assert.That(written[0]).IsEqualTo("6/9-3");
         await Assert.That(written[1]).IsEqualTo("6/6");
+        // Low-vision checks (upstream #545) go to the jsonb column with upstream's camelCase keys; 6/120 keeps its value.
+        await Assert.That(lowVision).IsEqualTo("true");
+        await Assert.That(rightEye).IsEqualTo("6/120");
         await Assert.That(cleared.IsSuccessStatusCode).IsTrue();
         await Assert.That(afterClear[0]).IsNull();
         await Assert.That(afterClear[1]).IsEqualTo("6/6");

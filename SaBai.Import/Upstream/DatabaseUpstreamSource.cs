@@ -1,3 +1,4 @@
+using SaBai.API.Domain;
 using System.Data;
 using System.Data.Common;
 using System.Globalization;
@@ -112,7 +113,7 @@ public sealed class DatabaseUpstreamSource : IUpstreamSource, IDisposable
             """
             SELECT id, visit_id, left_eye_degree, right_eye_degree, left_eye_pinhole, right_eye_pinhole,
                    left_astigmatism, right_astigmatism, comments, left_prescribed_glasses_degree, right_prescribed_glasses_degree,
-                   left_eye_degree_after_glasses, right_eye_degree_after_glasses
+                   left_eye_degree_after_glasses, right_eye_degree_after_glasses, low_vision_results::text
             FROM eyesight ORDER BY id
             """;
 
@@ -124,7 +125,16 @@ public sealed class DatabaseUpstreamSource : IUpstreamSource, IDisposable
             """
             SELECT id, visit_id, left_eye_degree, right_eye_degree, left_eye_pinhole, right_eye_pinhole,
                    left_astigmatism, right_astigmatism, comments, left_prescribed_glasses_degree, right_prescribed_glasses_degree,
-                   NULL::text, NULL::text
+                   NULL::text, NULL::text, NULL::text
+            FROM eyesight ORDER BY id
+            """;
+
+        /// <summary><see cref="Eyesight"/> for a database at 0044 to 0046, which has no low-vision column (0047).</summary>
+        public const string EyesightWithoutLowVision =
+            """
+            SELECT id, visit_id, left_eye_degree, right_eye_degree, left_eye_pinhole, right_eye_pinhole,
+                   left_astigmatism, right_astigmatism, comments, left_prescribed_glasses_degree, right_prescribed_glasses_degree,
+                   left_eye_degree_after_glasses, right_eye_degree_after_glasses, NULL::text
             FROM eyesight ORDER BY id
             """;
 
@@ -329,6 +339,7 @@ public sealed class DatabaseUpstreamSource : IUpstreamSource, IDisposable
         "visits.registration_remarks",
         "eyesight.left_eye_degree_after_glasses",
         "eyesight.right_eye_degree_after_glasses",
+        "eyesight.low_vision_results",
     ];
 
     public Task<UpstreamSnapshot> FetchSnapshotAsync(Action<string> log, CancellationToken ct) =>
@@ -340,6 +351,7 @@ public sealed class DatabaseUpstreamSource : IUpstreamSource, IDisposable
             var hasRemarks = optionalColumns.Contains("visits.registration_remarks");
             var hasAfterGlasses = optionalColumns.Contains("eyesight.left_eye_degree_after_glasses")
                 && optionalColumns.Contains("eyesight.right_eye_degree_after_glasses");
+            var hasLowVision = optionalColumns.Contains("eyesight.low_vision_results");
 
             async Task<List<T>> List<T>(string name, string sql, Func<DbDataReader, T> map)
             {
@@ -362,9 +374,10 @@ public sealed class DatabaseUpstreamSource : IUpstreamSource, IDisposable
             var puberty = await List("puberty", Sql.Puberty, r => new UpPuberty(
                 r.GetInt32(0), Bool(r, 1), Int(r, 2), Bool(r, 3), Int(r, 4), Bool(r, 5), Int(r, 6), Bool(r, 7), Int(r, 8),
                 Bool(r, 9), Int(r, 10), Str(r, 11), r.GetInt32(12)));
-            var eyesight = await List("eyesight", hasAfterGlasses ? Sql.Eyesight : Sql.EyesightWithoutAfterGlasses, r => new UpEyesight(
+            var eyesightSql = !hasAfterGlasses ? Sql.EyesightWithoutAfterGlasses : hasLowVision ? Sql.Eyesight : Sql.EyesightWithoutLowVision;
+            var eyesight = await List("eyesight", eyesightSql, r => new UpEyesight(
                 r.GetInt32(0), r.GetInt32(1), Str(r, 2), Str(r, 3), Str(r, 4), Str(r, 5), Str(r, 6), Str(r, 7), Str(r, 8),
-                Str(r, 9), Str(r, 10), Str(r, 11), Str(r, 12)));
+                Str(r, 9), Str(r, 10), Str(r, 11), Str(r, 12), LowVision(Str(r, 13))));
             var diagnoses = (await List("diagnosis", Sql.Diagnoses, r => new UpDiagnosis(
                 r.GetInt32(0), r.GetString(1), Str(r, 2), r.GetInt32(3))))
                 .GroupBy(x => x.ConsultId)
@@ -411,6 +424,14 @@ public sealed class DatabaseUpstreamSource : IUpstreamSource, IDisposable
                 notes.Add(
                     "upstream database has no visits.registration_remarks column (it is older than upstream's migration 0043): "
                         + "visits are imported without registration remarks; migrate it and re-run to fill them in");
+            }
+
+            if (!hasLowVision)
+            {
+                notes.Add(
+                    "upstream database has no eyesight.low_vision_results column (it is older than upstream's migration 0047): "
+                        + "eyesight is imported without the separate counting-fingers, hand-movement and light checks (the acuity codes are kept); "
+                        + "migrate it and re-run to fill them in");
             }
 
             if (!hasAfterGlasses)
@@ -697,6 +718,11 @@ public sealed class DatabaseUpstreamSource : IUpstreamSource, IDisposable
     private static string Column(string? name) => name is null ? "NULL" : $"\"{name.Replace("\"", "\"\"")}\"";
 
     private static Guid? NullableGuid(DbDataReader r, int i) => r.IsDBNull(i) ? null : r.GetGuid(i);
+
+
+    /// <summary>Upstream's <c>eyesight.low_vision_results</c> jsonb (camelCase keys, as upstream writes it).</summary>
+    internal static LowVisionResults? LowVision(string? json) =>
+        json is null ? null : System.Text.Json.JsonSerializer.Deserialize<LowVisionResults>(json, System.Text.Json.JsonSerializerOptions.Web);
 
     private static string? Str(DbDataReader r, int i) => r.IsDBNull(i) ? null : r.GetString(i);
 

@@ -1981,6 +1981,104 @@ namespace SaBai.API.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
+                    b.OwnsOne("SaBai.API.Domain.LowVisionResults", "LowVisionResults", b1 =>
+                        {
+                            b1.Property<Guid>("EyesightId");
+
+                            b1.HasKey("EyesightId");
+
+                            b1.ToTable("Eyesights");
+
+                            b1
+                                .ToJson("LowVisionResults")
+                                .HasColumnType("jsonb");
+
+                            b1.WithOwner()
+                                .HasForeignKey("EyesightId");
+
+                            b1.OwnsOne("SaBai.API.Domain.LowVisionAnswers", "LeftEyeDegree", b2 =>
+                                {
+                                    b2.Property<Guid>("LowVisionResultsEyesightId");
+
+                                    b2.Property<bool?>("Fingers");
+
+                                    b2.Property<bool?>("Hand");
+
+                                    b2.Property<bool?>("Light");
+
+                                    b2.HasKey("LowVisionResultsEyesightId");
+
+                                    b2.ToTable("Eyesights");
+
+                                    b2.WithOwner()
+                                        .HasForeignKey("LowVisionResultsEyesightId");
+                                });
+
+                            b1.OwnsOne("SaBai.API.Domain.LowVisionAnswers", "LeftEyeDegreeAfterGlasses", b2 =>
+                                {
+                                    b2.Property<Guid>("LowVisionResultsEyesightId");
+
+                                    b2.Property<bool?>("Fingers");
+
+                                    b2.Property<bool?>("Hand");
+
+                                    b2.Property<bool?>("Light");
+
+                                    b2.HasKey("LowVisionResultsEyesightId");
+
+                                    b2.ToTable("Eyesights");
+
+                                    b2.WithOwner()
+                                        .HasForeignKey("LowVisionResultsEyesightId");
+                                });
+
+                            b1.OwnsOne("SaBai.API.Domain.LowVisionAnswers", "RightEyeDegree", b2 =>
+                                {
+                                    b2.Property<Guid>("LowVisionResultsEyesightId");
+
+                                    b2.Property<bool?>("Fingers");
+
+                                    b2.Property<bool?>("Hand");
+
+                                    b2.Property<bool?>("Light");
+
+                                    b2.HasKey("LowVisionResultsEyesightId");
+
+                                    b2.ToTable("Eyesights");
+
+                                    b2.WithOwner()
+                                        .HasForeignKey("LowVisionResultsEyesightId");
+                                });
+
+                            b1.OwnsOne("SaBai.API.Domain.LowVisionAnswers", "RightEyeDegreeAfterGlasses", b2 =>
+                                {
+                                    b2.Property<Guid>("LowVisionResultsEyesightId");
+
+                                    b2.Property<bool?>("Fingers");
+
+                                    b2.Property<bool?>("Hand");
+
+                                    b2.Property<bool?>("Light");
+
+                                    b2.HasKey("LowVisionResultsEyesightId");
+
+                                    b2.ToTable("Eyesights");
+
+                                    b2.WithOwner()
+                                        .HasForeignKey("LowVisionResultsEyesightId");
+                                });
+
+                            b1.Navigation("LeftEyeDegree");
+
+                            b1.Navigation("LeftEyeDegreeAfterGlasses");
+
+                            b1.Navigation("RightEyeDegree");
+
+                            b1.Navigation("RightEyeDegreeAfterGlasses");
+                        });
+
+                    b.Navigation("LowVisionResults");
+
                     b.Navigation("Visit");
                 });
 

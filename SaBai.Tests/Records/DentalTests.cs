@@ -46,9 +46,10 @@ public sealed class DentalTests(AppFixture fixture)
         await Assert.That(fetched.StatusCode).IsEqualTo(HttpStatusCode.OK);
         await Assert.That(body.GetProperty("previousDentalVisit").GetString()).IsEqualTo("Unknown");
         await Assert.That(body.GetProperty("toothache").GetBoolean()).IsTrue();
+        // "ThreeOrMore" is a pre-#539 option: still accepted, stored as the daily option upstream moved it to.
         await Assert
             .That(body.GetProperty("brushingFrequency").GetString())
-            .IsEqualTo("ThreeOrMore");
+            .IsEqualTo("MoreThanTwiceADay");
         await Assert
             .That(body.GetProperty("chiefComplaint").GetString())
             .IsEqualTo("Pain on lower left");

@@ -76,6 +76,12 @@ public sealed class Eyesight : ITrackedEntity
     /// <summary>Visual acuity with the fitted glasses on (upstream #532).</summary>
     public string? RightEyeDegreeAfterGlasses { get; set; }
 
+    /// <summary>
+    /// The counting-fingers, hand-movement and light checks, answered one by one for each acuity reading
+    /// (upstream #545). Stored as jsonb on the row.
+    /// </summary>
+    public LowVisionResults? LowVisionResults { get; set; }
+
     public string? LeftAstigmatism { get; set; }
 
     public string? RightAstigmatism { get; set; }

@@ -14,7 +14,7 @@ internal static class Apply
         entity.CurrentToothache = req.CurrentToothache;
         entity.ToothSensitivity = req.ToothSensitivity;
         entity.BleedingGums = req.BleedingGums;
-        entity.BrushingFrequency = req.BrushingFrequency;
+        entity.BrushingFrequency = BrushingFrequencies.Current(req.BrushingFrequency);
         entity.FluorideToothpaste = req.FluorideToothpaste;
         entity.SugarConsumption = req.SugarConsumption;
         entity.OtherDentalHistory = FreeText.Normalize(req.OtherDentalHistory);

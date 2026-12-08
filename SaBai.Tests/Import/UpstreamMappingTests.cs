@@ -60,6 +60,20 @@ public sealed class UpstreamMappingTests
     }
 
     [Test]
+    [Arguments("")]
+    [Arguments("   ")]
+    [Arguments(null)]
+    public async Task Diagnosis_WithBlankDetails_IsImportedAsNil(string? details)
+    {
+        var diagnosis = new Diagnosis { Details = "" };
+
+        UpstreamMapper.Apply(new UpDiagnosis(1, details!, "Cardiovascular", 2), diagnosis);
+
+        await Assert.That(diagnosis.Details).IsEqualTo("NIL");
+        await Assert.That(diagnosis.Category).IsEqualTo(DiagnosisCategory.Cardiovascular);
+    }
+
+    [Test]
     public async Task Consults_KeepDoctorAsPlaceholderAndMapDiagnosisCategories()
     {
         var up = Rows<Dictionary<string, List<UpConsult>>>("consultsRouter.getByVisitId")["720001"].Single();
@@ -224,6 +238,31 @@ public sealed class UpstreamMappingTests
     }
 
     [Test]
+    public async Task DentalReferralRowMadeByUpstreamsTrigger_TakesItsReasonFromTheDentalRow_AndDropsTheMadeUpSummary()
+    {
+        // Upstream migration 0046: the trigger writes referred_for "Dental" and summary "<reason> · <priority>".
+        var up = Rows<Dictionary<string, UpDental?>>("dentalRouter.getByVisitId")["720001"]! with
+        {
+            ReferredFor = "extraction",
+            ReferralPriority = "urgent",
+            ReferralNotes = "upper left molar",
+        };
+        var referral = new Referral { ReferredFor = "Dental", ReferralSummary = "extraction · urgent" };
+        var edited = new Referral { ReferredFor = "Dental", ReferralSummary = "Seen by Dr Tan", ReferralNotes = "call first" };
+
+        UpstreamMapper.ApplyDentalReferralExtras(up, referral);
+        UpstreamMapper.ApplyDentalReferralExtras(up, edited);
+
+        await Assert.That(referral.ReferredFor).IsEqualTo(DentalReferralReason.FromUpstream("extraction"));
+        await Assert.That(referral.ReferralSummary).IsNull();
+        await Assert.That(referral.ReferralNotes).IsEqualTo("upper left molar");
+        await Assert.That(referral.Priority).IsEqualTo(ReferralPriority.Urgent);
+        // A summary staff wrote, and notes on the referral itself, are kept.
+        await Assert.That(edited.ReferralSummary).IsEqualTo("Seen by Dr Tan");
+        await Assert.That(edited.ReferralNotes).IsEqualTo("call first");
+    }
+
+    [Test]
     public async Task Dental_MapsReferralFieldsAndReadsTrpcDiagnosisObjects()
     {
         var up = Rows<Dictionary<string, UpDental?>>("dentalRouter.getByVisitId")["720001"]!;
@@ -235,6 +274,11 @@ public sealed class UpstreamMappingTests
         await Assert.That(up.Diagnoses).IsEquivalentTo(new[] { "Periodontitis", "Dental caries" });
         await Assert.That(dental.Diagnoses).IsEquivalentTo(new[] { "Periodontitis", "Dental caries" });
         await Assert.That(dental.ChiefComplaint).IsEqualTo("toothache");
+        // A pre-0045 upstream ("3+ times") lands on the daily option upstream's migration moved it to.
+        await Assert.That(dental.BrushingFrequency).IsEqualTo(BrushingFrequency.MoreThanTwiceADay);
+        var twice = new DentalConsult();
+        UpstreamMapper.Apply(up with { BrushingFrequency = "twice" }, twice, null);
+        await Assert.That(twice.BrushingFrequency).IsEqualTo(BrushingFrequency.OnceADay);
         await Assert.That(dental.FluorideDone).IsEqualTo(true);
         await Assert.That(dental.FluorideOperator).IsEqualTo("Dr Alice");
         await Assert.That(dental.SdfDone).IsEqualTo(false);

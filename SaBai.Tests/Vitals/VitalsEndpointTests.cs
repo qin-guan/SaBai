@@ -188,6 +188,58 @@ public sealed class VitalsEndpointTests(AppFixture fixture)
     }
 
     [Test]
+    public async Task Eyesight_LowVisionChecks_SetTheAcuity_KeepPoorChartReadings_AndMergePerReading()
+    {
+        // Arrange
+        var client = fixture.CreateApiClient();
+        await client.LoginAsync();
+        var seed = await SeedVisitAsync(client);
+
+        // Act: the left eye's checks stand for HM; the right eye read 6/60 on the chart and also took the checks.
+        var created = await client.PostAsJsonAsync(
+            "/eyesight",
+            new
+            {
+                visitId = seed.VisitId,
+                leftEyeDegree = "6/36",
+                rightEyeDegree = "6/60",
+                lowVisionResults = new
+                {
+                    leftEyeDegree = new { fingers = false, hand = true, light = (bool?)null },
+                    rightEyeDegree = new { fingers = true, hand = true, light = true },
+                },
+            },
+            ApiJson.Options
+        );
+        var first = await client.GetFromJsonAsync<JsonElement>($"/visits/{seed.VisitId}/eyesight", ApiJson.Options);
+        var id = first.GetProperty("id").GetGuid();
+        // Only the left eye's checks change (to NLP); the right eye's are kept.
+        await client.PatchAsJsonAsync(
+            $"/eyesight/{id}",
+            new { lowVisionResults = new { leftEyeDegree = new { fingers = false, hand = false, light = false } } },
+            ApiJson.Options
+        );
+        var merged = await client.GetFromJsonAsync<JsonElement>($"/visits/{seed.VisitId}/eyesight", ApiJson.Options);
+        // A reading sent without checks clears that reading's checks.
+        await client.PatchAsJsonAsync($"/eyesight/{id}", new { rightEyeDegree = "6/12" }, ApiJson.Options);
+        var cleared = await client.GetFromJsonAsync<JsonElement>($"/visits/{seed.VisitId}/eyesight", ApiJson.Options);
+
+        // Assert
+        await Assert.That(created.StatusCode).IsEqualTo(HttpStatusCode.Created);
+        await Assert.That(first.GetProperty("leftEyeDegree").GetString()).IsEqualTo("HM");
+        await Assert.That(first.GetProperty("rightEyeDegree").GetString()).IsEqualTo("6/60");
+        var firstChecks = first.GetProperty("lowVisionResults");
+        await Assert.That(firstChecks.GetProperty("leftEyeDegree").GetProperty("hand").GetBoolean()).IsTrue();
+        await Assert.That(firstChecks.GetProperty("leftEyeDegree").GetProperty("light").ValueKind).IsEqualTo(JsonValueKind.Null);
+        await Assert.That(merged.GetProperty("leftEyeDegree").GetString()).IsEqualTo("NLP");
+        await Assert.That(merged.GetProperty("rightEyeDegree").GetString()).IsEqualTo("6/60");
+        await Assert.That(merged.GetProperty("lowVisionResults").GetProperty("rightEyeDegree").GetProperty("fingers").GetBoolean()).IsTrue();
+        await Assert.That(cleared.GetProperty("rightEyeDegree").GetString()).IsEqualTo("6/12");
+        await Assert.That(cleared.GetProperty("lowVisionResults").GetProperty("rightEyeDegree").ValueKind).IsEqualTo(JsonValueKind.Null);
+        await Assert.That(cleared.GetProperty("lowVisionResults").GetProperty("leftEyeDegree").GetProperty("light").GetBoolean()).IsFalse();
+    }
+
+    [Test]
     public async Task Eyesight_AcuityAfterGlasses_IsValidated_Stored_AndClearedWithABlank()
     {
         // Arrange

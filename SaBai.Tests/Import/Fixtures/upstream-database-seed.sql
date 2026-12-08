@@ -34,8 +34,8 @@ INSERT INTO child_vitals (id, gross_motor, red_reflex, scoliosis, pallor, oral_c
 INSERT INTO puberty (id, pubarche, pubarche_age, thelarche, thelarche_age, menarche, menarche_age, additional_notes, vital_id) VALUES
   (832001, false, NULL, true, 9, false, NULL, 'early thelarche', 830001);
 
-INSERT INTO eyesight (id, visit_id, left_eye_degree, right_eye_degree, comments, left_eye_degree_after_glasses, right_eye_degree_after_glasses) VALUES
-  (840001, 820001, '6/9', '6/6', 'review next year', '6/6', '6/5');
+INSERT INTO eyesight (id, visit_id, left_eye_degree, right_eye_degree, comments, left_eye_degree_after_glasses, right_eye_degree_after_glasses, low_vision_results) VALUES
+  (840001, 820001, '6/9', '6/6', 'review next year', '6/6', '6/5', '{"rightEyeDegree": {"fingers": false, "hand": true, "light": null}}');
 
 INSERT INTO consults (id, date, past_medical_history, consultation, treatment_plan, remarks, doctor_id, visit_id) VALUES
   (860001, '2025-07-01 03:00:00+00', 'none', 'cough for 3 days', 'syrup', NULL, '8a000000-0000-4000-8000-000000000001', 820001),
@@ -91,11 +91,11 @@ INSERT INTO dental (id, visit_id, previous_dental_visit, brushing_frequency, sug
                     malocclusion, fluoride_status, fluoride_operator, fluoride_tooth_number, sdf_status, chief_complaint,
                     referred_for, referral_priority, referral_notes, recommended_facility, image, mouth_photo_file_id,
                     created_at) VALUES
-  (885001, 820001, 'yes', '3+ times', 'moderate', 'asymmetrical', true, 'not assessed', 'limited', 'fair', 'mild', false,
+  (885001, 820001, 'yes', 'more than twice a day', 'moderate', 'asymmetrical', true, 'not assessed', 'limited', 'fair', 'mild', false,
    'inflamed', 'non-cavitated', true, 'suspected', 'done', 'Dr Bopha', '11, 21', 'not done', 'toothache',
    'extraction', 'urgent', 'upper left molar', 'Database Dental Clinic', 'dental/885001.jpg', 899001,
    '2025-07-01 02:30:00+00'),
-  (885002, 820002, 'no', 'once', 'high', 'normal', false, 'absent', 'normal', 'poor', 'heavy', true, 'bleeding',
+  (885002, 820002, 'no', 'once a day', 'high', 'normal', false, 'absent', 'normal', 'poor', 'heavy', true, 'bleeding',
    'cavitated', false, 'not suspected', 'not done', NULL, NULL, NULL, 'pain',
    'not referred', 'routine', NULL, NULL, NULL, 899002,
    '2025-07-02 03:00:00+00'),

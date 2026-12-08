@@ -48,7 +48,7 @@ const partnerOptions = computed(() =>
         </NativeSelect>
       </FormField>
 
-      <FormField v-slot="{ id }" label="PN member in charge">
+      <FormField v-slot="{ id }" label="PN in charge">
         <NativeSelect :id="id" v-model="model.memberInChargeId">
           <NativeSelectOption value="">
             Not chosen

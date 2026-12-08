@@ -239,7 +239,7 @@ function openRepayDialog(memberId = '') {
 async function submitRepay() {
   const memberId = repayDialog.value.memberId
   if (!memberId) {
-    toast.error('Choose a PN member to repay.')
+    toast.error('Choose a PN to repay.')
     return
   }
   const parsedUsd = parseOptionalUsdInput(repayDialog.value.amountUsd)
@@ -255,7 +255,7 @@ async function submitRepay() {
     return
   }
 
-  const memberName = lookup.memberName(memberId) ?? selectedRepayBalance.value?.memberName ?? 'PN member'
+  const memberName = lookup.memberName(memberId) ?? selectedRepayBalance.value?.memberName ?? 'PN'
   try {
     const outcome = await recordRepayment.mutateAsync({
       memberId,
@@ -571,7 +571,7 @@ function exportCsv() {
             <TableHeader>
               <TableRow>
                 <TableHead>Date</TableHead>
-                <TableHead>PN member</TableHead>
+                <TableHead>PN</TableHead>
                 <TableHead>Type</TableHead>
                 <TableHead>Debit → credit</TableHead>
                 <TableHead class="text-right">Amount</TableHead>
@@ -654,7 +654,7 @@ function exportCsv() {
             />
           </div>
 
-          <NativeSelect v-model="filters.memberWhoPaidId" aria-label="Filter by PN member" class="w-40">
+          <NativeSelect v-model="filters.memberWhoPaidId" aria-label="Filter by PN" class="w-40">
             <NativeSelectOption value="">All PNs</NativeSelectOption>
             <NativeSelectOption :value="UNASSIGNED_PAYER_KEY">Unassigned</NativeSelectOption>
             <NativeSelectOption v-for="u in staffOptions" :key="u.id" :value="u.id">
@@ -763,9 +763,9 @@ function exportCsv() {
         </DialogHeader>
 
         <div class="flex flex-col gap-3">
-          <FormField v-slot="{ id }" label="PN member">
+          <FormField v-slot="{ id }" label="PN">
             <NativeSelect :id="id" v-model="repayDialog.memberId">
-              <NativeSelectOption value="">Choose a PN member</NativeSelectOption>
+              <NativeSelectOption value="">Choose a PN</NativeSelectOption>
               <NativeSelectOption v-for="u in staffOptions" :key="u.id" :value="u.id">
                 {{ u.nickname || u.userName }}
               </NativeSelectOption>
@@ -850,7 +850,7 @@ function exportCsv() {
         </DialogHeader>
 
         <div v-if="editDialog.item" class="flex flex-col gap-3">
-          <FormField v-slot="{ id }" label="PN member who paid">
+          <FormField v-slot="{ id }" label="PN who paid">
             <NativeSelect :id="id" v-model="editDialog.memberWhoPaidId">
               <NativeSelectOption value="">Unassigned</NativeSelectOption>
               <NativeSelectOption v-for="u in staffOptions" :key="u.id" :value="u.id">

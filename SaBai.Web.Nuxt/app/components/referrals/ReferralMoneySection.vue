@@ -37,7 +37,7 @@ const pnMemberOptions = usePnMemberOptions(() => props.savedMemberId)
         :aria-invalid="invalid || undefined"
       />
     </FormField>
-    <FormField v-slot="{ id }" label="PN member who paid">
+    <FormField v-slot="{ id }" label="PN who paid">
       <NativeSelect :id="id" v-model="model.memberWhoPaidId">
         <NativeSelectOption value="">
           Not chosen

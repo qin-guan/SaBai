@@ -20,7 +20,7 @@ const checks = [
 <template>
   <div class="flex flex-col gap-3">
     <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
-      <FormField v-slot="{ id }" label="PN member on the run">
+      <FormField v-slot="{ id }" label="PN on the run">
         <NativeSelect :id="id" v-model="model.memberOnRunId">
           <NativeSelectOption value="">
             Not chosen

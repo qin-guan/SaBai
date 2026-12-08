@@ -707,7 +707,7 @@ export interface RecordPnRepaymentVars {
 export const recordPnRepayment = defineOfflineMutation({
   key: 'pnLedger.repay',
   describe: (vars: RecordPnRepaymentVars) =>
-    `Repay ${vars.memberName ?? 'PN member'}`,
+    `Repay ${vars.memberName ?? 'PN'}`,
   recordIds: vars => [vars.memberId],
   send: (vars, ctx) =>
     saBaiAPIEndpointsPnLedgerRepayPostEndpoint({

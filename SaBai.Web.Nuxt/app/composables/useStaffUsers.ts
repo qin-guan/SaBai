@@ -39,7 +39,7 @@ export const ROLE_DESCRIPTIONS: Record<string, string> = {
   dentist: "Dental records.",
   optometrist: "Vision and eyesight records.",
   registration: "Patient registration and clinic visits.",
-  pn: "Patient Navigation. Referral booth, party and payment details.",
+  pn: "Referral booth, party and payment details.",
 };
 
 const PN_ROLE = "pn";

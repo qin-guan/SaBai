@@ -452,7 +452,7 @@ export function referralStepSummary(
       const p = values.party
       const parts = [
         p.presentAtReferralParty ? 'Attended' : null,
-        p.memberOnRunId ? `Run by ${names.member(p.memberOnRunId) ?? 'PN member'}` : null,
+        p.memberOnRunId ? `Run by ${names.member(p.memberOnRunId) ?? 'PN'}` : null,
         p.followUp ? 'Follow up' : null,
         p.doctorsUpdated ? 'Doctors updated' : null,
       ].filter(Boolean)
@@ -464,7 +464,7 @@ export function referralStepSummary(
         m.amountPaidUsd.trim() && `US$${m.amountPaidUsd.trim()}`,
         m.amountPaidRiels.trim() && `${Number(m.amountPaidRiels).toLocaleString('en-US')} riels`,
       ].filter(Boolean)
-      return parts.length ? parts.join(' + ') : `Paid by ${names.member(m.memberWhoPaidId) ?? 'PN member'}`
+      return parts.length ? parts.join(' + ') : `Paid by ${names.member(m.memberWhoPaidId) ?? 'PN'}`
     }
     case 'outcome': {
       const line = values.outcome.referralOutcome.trim().split('\n')[0]!

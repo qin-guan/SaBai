@@ -56,7 +56,7 @@ export const CHANGELOG_DAYS: ChangelogDay[] = [
       },
       {
         title: 'Filter referrals by PN',
-        description: 'You can filter referral runs by Point Nurse (PN). The registration button now stays busy until the save finishes, so a patient isn\'t registered twice.',
+        description: 'You can filter referral runs by PN. The registration button now stays busy until the save finishes, so a patient isn\'t registered twice.',
         category: 'feature',
         prs: [59],
       },
@@ -75,7 +75,7 @@ export const CHANGELOG_DAYS: ChangelogDay[] = [
       },
       {
         title: 'A ledger for each PN',
-        description: 'Each Point Nurse now has their own ledger, so balances and payments add up correctly.',
+        description: 'Each PN now has their own ledger, so balances and payments add up correctly.',
         category: 'improvement',
         prs: [57],
       },
@@ -136,8 +136,8 @@ export const CHANGELOG_DAYS: ChangelogDay[] = [
     summary: 'New referrals, consult PDFs and push notifications',
     entries: [
       {
-        title: 'New referrals and the Point Nurse role',
-        description: 'Referrals were rebuilt. Manage partner clinics and hospitals, use the new Point Nurse (PN) role, save a consult as a PDF, and open the consult a referral came from. Visit cards and phone layouts are also clearer.',
+        title: 'New referrals and the PN role',
+        description: 'Referrals were rebuilt. Manage partner clinics and hospitals, use the new PN role, save a consult as a PDF, and open the consult a referral came from. Visit cards and phone layouts are also clearer.',
         category: 'feature',
         prs: [33, 35, 36, 37, 38, 39],
       },

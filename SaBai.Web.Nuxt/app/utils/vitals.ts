@@ -37,15 +37,20 @@ export function formatDiabetes(value: boolean | null | undefined): string {
 
 /** Blood pressure thresholds to categorise readings. */
 export const BP_THRESHOLDS = {
+  hypotension: { systolic: 90, diastolic: 60 },
   preHypertension: { systolic: 130, diastolic: 80 },
   hypertension: { systolic: 140, diastolic: 90 },
 } as const;
 
-export type BloodPressureStatus = "Pre-HTN" | "HTN" | null;
+/** Body temperature (°C) above this value is flagged as fever. */
+export const FEVER_THRESHOLD_C = 37.5;
+
+export type BloodPressureStatus = "Hypotension" | "Pre-HTN" | "HTN" | null;
 
 /**
- * Classifies systolic/diastolic readings as "Pre-HTN" or "HTN" when either
- * reading reaches its threshold. Returns null when neither threshold is reached.
+ * Classifies systolic/diastolic readings as "HTN", "Pre-HTN" or "Hypotension"
+ * (systolic ≤ 90 or diastolic ≤ 60) when either reading reaches its threshold.
+ * High readings win over low ones. Returns null when no threshold is reached.
  */
 export function classifyBloodPressure(systolic: number, diastolic: number): BloodPressureStatus {
   if (
@@ -62,6 +67,13 @@ export function classifyBloodPressure(systolic: number, diastolic: number): Bloo
     return "Pre-HTN";
   }
 
+  if (
+    systolic <= BP_THRESHOLDS.hypotension.systolic ||
+    diastolic <= BP_THRESHOLDS.hypotension.diastolic
+  ) {
+    return "Hypotension";
+  }
+
   return null;
 }
 
@@ -69,6 +81,7 @@ export function classifyBloodPressure(systolic: number, diastolic: number): Bloo
 export function describeBloodPressureThreshold(status: BloodPressureStatus): string | null {
   if (status === null) return null;
 
+  const { systolic: lowSystolic, diastolic: lowDiastolic } = BP_THRESHOLDS.hypotension;
   const { systolic: preSystolic, diastolic: preDiastolic } = BP_THRESHOLDS.preHypertension;
   const { systolic: htnSystolic, diastolic: htnDiastolic } = BP_THRESHOLDS.hypertension;
 
@@ -76,5 +89,15 @@ export function describeBloodPressureThreshold(status: BloodPressureStatus): str
     return `Flagged when systolic ≥ ${htnSystolic} mmHg or diastolic ≥ ${htnDiastolic} mmHg`;
   }
 
-  return `Flagged when systolic is ≥ ${preSystolic} and < ${htnSystolic} mmHg or diastolic is ≥ ${preDiastolic} and < ${htnDiastolic} mmHg`;
+  if (status === "Pre-HTN") {
+    return `Flagged when systolic is ≥ ${preSystolic} and < ${htnSystolic} mmHg or diastolic is ≥ ${preDiastolic} and < ${htnDiastolic} mmHg`;
+  }
+
+  return `Flagged when systolic ≤ ${lowSystolic} mmHg or diastolic ≤ ${lowDiastolic} mmHg`;
+}
+
+/** Fever: temperature above `FEVER_THRESHOLD_C`. Missing or invalid readings are not fever. */
+export function isFever(temperatureC: number | null | undefined): boolean {
+  if (temperatureC == null || Number.isNaN(temperatureC)) return false;
+  return temperatureC > FEVER_THRESHOLD_C;
 }

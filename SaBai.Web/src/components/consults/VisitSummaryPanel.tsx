@@ -4,7 +4,9 @@ import {
   saBaiAPIEndpointsEyesightGetByVisitGetEndpointQueryOptions,
   saBaiAPIEndpointsVitalsGetByVisitGetEndpointQueryOptions,
 } from "@sabai/sdk/hooks";
+import type { SaBaiAPIDomainGenderKey } from "@sabai/sdk/types";
 import { apiConfig } from "@/lib/api/config";
+import { ClinicalFlagsPanel } from "@/components/consults/ClinicalFlagsPanel";
 import LoadingSpinner from "@/components/LoadingSpinner";
 import {
   computeBmi,
@@ -75,10 +77,15 @@ function VitalsGroup({
  */
 export function VisitSummaryPanel({
   visitId,
+  visitDate,
   registrationRemarks,
+  patient,
 }: {
   visitId: string;
+  /** With `patient`, enables the age-based clinical flags (CDC 3rd percentile). */
+  visitDate?: Date | string;
   registrationRemarks?: string | null;
+  patient?: { dateOfBirth: Date | string; gender: SaBaiAPIDomainGenderKey };
 }) {
   const hasVisitId = visitId.length > 0;
 
@@ -116,6 +123,14 @@ export function VisitSummaryPanel({
 
   return (
     <div className="space-y-8">
+      {patient && (
+        <ClinicalFlagsPanel
+          vitals={vitals}
+          visitDate={visitDate ?? new Date()}
+          patient={patient}
+        />
+      )}
+
       <section className="space-y-4">
         <h2 className="text-base font-bold text-slate-900">Vitals</h2>
         {vitals === null ? (

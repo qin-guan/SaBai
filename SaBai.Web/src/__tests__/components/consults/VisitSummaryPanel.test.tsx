@@ -20,6 +20,10 @@ vi.mock("@sabai/sdk/hooks", async (importOriginal) => {
       queryKey: ["vitals"],
       queryFn: () => respond(mocks.vitals),
     }),
+    saBaiAPIEndpointsChildVitalsGetByVitalsGetEndpointQueryOptions: () => ({
+      queryKey: ["child-vitals"],
+      queryFn: () => Promise.reject(new Error("not found")),
+    }),
     saBaiAPIEndpointsEyesightGetByVisitGetEndpointQueryOptions: () => ({
       queryKey: ["eyesight"],
       queryFn: () => respond(mocks.eyesight),
@@ -89,5 +93,26 @@ describe("VisitSummaryPanel", () => {
     expect(
       screen.getByText("No vision recorded for this visit."),
     ).toBeInTheDocument();
+  });
+
+  it("shows clinical flags above the vitals when the patient is given", async () => {
+    mocks.vitals = {
+      id: "01930000-0000-7000-8000-000000000001",
+      systolic: 85,
+      diastolic: 50,
+      temperature: 38,
+    };
+
+    renderWithQueryClient(
+      <VisitSummaryPanel
+        visitId={VISIT_ID}
+        visitDate="2024-06-15T10:30:00"
+        patient={{ dateOfBirth: "1990-01-01T00:00:00", gender: "male" }}
+      />,
+    );
+
+    expect(await screen.findByText("Clinical Flags")).toBeInTheDocument();
+    expect(screen.getByText("Hypotension")).toBeInTheDocument();
+    expect(screen.getByText("Fever")).toBeInTheDocument();
   });
 });

@@ -185,6 +185,7 @@ function referralContext(consultDate: string): CreateReferralContext | undefined
     doctorNickname: user.value?.nickname ?? '',
     consultDate,
     patientDateOfBirth: patient.dateOfBirth,
+    patientGender: patient.gender,
     patientContactNo: patient.contactNo,
   }
 }

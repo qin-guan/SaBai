@@ -15,8 +15,9 @@ import {
 const run = (...events: GuideEvent[]) => events.reduce(guideAdvance, GUIDE_START)
 
 describe('readings', () => {
-  it('formats lines with letters missed', () => {
+  it('formats lines with letters missed or read on the next line', () => {
     expect(formatReading(9)).toBe('6/9')
+    expect(formatReading(9, 2)).toBe('6/9+2')
     expect(formatReading(9, -2)).toBe('6/9-2')
     expect(formatReading(12, -1)).toBe('6/12-1')
   })
@@ -30,8 +31,8 @@ describe('readings', () => {
 
   it('only offers readings the form accepts', () => {
     for (const { denominator } of CHART_LINES) {
-      const { minus } = modifierLimits(denominator)
-      for (let m = -minus; m <= 0; m++) {
+      const { minus, plus } = modifierLimits(denominator)
+      for (let m = -minus; m <= plus; m++) {
         expect(visualAcuitySchema.safeParse(formatReading(denominator, m)).success).toBe(true)
         expect(pinholeSchema.safeParse(formatReading(denominator, m)).success).toBe(true)
       }
@@ -51,7 +52,23 @@ describe('readings', () => {
     expect(modifierLimits(18).minus).toBe(2)
     expect(modifierLimits(60).minus).toBe(1)
     expect(modifierLimits(36).minus).toBe(1)
-    expect(modifierLimits(120)).toEqual({ minus: 0 })
+    expect(modifierLimits(120).minus).toBe(0)
+  })
+
+  it('limits extras on the next line to half of it (a fail, so +i on this line)', () => {
+    expect(modifierLimits(120).plus).toBe(1) // next line has 3 E's
+    expect(modifierLimits(60).plus).toBe(2) // 4
+    expect(modifierLimits(36).plus).toBe(2) // 5
+    expect(modifierLimits(12).plus).toBe(3) // 6
+    expect(modifierLimits(9).plus).toBe(3) // 7
+    expect(modifierLimits(6)).toEqual({ minus: 2, plus: 0 }) // no line below
+    expect(modifierLimits(999)).toEqual({ minus: 0, plus: 0 })
+  })
+
+  it('never offers a plus that reaches half of the next line', () => {
+    CHART_LINES.slice(0, -1).forEach((line, i) => {
+      expect(modifierLimits(line.denominator).plus).toBeLessThanOrEqual(CHART_LINES[i + 1]!.directions.length / 2)
+    })
   })
 
   it('asks for a pinhole only when it can help', () => {
@@ -81,6 +98,14 @@ describe('guide state machine', () => {
     state = guideAdvance(state, { type: 'read', value: '6/9-1' })
     expect(state.step).toEqual({ kind: 'review' })
     expect(state.results).toEqual({ rightEyeDegree: '6/6', leftEyeDegree: '6/9-1', rightEyePinhole: '', leftEyePinhole: '' })
+  })
+
+  it('records +i readings and judges the pinhole on them', () => {
+    const state = run({ type: 'start' }, { type: 'read', value: '6/24+2' })
+    expect(state.results.rightEyeDegree).toBe('6/24+2')
+    expect(state.step).toEqual({ kind: 'pinhole', eye: 'right' })
+    expect(guideAdvance(state, { type: 'read', value: '6/24+1' }).results.rightEyePinhole).toBe('NI')
+    expect(guideAdvance(state, { type: 'read', value: '6/24+3' }).results.rightEyePinhole).toBe('6/24+3')
   })
 
   it('checks pinhole for an eye worse than 6/12', () => {

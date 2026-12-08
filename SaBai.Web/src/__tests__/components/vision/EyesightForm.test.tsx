@@ -64,7 +64,7 @@ describe("EyesightForm guided test", () => {
     expect(screen.queryByText("Guided vision test")).not.toBeInTheDocument();
   });
 
-  test("records missed symbols as 6/n-i and never offers plus", async () => {
+  test("records tapped misses as 6/n-i and next-line extras as 6/n+i", async () => {
     const user = userEvent.setup();
     render(
       <Wrapper>
@@ -79,10 +79,24 @@ describe("EyesightForm guided test", () => {
       await screen.findByRole("button", { name: "Start with the right eye" }),
     );
     await user.click(screen.getByRole("button", { name: "Line 6/15" }));
-    expect(
-      screen.queryByRole("radio", { name: /\+.*on next line/ }),
-    ).not.toBeInTheDocument();
-    await user.click(screen.getByRole("radio", { name: "Missed 2" }));
+    await user.click(
+      screen.getByRole("button", { name: "Missed E 1 on line 6/15" }),
+    );
+    await user.click(
+      screen.getByRole("button", { name: "Missed E 2 on line 6/15" }),
+    );
+    expect(screen.getByRole("status")).toHaveTextContent("6/15-2");
+    // Tapping an E on the next line switches to extras (+i)
+    await user.click(
+      screen.getByRole("button", { name: "Extra E 1 on next line 6/12" }),
+    );
+    expect(screen.getByRole("status")).toHaveTextContent("6/15+1");
+    await user.click(
+      screen.getByRole("button", { name: "Missed E 1 on line 6/15" }),
+    );
+    await user.click(
+      screen.getByRole("button", { name: "Missed E 2 on line 6/15" }),
+    );
     await user.click(screen.getByRole("button", { name: "Record 6/15-2" }));
     await user.click(screen.getByRole("button", { name: "Line 6/7.5" }));
     await user.click(screen.getByRole("button", { name: "Record 6/7.5" }));

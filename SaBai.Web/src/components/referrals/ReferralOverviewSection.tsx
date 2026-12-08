@@ -10,6 +10,7 @@ export type ReferralOverview = Pick<
   | "patientName"
   | "hasPhoto"
   | "patientDateOfBirth"
+  | "patientGender"
   | "patientContactNo"
   | "patientHasPoorCard"
   | "patientHasBS2Card"
@@ -49,6 +50,7 @@ export function ReferralOverviewSection({
 }) {
   const cards = CARDS.filter((card) => referral[card.field]);
   const ageYears = calculateAge(referral.patientDateOfBirth);
+  const genderLabel = referral.patientGender === "male" ? "Male" : "Female";
 
   return (
     <>
@@ -70,11 +72,14 @@ export function ReferralOverviewSection({
             />
             {referral.patientCode}
           </p>
-          <p className="mt-1 text-sm text-slate-600">{ageYears} yrs</p>
+          <p className="mt-1 text-sm text-slate-600">
+            {ageYears} yrs • {genderLabel}
+          </p>
         </div>
       </div>
 
       <dl className="divide-y divide-slate-100">
+        <DetailRow label="Gender">{genderLabel}</DetailRow>
         <DetailRow label="Age">{ageYears} years</DetailRow>
         <DetailRow label="Date of Birth">
           {new Date(referral.patientDateOfBirth).toLocaleDateString()}

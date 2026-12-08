@@ -261,8 +261,32 @@ describe("VitalsForm", () => {
 
       expect(screen.queryByText("Pre-HTN")).not.toBeInTheDocument();
       expect(screen.queryByText("HTN")).not.toBeInTheDocument();
+      expect(screen.queryByText("Hypotension")).not.toBeInTheDocument();
     },
   );
+
+  test.each([
+    ["90", "70"],
+    ["100", "60"],
+    ["85", "55"],
+  ])("shows Hypotension warning symbol", async (systolic, diastolic) => {
+    renderPage();
+    await typeBloodPressure(systolic, diastolic);
+
+    expect(await screen.findByText("Hypotension")).toBeInTheDocument();
+  });
+
+  test("shows Fever warning when temperature is above 37.5", async () => {
+    const user = userEvent.setup();
+    renderPage();
+
+    await user.type(
+      await screen.findByLabelText("Body Temperature (°C)"),
+      "37.6",
+    );
+
+    expect(await screen.findByText("Fever")).toBeInTheDocument();
+  });
 
   test.each([
     ["130", "80"],

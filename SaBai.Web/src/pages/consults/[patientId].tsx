@@ -140,7 +140,12 @@ function ConsultsPage() {
                 <aside className="min-w-0 overflow-y-auto p-6 lg:border-r lg:border-slate-100">
                   <VisitSummaryPanel
                     visitId={selectedVisitId}
+                    visitDate={selectedVisit?.date}
                     registrationRemarks={selectedVisit?.registrationRemarks}
+                    patient={{
+                      dateOfBirth: patient.dateOfBirth,
+                      gender: patient.gender,
+                    }}
                   />
                   <PreviousConsults
                     visitId={selectedVisitId}

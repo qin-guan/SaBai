@@ -3,6 +3,8 @@ import {
   formatBloodPressure,
   formatDiabetes,
   classifyBloodPressure,
+  describeBloodPressureThreshold,
+  isFever,
 } from "~/utils/vitals";
 
 describe("computeBmi", () => {
@@ -73,5 +75,30 @@ describe("classifyBloodPressure", () => {
   it("returns HTN when either reading reaches its threshold", () => {
     expect(classifyBloodPressure(140, 70)).toBe("HTN");
     expect(classifyBloodPressure(120, 90)).toBe("HTN");
+  });
+});
+
+describe("hypotension and fever", () => {
+  it("classifies systolic <= 90 or diastolic <= 60 as hypotension", () => {
+    expect(classifyBloodPressure(90, 70)).toBe("Hypotension");
+    expect(classifyBloodPressure(110, 60)).toBe("Hypotension");
+    expect(classifyBloodPressure(85, 55)).toBe("Hypotension");
+    expect(classifyBloodPressure(91, 61)).toBeNull();
+  });
+
+  it("lets high readings win over low ones", () => {
+    expect(classifyBloodPressure(85, 95)).toBe("HTN");
+    expect(classifyBloodPressure(85, 80)).toBe("Pre-HTN");
+  });
+
+  it("explains the hypotension threshold", () => {
+    expect(describeBloodPressureThreshold("Hypotension")).toBe("Flagged when systolic ≤ 90 mmHg or diastolic ≤ 60 mmHg");
+  });
+
+  it("flags temperature above 37.5 only", () => {
+    expect(isFever(37.5)).toBe(false);
+    expect(isFever(37.6)).toBe(true);
+    expect(isFever(null)).toBe(false);
+    expect(isFever(Number.NaN)).toBe(false);
   });
 });

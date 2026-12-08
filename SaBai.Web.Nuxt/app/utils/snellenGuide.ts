@@ -1,8 +1,8 @@
 /**
  * Guided visual acuity test: a small state machine that walks the tester
  * through both eyes (right first) and produces values the eyesight form
- * accepts — chart lines such as "6/9-2", the low-vision codes CF / HM / LP /
- * NLP, and "NI" for a pinhole that does not help.
+ * accepts — chart lines such as "6/9-2" or "6/9+2", the low-vision codes CF /
+ * HM / LP / NLP, and "NI" for a pinhole that does not help.
  *
  * Pure functions only; `SnellenGuide.vue` renders the current step.
  */
@@ -60,7 +60,7 @@ export interface GuideState {
 
 export type GuideEvent
   = | { type: 'start' }
-    /** A chart reading for the current acuity or pinhole step, e.g. "6/9-1". */
+    /** A chart reading for the current acuity or pinhole step, e.g. "6/9-1" or "6/9+1". */
     | { type: 'read', value: string }
     /** Acuity step: the patient cannot read the largest symbol. */
     | { type: 'cannotRead' }
@@ -92,24 +92,27 @@ export function acuityRank(value: string): number | null {
   return -Number(match[1]) * 100 + Number(match[2] ?? 0)
 }
 
-/** Formats a chart line with letters missed (-), e.g. (9, -2) → "6/9-2". */
+/** Formats a chart line plus letters over (+) or under (-), e.g. (9, -2) → "6/9-2". */
 export function formatReading(denominator: number, modifier = 0): string {
   const suffix = modifier > 0 ? `+${modifier}` : modifier < 0 ? `${modifier}` : ''
   return `6/${denominator}${suffix}`
 }
 
 /**
- * How many symbols may be recorded as missed on a line (`6/n-i`). The guide
- * offers whole lines and minus adjustments only — capped so the patient still
- * got more than half the line right.
+ * How many symbols may be recorded as missed on a line (`minus`) or read on the
+ * next line (`plus`). More than half a line read is a pass: `6/n-i`. Half or
+ * fewer on the next line is a fail: the extras are recorded on this line as
+ * `6/n+i`. The two never overlap.
  */
-export function modifierLimits(denominator: number): { minus: number } {
+export function modifierLimits(denominator: number): { minus: number, plus: number } {
   const index = CHART_LINES.findIndex(line => line.denominator === denominator)
   const line = CHART_LINES[index]
   if (!line)
-    return { minus: 0 }
+    return { minus: 0, plus: 0 }
+  const next = CHART_LINES[index + 1]
   return {
     minus: Math.min(2, Math.ceil(line.directions.length / 2) - 1),
+    plus: next ? Math.min(3, Math.floor(next.directions.length / 2)) : 0,
   }
 }
 

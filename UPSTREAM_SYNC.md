@@ -250,11 +250,26 @@ lacks the id and will clear the photo when it replays.
 
 Reviewed through `d1415de`. Later upstream merges are for the next run.
 
-## After `d1415de`
+## After `d1415de` (upstream `main` through `2c79029`)
 
-- #519 (age and gender on the patient overview), upstream `main` `0e6f15a`: ported into `SaBai.Web`
-  (patient page subtitle "age yrs • gender", referral overview shows age; Date of Birth no longer
-  repeats it). The Nuxt patient banner already showed both. **Not ported:** the Gender row on the
-  referral overview, because the referral responses carry no patient gender (needs an additive
-  `PatientGender` on the referral reads, owner's decision). The synced commit stays at `d1415de`
-  until that is decided.
+Ported (do not redo): #519 (age and gender on the patient overview; the referral Get response, and the
+booth/party/money/run updates that return it, now carry `PatientGender`, so the referral overview shows
+a Gender row), #523 and #525 (Snellen guide: ±i grading, tap the E's instead of radios; both
+frontends), #524 (clinical flags: hypotension, fever above 37.5, CDC 3rd-percentile low height and
+weight, registration screening of scoliosis and pallor; both frontends, using the existing .NET reads).
+
+Behaviour changes that follow upstream and are worth a second look: in Nuxt, hypotension is now flagged
+at all ages (it used to be adults only), the fever threshold went from 38 to above 37.5, and the
+boundary 90/60 now counts as low. In `SaBai.Web`, scoliosis is free text here, so
+`formatScoliosisFlag` treats "abnormal" and any text that is not a plain negative as a flag.
+
+**Open decisions (the synced commit stays at `d1415de` until they are made):**
+- #526 (dental referrals listed on the referrals page): needs the referral list endpoint to include
+  dental referrals, which is a new API behaviour.
+- #524's puberty screening flag: `GET /vitals/{id}/puberty` is limited to the nurse roles, so a doctor
+  gets 403 on the consult page. Needs Doctor allowed on that endpoint, or puberty added to
+  `GET /patient-consult`. Skipped in `SaBai.Web`; the Nuxt flag list reads it through its existing query.
+
+Also fixed: `SaBai.Web`'s village-codes page test failed about two runs in three, on `main` too (it
+typed into the "new village code" dialog before it had opened). It now waits for the dialog, the same fix
+upstream made. `SaBai.Web`'s tests are not run by CI.

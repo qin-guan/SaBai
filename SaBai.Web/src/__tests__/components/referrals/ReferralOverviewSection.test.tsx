@@ -14,6 +14,7 @@ const REFERRAL = {
   patientName: "Alice Tan",
   hasPhoto: false,
   patientDateOfBirth: DATE_OF_BIRTH.toISOString(),
+  patientGender: "male",
   patientContactNo: "012 345 678",
   patientHasPoorCard: true,
   patientHasBS2Card: false,
@@ -30,9 +31,29 @@ describe("ReferralOverviewSection", () => {
   it("shows the age under the patient's name and in its own row", () => {
     renderWithQueryClient(<ReferralOverviewSection referral={REFERRAL} />);
 
-    expect(screen.getByText("30 yrs")).toBeInTheDocument();
+    expect(screen.getByText("30 yrs • Male")).toBeInTheDocument();
     const ageRow = screen.getByText("Age").parentElement!;
     expect(within(ageRow).getByText("30 years")).toBeInTheDocument();
+  });
+
+  it("shows the gender in its own row, and Female for a female patient", () => {
+    const { unmount } = renderWithQueryClient(
+      <ReferralOverviewSection referral={REFERRAL} />,
+    );
+    expect(
+      within(screen.getByText("Gender").parentElement!).getByText("Male"),
+    ).toBeInTheDocument();
+    unmount();
+
+    renderWithQueryClient(
+      <ReferralOverviewSection
+        referral={{ ...REFERRAL, patientGender: "female" }}
+      />,
+    );
+    expect(screen.getByText("30 yrs • Female")).toBeInTheDocument();
+    expect(
+      within(screen.getByText("Gender").parentElement!).getByText("Female"),
+    ).toBeInTheDocument();
   });
 
   it("no longer repeats the age in the date of birth row", () => {

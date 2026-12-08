@@ -1,4 +1,5 @@
-import { classifyBloodPressure } from "./vitals";
+import { isBelowP3Months } from "./growthPercentile";
+import { classifyBloodPressure, FEVER_THRESHOLD_C, isFever } from "./vitals";
 
 /*
  * Findings the doctor should not miss, gathered from the visit's vitals and
@@ -14,6 +15,8 @@ export interface ClinicalFlag {
 }
 
 export interface FlagVitals {
+  height?: number | null;
+  weight?: number | null;
   systolic?: number | null;
   diastolic?: number | null;
   temperature?: number | null;
@@ -30,14 +33,13 @@ export interface FlagChildVitals {
 }
 
 export interface FlagContext {
-  /** Age in years at the visit; low blood pressure and anaemia limits depend on it. */
+  /** Age in years at the visit; the anaemia limits depend on it. */
   age: number;
   gender: string;
+  /** Age in whole months at the visit; with height or weight it enables the CDC 3rd-percentile check (2–20 years). */
+  ageMonths?: number;
 }
 
-/** Adult low blood pressure; children's normal range varies with age, so it is not judged for them. */
-export const LOW_BP = { systolic: 90, diastolic: 60 } as const;
-export const FEVER_CELSIUS = 38;
 export const DIABETES_THRESHOLDS = { fasting: 7, nonFasting: 11.1, hba1c: 6.5 } as const;
 
 /** Haemoglobin below this (g/dL) is flagged as low: WHO anaemia limits by age and sex. */
@@ -70,12 +72,8 @@ export function clinicalFlags(
     if (systolic != null && diastolic != null) {
       const status = classifyBloodPressure(systolic, diastolic);
       if (status) {
-        flags.push({
-          label: status === "HTN" ? "High blood pressure" : "Raised blood pressure",
-          detail: `${systolic}/${diastolic} mmHg`,
-        });
-      } else if (context.age >= 18 && (systolic < LOW_BP.systolic || diastolic < LOW_BP.diastolic)) {
-        flags.push({ label: "Low blood pressure", detail: `${systolic}/${diastolic} mmHg` });
+        const label = { HTN: "High blood pressure", "Pre-HTN": "Raised blood pressure", Hypotension: "Hypotension" }[status];
+        flags.push({ label, detail: `${systolic}/${diastolic} mmHg` });
       }
     }
 
@@ -91,8 +89,17 @@ export function clinicalFlags(
     const hbLimit = lowHemoglobinLimit(context);
     if (vitals.hemocueCount != null && vitals.hemocueCount < hbLimit)
       flags.push({ label: "Low haemoglobin", detail: `${vitals.hemocueCount} g/dL (below ${hbLimit})` });
-    if (vitals.temperature != null && vitals.temperature >= FEVER_CELSIUS)
-      flags.push({ label: "Fever", detail: `${vitals.temperature} °C` });
+    if (isFever(vitals.temperature))
+      flags.push({ label: "Fever", detail: `${vitals.temperature} °C (above ${FEVER_THRESHOLD_C})` });
+
+    // CDC 2000 3rd percentile for age and sex (children and teens only; sex is male or female on the chart).
+    if (context.ageMonths !== undefined) {
+      const sex = context.gender === "female" ? "female" : "male";
+      if (isBelowP3Months("height", sex, context.ageMonths, vitals.height))
+        flags.push({ label: "Low height", detail: `${vitals.height} cm, below CDC 3rd percentile` });
+      if (isBelowP3Months("weight", sex, context.ageMonths, vitals.weight))
+        flags.push({ label: "Low weight", detail: `${vitals.weight} kg, below CDC 3rd percentile` });
+    }
   }
   return flags;
 }

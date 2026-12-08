@@ -210,6 +210,8 @@ export interface CreateReferralContext {
   doctorNickname: string
   consultDate: string
   patientDateOfBirth?: string
+  /** Optional so referral writes queued before this field existed still replay. */
+  patientGender?: 'male' | 'female'
   patientContactNo?: string | null
 }
 
@@ -309,6 +311,8 @@ export const createReferral = defineOfflineMutation({
       updatedAt: created.createdAt,
       doctorNickname: c.doctorNickname,
       patientDateOfBirth: c.patientDateOfBirth ?? '',
+      // A copy for the screen until the server's own arrives; the real value replaces it.
+      patientGender: c.patientGender ?? 'female',
       patientContactNo: c.patientContactNo ?? null,
       patientHasPoorCard: false,
       patientHasBS2Card: false,

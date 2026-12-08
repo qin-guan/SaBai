@@ -255,11 +255,9 @@ describe("VillageCodesPage", () => {
 
     await user.click(screen.getByRole("button", { name: "New Village Code" }));
 
-    await waitFor(() => {
-      expect(
-        screen.getByPlaceholderText(FORM_PLACEHOLDERS.CODE),
-      ).toBeInTheDocument();
-    });
+    // Wait for showModal (it opens in requestAnimationFrame); typing before the dialog
+    // is open drops keystrokes.
+    await screen.findByRole("dialog");
 
     await user.type(
       screen.getByPlaceholderText(FORM_PLACEHOLDERS.CODE),
@@ -294,11 +292,9 @@ describe("VillageCodesPage", () => {
 
     await user.click(screen.getByRole("button", { name: "New Village Code" }));
 
-    await waitFor(() => {
-      expect(
-        screen.getByPlaceholderText(FORM_PLACEHOLDERS.CODE),
-      ).toBeInTheDocument();
-    });
+    // Wait for showModal (it opens in requestAnimationFrame); typing before the dialog
+    // is open drops keystrokes.
+    await screen.findByRole("dialog");
 
     await user.type(
       screen.getByPlaceholderText(FORM_PLACEHOLDERS.CODE),

@@ -15,7 +15,11 @@ const state = ref<GuideState>(GUIDE_START)
 const history = ref<GuideState[]>([])
 /** Chart line picked on the current step (not recorded until confirmed). */
 const pickedLine = ref<number | null>(null)
-const modifier = ref('0')
+/**
+ * E's tapped for the ±i fine-tune: misses on the picked line, or extras read on
+ * the next line. The two never mix.
+ */
+const adjust = ref<{ kind: 'miss' | 'plus', indices: number[] } | null>(null)
 
 const step = computed(() => state.value.step)
 const eye = computed(() => ('eye' in step.value ? step.value.eye : null))
@@ -27,11 +31,22 @@ const unaided = computed(() => (eye.value ? state.value.results[`${eye.value}Eye
 const bodyEl = ref<HTMLElement>()
 const adjustEl = ref<HTMLElement>()
 
+const nextLine = computed(() => {
+  const index = CHART_LINES.findIndex(line => line.denominator === pickedLine.value)
+  return index >= 0 ? CHART_LINES[index + 1] ?? null : null
+})
+const modifier = computed(() => {
+  if (!adjust.value)
+    return 0
+  return adjust.value.kind === 'miss' ? -adjust.value.indices.length : adjust.value.indices.length
+})
+const markedIndices = computed(() => new Set(adjust.value?.indices ?? []))
+
 /** Shows a step from its top: the dialog body keeps its scroll position otherwise. */
 function show(next: GuideState) {
   state.value = next
   pickedLine.value = null
-  modifier.value = '0'
+  adjust.value = null
   nextTick(() => bodyEl.value?.parentElement?.scrollTo({ top: 0 }))
 }
 
@@ -54,26 +69,74 @@ function restart() {
   show(GUIDE_START)
 }
 
-function pick(denominator: number) {
-  pickedLine.value = denominator
-  modifier.value = '0'
-  // On a phone the fine-tune row and the reading sit below the chart.
+function scrollToReading() {
+  // On a phone the reading sits below the chart.
   nextTick(() => adjustEl.value?.scrollIntoView({ block: 'nearest' }))
 }
 
-const modifierOptions = computed(() => {
-  if (pickedLine.value === null)
-    return []
-  const { minus } = modifierLimits(pickedLine.value)
-  const options = [{ value: '0', label: 'Whole line read' }]
-  for (let n = 1; n <= minus; n++)
-    options.unshift({ value: `${-n}`, label: `Missed ${n}` })
-  return options
-})
+function pick(denominator: number) {
+  pickedLine.value = denominator
+  adjust.value = null
+  scrollToReading()
+}
 
-/** The reading the picked line and adjustment describe, e.g. "6/9-1". */
+/** Adds or removes `index`, up to `limit` marks; the set empties back to no adjustment. */
+function toggleMark(kind: 'miss' | 'plus', index: number, limit: number) {
+  const previous = adjust.value
+  if (previous?.kind !== kind) {
+    adjust.value = { kind, indices: [index] }
+    return
+  }
+  if (previous.indices.includes(index)) {
+    const indices = previous.indices.filter(i => i !== index)
+    adjust.value = indices.length > 0 ? { kind, indices } : null
+    return
+  }
+  if (previous.indices.length < limit)
+    adjust.value = { kind, indices: [...previous.indices, index] }
+}
+
+/** Marks an E as a miss on the picked line or an extra read on the next line. */
+function toggleE(denominator: number, index: number) {
+  const onNext = nextLine.value !== null && denominator === nextLine.value.denominator
+  // A tap on any other line starts a new base reading from that line.
+  if (pickedLine.value !== denominator && !onNext) {
+    const { minus } = modifierLimits(denominator)
+    pickedLine.value = denominator
+    adjust.value = minus > 0 ? { kind: 'miss', indices: [index] } : null
+    scrollToReading()
+    return
+  }
+  if (denominator === pickedLine.value) {
+    const { minus } = modifierLimits(denominator)
+    if (minus > 0)
+      toggleMark('miss', index, minus)
+    return
+  }
+  const { plus } = modifierLimits(pickedLine.value!)
+  if (plus > 0)
+    toggleMark('plus', index, plus)
+}
+
+/** The reading the picked line and adjustment describe, e.g. "6/9-1" or "6/9+1". */
 const reading = computed(() =>
-  pickedLine.value === null ? '' : formatReading(pickedLine.value, Number(modifier.value || 0)))
+  pickedLine.value === null ? '' : formatReading(pickedLine.value, modifier.value))
+
+const isNext = (denominator: number) => nextLine.value !== null && denominator === nextLine.value.denominator
+/** Lines above the picked one are dimmed and not tappable, except the next line. */
+const isFaded = (denominator: number) =>
+  pickedLine.value !== null && denominator < pickedLine.value && !isNext(denominator)
+const isMarked = (denominator: number, index: number) => {
+  const kind = denominator === pickedLine.value ? 'miss' : isNext(denominator) ? 'plus' : null
+  return kind !== null && adjust.value?.kind === kind && markedIndices.value.has(index)
+}
+function eLabel(denominator: number, index: number) {
+  if (denominator === pickedLine.value)
+    return `Missed E ${index + 1} on line 6/${denominator}`
+  if (isNext(denominator))
+    return `Extra E ${index + 1} on next line 6/${denominator}`
+  return `E ${index + 1} on line 6/${denominator}`
+}
 
 /** What the pinhole step would record for the picked reading ("NI" when it is no better). */
 const pinholeOutcome = computed(() => (reading.value ? pinholeResult(unaided.value, reading.value) : ''))
@@ -208,61 +271,76 @@ const nothingMeasured = computed(() => Object.keys(toApply.value).length === 0)
 
         <div>
           <p :id="`chart-label-${step.kind}`" class="mb-1 font-semibold">
-            Tap the lowest line the patient read more than half of
+            Tap the lowest line the patient read more than half of. Then tap any E's they missed on that line, or any they got on the next line.
           </p>
           <div role="group" :aria-labelledby="`chart-label-${step.kind}`" class="border border-border bg-white">
-            <button
+            <div
               v-for="row in chartRows"
               :key="row.denominator"
-              type="button"
-              :aria-pressed="pickedLine === row.denominator"
-              :aria-label="`Line 6/${row.denominator}`"
-              class="flex min-h-11 w-full cursor-pointer items-center gap-3 border-b border-border px-3 py-1.5 text-left last:border-b-0 hover:bg-accent focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
-              :class="pickedLine === row.denominator && 'bg-primary/10 outline-2 -outline-offset-2 outline-primary'"
-              @click="pick(row.denominator)"
+              :data-line="row.denominator"
+              class="flex min-h-11 w-full items-center gap-2 border-b border-border px-2 py-1 last:border-b-0 sm:gap-3 sm:px-3 sm:py-1.5"
+              :class="[
+                pickedLine === row.denominator && 'bg-primary/10 outline-2 -outline-offset-2 outline-primary',
+                isNext(row.denominator) && adjust?.kind === 'plus' && 'bg-accent/60',
+              ]"
             >
-              <span class="w-14 shrink-0 font-mono text-sm font-bold text-chrome">6/{{ row.denominator }}</span>
-              <span
-                class="flex min-w-0 flex-1 items-center justify-center text-black transition-opacity motion-reduce:transition-none"
-                :class="pickedLine !== null && row.denominator < pickedLine && 'opacity-25'"
-                :style="{ gap: `${Math.max(6, row.size * 0.6)}px` }"
-                aria-hidden="true"
+              <button
+                type="button"
+                :aria-pressed="pickedLine === row.denominator"
+                :aria-label="`Line 6/${row.denominator}`"
+                class="flex min-h-11 w-14 shrink-0 cursor-pointer items-center justify-center font-mono text-sm font-bold text-chrome hover:bg-accent focus-visible:outline-2 focus-visible:outline-ring"
+                :class="pickedLine === row.denominator && 'bg-primary/15'"
+                @click="pick(row.denominator)"
               >
-                <svg
+                6/{{ row.denominator }}
+              </button>
+              <span
+                class="flex min-w-0 flex-1 flex-wrap items-center justify-center text-black transition-opacity motion-reduce:transition-none"
+                :class="isFaded(row.denominator) && 'opacity-25'"
+                :style="{ gap: `${Math.max(4, row.size * 0.35)}px` }"
+              >
+                <button
                   v-for="(turn, i) in row.turns"
-                  :key="i"
-                  viewBox="0 0 5 5"
-                  :width="row.size"
-                  :height="row.size"
-                  class="shrink-0"
-                  :style="{ transform: `rotate(${turn}deg)` }"
+                  :key="`${row.denominator}-${i}-${turn}`"
+                  type="button"
+                  :aria-pressed="isMarked(row.denominator, i)"
+                  :aria-label="eLabel(row.denominator, i)"
+                  :disabled="isFaded(row.denominator)"
+                  class="inline-flex min-h-11 min-w-11 items-center justify-center p-1 text-black focus-visible:outline-2 focus-visible:outline-ring disabled:cursor-default"
+                  :class="[
+                    isFaded(row.denominator) ? 'cursor-default' : 'cursor-pointer hover:bg-accent',
+                    isMarked(row.denominator, i) && adjust?.kind === 'miss' && 'bg-destructive/15 text-destructive outline-2 -outline-offset-2 outline-destructive',
+                    isMarked(row.denominator, i) && adjust?.kind === 'plus' && 'bg-primary/20 text-primary outline-2 -outline-offset-2 outline-primary',
+                  ]"
+                  @click="toggleE(row.denominator, i)"
                 >
-                  <path d="M0 0H5V1H1V2H5V3H1V4H5V5H0Z" fill="currentColor" />
-                </svg>
+                  <svg
+                    viewBox="0 0 5 5"
+                    :width="row.size"
+                    :height="row.size"
+                    class="shrink-0"
+                    :style="{ transform: `rotate(${turn}deg)` }"
+                    aria-hidden="true"
+                  >
+                    <path d="M0 0H5V1H1V2H5V3H1V4H5V5H0Z" fill="currentColor" />
+                  </svg>
+                </button>
               </span>
               <PhCheck
                 weight="bold"
                 class="size-4 shrink-0 text-primary"
-                :class="pickedLine === null || row.denominator < pickedLine ? 'invisible' : ''"
+                :class="pickedLine === null || isFaded(row.denominator) || isNext(row.denominator) ? 'invisible' : ''"
                 aria-hidden="true"
               />
-            </button>
+            </div>
           </div>
           <p class="mt-1 text-xs text-muted-foreground touch:text-sm">
             Go by the line labels: the number of E's on each line of your printed chart may differ from this picture.
           </p>
         </div>
 
-        <div v-if="pickedLine !== null" ref="adjustEl" class="flex flex-col gap-1">
-          <span :id="`adjust-label-${step.kind}`" class="font-semibold">Fine-tune the 6/{{ pickedLine }} line</span>
-          <ChoiceGroup
-            :model-value="modifier"
-            :labelledby="`adjust-label-${step.kind}`"
-            :options="modifierOptions"
-            size="default"
-            @update:model-value="modifier = $event || '0'"
-          />
-          <p class="mt-1" role="status">
+        <div v-if="pickedLine !== null" ref="adjustEl">
+          <p role="status">
             <template v-if="step.kind === 'pinhole' && pinholeOutcome === 'NI'">
               <span class="font-mono font-bold">{{ reading }}</span> is no better than
               <span class="font-mono font-bold">{{ unaided }}</span> without the pinhole, so this is recorded as
@@ -270,6 +348,10 @@ const nothingMeasured = computed(() => Object.keys(toApply.value).length === 0)
             </template>
             <template v-else>
               Will record <span class="font-mono text-base font-bold text-chrome">{{ reading }}</span>
+              <span class="text-muted-foreground">
+                {{ adjust?.kind === 'miss' ? `(${adjust.indices.length} missed on this line)`
+                  : adjust?.kind === 'plus' ? `(${adjust.indices.length} on the next line)` : '(whole line)' }}
+              </span>
             </template>
           </p>
         </div>

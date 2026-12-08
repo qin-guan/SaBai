@@ -5,8 +5,8 @@ import { cleanKhmerText, normalizeKhmerDigits } from "./khmer";
  * Validation primitives for eyesight fields.
  *
  * Per clinic SOP: Snellen fractions 6/6..6/120 (6m tumbling-E chart) with an
- * optional "-N" suffix for letters missed on the line (e.g. "6/9-2"). Legacy
- * "+N" values (letters on the next line) are still accepted. Also the
+ * optional "-N" suffix for letters missed on the line (e.g. "6/9-2") or "+N" for
+ * letters read on the next line (e.g. "6/9+2"). Also the
  * low-vision codes CF (counting fingers), HM (hand movement), LP (light
  * perception), NLP (no light perception).
  *

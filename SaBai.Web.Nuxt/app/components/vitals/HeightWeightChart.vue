@@ -5,6 +5,8 @@
  */
 const props = defineProps<{
   age: number
+  /** Exact age in months, when known: the 3rd-percentile check uses it instead of whole years. */
+  ageMonths?: number
   height: number | null
   weight: number | null
   gender: 'male' | 'female'
@@ -19,8 +21,8 @@ const CHART_CONFIG = {
   female: { src: '/girlhwgraph.png', xOrigin: 115, xStep: 22.67, weightOrigin: 742, weightScale: 4.25, heightOrigin: 593, heightScale: 4.25 },
 } as const
 
-const heightLow = computed(() => isBelowP3('height', props.gender, props.age, props.height))
-const weightLow = computed(() => isBelowP3('weight', props.gender, props.age, props.weight))
+const heightLow = computed(() => isBelowP3('height', props.gender, props.ageMonths != null ? props.ageMonths / 12 : props.age, props.height))
+const weightLow = computed(() => isBelowP3('weight', props.gender, props.ageMonths != null ? props.ageMonths / 12 : props.age, props.weight))
 
 const canvas = ref<HTMLCanvasElement>()
 

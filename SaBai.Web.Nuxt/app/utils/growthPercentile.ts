@@ -1,47 +1,85 @@
+import {
+  CDC_STATURE_FOR_AGE_P3,
+  CDC_WEIGHT_FOR_AGE_P3,
+  type CdcP3Series,
+  type CdcSexCode,
+} from './data/cdcGrowthP3'
+
 /*
- * 3rd-percentile height (stature) and weight by age, read from the CDC 2000
- * growth charts (the NCHS charts shown on the vitals form), ages 2–18. Values
- * between whole years are interpolated. Like the chart itself this is a guide,
- * not a diagnosis.
+ * 3rd-percentile height (stature) and weight by age and sex, from the CDC 2000
+ * growth charts (the NCHS charts shown on the vitals form). The tables hold the
+ * published cut-offs by age in months, 24 to 240 (2 to 20 years); the nearest
+ * row is used. Like the chart itself this is a guide, not a diagnosis.
  */
 
 export type GrowthGender = 'male' | 'female'
 
-const FIRST_AGE = 2
+/** The CDC tables cover 24–240 months (2–20 years). */
+export const GROWTH_MIN_AGE_MONTHS = 24
+export const GROWTH_MAX_AGE_MONTHS = 240
+export const GROWTH_MIN_AGE = GROWTH_MIN_AGE_MONTHS / 12
+export const GROWTH_MAX_AGE = GROWTH_MAX_AGE_MONTHS / 12
 
-/** Index 0 is age 2, through age 18. */
-const P3 = {
-  male: {
-    height: [82.0, 89.0, 95.4, 101.6, 107.5, 113.1, 118.4, 123.4, 128.0, 132.4, 137.5, 143.5, 150.2, 156.0, 160.0, 162.0, 163.0],
-    weight: [10.5, 12.1, 13.7, 15.0, 16.4, 18.0, 19.7, 21.5, 23.4, 25.6, 28.4, 32.4, 37.5, 42.8, 47.5, 51.0, 52.8],
-  },
-  female: {
-    height: [80.3, 87.4, 94.0, 100.0, 105.9, 111.6, 117.1, 122.5, 127.7, 133.2, 139.3, 144.5, 148.0, 149.7, 150.5, 151.0, 151.2],
-    weight: [10.0, 11.6, 13.0, 14.3, 15.8, 17.3, 19.0, 21.0, 23.0, 25.5, 29.0, 33.5, 37.7, 40.5, 42.2, 43.0, 43.5],
-  },
-} as const
-
-export const GROWTH_MIN_AGE = FIRST_AGE
-export const GROWTH_MAX_AGE = FIRST_AGE + P3.male.height.length - 1
-
-function interpolate(table: readonly number[], age: number): number {
-  const position = Math.min(Math.max(age, GROWTH_MIN_AGE), GROWTH_MAX_AGE) - FIRST_AGE
-  const lower = Math.floor(position)
-  const upper = Math.min(lower + 1, table.length - 1)
-  return table[lower]! + (table[upper]! - table[lower]!) * (position - lower)
+/**
+ * Age in whole months on a date (CDC "Agemos" units). Days past the last
+ * birthday-month are dropped: 24 months and 20 days counts as 24 months.
+ */
+export function ageInMonths(dateOfBirth: string | Date, asOf: string | Date = new Date()): number {
+  const birth = new Date(dateOfBirth)
+  const now = new Date(asOf)
+  let months = (now.getFullYear() - birth.getFullYear()) * 12 + (now.getMonth() - birth.getMonth())
+  if (now.getDate() < birth.getDate())
+    months -= 1
+  return Number.isFinite(months) ? Math.max(0, months) : 0
 }
 
-/** The 3rd-percentile height (cm) or weight (kg) at this age, or null outside the chart's ages. */
-export function p3Threshold(measure: 'height' | 'weight', gender: GrowthGender, age: number): number | null {
-  if (!Number.isFinite(age) || age < GROWTH_MIN_AGE || age > GROWTH_MAX_AGE + 1)
+const toCdcSex = (gender: GrowthGender): CdcSexCode => (gender === 'male' ? 1 : 2)
+
+/**
+ * Nearest CDC table row for the age. The published tables skip most whole-month
+ * ages after 24 months (24.0, 24.5, 25.5 ...), so the closest age is used.
+ */
+export function nearestP3(series: CdcP3Series, months: number): number | null {
+  if (series.length === 0)
     return null
-  return interpolate(P3[gender][measure], age)
+  let best = series[0]!
+  let bestDistance = Math.abs(best[0] - months)
+  for (const point of series.slice(1)) {
+    const distance = Math.abs(point[0] - months)
+    if (distance < bestDistance) {
+      best = point
+      bestDistance = distance
+    }
+    else if (distance > bestDistance) {
+      break // sorted by age: it only gets further away
+    }
+  }
+  return best[1]
 }
 
-/** True when the measurement is below the 3rd percentile for the age and gender. False when it is missing or the age is off-chart. */
-export function isBelowP3(measure: 'height' | 'weight', gender: GrowthGender, age: number, value: number | null | undefined): boolean {
+const SERIES = { height: CDC_STATURE_FOR_AGE_P3, weight: CDC_WEIGHT_FOR_AGE_P3 } as const
+
+/** The 3rd-percentile height (cm) or weight (kg) at this age in months, or null outside the tables' ages. */
+export function p3ThresholdForMonths(measure: 'height' | 'weight', gender: GrowthGender, months: number): number | null {
+  if (!Number.isFinite(months) || months < GROWTH_MIN_AGE_MONTHS || months > GROWTH_MAX_AGE_MONTHS)
+    return null
+  return nearestP3(SERIES[measure][toCdcSex(gender)], months)
+}
+
+/** As `p3ThresholdForMonths`, for an age in years (fractions allowed). */
+export function p3Threshold(measure: 'height' | 'weight', gender: GrowthGender, age: number): number | null {
+  return p3ThresholdForMonths(measure, gender, age * 12)
+}
+
+/** True when the measurement is below the 3rd percentile at this age in months. False when it is missing or the age is off-chart. */
+export function isBelowP3Months(measure: 'height' | 'weight', gender: GrowthGender, months: number, value: number | null | undefined): boolean {
   if (value == null || !Number.isFinite(value) || value <= 0)
     return false
-  const threshold = p3Threshold(measure, gender, age)
+  const threshold = p3ThresholdForMonths(measure, gender, months)
   return threshold !== null && value < threshold
+}
+
+/** As `isBelowP3Months`, for an age in years (fractions allowed). */
+export function isBelowP3(measure: 'height' | 'weight', gender: GrowthGender, age: number, value: number | null | undefined): boolean {
+  return isBelowP3Months(measure, gender, age * 12, value)
 }

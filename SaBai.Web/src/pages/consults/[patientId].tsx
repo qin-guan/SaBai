@@ -14,6 +14,7 @@ import { apiConfig } from "@/lib/api/config";
 import LoadingSpinner from "@/components/LoadingSpinner";
 import { RHFDropdown } from "@/components/interactive/RHF/RHFDropdown";
 import { formatVisitDate } from "@/lib/utils/visit";
+import { calculateAge, formatPatientNameWithId } from "@/lib/utils/patient";
 import { ConsultForm } from "@/components/consults/ConsultForm";
 import { PreviousConsults } from "@/components/consults/PreviousConsults";
 import { VisitSummaryPanel } from "@/components/consults/VisitSummaryPanel";
@@ -94,17 +95,20 @@ function ConsultsPage() {
           items={[
             { label: "Home", href: "/" },
             { label: "Consults", href: "/consults" },
-            { label: `Consult — ${patient.name}` },
+            {
+              label: `Consult — ${formatPatientNameWithId(patient.displayId, patient.name)}`,
+            },
           ]}
         />
 
         <div className="mb-8 flex flex-wrap items-center justify-between gap-4">
           <div>
             <h1 className="text-3xl font-bold text-slate-900">
-              Consult — {patient.name}
+              Consult —{" "}
+              {formatPatientNameWithId(patient.displayId, patient.name)}
             </h1>
             <p className="mt-2 text-slate-600">
-              Patient ID: {patient.displayId}
+              {`${calculateAge(patient.dateOfBirth)} yrs • ${patient.gender === "male" ? "Male" : "Female"}`}
             </p>
           </div>
           <PatientDocuments patientId={patient.id} />

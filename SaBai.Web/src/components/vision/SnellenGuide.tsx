@@ -35,23 +35,23 @@ const CHART_ROWS = CHART_LINES.map((line, row) => ({
 const LOW_VISION = {
   fingers: {
     title: "Counting fingers",
-    todo: "Stand about 1 metre in front of the patient and hold up 1 to 4 fingers. Try three times with a different number each time.",
+    todo: "Hold up fingers 1 metre away from the patient and ask how many fingers are up.",
     say: "How many fingers am I holding up?",
     question: "Did the patient count the fingers correctly?",
     yes: "Yes, record CF",
-    no: "No",
+    no: "No, check hand movement",
   },
   hand: {
     title: "Hand movement",
-    todo: "Wave your hand slowly about 30 cm in front of the eye, then hold it still. Repeat a few times.",
+    todo: "Move your hand in front of the eye being tested and ask whether the patient can see movement.",
     say: "Is my hand moving or still?",
     question: "Can the patient tell when the hand is moving?",
     yes: "Yes, record HM",
-    no: "No",
+    no: "No, check light perception",
   },
   light: {
     title: "Light perception",
-    todo: "Shine a torch into the eye from close by, switching it on and off. Make sure the other eye is fully covered.",
+    todo: "Use a pen torch to shine light into the eye being tested. Keep the other eye covered.",
     say: "Tell me when the light is on.",
     question: "Can the patient tell when the light is on?",
     yes: "Yes, record LP",
@@ -264,7 +264,7 @@ export function SnellenGuide({
             </h3>
             <ol className="flex list-decimal flex-col gap-1.5 pl-5">
               <li>
-                Seat or stand the patient <strong>6 metres</strong> from the
+                Seat or stand the patient <strong>3 metres</strong> from the
                 tumbling-E chart, with the chart at eye level and well lit.
               </li>
               <li>
@@ -305,7 +305,7 @@ export function SnellenGuide({
                     which way every E points.
                   </li>
                   <li>
-                    Stop at the first line where they get half or more wrong.
+                    Stop at the first line where they get more than half wrong.
                   </li>
                 </>
               ) : (
@@ -332,7 +332,7 @@ export function SnellenGuide({
 
             <div>
               <p id={`chart-label-${step.kind}`} className="mb-1 font-semibold">
-                Tap the lowest line the patient read more than half of. Then tap
+                Tap the lowest line the patient read half or more of. Then tap
                 any E&apos;s they missed on that line, or any they got on the
                 next line.
               </p>
@@ -355,10 +355,11 @@ export function SnellenGuide({
                     <div
                       key={row.denominator}
                       data-line={row.denominator}
+                      onClick={() => pick(row.denominator)}
                       className={clsx(
-                        "flex min-h-11 w-full items-center gap-2 border-b border-slate-200 px-2 py-1 last:border-b-0 sm:gap-3 sm:px-3 sm:py-1.5",
+                        "flex min-h-11 w-full cursor-pointer items-center gap-2 border-b border-slate-200 px-2 py-1 last:border-b-0 hover:bg-slate-50 sm:gap-3 sm:px-3 sm:py-1.5",
                         picked &&
-                          "bg-emerald-50 outline-2 -outline-offset-2 outline-emerald-600",
+                          "bg-emerald-50 outline-2 -outline-offset-2 outline-emerald-600 hover:bg-emerald-50",
                         isNext && adjust?.kind === "plus" && "bg-slate-100",
                       )}
                     >
@@ -366,7 +367,10 @@ export function SnellenGuide({
                         type="button"
                         aria-pressed={picked}
                         aria-label={`Line 6/${row.denominator}`}
-                        onClick={() => pick(row.denominator)}
+                        onClick={(event) => {
+                          event.stopPropagation();
+                          pick(row.denominator);
+                        }}
                         className={clsx(
                           "flex min-h-11 w-14 shrink-0 cursor-pointer items-center justify-center rounded-md font-mono text-sm font-bold text-slate-900 hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600",
                           picked && "bg-emerald-100",
@@ -399,7 +403,10 @@ export function SnellenGuide({
                               aria-pressed={marked}
                               aria-label={label}
                               disabled={faded}
-                              onClick={() => toggleE(row.denominator, i)}
+                              onClick={(event) => {
+                                event.stopPropagation();
+                                toggleE(row.denominator, i);
+                              }}
                               className={clsx(
                                 "inline-flex min-h-11 min-w-11 items-center justify-center rounded-md p-1 text-black focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600 disabled:cursor-default",
                                 faded

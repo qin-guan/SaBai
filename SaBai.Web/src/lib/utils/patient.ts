@@ -14,6 +14,19 @@ export function formatPatientCode(villageCode: string | null, id: number) {
 }
 
 /**
+ * Name with the patient's display ID for display, e.g. "Alice Tan (PC0012)".
+ * Use wherever a patient is identified by name so similar names stay
+ * distinguishable. `displayId` is the API's `displayId` (village code + number);
+ * when it is not known yet, the name is returned alone.
+ */
+export function formatPatientNameWithId(
+  displayId: string | null | undefined,
+  name: string,
+) {
+  return displayId ? `${name} (${displayId})` : name;
+}
+
+/**
  * Age in whole years on a given date (today by default).
  * @param asOf - Date to measure the age at, e.g. the date a referral was made.
  */

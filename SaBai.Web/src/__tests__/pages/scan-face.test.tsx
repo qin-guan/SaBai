@@ -297,7 +297,7 @@ describe("ScanFacePage", () => {
 
     await user.click(screen.getByRole("button", { name: "Capture" }));
 
-    expect(await screen.findByText("Jane Doe")).toBeInTheDocument();
+    expect(await screen.findByText("Jane Doe (V00042)")).toBeInTheDocument();
     expect(screen.getByText(/87% match/)).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Select" })).toBeInTheDocument();
   });

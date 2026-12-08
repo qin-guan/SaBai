@@ -16,6 +16,7 @@ import { RHFDropdown } from "@/components/interactive/RHF/RHFDropdown";
 import { EyesightForm } from "@/components/vision/EyesightForm";
 import { EyesightFormValues } from "@/types/eyesight";
 import { formatVisitDate } from "@/lib/utils/visit";
+import { formatPatientNameWithId } from "@/lib/utils/patient";
 
 type UpdateGlassesFormValues = EyesightFormValues & { visitSelect: string };
 
@@ -86,18 +87,18 @@ function UpdateGlassesPage() {
           items={[
             { label: "Home", href: "/" },
             { label: "Vision", href: "/vision" },
-            { label: `Update Glasses — ${patient.name}` },
+            {
+              label: `Update Glasses — ${formatPatientNameWithId(patient.displayId, patient.name)}`,
+            },
           ]}
         />
 
         <div className="flex justify-between items-center mb-8">
           <div>
             <h1 className="text-3xl font-bold text-slate-900">
-              Update Glasses — {patient.name}
+              Update Glasses —{" "}
+              {formatPatientNameWithId(patient.displayId, patient.name)}
             </h1>
-            <p className="mt-2 text-slate-600">
-              Patient ID: {patient.displayId}
-            </p>
           </div>
         </div>
 

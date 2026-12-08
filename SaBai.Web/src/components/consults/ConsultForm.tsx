@@ -14,6 +14,7 @@ import {
   saBaiAPIEndpointsMedicationStockByIngredientGetEndpointQueryKey,
   saBaiAPIEndpointsMedicationStockWithBrandGetEndpointQueryKey,
   saBaiAPIEndpointsOrdersCreatePostEndpointMutationOptions,
+  saBaiAPIEndpointsOrdersListGetEndpointQueryKey,
   saBaiAPIEndpointsReferralRunsListGetEndpointQueryKey,
   saBaiAPIEndpointsReferralsCreatePostEndpointMutationOptions,
   saBaiAPIEndpointsReferralsListGetEndpointQueryKey,
@@ -259,6 +260,10 @@ export function ConsultForm({
       }),
     });
     if (data.orders.length > 0) {
+      // The previous-consults cards list each consult's orders.
+      queryClient.invalidateQueries({
+        queryKey: saBaiAPIEndpointsOrdersListGetEndpointQueryKey(),
+      });
       // Placing an order reserves stock.
       queryClient.invalidateQueries({
         queryKey:

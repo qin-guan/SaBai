@@ -15,6 +15,7 @@ import { Button } from "@/components/interactive/Button/Button";
 import { CiMedicalClipboard } from "react-icons/ci";
 import { PatientCode } from "@/components/PatientCode";
 import { PatientCard, PatientCardList } from "@/components/PatientCard";
+import { formatPatientNameWithId } from "@/lib/utils/patient";
 
 function VitalsButton({ onClick }: { onClick: () => void }) {
   return (
@@ -77,7 +78,7 @@ export default function VitalsPage() {
                   displayId={patient.displayId}
                 />
               }
-              name={patient.name}
+              name={formatPatientNameWithId(patient.displayId, patient.name)}
             >
               <VitalsButton onClick={() => handlePatientVitals(patient.id)} />
             </PatientCard>
@@ -108,7 +109,7 @@ export default function VitalsPage() {
                   </TableCell>
                   <TableCell>
                     <span className="text-sm font-medium text-slate-900">
-                      {patient.name}
+                      {formatPatientNameWithId(patient.displayId, patient.name)}
                     </span>
                   </TableCell>
                   <TableCell>

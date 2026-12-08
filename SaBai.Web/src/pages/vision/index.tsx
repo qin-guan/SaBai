@@ -16,6 +16,7 @@ import TableCell from "@/components/TableCell";
 import { ReactNode } from "react";
 import { PatientCode } from "@/components/PatientCode";
 import { PatientCard, PatientCardList } from "@/components/PatientCard";
+import { formatPatientNameWithId } from "@/lib/utils/patient";
 
 function UpdateGlassesButton({ onClick }: { onClick: () => void }) {
   return (
@@ -64,7 +65,7 @@ function PatientTable({
               </TableCell>
               <TableCell>
                 <span className="text-sm font-medium text-slate-900">
-                  {patient.name}
+                  {formatPatientNameWithId(patient.displayId, patient.name)}
                 </span>
               </TableCell>
               <TableCell>
@@ -147,7 +148,7 @@ function VisionPage() {
                   displayId={patient.displayId}
                 />
               }
-              name={patient.name}
+              name={formatPatientNameWithId(patient.displayId, patient.name)}
             >
               <UpdateGlassesButton
                 onClick={() => handleUpdateGlasses(patient.id)}

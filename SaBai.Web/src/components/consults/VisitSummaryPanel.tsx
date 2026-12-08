@@ -6,6 +6,7 @@ import {
 } from "@sabai/sdk/hooks";
 import type { SaBaiAPIDomainGenderKey } from "@sabai/sdk/types";
 import { apiConfig } from "@/lib/api/config";
+import { getApiErrorStatus } from "@/lib/api/errors";
 import { ClinicalFlagsPanel } from "@/components/consults/ClinicalFlagsPanel";
 import LoadingSpinner from "@/components/LoadingSpinner";
 import {
@@ -115,6 +116,26 @@ export function VisitSummaryPanel({
   // A missing record surfaces as a request error; treat it as "no data".
   const vitals = vitalsQuery.data ?? null;
   const eyesight = eyesightQuery.data ?? null;
+  // A 404 means "no vision recorded"; any other error means we could not check.
+  const eyesightError =
+    eyesightQuery.isError && getApiErrorStatus(eyesightQuery.error) !== 404;
+
+  const eyes = [
+    {
+      label: "Right eye",
+      readings: [eyesight?.rightEyeDegree, eyesight?.rightEyePinhole],
+    },
+    {
+      label: "Left eye",
+      readings: [eyesight?.leftEyeDegree, eyesight?.leftEyePinhole],
+    },
+  ];
+  const hasReading = (code: string) =>
+    eyes.filter(({ readings }) =>
+      readings.some((value) => value?.trim().toUpperCase() === code),
+    );
+  const nlpEyes = hasReading("NLP");
+  const hmEyes = hasReading("HM");
 
   const bloodPressure = formatBloodPressure(
     vitals?.systolic,
@@ -129,6 +150,26 @@ export function VisitSummaryPanel({
           visitDate={visitDate ?? new Date()}
           patient={patient}
         />
+      )}
+
+      {(nlpEyes.length > 0 || hmEyes.length > 0) && (
+        <div
+          role="alert"
+          className="rounded-lg border border-red-300 bg-red-50 px-4 py-3 font-semibold text-red-800"
+        >
+          {nlpEyes.length > 0 && (
+            <p>
+              No light perception (NLP):{" "}
+              {nlpEyes.map(({ label }) => label).join(" and ")}.
+            </p>
+          )}
+          {hmEyes.length > 0 && (
+            <p>
+              Hand movement only (HM):{" "}
+              {hmEyes.map(({ label }) => label).join(" and ")}.
+            </p>
+          )}
+        </div>
       )}
 
       <section className="space-y-4">
@@ -196,7 +237,11 @@ export function VisitSummaryPanel({
       {/* Eyesight / Vision section */}
       <section className="space-y-4">
         <h2 className="text-base font-bold text-slate-900">Vision</h2>
-        {eyesight === null ? (
+        {eyesightError ? (
+          <p role="alert" className="font-semibold text-red-800">
+            Unable to load vision records. HM/NLP findings could not be checked.
+          </p>
+        ) : eyesight === null ? (
           <p className="text-sm text-slate-500">
             No vision recorded for this visit.
           </p>

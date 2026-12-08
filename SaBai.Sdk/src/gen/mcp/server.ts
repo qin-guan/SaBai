@@ -296,7 +296,7 @@ import { saBaiAPIEndpointsOrdersAllocationsPutEndpointBodySchema, saBaiAPIEndpoi
 import { saBaiAPIEndpointsOrdersCreatePostEndpointBodySchema, saBaiAPIEndpointsOrdersCreatePostEndpointStatus200Schema } from '../zod/saBaiAPIEndpointsOrdersCreatePostEndpointSchema'
 import { saBaiAPIEndpointsOrdersDeleteDeleteEndpointPathIdSchema, saBaiAPIEndpointsOrdersDeleteDeleteEndpointStatus204Schema } from '../zod/saBaiAPIEndpointsOrdersDeleteDeleteEndpointSchema'
 import { saBaiAPIEndpointsOrdersGetEndpointPathIdSchema, saBaiAPIEndpointsOrdersGetEndpointStatus200Schema } from '../zod/saBaiAPIEndpointsOrdersGetEndpointSchema'
-import { saBaiAPIEndpointsOrdersListGetEndpointQueryStatusSchema, saBaiAPIEndpointsOrdersListGetEndpointStatus200Schema } from '../zod/saBaiAPIEndpointsOrdersListGetEndpointSchema'
+import { saBaiAPIEndpointsOrdersListGetEndpointQueryStatusSchema, saBaiAPIEndpointsOrdersListGetEndpointQueryVisitIdSchema, saBaiAPIEndpointsOrdersListGetEndpointStatus200Schema } from '../zod/saBaiAPIEndpointsOrdersListGetEndpointSchema'
 import { saBaiAPIEndpointsOrdersUpdatePatchEndpointBodySchema, saBaiAPIEndpointsOrdersUpdatePatchEndpointPathIdSchema, saBaiAPIEndpointsOrdersUpdatePatchEndpointStatus200Schema } from '../zod/saBaiAPIEndpointsOrdersUpdatePatchEndpointSchema'
 import { saBaiAPIEndpointsPatientConsultGetEndpointQueryVisitIdSchema, saBaiAPIEndpointsPatientConsultGetEndpointStatus200Schema } from '../zod/saBaiAPIEndpointsPatientConsultGetEndpointSchema'
 import { saBaiAPIEndpointsPatientRecordsGetEndpointQueryVisitIdSchema, saBaiAPIEndpointsPatientRecordsGetEndpointStatus200Schema } from '../zod/saBaiAPIEndpointsPatientRecordsGetEndpointSchema'
@@ -1266,7 +1266,7 @@ export function getServer() {
     title: "List medication orders",
     description: "Make a GET request to /orders",
     outputSchema: z.object({ data: saBaiAPIEndpointsOrdersListGetEndpointStatus200Schema }),
-    inputSchema: z.object({ query: z.object({ "status": saBaiAPIEndpointsOrdersListGetEndpointQueryStatusSchema }) }),
+    inputSchema: z.object({ query: z.object({ "status": saBaiAPIEndpointsOrdersListGetEndpointQueryStatusSchema, "visitId": saBaiAPIEndpointsOrdersListGetEndpointQueryVisitIdSchema }) }),
   }, async ({ query }, ctx) => {
     return saBaiAPIEndpointsOrdersListGetEndpointHandler({ query }, ctx)
   })

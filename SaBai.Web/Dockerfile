@@ -9,6 +9,13 @@ RUN --mount=type=cache,target=/pnpm/store pnpm install --frozen-lockfile
 COPY SaBai.Web SaBai.Web
 COPY SaBai.Sdk SaBai.Sdk
 RUN pnpm --filter @sabai/sdk... build
+# The build context has no .git, so the sidebar version label comes from these
+# build args (e.g. --build-arg APP_VERSION=v1.2.0 --build-arg APP_GIT_SHA=...).
+# Without them the sidebar shows "dev".
+ARG APP_VERSION=""
+ARG APP_GIT_SHA=""
+ARG APP_GIT_REF=""
+ENV APP_VERSION=$APP_VERSION APP_GIT_SHA=$APP_GIT_SHA APP_GIT_REF=$APP_GIT_REF
 RUN pnpm --filter project-sabai... build
 
 FROM node:22-alpine AS runtime

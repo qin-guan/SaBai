@@ -8,6 +8,8 @@ import { systemCollectionsGenericListOfSaBaiAPIEndpointsOrdersListGetResponseSch
 
 export const saBaiAPIEndpointsOrdersListGetEndpointQueryStatusSchema = z.string().nullish()
 
+export const saBaiAPIEndpointsOrdersListGetEndpointQueryVisitIdSchema = z.uuid().nullish()
+
 export const saBaiAPIEndpointsOrdersListGetEndpointStatus200Schema = systemCollectionsGenericListOfSaBaiAPIEndpointsOrdersListGetResponseSchema
 
 export const saBaiAPIEndpointsOrdersListGetEndpointStatus401Schema = z.unknown()
@@ -20,4 +22,5 @@ export const saBaiAPIEndpointsOrdersListGetEndpointErrorSchema = z.union([saBaiA
 
 export const saBaiAPIEndpointsOrdersListGetEndpointQuerySchema = z.object({
   status: z.string().nullish(),
+  visitId: z.uuid().nullish(),
 })

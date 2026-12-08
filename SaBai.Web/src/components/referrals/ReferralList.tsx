@@ -15,6 +15,7 @@ import { usePatientDisplayIds } from "@/lib/context/PatientsContext";
 import { formatRun } from "@/lib/utils/referralRun";
 import { formatVisitDate } from "@/lib/utils/visit";
 import { paths } from "@/utils/paths";
+import { formatPatientNameWithId } from "@/lib/utils/patient";
 
 export type ReferralListItem = SaBaiAPIEndpointsReferralsListGetResponse;
 
@@ -115,7 +116,10 @@ export function ReferralList({ referrals }: { referrals: ReferralListItem[] }) {
                 }
               />
             }
-            name={referral.patientName}
+            name={formatPatientNameWithId(
+              displayIdOf(referral.patientId),
+              referral.patientName,
+            )}
           >
             <div className="space-y-1 text-sm">
               <ReferralSummary referral={referral} />
@@ -163,7 +167,12 @@ export function ReferralList({ referrals }: { referrals: ReferralListItem[] }) {
                         }
                       />
                     </p>
-                    <p className="text-slate-900">{referral.patientName}</p>
+                    <p className="text-slate-900">
+                      {formatPatientNameWithId(
+                        displayIdOf(referral.patientId),
+                        referral.patientName,
+                      )}
+                    </p>
                     <ReferralSummary referral={referral} />
                   </div>
                 </TableCell>

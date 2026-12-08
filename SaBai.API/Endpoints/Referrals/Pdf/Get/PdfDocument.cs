@@ -123,7 +123,7 @@ public static class PdfDocument
                             column.Spacing(3);
 
                             SectionTitle(column, "Patient details");
-                            Field(column, "Name", c.PatientName);
+                            Field(column, "Name", $"{c.PatientName} ({c.PatientDisplayId})");
                             Field(column, "Patient ID", c.PatientDisplayId);
                             Field(column, "Village", c.VillageName);
                             Field(column, "Gender", c.Gender);

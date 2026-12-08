@@ -186,8 +186,10 @@ export function EyesightForm({
       visitId,
       leftEyeDegree: data.leftEyeDegree || undefined,
       rightEyeDegree: data.rightEyeDegree || undefined,
-      leftEyePinhole: data.leftEyePinhole || undefined,
-      rightEyePinhole: data.rightEyePinhole || undefined,
+      // A blank pinhole is sent as "" (the API stores it as null) so that a
+      // reassessment clears an old pinhole result; undefined would leave it.
+      leftEyePinhole: data.leftEyePinhole ?? undefined,
+      rightEyePinhole: data.rightEyePinhole ?? undefined,
       leftAstigmatism: data.leftAstigmatism || undefined,
       rightAstigmatism: data.rightAstigmatism || undefined,
       leftPrescribedGlassesDegree:

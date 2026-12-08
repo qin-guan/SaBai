@@ -10,6 +10,7 @@ import { fakerEN as faker } from '@faker-js/faker'
 export function createSaBaiAPIEndpointsOrdersListGetEndpointQuery<TData extends Partial<SaBaiAPIEndpointsOrdersListGetEndpointQuery> = object>(data?: TData) {
   const defaultFakeData = {
     status: faker.string.alpha(),
+    visitId: faker.string.uuid(),
   }
   return {
     ...defaultFakeData,

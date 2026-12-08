@@ -26,6 +26,7 @@ import {
   normalizeRegistrationRemarks,
 } from "@/lib/constants/registration";
 import { RegistrationRemarksField } from "./RegistrationRemarksField";
+import { formatPatientNameWithId } from "@/lib/utils/patient";
 
 /**
  * Fallback when face matching does not find a returning patient: search for
@@ -201,7 +202,7 @@ export default function LinkExistingPatient({
               />
               <div className="min-w-0">
                 <p className="truncate text-sm font-medium text-slate-900">
-                  {patient.name}
+                  {formatPatientNameWithId(patient.displayId, patient.name)}
                 </p>
                 <p className="text-xs text-slate-500">
                   {`ID: ${patient.displayId}${

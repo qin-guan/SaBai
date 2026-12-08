@@ -14,6 +14,7 @@ import TableCell from "@/components/TableCell";
 import { paths } from "@/utils/paths";
 import { IoEyeOutline } from "react-icons/io5";
 import Link from "next/link";
+import { formatPatientNameWithId } from "@/lib/utils/patient";
 
 function Wrapper({ children }: { children: ReactNode }) {
   return (
@@ -75,7 +76,7 @@ function PatientsBasePage() {
               patientId={patient.id}
               hasPhoto={patient.hasPhoto}
               patientCode={patient.displayId || "No ID"}
-              name={patient.name}
+              name={formatPatientNameWithId(patient.displayId, patient.name)}
             >
               <span className="text-sm text-slate-700 capitalize">
                 {patient.gender} • {calculateAge(new Date(patient.dateOfBirth))}{" "}
@@ -125,7 +126,10 @@ function PatientsBasePage() {
                   <TableCell>
                     <div className="flex flex-col">
                       <span className="text-sm font-medium text-slate-900">
-                        {patient.name}
+                        {formatPatientNameWithId(
+                          patient.displayId,
+                          patient.name,
+                        )}
                       </span>
                     </div>
                   </TableCell>

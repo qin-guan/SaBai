@@ -1,5 +1,13 @@
 import { useQuery } from "@tanstack/react-query";
-import { saBaiAPIEndpointsConsultsListByVisitGetEndpointQueryOptions } from "@sabai/sdk/hooks";
+import {
+  saBaiAPIEndpointsConsultsListByVisitGetEndpointQueryOptions,
+  saBaiAPIEndpointsOrdersListGetEndpointQueryOptions,
+  saBaiAPIEndpointsReferralsListByConsultGetEndpointQueryOptions,
+} from "@sabai/sdk/hooks";
+import type {
+  SaBaiAPIEndpointsOrdersListGetResponse,
+  SaBaiAPIEndpointsReferralsListByConsultGetResponse,
+} from "@sabai/sdk/types";
 import clsx from "clsx";
 import toast from "react-hot-toast";
 import { HiOutlinePencilSquare } from "react-icons/hi2";
@@ -27,6 +35,74 @@ function Field({ label, value }: { label: string; value: string | null }) {
   );
 }
 
+/** Read-only prescriptions placed against a consult. */
+function ConsultOrders({
+  orders,
+}: {
+  orders: SaBaiAPIEndpointsOrdersListGetResponse[];
+}) {
+  if (orders.length === 0) return null;
+  return (
+    <div>
+      <p className="text-xs font-semibold uppercase tracking-wide text-slate-400">
+        Orders
+      </p>
+      <ul className="mt-1 space-y-2">
+        {orders.map((order) => (
+          <li key={order.id} className="break-words text-sm text-slate-700">
+            <p>
+              <span className="font-medium">
+                {order.activeIngredientName || "Unknown medication"}
+              </span>
+              {" — "}
+              Qty: {order.quantity}
+              {order.unitOfMeasurement ? ` ${order.unitOfMeasurement}` : ""}
+              {" · "}
+              {order.status}
+            </p>
+            <p className="text-slate-600">{order.dosageInstructions}</p>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+/** Read-only referrals raised from a consult. */
+function ConsultReferrals({
+  referrals,
+}: {
+  referrals: SaBaiAPIEndpointsReferralsListByConsultGetResponse[];
+}) {
+  if (referrals.length === 0) return null;
+  return (
+    <div>
+      <p className="text-xs font-semibold uppercase tracking-wide text-slate-400">
+        Referral
+      </p>
+      <ul className="mt-1 space-y-2">
+        {referrals.map((referral) => (
+          <li key={referral.id} className="break-words text-sm text-slate-700">
+            <p>
+              <span className="font-medium">{referral.referredFor}</span>
+              {" · "}
+              {referral.referralState}
+            </p>
+            {referral.referralSummary ? (
+              <p className="text-slate-600">{referral.referralSummary}</p>
+            ) : null}
+            {referral.referralNotes ? (
+              <p className="whitespace-pre-wrap text-slate-600">
+                {referral.referralNotes}
+              </p>
+            ) : null}
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
 const LOCKED_REASON =
   "This consult can no longer be edited (24-hour window has passed).";
 
@@ -37,13 +113,21 @@ const LOCKED_REASON =
  */
 function ConsultCard({
   consult,
+  orders,
   editingId,
   onEdit,
 }: {
   consult: ConsultDto;
+  orders: SaBaiAPIEndpointsOrdersListGetResponse[];
   editingId: string | null;
   onEdit: (consult: ConsultDto) => void;
 }) {
+  const { data: referrals = [] } = useQuery(
+    saBaiAPIEndpointsReferralsListByConsultGetEndpointQueryOptions(
+      { path: { consultId: consult.id } },
+      apiConfig,
+    ),
+  );
   const editable = !consult.isEditLocked;
   const isBeingEdited = editingId === consult.id;
 
@@ -97,7 +181,10 @@ function ConsultCard({
 
       <Field label="Plan" value={consult.treatmentPlan} />
       <Field label="Remarks" value={consult.remarks} />
-      {isReferred(consult.referredFor) && (
+      <ConsultOrders orders={orders} />
+      <ConsultReferrals referrals={referrals} />
+      {/* Fallback while no referral record is listed for this consult. */}
+      {referrals.length === 0 && isReferred(consult.referredFor) && (
         <>
           <Field label="Referred For" value={consult.referredFor} />
           <Field label="Referral Summary" value={consult.referralSummary} />
@@ -129,6 +216,14 @@ export function PreviousConsults({
     ),
   );
 
+  // Fetch this visit's orders once and group them by consult here.
+  const { data: allOrders } = useQuery(
+    saBaiAPIEndpointsOrdersListGetEndpointQueryOptions(
+      { query: { visitId } },
+      apiConfig,
+    ),
+  );
+
   if (isLoading) {
     return (
       <LoadingSpinner message="Loading previous consults..." className="p-6" />
@@ -149,6 +244,9 @@ export function PreviousConsults({
           <ConsultCard
             key={consult.id}
             consult={consult}
+            orders={(allOrders ?? [])
+              .filter((order) => order.consultId === consult.id)
+              .reverse()}
             editingId={editingId}
             onEdit={onEdit}
           />

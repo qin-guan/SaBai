@@ -15,6 +15,7 @@ import LoadingSpinner from "@/components/LoadingSpinner";
 import { RHFDropdown } from "@/components/interactive/RHF/RHFDropdown";
 import { DentalForm } from "@/components/dental/DentalForm";
 import { formatVisitDate } from "@/lib/utils/visit";
+import { formatPatientNameWithId } from "@/lib/utils/patient";
 
 function DentalConsultationPage() {
   const router = useRouter();
@@ -82,7 +83,7 @@ function DentalConsultationPage() {
           items={[
             { label: "Home", href: "/" },
             { label: "Dental", href: paths.dental() },
-            { label: patient.name },
+            { label: formatPatientNameWithId(patient.displayId, patient.name) },
           ]}
         />
 
@@ -91,7 +92,7 @@ function DentalConsultationPage() {
             Dental Consultation
           </h1>
           <p className="mt-2 text-slate-600">
-            {patient.name} · Patient ID: {patient.displayId}
+            {formatPatientNameWithId(patient.displayId, patient.name)}
           </p>
         </div>
 

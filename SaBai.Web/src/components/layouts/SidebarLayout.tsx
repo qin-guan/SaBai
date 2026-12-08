@@ -17,6 +17,7 @@ import { paths } from "@/utils/paths";
 import SabaiLogo from "@/components/SabaiLogo";
 import VillageSelector from "@/components/VillageSelector";
 import { useClickOutside } from "@/hooks/useClickOutside";
+import { getAppVersionLabel, getAppVersionTitle } from "@/lib/appVersion";
 
 interface SidebarLayoutProps {
   children: ReactNode;
@@ -146,6 +147,13 @@ function SidebarNavButtons({ onNavigate }: SidebarNavButtonsProps) {
           Sign out
         </span>
       </button>
+      <p
+        className="px-4 pb-2 text-[10px] leading-none text-gray-400/70 select-all"
+        title={getAppVersionTitle()}
+        data-testid="app-version"
+      >
+        {getAppVersionLabel()}
+      </p>
     </div>
   );
 }

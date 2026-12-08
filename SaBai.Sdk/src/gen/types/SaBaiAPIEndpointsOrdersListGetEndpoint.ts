@@ -7,6 +7,12 @@ import type { SystemCollectionsGenericListOfSaBaiAPIEndpointsOrdersListGetRespon
 
 export type SaBaiAPIEndpointsOrdersListGetEndpointQuery = {
   status?: string | null;
+  /**
+   * @description
+   * Format: `uuid`
+   * @type string | undefined
+   */
+  visitId?: string | null;
 };
 
 export type SaBaiAPIEndpointsOrdersListGetEndpointStatus200 = SystemCollectionsGenericListOfSaBaiAPIEndpointsOrdersListGetResponse;

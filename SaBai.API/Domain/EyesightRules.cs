@@ -5,10 +5,10 @@ namespace SaBai.API.Domain;
 public static partial class EyesightRules
 {
     public const string AcuityMessage =
-        "Must be VA notation (e.g. 6/9, 6/9+2, 6/9-2, 6/120) or CF, HM, LP, NLP";
+        "Must be VA notation (e.g. 6/9, 6/9+2, 6/9-3, 6/120) or CF, HM, LP, NLP";
 
     public const string PinholeMessage =
-        "Must be VA notation (e.g. 6/9, 6/9+2, 6/9-2, 6/120), CF, HM, LP, NLP, or NI";
+        "Must be VA notation (e.g. 6/9, 6/9+2, 6/9-3, 6/120), CF, HM, LP, NLP, or NI";
 
     public static string? NormalizeAcuity(string? value) =>
         Normalize(value, AcuityPattern(), AcuityMessage);

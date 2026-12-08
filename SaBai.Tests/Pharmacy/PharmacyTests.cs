@@ -261,6 +261,14 @@ public sealed class PharmacyTests(AppFixture fixture)
             ApiJson.Options
         );
         var secondBody = await secondDispense.Content.ReadAsStringAsync();
+        var visitOrders = await client.GetFromJsonAsync<JsonElement>(
+            $"/orders?visitId={visit.VisitId}",
+            ApiJson.Options
+        );
+        var otherVisitOrders = await client.GetFromJsonAsync<JsonElement>(
+            $"/orders?visitId={Guid.NewGuid()}",
+            ApiJson.Options
+        );
 
         // Assert
         await Assert.That(created.StatusCode).IsEqualTo(HttpStatusCode.Created);
@@ -288,6 +296,9 @@ public sealed class PharmacyTests(AppFixture fixture)
         await Assert.That(orderableAfterCancel).IsEqualTo(6);
         await Assert.That(secondDispense.StatusCode).IsEqualTo(HttpStatusCode.BadRequest);
         await Assert.That(secondBody).Contains("Order is already DISPENSED.");
+        await Assert.That(visitOrders.EnumerateArray().Select(x => ReadGuid(x, "id")).ToList())
+            .IsEquivalentTo(new[] { cancelId, orderId });
+        await Assert.That(otherVisitOrders.GetArrayLength()).IsEqualTo(0);
     }
 
     [Test]

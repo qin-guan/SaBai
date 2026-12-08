@@ -33,7 +33,7 @@ The left panel shows read-only data already recorded for the selected visit, so 
 - **Vitals**: Height, Weight, BMI (computed automatically), Blood Pressure, Heart Rate, Temperature, Urine Dip Test, Hemocue Hb Count, Non-Fasting Blood Glucose, Fasting Blood Glucose, HbA1c, and Diabetes Mellitus status. Shows "No vitals recorded for this visit." if empty. Below the vitals readings, **Registration Remarks** (from check-in) and **Additional Clinical Remarks** (from vitals) are shown together.
 - **Vision**: Right/Left Eye degree and Right/Left Eye pinhole. Shows "No vision recorded for this visit." if empty.
 
-Below the summary, any **previous consults from this visit** are listed as read-only cards, most recent 1st. A visit can accumulate multiple consults (it is an append log), so this shows the history alongside the form.
+Below the summary, any **previous consults from this visit** are listed as read-only cards, most recent 1st. A visit can accumulate multiple consults (it is an append log), so this shows the history alongside the form. Each card includes the consult notes and diagnoses, plus any **orders (prescriptions)** and **referral** recorded with that consult. Orders and referrals are display-only here — editing a consult within the 24-hour window still only updates the consult text and diagnoses.
 
 ### Consult Form
 

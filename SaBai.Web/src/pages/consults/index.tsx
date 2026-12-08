@@ -15,6 +15,7 @@ import TableHeader from "@/components/TableHeader";
 import TableRow from "@/components/TableRow";
 import TableCell from "@/components/TableCell";
 import { apiConfig } from "@/lib/api/config";
+import { formatPatientNameWithId } from "@/lib/utils/patient";
 
 function StartConsultButton({ onClick }: { onClick: () => void }) {
   return (
@@ -73,7 +74,7 @@ function ConsultsPage() {
                   displayId={patient.displayId}
                 />
               }
-              name={patient.name}
+              name={formatPatientNameWithId(patient.displayId, patient.name)}
             >
               <StartConsultButton onClick={() => startConsult(patient.id)} />
             </PatientCard>
@@ -103,7 +104,7 @@ function ConsultsPage() {
                   </TableCell>
                   <TableCell>
                     <span className="text-sm font-medium text-slate-900">
-                      {patient.name}
+                      {formatPatientNameWithId(patient.displayId, patient.name)}
                     </span>
                   </TableCell>
                   <TableCell>

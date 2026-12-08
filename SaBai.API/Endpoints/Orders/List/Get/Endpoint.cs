@@ -29,6 +29,11 @@ public sealed class Endpoint(AppDbContext db) : Endpoint<Request, List<Response>
             query = query.Where(x => x.Status == status);
         }
 
+        if (req.VisitId is { } visitId)
+        {
+            query = query.Where(x => x.Consult.VisitId == visitId);
+        }
+
         var orders = await query
             .OrderByDescending(x => x.Id)
             .Select(OrderDetails.Projection)

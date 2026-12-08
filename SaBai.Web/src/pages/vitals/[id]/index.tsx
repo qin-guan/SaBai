@@ -46,6 +46,7 @@ import {
   isBloodPressureFlag,
   type ClinicalFlag,
 } from "@/lib/utils/vitals";
+import { formatPatientNameWithId } from "@/lib/utils/patient";
 
 export default function PatientVitalsPage() {
   const router = useRouter();
@@ -120,13 +121,16 @@ export default function PatientVitalsPage() {
           items={[
             { label: "Home", href: "/" },
             { label: "Vitals", href: "/vitals" },
-            { label: `Vitals for — ${patient.name}` },
+            {
+              label: `Vitals for — ${formatPatientNameWithId(patient.displayId, patient.name)}`,
+            },
           ]}
         />
 
         <div className="flex items-start justify-between gap-4 mb-8">
           <h1 className="text-3xl font-bold text-slate-900">
-            Patient Vitals — {patient.name}
+            Patient Vitals —{" "}
+            {formatPatientNameWithId(patient.displayId, patient.name)}
           </h1>
           <EditPatientDetailsButton patient={patient} />
         </div>

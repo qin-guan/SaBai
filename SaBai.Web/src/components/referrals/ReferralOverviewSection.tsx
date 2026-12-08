@@ -2,7 +2,7 @@ import { PatientPhoto } from "@/components/PatientPhoto";
 import { DetailRow } from "@/components/referrals/DetailRow";
 import { REFERRAL_PRIORITY_LABELS } from "@/lib/constants/referralPriorities";
 import { ReferralKindBadge } from "@/components/referrals/ReferralKindBadge";
-import { calculateAge } from "@/lib/utils/patient";
+import { calculateAge, formatPatientNameWithId } from "@/lib/utils/patient";
 import type { SaBaiAPIEndpointsReferralsGetResponse } from "@sabai/sdk/types";
 
 /** The fields of a fetched referral this section shows, plus the display code. */
@@ -67,7 +67,10 @@ export function ReferralOverviewSection({
         />
         <div>
           <p className="text-lg font-semibold text-slate-900">
-            {referral.patientName}
+            {formatPatientNameWithId(
+              referral.patientCode,
+              referral.patientName,
+            )}
           </p>
           <p className="inline-flex items-center gap-2 text-sm text-slate-600">
             <span

@@ -1,6 +1,7 @@
 import {
   formatPatientCode,
   formatPatientId,
+  formatPatientNameWithId,
   toDateInputValue,
   calculateAge,
 } from "@/lib/utils/patient";
@@ -92,5 +93,19 @@ describe("calculateAge with asOf", () => {
   it("measures the age at the given date instead of today", () => {
     expect(calculateAge(new Date(1990, 5, 15), new Date(2020, 5, 14))).toBe(29);
     expect(calculateAge(new Date(1990, 5, 15), new Date(2020, 5, 15))).toBe(30);
+  });
+});
+
+describe("formatPatientNameWithId", () => {
+  it("appends the display ID to the name", () => {
+    expect(formatPatientNameWithId("PC0012", "Alice Tan")).toBe(
+      "Alice Tan (PC0012)",
+    );
+  });
+
+  it("returns the name alone when the display ID is unknown", () => {
+    expect(formatPatientNameWithId(undefined, "Alice Tan")).toBe("Alice Tan");
+    expect(formatPatientNameWithId(null, "Alice Tan")).toBe("Alice Tan");
+    expect(formatPatientNameWithId("", "Alice Tan")).toBe("Alice Tan");
   });
 });

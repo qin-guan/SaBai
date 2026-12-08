@@ -11,6 +11,7 @@ import { PendingOrderItem } from "@/components/orders/PendingOrderItem";
 import { apiConfig } from "@/lib/api/config";
 import { flattenPendingQueue } from "@/lib/utils/pendingOrders";
 import { formatVisitDate } from "@/lib/utils/visit";
+import { formatPatientNameWithId } from "@/lib/utils/patient";
 
 function Diagnoses({
   diagnoses,
@@ -79,7 +80,7 @@ function OrdersBasePage() {
                       className="font-medium text-slate-900"
                     />
                     <p className="whitespace-normal text-slate-900">
-                      {patient.name}
+                      {formatPatientNameWithId(patient.displayId, patient.name)}
                     </p>
                   </div>
                 </TableCell>

@@ -1,10 +1,14 @@
 import { Toaster, toast } from "react-hot-toast";
 import userEvent from "@testing-library/user-event";
-import { screen } from "@testing-library/react";
+import { screen, within } from "@testing-library/react";
 import { PreviousConsults } from "@/components/consults/PreviousConsults";
 import { renderWithQueryClient } from "@/__tests__/utils/renderWithQueryClient";
 
-const mocks = vi.hoisted(() => ({ consults: [] as unknown[] }));
+const mocks = vi.hoisted(() => ({
+  consults: [] as unknown[],
+  orders: [] as unknown[],
+  referrals: {} as Record<string, unknown[]>,
+}));
 
 vi.mock("@sabai/sdk/hooks", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@sabai/sdk/hooks")>();
@@ -13,6 +17,18 @@ vi.mock("@sabai/sdk/hooks", async (importOriginal) => {
     saBaiAPIEndpointsConsultsListByVisitGetEndpointQueryOptions: () => ({
       queryKey: ["consults-by-visit"],
       queryFn: () => Promise.resolve(mocks.consults),
+    }),
+    saBaiAPIEndpointsOrdersListGetEndpointQueryOptions: () => ({
+      queryKey: ["orders"],
+      queryFn: () => Promise.resolve(mocks.orders),
+    }),
+    saBaiAPIEndpointsReferralsListByConsultGetEndpointQueryOptions: ({
+      path,
+    }: {
+      path: { consultId: string };
+    }) => ({
+      queryKey: ["referrals-by-consult", path.consultId],
+      queryFn: () => Promise.resolve(mocks.referrals[path.consultId] ?? []),
     }),
   };
 });
@@ -47,6 +63,8 @@ function renderList(onEdit = vi.fn()) {
 describe("PreviousConsults", () => {
   beforeEach(() => {
     toast.remove();
+    mocks.orders = [];
+    mocks.referrals = {};
   });
 
   it("lets an unlocked consult be edited", async () => {
@@ -109,5 +127,80 @@ describe("PreviousConsults", () => {
 
     await screen.findByText("Cough");
     expect(screen.queryByText("Referral Summary")).not.toBeInTheDocument();
+  });
+
+  it("lists each consult's orders and referral, read-only", async () => {
+    mocks.consults = [
+      consult({ id: "consult-1" }),
+      consult({ id: "consult-2", consultation: "Fever" }),
+    ];
+    // The orders endpoint lists every order, newest first.
+    mocks.orders = [
+      {
+        id: "order-3",
+        consultId: "consult-2",
+        activeIngredientName: "Ibuprofen",
+        unitOfMeasurement: "tablet",
+        quantity: 6,
+        status: "PENDING",
+        dosageInstructions: "Once at night",
+      },
+      {
+        id: "order-2",
+        consultId: "consult-1",
+        activeIngredientName: "Amoxicillin",
+        unitOfMeasurement: "capsule",
+        quantity: 15,
+        status: "DISPENSED",
+        dosageInstructions: "Three times a day",
+      },
+      {
+        id: "order-1",
+        consultId: "consult-1",
+        activeIngredientName: "Paracetamol",
+        unitOfMeasurement: "tablet",
+        quantity: 10,
+        status: "CANCELLED",
+        dosageInstructions: "Twice a day",
+      },
+    ];
+    mocks.referrals = {
+      "consult-1": [
+        {
+          id: "ref-1",
+          referredFor: "Diagnostic",
+          referralState: "REQUESTED",
+          referralSummary: "Chest X-ray",
+          referralNotes: "Cough for 3 weeks",
+        },
+      ],
+    };
+    renderList();
+
+    const [first, second] = await screen.findAllByRole("article");
+    expect(await within(first).findByText("Paracetamol")).toBeInTheDocument();
+    expect(within(first).getByText("Amoxicillin")).toBeInTheDocument();
+    expect(within(first).queryByText("Ibuprofen")).not.toBeInTheDocument();
+    expect(within(first).getByText(/Qty: 10 tablet/)).toHaveTextContent(
+      "Qty: 10 tablet · CANCELLED",
+    );
+    expect(within(first).getByText("Twice a day")).toBeInTheDocument();
+    expect(await within(first).findByText("Chest X-ray")).toBeInTheDocument();
+    expect(within(first).getByText("Diagnostic")).toBeInTheDocument();
+    expect(within(first).getByText("Cough for 3 weeks")).toBeInTheDocument();
+
+    expect(within(second).getByText("Ibuprofen")).toBeInTheDocument();
+    expect(within(second).queryByText("Referral")).not.toBeInTheDocument();
+    // Read-only: no order controls beyond the consult's Edit button.
+    expect(screen.getAllByRole("button")).toHaveLength(2);
+  });
+
+  it("shows no orders or referral sections for a consult without any", async () => {
+    mocks.consults = [consult({})];
+    renderList();
+
+    await screen.findByText("Cough");
+    expect(screen.queryByText("Orders")).not.toBeInTheDocument();
+    expect(screen.queryByText("Referral")).not.toBeInTheDocument();
   });
 });

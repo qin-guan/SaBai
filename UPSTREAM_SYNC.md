@@ -3,7 +3,7 @@
 SaBai is a port of [NUS-Project-SaBai/project-sabai](https://github.com/NUS-Project-SaBai/project-sabai).
 Merges to upstream `dev` are ported here daily.
 
-Last synced upstream commit: `d1415de` (upstream `main`, which now contains `dev`; sync from `main` from here on)
+Last synced upstream commit: `7de0f019` except #532 (`2ff7c48e`, pending a decision); upstream `main` now contains `dev`, so sync from `main`
 
 ## Mapping upstream changes
 
@@ -288,6 +288,25 @@ upstream made. `SaBai.Web`'s tests are not run by CI.
   earliest visit (409 when the patient has no visit); `GET /patients/{id}` returns them. Both
   frontends' edit forms show remarks for everyone and the vitals-side fields for patients under 18. The
   edit forms send only the fields that changed, so a demographics-only edit never needs a visit.
+
+## After `225e3341` (upstream `main` through `7de0f019`)
+
+- #530 (Snellen 6/9-3, tap a chart row to pick it): both frontends. The API already accepted 6/9-3; only its
+  validation message changed.
+- #527 (HM/NLP alerts, guide copy): both frontends. The visit summary shows a red alert for NLP and HM per eye,
+  a CF reading ends the eye without a pinhole step, and a reassessment that blanks a pinhole sends `""` so the
+  API clears it. Upstream's after-glasses checks wait on #532.
+- #533 (age and sex on the consult header): both frontends.
+- #534 (patient name with ID everywhere): both frontends, using the API's `displayId` (village code included)
+  rather than upstream's padded number. The referral PDF's Name field now reads "Name (ID)" too.
+- #535 (version label in the sidebar): both frontends. SaBai.Web reads `APP_VERSION`, `APP_GIT_SHA`,
+  `APP_GIT_REF` (else `GITHUB_SHA`/`GITHUB_REF_NAME`, else git) at build time; the Dockerfiles take them as
+  build args because `.git` is not in the build context. Shows "dev" when none resolve.
+- #538 (previous consults list their prescriptions and referrals): both frontends. `GET /orders` gained an
+  optional `visitId` filter so the consult page fetches only that visit's orders.
+- #536 (allow duplicate identification numbers): not applicable; the API never rejected duplicates.
+- #532 (guided Snellen after glasses fitting): pending owner decision; it needs two new eyesight fields
+  (vision after glasses, per eye) in the API, importer and legacy sync.
 
 ## Dental referrals and registration fields (owner decisions, Dec 2026)
 

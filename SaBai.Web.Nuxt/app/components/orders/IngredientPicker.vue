@@ -34,7 +34,7 @@ const selected = computed(() => props.options.find(o => o.ingredientId === model
 const matches = computed(() => searchOrderableIngredients(props.options, query.value))
 const groups = computed(() => [
   { heading: 'Available', items: matches.value.filter(o => !o.outOfStock) },
-  { heading: 'Out of stock — cannot be ordered', items: matches.value.filter(o => o.outOfStock) },
+  { heading: "Out of stock, can't be ordered", items: matches.value.filter(o => o.outOfStock) },
 ].filter(group => group.items.length > 0))
 
 const canChoose = (option: OrderableIngredient) => !option.outOfStock || option.ingredientId === model.value

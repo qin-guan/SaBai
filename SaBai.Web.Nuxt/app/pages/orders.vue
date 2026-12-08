@@ -6,7 +6,7 @@ import { Input } from '@/components/ui/input'
 import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select'
 import type { MedicationOrder, OrderSnapshot, PharmacyOrderItem, PharmacyVisitBundle } from '~/offline/mutations/medication'
 
-useHead({ title: "Orders & Dispensing · Sa'Bai" })
+useHead({ title: "Orders & dispensing · Sa'Bai" })
 
 /**
  * The pharmacist's orders. First the queue: pending orders by patient and
@@ -200,7 +200,7 @@ async function dispense(orderId: string, before: OrderSnapshot, visitId?: string
     return true
   }
   catch (err) {
-    toast.error(getApiErrorMessage(err, `${before.ingredientName} could not be dispensed.`))
+    toast.error(getApiErrorMessage(err, `Couldn't dispense ${before.ingredientName}.`))
     return false
   }
   finally {
@@ -252,7 +252,7 @@ async function handleDelete(order: MedicationOrder) {
     notifySaved(outcome, 'Order deleted.')
   }
   catch (err) {
-    toast.error(getApiErrorMessage(err, 'The order could not be deleted.'))
+    toast.error(getApiErrorMessage(err, "Couldn't delete the order."))
   }
 }
 </script>
@@ -296,7 +296,7 @@ async function handleDelete(order: MedicationOrder) {
     >
       <p class="flex items-center gap-1.5 font-semibold text-chrome">
         <PhFunnel class="size-4 shrink-0" aria-hidden="true" />
-        Showing the orders of one {{ filterVisit ? 'visit' : 'patient' }} only.
+        Showing orders for one {{ filterVisit ? 'visit' : 'patient' }} only.
       </p>
       <Button variant="outline" size="sm" @click="clearDeepLink">
         Show the whole queue
@@ -354,7 +354,7 @@ async function handleDelete(order: MedicationOrder) {
     <!-- The queue: pending orders by patient and visit. -->
     <div v-if="view === 'queue'" class="flex flex-col gap-3" data-orders-queue>
       <StateMessage v-if="queuePending && !pharmacyQueue" kind="loading" message="Loading the dispensing queue…" class="border border-border bg-card" />
-      <StateMessage v-else-if="queueError && !pharmacyQueue" kind="error" :message="describeLoadError(queueErr, 'The queue could not be loaded. Check the connection and reload.')" />
+      <StateMessage v-else-if="queueError && !pharmacyQueue" kind="error" :message="describeLoadError(queueErr, 'Couldn\'t load the queue. Check the connection and reload.')" />
       <div
         v-else-if="filteredQueue.length === 0"
         class="flex flex-col items-center gap-2 border border-border bg-card px-3 py-10 text-center"
@@ -362,7 +362,7 @@ async function handleDelete(order: MedicationOrder) {
       >
         <template v-if="hasFilters || isDeepLinked">
           <p class="text-xs text-muted-foreground touch:text-sm">
-            No pending orders match{{ isDeepLinked ? ' for this ' + (filterVisit ? 'visit' : 'patient') : ' these filters' }}.
+            No pending orders{{ isDeepLinked ? ' for this ' + (filterVisit ? 'visit' : 'patient') : ' match these filters' }}.
           </p>
           <Button variant="outline" size="sm" @click="clearFilters(); isDeepLinked && clearDeepLink()">
             Show the whole queue
@@ -408,7 +408,7 @@ async function handleDelete(order: MedicationOrder) {
     <!-- History: dispensed, cancelled or every order. -->
     <AppPanel v-else :title="historyTitle" flush data-orders-history>
       <StateMessage v-if="ordersPending && !allOrders" kind="loading" message="Loading orders…" />
-      <StateMessage v-else-if="ordersError && !allOrders" kind="error" :message="describeLoadError(ordersErr, 'The orders could not be loaded. Check the connection and reload.')" />
+      <StateMessage v-else-if="ordersError && !allOrders" kind="error" :message="describeLoadError(ordersErr, 'Couldn\'t load orders. Check the connection and reload.')" />
       <div v-else-if="filteredHistory.length === 0" class="flex flex-col items-center gap-2 px-3 py-10 text-center" role="status">
         <p class="text-xs text-muted-foreground touch:text-sm">
           {{ hasFilters ? 'No orders match this search.' : view === 'dispensed' ? 'No orders have been dispensed yet.' : view === 'cancelled' ? 'No orders have been cancelled.' : 'No orders yet.' }}

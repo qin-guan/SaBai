@@ -37,12 +37,12 @@ const consultFormSchema = z.object({
   diagnoses: z.array(
     z.object({
       details: z.string().trim().min(1, 'Diagnosis details are required'),
-      category: z.string().min(1, 'Please select a category'),
+      category: z.string().min(1, 'Choose a category'),
     }),
   ),
   orders: z.array(
     z.object({
-      medicationActiveIngredientId: z.string().min(1, 'Please select a medication'),
+      medicationActiveIngredientId: z.string().min(1, 'Choose a medication'),
       quantity: z.string().trim().min(1, 'Quantity is required').refine((val) => {
         const n = Number(val)
         return Number.isInteger(n) && n >= 1
@@ -141,7 +141,7 @@ function orderStockErrors(): Record<string, string> {
     if (!order.medicationActiveIngredientId || !choice)
       return
     if (choice.outOfStock) {
-      result[`orders.${index}.medicationActiveIngredientId`] = `${choice.name} is out of stock: choose another medication`
+      result[`orders.${index}.medicationActiveIngredientId`] = `${choice.name} is out of stock. Choose another medication.`
       return
     }
     const message = orderQuantityError(order.quantity, choice)
@@ -201,7 +201,7 @@ async function submit() {
       ...stockErrors,
       ...(parsed.success ? {} : Object.fromEntries(parsed.error.issues.map(i => [i.path.join('.'), i.message]))),
     }
-    toast.error(parsed.success ? 'Some medication orders are more than is available.' : 'Please fill in all required fields before saving.')
+    toast.error(parsed.success ? 'Some medication orders are for more than is available.' : 'Fill in all required fields, then save.')
     await nextTick()
     focusFirstInvalid(formEl.value)
     return
@@ -213,8 +213,8 @@ async function submit() {
     const today = todayIsoDate()
     const stillOpen = runsToPick((referralRuns.value ?? []).filter(r => r.date >= today)).some(r => r.id === data.referralRunId)
     if (referralRuns.value && !stillOpen) {
-      errors.value = { referralRunId: 'This run is no longer accepting referrals. Choose another run, or leave it unscheduled.' }
-      toast.error('Please choose a run that is still open.')
+      errors.value = { referralRunId: 'This run no longer takes referrals. Choose another run or leave it unscheduled.' }
+      toast.error('Choose a run that is still open.')
       await nextTick()
       focusFirstInvalid(formEl.value)
       return
@@ -245,12 +245,12 @@ async function submit() {
     })
   }
   catch (error) {
-    toast.error(getApiErrorMessage(error, 'Failed to save consult.'))
+    toast.error(getApiErrorMessage(error, "Couldn't save the consult."))
     return
   }
   // Before the form is cleared for the next consult.
   serviceTimer.saved()
-  notifySaved(outcome, 'Consult has been saved successfully!')
+  notifySaved(outcome, 'Consult saved.')
 
   if (hasReferral) {
     try {
@@ -264,10 +264,10 @@ async function submit() {
         referralRunId: data.referralRunId || undefined,
         context: referralContext(consultDate),
       })
-      if (!outcome.queued) toast.success('Referral submitted!')
+      if (!outcome.queued) toast.success('Referral added.')
     }
     catch (error) {
-      toast.error(getApiErrorMessage(error, 'Failed to create referral.'))
+      toast.error(getApiErrorMessage(error, "Couldn't add the referral."))
     }
   }
 
@@ -303,14 +303,14 @@ async function submit() {
       })
     }
     catch (error) {
-      notPlaced.push(`${name}: ${getApiErrorMessage(error, 'could not be placed')}`)
+      notPlaced.push(`${name}: ${getApiErrorMessage(error, 'not placed')}`)
     }
   }
   if (notPlaced.length > 0) {
     toast.error(
-      `Consult saved, but ${notPlaced.length === 1 ? '1 medication order was' : `${notPlaced.length} medication orders were`} not placed`,
+      `Consult saved, but ${notPlaced.length === 1 ? "1 medication order wasn't" : `${notPlaced.length} medication orders weren't`} placed`,
       {
-        description: `${notPlaced.join('; ')}. Add it again from Previous consults, with another medication or a smaller quantity.`,
+        description: `${notPlaced.join('; ')}. ${notPlaced.length === 1 ? 'Add it' : 'Add them'} again from Previous consults with another medication or a smaller quantity.`,
         duration: 15_000,
       },
     )
@@ -337,13 +337,13 @@ const guard = useUnsavedChangesGuard(isDirty, {
   <form ref="formEl" novalidate aria-label="Doctor's consult form" class="min-w-0" @submit.prevent="submit"
     @keydown.enter="enterMovesToNextField">
     <DraftNotice :restored-at="draft.restoredAt.value" @discard="form = draft.discard()" />
-    <AppPanel title="Doctor's Consult Form">
+    <AppPanel title="Doctor's consult form">
       <div class="flex flex-col gap-3">
-        <FormField v-slot="{ id }" label="Past Medical History">
-          <Textarea :id="id" v-model="form.pastMedicalHistory" :rows="3" placeholder="Type the patient's past medical history here..." />
+        <FormField v-slot="{ id }" label="Past medical history">
+          <Textarea :id="id" v-model="form.pastMedicalHistory" :rows="3" placeholder="e.g. Asthma since childhood" />
         </FormField>
         <FormField v-slot="{ id }" label="Consultation">
-          <Textarea :id="id" v-model="form.consultation" :rows="8" placeholder="Type your consultation here..." />
+          <Textarea :id="id" v-model="form.consultation" :rows="8" placeholder="e.g. Cough for 2 weeks, no fever" />
         </FormField>
 
         <fieldset class="flex flex-col gap-2">
@@ -392,7 +392,7 @@ const guard = useUnsavedChangesGuard(isDirty, {
                   :id="id"
                   v-model="diagnosis.details"
                   :rows="2"
-                  placeholder="Describe the diagnosis..."
+                  placeholder="e.g. Upper respiratory tract infection"
                   :aria-describedby="describedby"
                   :aria-invalid="invalid || undefined"
                 />
@@ -400,18 +400,18 @@ const guard = useUnsavedChangesGuard(isDirty, {
             </div>
           </div>
           <Button variant="add" class="w-full" @click="addDiagnosis">
-            <PhPlus aria-hidden="true" /> Add Diagnosis
+            <PhPlus aria-hidden="true" /> Add diagnosis
           </Button>
         </fieldset>
 
         <FormField v-slot="{ id }" label="Plan">
-          <Textarea :id="id" v-model="form.treatmentPlan" :rows="3" placeholder="Type your plan here..." />
+          <Textarea :id="id" v-model="form.treatmentPlan" :rows="3" placeholder="e.g. Rest and fluids, review in 1 week" />
         </FormField>
 
         <fieldset class="flex flex-col gap-2">
-          <legend class="mb-1 text-xs font-semibold touch:text-sm">Medication Orders</legend>
+          <legend class="mb-1 text-xs font-semibold touch:text-sm">Medication orders</legend>
           <p v-if="!availability.data.value && availability.isError.value" class="text-xs text-destructive touch:text-sm" role="alert">
-            {{ describeLoadError(availability.error.value, 'Could not load what medication is available.') }}
+            {{ describeLoadError(availability.error.value, "Couldn't load the medication list.") }}
           </p>
           <div v-if="form.orders.length === 0">
             <Button variant="add" class="w-full" type="button" @click="addOrder">
@@ -484,7 +484,7 @@ const guard = useUnsavedChangesGuard(isDirty, {
                 <Input
                   :id="fieldId"
                   v-model="order.remarks"
-                  placeholder="Optional notes for the pharmacist..."
+                  placeholder="e.g. Patient prefers syrup"
                 />
               </FormField>
             </div>
@@ -519,7 +519,6 @@ const guard = useUnsavedChangesGuard(isDirty, {
                 :id="id"
                 v-model="form.referralNotes"
                 :rows="2"
-                placeholder="Type your referral notes here..."
               />
             </FormField>
           </div>
@@ -528,7 +527,7 @@ const guard = useUnsavedChangesGuard(isDirty, {
               v-slot="{ id, describedby, invalid }"
               label="Referral summary"
               :error="errors.referralSummary"
-              :hint="`${(form.referralSummary ?? '').length}/${REFERRAL_SUMMARY_MAX_LENGTH}. A short summary for the referral list and PDF.`"
+              :hint="`${(form.referralSummary ?? '').length}/${REFERRAL_SUMMARY_MAX_LENGTH}. Shown on the referral list and PDF.`"
             >
               <Input
                 :id="id"
@@ -543,7 +542,7 @@ const guard = useUnsavedChangesGuard(isDirty, {
               v-slot="{ id, describedby, invalid }"
               label="Referral run"
               :error="errors.referralRunId"
-              hint="Optional. Schedule it now or later on the referral."
+              hint="Optional. You can also choose it later on the referral."
             >
               <ReferralRunSelect
                 :id="id"
@@ -556,7 +555,7 @@ const guard = useUnsavedChangesGuard(isDirty, {
         </fieldset>
 
         <FormField v-slot="{ id }" label="Remarks">
-          <Textarea :id="id" v-model="form.remarks" :rows="2" placeholder="Type your remarks here..." />
+          <Textarea :id="id" v-model="form.remarks" :rows="2" />
         </FormField>
       </div>
     </AppPanel>
@@ -564,7 +563,7 @@ const guard = useUnsavedChangesGuard(isDirty, {
       <span v-if="isDirty" class="text-xs font-semibold text-warning touch:text-sm">Unsaved changes</span>
       <Button type="submit" variant="success" :disabled="isSaving">
         <PhFloppyDisk aria-hidden="true" />
-        {{ isSaving ? 'Saving…' : 'Save Consult' }}
+        {{ isSaving ? 'Saving…' : 'Save consult' }}
       </Button>
     </SaveBar>
     <UnsavedChangesDialog :guard="guard" what="the consult" />

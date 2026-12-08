@@ -135,7 +135,7 @@ async function save(dispense: boolean) {
     emit('close')
   }
   catch (err) {
-    serverError.value = getApiErrorMessage(err, dispense ? 'The order could not be dispensed.' : 'The batches could not be saved.')
+    serverError.value = getApiErrorMessage(err, dispense ? "Couldn't dispense the order." : "Couldn't save the batches.")
     // Someone else may have taken stock meanwhile: show the batches as they are now.
     refetch()
   }
@@ -151,12 +151,12 @@ useSaveShortcut(() => save(false))
     size="lg"
     @close="emit('close')"
   >
-    <StateMessage v-if="isPending" kind="loading" message="Loading the batches this order can be dispensed from…" />
+    <StateMessage v-if="isPending" kind="loading" message="Loading batches…" />
     <div v-else-if="isError || !options" class="flex flex-col items-start gap-2">
       <StateMessage
         kind="error"
         class="w-full"
-        :message="describeLoadError(error, 'The batches could not be loaded. Choosing a batch needs a connection; the order can still be dispensed from the batches already reserved.')"
+        :message="describeLoadError(error, 'Couldn\'t load the batches. You need a connection to choose a batch, but you can still dispense from the batches already reserved.')"
       />
       <Button variant="outline" size="sm" @click="refetch()">
         Try again
@@ -170,7 +170,7 @@ useSaveShortcut(() => save(false))
           <span v-if="!check.valid && check.total > 0" class="ml-1 text-xs font-medium text-warning touch:text-sm">· {{ check.message }}</span>
         </p>
         <Button variant="outline" size="sm" :disabled="isSystemDefault" data-reset-default @click="reset">
-          <PhArrowCounterClockwise aria-hidden="true" /> Reset to system default
+          <PhArrowCounterClockwise aria-hidden="true" /> Reset to default
         </Button>
       </div>
 
@@ -205,7 +205,7 @@ useSaveShortcut(() => save(false))
               <span
                 v-if="(systemDefault[batch.stockId] ?? 0) > 0"
                 class="border border-border bg-muted px-1.5 text-[0.8125rem] font-semibold text-muted-foreground"
-              >System default</span>
+              >Default</span>
               <span
                 v-if="!batchUnavailableReason(batch)"
                 class="ml-auto text-xs font-semibold text-primary group-hover:underline touch:text-xs"
@@ -252,7 +252,7 @@ useSaveShortcut(() => save(false))
         </li>
       </ul>
       <p v-if="batches.length === 0" class="text-xs text-muted-foreground touch:text-sm" role="status">
-        There is no batch of this medication to choose from.
+        No batches of this medication to choose from.
       </p>
       <p v-if="isFetching" class="text-xs text-muted-foreground touch:text-sm" role="status">
         Refreshing the batches…

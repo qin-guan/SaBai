@@ -81,7 +81,7 @@ watch(
 )
 
 const fields = [
-  { key: 'pastMedicalHistory', label: 'Past Medical History' },
+  { key: 'pastMedicalHistory', label: 'Past medical history' },
   { key: 'consultation', label: 'Consultation' },
 ] as const
 const trailing = [
@@ -167,7 +167,7 @@ const trailing = [
             >
               Pharmacy queue →
             </NuxtLink>
-            <Button size="sm" variant="add" type="button" :aria-label="`Add a medication order to the consult of ${formatVisitDate(consult.date)}`" @click="adding = consult.id">
+            <Button size="sm" variant="add" type="button" :aria-label="`Add a medication order to the consult from ${formatVisitDate(consult.date)}`" @click="adding = consult.id">
               <PhPlus aria-hidden="true" /> Add order
             </Button>
           </div>

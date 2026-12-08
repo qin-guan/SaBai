@@ -8,14 +8,14 @@ const { patient, visits, selectedVisitId, selectedVisit, isLoading } = usePatien
   <StationPage
     v-model:visit-id="selectedVisitId"
     station="dental"
-    title="Dental Consultation"
+    title="Dental consult"
     :patient="patient"
     :visits="visits"
     :selected-visit="selectedVisit"
     :is-loading="isLoading"
-    summary-prefix="Recording dental consultation for visit on"
-    empty-message="No visits found for this patient. Please create a visit first to record a dental consultation."
-    choose-message="Please choose a visit to record a dental consultation."
+    summary-prefix="Recording the dental consult for the visit on"
+    empty-message="This patient has no visits. Start a visit first to record a dental consult."
+    choose-message="Choose a visit to record a dental consult."
   >
     <template #default="{ visit, patient: p }">
       <DentalForm :key="visit.id" :visit-id="visit.id" :patient-id="p.id" :patient-name="p.name" />

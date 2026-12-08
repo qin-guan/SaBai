@@ -34,8 +34,8 @@ watch(
     :visits="visits"
     :selected-visit="selectedVisit"
     :is-loading="isLoading || (requestedConsultId !== null && isConsultLoading)"
-    empty-message="No visits found for this patient. Please create a visit first to record a consult."
-    choose-message="Please choose a visit to record a consult."
+    empty-message="This patient has no visits. Start a visit first to record a consult."
+    choose-message="Choose a visit to record a consult."
   >
     <template #default="{ visit, patient: p }">
       <ClinicalFlags :visit-id="visit.id" :visit-date="visit.date" :patient="p" class="mb-3" />

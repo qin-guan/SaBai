@@ -33,7 +33,7 @@ const failedToShow = ref(false)
 
 const unsaved = computed(() => !!imageFileId.value && imageFileId.value !== (props.savedFileId ?? ''))
 const src = computed(() => pendingUrl.value ?? (imageFileId.value ? fileContentUrl(imageFileId.value) : null))
-const blockedReason = computed(() => isOnline.value ? null : 'Adding a photo needs a connection to the server.')
+const blockedReason = computed(() => isOnline.value ? null : 'You need a connection to add a photo.')
 
 function setPending(file: File) {
   if (pendingUrl.value)
@@ -54,7 +54,7 @@ async function send(file: File) {
     return true
   }
   catch (error) {
-    toast.error(getApiErrorMessage(error, 'The photo could not be uploaded.'))
+    toast.error(getApiErrorMessage(error, "Couldn't upload the photo."))
     return false
   }
 }
@@ -75,7 +75,7 @@ async function onPick(event: Event) {
     return
   }
   if (await send(file))
-    toast.success('Photo added. Save the consultation to attach it.')
+    toast.success('Photo added. Save the consult to attach it.')
 }
 
 watch(captured, async (dataUrl) => {
@@ -92,7 +92,7 @@ watch(captured, async (dataUrl) => {
   }
   const ok = await send(await dataUrlToFile(dataUrl, 'mouth-photo'))
   if (ok)
-    toast.success('Photo added. Save the consultation to attach it.')
+    toast.success('Photo added. Save the consult to attach it.')
   await done()
 })
 
@@ -115,13 +115,13 @@ function openCamera() {
         <img :src="src" alt="Mouth photo" class="max-h-72 w-full object-contain" data-mouth-photo @error="failedToShow = true">
       </div>
       <p v-else-if="src" class="text-sm text-muted-foreground touch:text-sm" role="status">
-        A photo is attached but cannot be shown right now.
+        A photo is attached but can't be shown right now.
       </p>
       <p v-else class="text-sm text-muted-foreground" data-mouth-photo-empty>
         No photo yet.
       </p>
       <p v-if="unsaved" class="text-xs text-warning touch:text-sm" role="status">
-        Save the dental consultation to attach this photo.
+        Save the dental consult to attach this photo.
       </p>
     </div>
 
@@ -155,7 +155,7 @@ function openCamera() {
       </Button>
     </div>
     <p class="text-center text-xs text-muted-foreground touch:text-sm">
-      Take one with the camera or upload an image ({{ IMAGE_TYPES_HINT }}). It is also kept in the patient's files.
+      Take one with the camera or upload an image ({{ IMAGE_TYPES_HINT }}). It's also saved to the patient's files.
     </p>
     <p v-if="blockedReason" class="text-center text-xs text-muted-foreground touch:text-sm" role="status">
       {{ blockedReason }}

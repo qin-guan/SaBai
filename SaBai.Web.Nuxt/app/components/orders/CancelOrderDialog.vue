@@ -32,7 +32,7 @@ async function confirm() {
     emit('close')
   }
   catch (error) {
-    serverError.value = getApiErrorMessage(error, 'Failed to cancel the order.')
+    serverError.value = getApiErrorMessage(error, "Couldn't cancel the order.")
   }
 }
 </script>
@@ -64,7 +64,7 @@ async function confirm() {
       </template>
     </dl>
     <p class="mt-2 text-xs text-muted-foreground touch:text-sm">
-      The {{ formatQuantity(order.quantity, unit ?? order.unitOfMeasurement) }} reserved for it become available again. A cancelled order cannot be reopened.
+      The {{ formatQuantity(order.quantity, unit ?? order.unitOfMeasurement) }} reserved for it become available again. You can't reopen a cancelled order.
     </p>
     <FormErrorNote v-if="serverError" :message="serverError" class="mt-2" />
     <template #footer>

@@ -32,21 +32,21 @@ const vitalGroups = computed<{ title: string, rows: SummaryRow[] }[]>(() => {
       ],
     },
     {
-      title: 'Cardiovascular / General',
+      title: 'Cardiovascular / general',
       rows: [
-        { label: 'Blood Pressure (Systolic / Diastolic) / mmHg', value: formatBloodPressure(v.systolic, v.diastolic) },
-        { label: 'Heart Rate', value: v.heartRate },
-        { label: 'Temperature', value: v.temperature },
-        { label: 'Hemocue Hb Count', value: v.hemocueCount },
+        { label: 'Blood pressure (systolic / diastolic) / mmHg', value: formatBloodPressure(v.systolic, v.diastolic) },
+        { label: 'Heart rate', value: v.heartRate },
+        { label: 'Body temperature', value: v.temperature },
+        { label: 'Hemocue hemoglobin count', value: v.hemocueCount },
       ],
     },
     {
       title: 'Metabolic',
       rows: [
-        { label: 'Non-Fasting Blood Glucose', value: v.bloodGlucoseNonFasting },
-        { label: 'Fasting Blood Glucose', value: v.bloodGlucoseFasting },
+        { label: 'Non-fasting blood glucose', value: v.bloodGlucoseNonFasting },
+        { label: 'Fasting blood glucose', value: v.bloodGlucoseFasting },
         { label: 'HbA1c', value: v.hba1c },
-        { label: 'Diabetes Mellitus?', value: formatDiabetes(v.diabetesMellitus ?? null), alert: v.diabetesMellitus === true },
+        { label: 'Diabetes mellitus?', value: formatDiabetes(v.diabetesMellitus ?? null), alert: v.diabetesMellitus === true },
       ],
     },
   ]
@@ -62,12 +62,12 @@ const eyeRows = computed(() => {
   if (!e)
     return []
   return [
-    { label: 'Right Eye', value: e.rightEyeDegree },
-    { label: 'Left Eye', value: e.leftEyeDegree },
-    { label: 'Right Eye After Glasses', value: e.rightEyeDegreeAfterGlasses },
-    { label: 'Left Eye After Glasses', value: e.leftEyeDegreeAfterGlasses },
-    { label: 'Right Eye Pinhole', value: e.rightEyePinhole },
-    { label: 'Left Eye Pinhole', value: e.leftEyePinhole },
+    { label: 'Right eye', value: e.rightEyeDegree },
+    { label: 'Left eye', value: e.leftEyeDegree },
+    { label: 'Right eye after glasses', value: e.rightEyeDegreeAfterGlasses },
+    { label: 'Left eye after glasses', value: e.leftEyeDegreeAfterGlasses },
+    { label: 'Right eye pinhole', value: e.rightEyePinhole },
+    { label: 'Left eye pinhole', value: e.leftEyePinhole },
   ]
 })
 </script>
@@ -94,7 +94,7 @@ const eyeRows = computed(() => {
           :to="paths.vitalsDetail(props.patientId, props.visitId)"
           class="text-xs font-semibold text-primary hover:underline touch:text-sm"
         >
-          {{ vitals ? 'Edit Vitals →' : 'Record Vitals →' }}
+          {{ vitals ? 'Edit vitals →' : 'Record vitals →' }}
         </NuxtLink>
       </template>
       <StateMessage v-if="!vitals" message="No vitals recorded for this visit." />
@@ -116,7 +116,7 @@ const eyeRows = computed(() => {
         </section>
         <div class="border-b border-border px-2 py-1.5">
           <p class="text-xs touch:text-xs font-semibold text-muted-foreground">
-            Urinalysis Diagnostics
+            Urinalysis diagnostics
           </p>
           <p class="whitespace-pre-wrap">
             {{ show(vitals.urineTest) }}
@@ -132,7 +132,7 @@ const eyeRows = computed(() => {
         </div>
         <div class="px-2 py-1.5">
           <p class="text-xs touch:text-xs font-semibold text-muted-foreground">
-            Additional Clinical Remarks
+            Additional clinical remarks
           </p>
           <p class="whitespace-pre-wrap">
             {{ show(vitals.others) }}
@@ -154,10 +154,10 @@ const eyeRows = computed(() => {
           :to="paths.visionUpdateGlasses(props.patientId, props.visitId)"
           class="text-xs font-semibold text-primary hover:underline touch:text-sm"
         >
-          {{ eyesight ? 'Edit Vision →' : 'Record Vision →' }}
+          {{ eyesight ? 'Edit vision →' : 'Record vision →' }}
         </NuxtLink>
       </template>
-      <StateMessage v-if="eyesightFailed" kind="error" message="Unable to load vision records. HM/NLP findings could not be checked." />
+      <StateMessage v-if="eyesightFailed" kind="error" message="Couldn't load the vision record, so HM and NLP findings can't be checked." />
       <StateMessage v-else-if="!eyesight" message="No vision recorded for this visit." />
       <dl v-else class="grid grid-cols-2 sm:grid-cols-4">
         <div v-for="row in eyeRows" :key="row.label" class="border-r border-b border-border px-2 py-1.5">

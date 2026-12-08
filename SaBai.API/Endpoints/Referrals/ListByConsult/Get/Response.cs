@@ -9,10 +9,15 @@ public sealed record Response(
     string? ReferralNotes,
     ReferralState ReferralState,
     string? ReferralOutcome,
-    Guid ConsultId,
+    Guid? ConsultId,
     DateTimeOffset CreatedAt,
     string? ReferralSummary,
     Guid? ReferralRunId,
     DateOnly? RunDate,
-    TimeOnly? RunTime
+    TimeOnly? RunTime,
+    ReferralKind Kind,
+    Guid VisitId,
+    Guid? DentalConsultId,
+    ReferralPriority? Priority,
+    string? RecommendedFacility
 );

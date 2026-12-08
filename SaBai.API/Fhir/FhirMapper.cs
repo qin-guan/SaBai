@@ -394,10 +394,12 @@ public static class FhirMapper
                 {
                     AddEntry(bundle, ToFhirMedicationRequest(order, patient.Id, visit.Id));
                 }
-                foreach (var referral in consult.Referrals)
-                {
-                    AddEntry(bundle, ToFhirServiceRequest(referral, patient.Id, visit.Id));
-                }
+            }
+
+            // Medical and dental referrals alike hang off the visit.
+            foreach (var referral in visit.Referrals)
+            {
+                AddEntry(bundle, ToFhirServiceRequest(referral, patient.Id, visit.Id));
             }
         }
 

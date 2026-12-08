@@ -94,7 +94,12 @@ public sealed class UpstreamMappingTests
         var onRun = Guid.CreateVersion7();
         var paid = Guid.CreateVersion7();
 
-        UpstreamMapper.Apply(up, referral, new UpstreamMapper.ReferralLinks(partner, run, inCharge, onRun, paid));
+        var visit = Guid.CreateVersion7();
+        UpstreamMapper.Apply(up, referral, new UpstreamMapper.ReferralLinks(partner, run, inCharge, onRun, paid, visit));
+        await Assert.That(referral.Kind).IsEqualTo(ReferralKind.Medical);
+        await Assert.That(referral.VisitId).IsEqualTo(visit);
+        await Assert.That(referral.ConsultId).IsEqualTo(DeterministicIds.Consult(760003));
+        await Assert.That(referral.DentalConsultId).IsNull();
 
         await Assert.That(referral.ReferralState).IsEqualTo(ReferralState.Seen);
         await Assert.That(referral.ConsultId).IsEqualTo(DeterministicIds.Consult(760003));
@@ -229,10 +234,6 @@ public sealed class UpstreamMappingTests
         // tRPC returns { id, dentalId, description } objects; the descriptions are what is kept, in order.
         await Assert.That(up.Diagnoses).IsEquivalentTo(new[] { "Periodontitis", "Dental caries" });
         await Assert.That(dental.Diagnoses).IsEquivalentTo(new[] { "Periodontitis", "Dental caries" });
-        await Assert.That(dental.ReferredFor).IsEqualTo(DentalReferralType.Perio);
-        await Assert.That(dental.ReferralPriority).IsEqualTo(DentalReferralPriority.Early);
-        await Assert.That(dental.ReferralNotes).IsEqualTo("scaling needed");
-        await Assert.That(dental.RecommendedFacility).IsEqualTo("Import Dental Clinic");
         await Assert.That(dental.ChiefComplaint).IsEqualTo("toothache");
         await Assert.That(dental.FluorideDone).IsEqualTo(true);
         await Assert.That(dental.FluorideOperator).IsEqualTo("Dr Alice");
@@ -243,19 +244,49 @@ public sealed class UpstreamMappingTests
         await Assert.That(up.MouthPhotoFileId).IsEqualTo(790401);
         await Assert.That(dental.ImageFileId).IsNull();
 
+        // The referral columns are not part of the consult: they become a Dental-kind referral.
+        await Assert.That(UpstreamMapper.HasDentalReferral(up)).IsTrue();
+        var referral = new Referral { ReferredFor = "" };
+        UpstreamMapper.ApplyDentalReferral(up, referral, null);
+        await Assert.That(referral.Kind).IsEqualTo(ReferralKind.Dental);
+        await Assert.That(referral.VisitId).IsEqualTo(DeterministicIds.Visit(720001));
+        await Assert.That(referral.DentalConsultId).IsEqualTo(DeterministicIds.Dental(792001));
+        await Assert.That(referral.ConsultId).IsNull();
+        await Assert.That(referral.ReferredFor).IsEqualTo("Perio");
+        await Assert.That(referral.Priority).IsEqualTo(ReferralPriority.Early);
+        await Assert.That(referral.ReferralNotes).IsEqualTo("scaling needed");
+        await Assert.That(referral.RecommendedFacility).IsEqualTo("Import Dental Clinic");
+        await Assert.That(referral.CreatedAt).IsEqualTo(DateTimeOffset.Parse("2025-06-01T04:00:00Z"));
+        await Assert.That(DeterministicIds.DentalReferral(792001)).IsNotEqualTo(DeterministicIds.Referral(792001));
+
         foreach (var (label, expected) in new[]
         {
-            ("restorative", DentalReferralType.Restorative), ("extraction", DentalReferralType.Extraction),
-            ("perio", DentalReferralType.Perio), ("other", DentalReferralType.Other), ("not referred", DentalReferralType.NotReferred),
+            ("restorative", "Restorative"), ("extraction", "Extraction"), ("perio", "Perio"), ("other", "Other"),
+            ("not referred", "Not referred"),
         })
         {
-            var mapped = new DentalConsult();
-            UpstreamMapper.Apply(up with { ReferredFor = label }, mapped, null);
+            var mapped = new Referral { ReferredFor = "" };
+            UpstreamMapper.ApplyDentalReferral(up with { ReferredFor = label }, mapped, null);
             await Assert.That(mapped.ReferredFor).IsEqualTo(expected);
         }
 
-        Assert.Throws<MappingException>(() => UpstreamMapper.Apply(up with { ReferredFor = "surgery" }, new DentalConsult(), null));
-        Assert.Throws<MappingException>(() => UpstreamMapper.Apply(up with { ReferralPriority = "asap" }, new DentalConsult(), null));
+        // Only a reason other than 'not referred', notes or a facility make a referral; a priority alone does not.
+        var bare = up with { ReferredFor = null, ReferralPriority = "routine", ReferralNotes = null, RecommendedFacility = null };
+        await Assert.That(UpstreamMapper.HasDentalReferral(bare)).IsFalse();
+        await Assert.That(UpstreamMapper.HasDentalReferral(bare with { ReferredFor = "not referred" })).IsFalse();
+        await Assert.That(UpstreamMapper.HasDentalReferral(bare with { ReferredFor = "other" })).IsTrue();
+        await Assert.That(UpstreamMapper.HasDentalReferral(bare with { ReferralNotes = " call them " })).IsTrue();
+        await Assert.That(UpstreamMapper.HasDentalReferral(bare with { RecommendedFacility = "Clinic" })).IsTrue();
+        // Without a reason the referral says so; the sync writer turns that text back into an empty reason.
+        var noReason = new Referral { ReferredFor = "" };
+        UpstreamMapper.ApplyDentalReferral(bare with { RecommendedFacility = "Clinic" }, noReason, DateTimeOffset.Parse("2025-06-02T00:00:00Z"));
+        await Assert.That(noReason.ReferredFor).IsEqualTo(DentalReferralReason.NoReason);
+        await Assert.That(noReason.CreatedAt).IsEqualTo(up.CreatedAt);
+
+        Assert.Throws<MappingException>(() => UpstreamMapper.ApplyDentalReferral(up with { ReferredFor = "surgery" }, new Referral { ReferredFor = "" }, null));
+        Assert.Throws<MappingException>(() => UpstreamMapper.ApplyDentalReferral(up with { ReferralPriority = "asap" }, new Referral { ReferredFor = "" }, null));
+        // A dental row maps without any referral column: they are no longer part of the consult.
+        UpstreamMapper.Apply(up with { ReferredFor = "surgery", ReferralPriority = "asap" }, new DentalConsult(), null);
     }
 
     [Test]

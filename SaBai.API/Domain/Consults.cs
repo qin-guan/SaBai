@@ -116,9 +116,32 @@ public sealed class Referral : ITrackedEntity
     [PhiData]
     public string? ReferralOutcome { get; set; }
 
-    public Guid ConsultId { get; set; }
+    /// <summary>Medical referrals come from a doctor's consult, dental ones from the dental consult.</summary>
+    public ReferralKind Kind { get; set; } = ReferralKind.Medical;
 
-    public Consult Consult { get; set; } = null!;
+    /// <summary>
+    /// The visit the referral was made at, for every kind: patient, village and date of every
+    /// referral read come from here, never from the consult.
+    /// </summary>
+    public Guid VisitId { get; set; }
+
+    public Visit Visit { get; set; } = null!;
+
+    /// <summary>Set for a <see cref="ReferralKind.Medical"/> referral, null for a dental one.</summary>
+    public Guid? ConsultId { get; set; }
+
+    public Consult? Consult { get; set; }
+
+    /// <summary>Set for a <see cref="ReferralKind.Dental"/> referral, null for a medical one.</summary>
+    public Guid? DentalConsultId { get; set; }
+
+    public DentalConsult? DentalConsult { get; set; }
+
+    /// <summary>How soon the patient should be seen (optional, any kind; dental referrals use it most).</summary>
+    public ReferralPriority? Priority { get; set; }
+
+    /// <summary>Facility the patient is recommended to go to (optional, max 255, any kind).</summary>
+    public string? RecommendedFacility { get; set; }
 
     public DateTimeOffset CreatedAt { get; set; }
 

@@ -2,7 +2,7 @@ using SaBai.API.Domain;
 
 namespace SaBai.API.Endpoints.Patients.Update.Patch;
 
-/// <summary>A patient after a partial update.</summary>
+/// <summary>A patient after a partial update, with the registration fields as they are stored now.</summary>
 public sealed record Response(
     Guid Id,
     string Name,
@@ -23,5 +23,16 @@ public sealed record Response(
     Guid? LastVisitId,
     bool HasPhoto,
     bool HasFace,
-    IReadOnlyList<string> Tags
+    IReadOnlyList<string> Tags,
+    string? RegistrationRemarks,
+    string? Scoliosis,
+    bool? Pallor,
+    bool? VoiceChange,
+    int? VoiceChangeAge,
+    bool? Pubarche,
+    int? PubarcheAge,
+    bool? Menarche,
+    int? MenarcheAge,
+    bool? Thelarche,
+    int? ThelarcheAge
 );

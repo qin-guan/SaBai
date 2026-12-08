@@ -284,3 +284,56 @@ upstream made. `SaBai.Web`'s tests are not run by CI.
   earliest visit. `SaBai.Web` has no pediatric registration section (#415 was skipped) and the API has no
   way to edit a visit's registration remarks. It would need an update path for remarks and an editor for
   the vitals-side fields.
+
+## Dental referrals and registration fields (owner decisions, Dec 2026)
+
+**Dental referrals are stored as referrals (Kind = Dental) together with all other referrals, never as columns on the dental consult; upstream stores them as dental columns, so the importer and the sync writer translate between the two.**
+
+This resolves the open decision on #526 (dental referrals on the referrals page): the referral list now includes them.
+
+- Model (`Domain/Consults.cs`, migration `DentalReferralsAsReferrals`): `Referral.Kind` (`Medical` default, `Dental`), a required
+  `VisitId` (every read takes patient, village and visit from `Referral.Visit`, never from the consult), `ConsultId` nullable and a new
+  nullable `DentalConsultId`. Exactly one of the two parents is set and it matches the kind: the create endpoint enforces it and the
+  check constraint `ck_referrals_kind_parent` backs it. Two optional fields work for any kind: `Priority` (`ReferralPriority`:
+  `Urgent`, `Early`, `Routine`, the old `DentalReferralPriority`) and `RecommendedFacility` (255). `ReferredFor` (now free text for
+  both kinds) and `ReferralNotes` stay. The four referral columns of `DentalConsult` (`ReferredFor`, `ReferralPriority`,
+  `ReferralNotes`, `RecommendedFacility`) are gone from the entity, `GET/PUT /visits/{id}/dental` and the validator; the migration
+  drops them without copying (the owner said the data is re-imported from upstream). Existing referrals become Medical and get the visit
+  of their consult.
+- Doctor: a dental consult records no dentist user (its operators are free text), so `DoctorId` and `DoctorNickname` are null on a dental referral,
+  as is `ConsultId`; `ConsultDate` is when the dental consult was recorded (the visit date for old records). Reads still use those names.
+- API: `POST /referrals` takes `consultId` (Medical) or `dentalConsultId` (Dental), exactly one, plus `referredFor`, `referralNotes`,
+  `referralSummary`, `referralRunId`, `priority`, `recommendedFacility`. Every referral read returns `kind`, `visitId`, `consultId?`,
+  `dentalConsultId?`, `priority`, `recommendedFacility`. `GET /visits/{visitId}/dental/referrals` lists a dental consult's referrals and
+  `PATCH /referrals/{id}/details` replaces `referredFor`, `referralNotes`, `priority` and `recommendedFacility` (any kind).
+- Roles: medical referrals keep `ReferralWork` (Admin, Member, Pn, Doctor). Dental staff (`DentalWork`: Admin, Member, Dentist) create and
+  edit dental referrals and read them with `GET /referrals/{id}` and the PDF; a dentist cannot touch a medical referral or the
+  referral list. The referral pages (`ReferralWork`) read dental referrals and use the booth, party, money, run, state and outcome
+  endpoints on them as on any other.
+- The referral PDF of a dental referral has no doctor consultation: it prints the dental consult's date, chief complaint, diagnoses
+  and remarks under "Dental consultation". FHIR: every referral of a visit, medical or dental, is a `ServiceRequest` of that
+  encounter. Deleting a visit that has referrals is refused with 409.
+- Sync (`SaBai.API/Sync`): upstream has no dental referral table, so a Dental-kind referral is written onto the referral columns of its
+  `dental` row (a change to it, even a delete, queues the dental row) and never to `referrals`. The oldest referral of the consult fills
+  the columns; its text becomes upstream's `dental_referral_reason` when it is one of the labels (`restorative`, `extraction`, `perio`,
+  `other`, `not referred`), `Dental referral` means no reason, anything else is `other` with the text put in front of the notes;
+  further referrals are appended to the notes as `Also referred for: ...` (notes are cut to 255). State, outcome, run, booth, party and
+  money of a dental referral have no upstream column and stay in SaBai. Medical referrals are written as before.
+- Importer: `dental.referred_for/referral_priority/referral_notes/recommended_facility` become a Dental-kind referral with the id
+  `DeterministicIds.DentalReferral(dentalId)`, linked to the imported dental consult and its visit, only when there is a reason other
+  than `not referred`, notes or a facility (a priority alone makes none). A re-run updates only reason, notes, priority and
+  facility, never its state or anything staff did with it. Both sources. Upstream `referrals` rows stay Medical with the visit of their consult.
+
+Upstream #528 (registration fields on the edit patient form) is decided and ported in the API: `PATCH /patients/{id}` takes
+`registrationRemarks`, `scoliosis`, `pallor`, `voiceChange(Age)`, `pubarche(Age)`, `menarche(Age)` and `thelarche(Age)` and upserts them on the
+patient's **earliest visit** (remarks on the visit, scoliosis and pallor on the child vitals of its vitals, puberty on its puberty
+assessment; missing vitals, child vitals and puberty rows are created). Omitted fields stay as they are, blank text clears. The patient
+needs a visit (409 otherwise). Like upstream, scoliosis, pallor and puberty are only kept for a patient under 18 by the date of birth the
+patient has after the update (an adult's are ignored), and only the milestones of the patient's gender are accepted (male: voice change, pubarche;
+female: menarche, thelarche); an age needs its milestone to be true, and an answer of the other gender is cleared when puberty is
+written. The existing DOB rules are unchanged. Everything goes through one `SaveChanges`, so the edit is all or nothing and
+`If-Unmodified-Since` covers the visit and its records too. `GET /patients/{id}` and the patch response return the same fields. The
+frontends are not changed yet.
+
+EF migration `DentalReferralsAsReferrals`: generated as described above, the snapshot kept in its old format with the new entries applied by
+hand, and `dotnet ef migrations has-pending-model-changes` reports none.

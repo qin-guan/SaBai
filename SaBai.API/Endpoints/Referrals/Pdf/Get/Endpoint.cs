@@ -16,33 +16,41 @@ public sealed class Endpoint(AppDbContext db) : Endpoint<Request>
     public override void Configure()
     {
         Get("/referrals/{Id}/pdf");
-        Roles(StaffRoles.ReferralWork);
-        Summary(s => s.Summary = "Download a referral as a PDF");
+        // Dental staff download dental referrals only; the kind is checked once it is loaded.
+        Roles([.. StaffRoles.ReferralWork, .. StaffRoles.DentalWork]);
+        Summary(s => s.Summary = "Download a referral (medical or dental) as a PDF");
     }
 
     public override async Task HandleAsync(Request req, CancellationToken ct)
     {
+        // Patient, village and visit come from the referral's visit, which every referral has.
         var referral = await db
             .Referrals.AsNoTracking()
             .Include(x => x.ReferredTo)
-            .Include(x => x.Consult)
-                .ThenInclude(x => x.Doctor)
-            .Include(x => x.Consult)
-                .ThenInclude(x => x.Diagnoses)
-            .Include(x => x.Consult)
-                .ThenInclude(x => x.Visit)
-                    .ThenInclude(x => x.Patient)
-                        .ThenInclude(x => x.VillageCode)
-            .Include(x => x.Consult)
-                .ThenInclude(x => x.Visit)
+            .Include(x => x.Visit)
+                .ThenInclude(x => x.Patient)
                     .ThenInclude(x => x.VillageCode)
+            .Include(x => x.Visit)
+                .ThenInclude(x => x.VillageCode)
+            .Include(x => x.Consult)
+                .ThenInclude(x => x!.Doctor)
+            .Include(x => x.Consult)
+                .ThenInclude(x => x!.Diagnoses)
+            .Include(x => x.DentalConsult)
             .FirstOrNotFoundAsync(x => x.Id == req.Id, "Referral was not found.", ct);
+        if (!ReferralProjection.MayAccess(User, referral.Kind, write: false))
+        {
+            await Send.ForbiddenAsync(ct);
+            return;
+        }
 
-        var consult = referral.Consult;
-        var patient = consult.Visit.Patient;
-        var village = patient.VillageCode ?? consult.Visit.VillageCode;
+        var visit = referral.Visit;
+        var patient = visit.Patient;
+        var village = patient.VillageCode ?? visit.VillageCode;
         var displayId = Patient.FormatDisplayId(village.Code, patient.Number);
-        var consultDate = consult.Date.ToOffset(ClinicOffset);
+        var consultOn = (
+            referral.Consult?.Date ?? referral.DentalConsult?.RecordedAt ?? visit.Date
+        ).ToOffset(ClinicOffset);
         var dateOfBirth = patient.DateOfBirth.ToOffset(ClinicOffset);
 
         var bytes = PdfDocument.Create(
@@ -52,7 +60,7 @@ public sealed class Endpoint(AppDbContext db) : Endpoint<Request>
                 village.Name,
                 patient.Gender.ToString(),
                 FormatDate(dateOfBirth),
-                AgeAt(dateOfBirth, consultDate),
+                AgeAt(dateOfBirth, consultOn),
                 patient.DrugAllergy,
                 FormatDate(referral.CreatedAt.ToOffset(ClinicOffset)),
                 referral.ReferredFor,
@@ -63,17 +71,9 @@ public sealed class Endpoint(AppDbContext db) : Endpoint<Request>
                 referral.DescriptionOfService,
                 referral.PatientSummaryFromScreening,
                 referral.RemarksAtBooth,
-                FormatDate(consultDate),
-                consult.Doctor.Nickname,
-                consult.PastMedicalHistory,
-                consult.Consultation,
-                [
-                    .. consult
-                        .Diagnoses.OrderBy(x => x.Id)
-                        .Select(x => new ReferralPdfDiagnosis(FormatCategory(x.Category), x.Details)),
-                ],
-                consult.TreatmentPlan,
-                consult.Remarks
+                ConsultBlock(referral, consultOn),
+                referral.Priority?.ToString(),
+                referral.RecommendedFacility
             )
         );
 
@@ -89,6 +89,46 @@ public sealed class Endpoint(AppDbContext db) : Endpoint<Request>
             "application/pdf",
             cancellation: ct
         );
+    }
+
+    /// <summary>
+    /// A medical referral prints the doctor's consult; a dental one prints the dental consult's chief
+    /// complaint, diagnoses and remarks (there is no doctor).
+    /// </summary>
+    private static ReferralPdfConsult? ConsultBlock(Referral referral, DateTimeOffset on)
+    {
+        if (referral.Consult is { } consult)
+        {
+            return new ReferralPdfConsult(
+                "Consultation",
+                FormatDate(on),
+                consult.Doctor.Nickname,
+                [
+                    new("Past medical history", consult.PastMedicalHistory),
+                    new("Consultation", consult.Consultation),
+                ],
+                [
+                    .. consult
+                        .Diagnoses.OrderBy(x => x.Id)
+                        .Select(x => new ReferralPdfDiagnosis(FormatCategory(x.Category), x.Details)),
+                ],
+                [new("Plan", consult.TreatmentPlan), new("Remarks", consult.Remarks)]
+            );
+        }
+
+        if (referral.DentalConsult is { } dental)
+        {
+            return new ReferralPdfConsult(
+                "Dental consultation",
+                FormatDate(on),
+                null,
+                [new("Chief complaint", dental.ChiefComplaint)],
+                [.. dental.Diagnoses.Select(x => new ReferralPdfDiagnosis(null, x, ShowCategory: false))],
+                [new("Remarks", dental.Remarks)]
+            );
+        }
+
+        return null;
     }
 
     private static string FormatDate(DateTimeOffset value) =>

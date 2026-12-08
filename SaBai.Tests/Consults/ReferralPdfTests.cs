@@ -174,20 +174,24 @@ public sealed class ReferralPdfTests(AppFixture fixture)
             DescriptionOfService = null,
             PatientSummaryFromScreening = null,
             RemarksAtBooth = null,
-            PastMedicalHistory = null,
-            Consultation = null,
-            Diagnoses = [],
-            TreatmentPlan = null,
-            ConsultRemarks = null,
+            Consult = full.Consult! with
+            {
+                Before = [new("Past medical history", null), new("Consultation", null)],
+                Diagnoses = [],
+                After = [new("Plan", null), new("Remarks", null)],
+            },
         };
+        var noConsult = full with { Consult = null, Priority = "Urgent", RecommendedFacility = "Provincial Hospital" };
 
         // Act
         var a = PdfDocument.Create(full);
         var b = PdfDocument.Create(sparse);
+        var c = PdfDocument.Create(noConsult);
 
         // Assert
         await Assert.That(Encoding.ASCII.GetString(a, 0, 4)).IsEqualTo("%PDF");
         await Assert.That(Encoding.ASCII.GetString(b, 0, 4)).IsEqualTo("%PDF");
+        await Assert.That(Encoding.ASCII.GetString(c, 0, 4)).IsEqualTo("%PDF");
     }
 
     private static ReferralPdfContent Content(
@@ -213,13 +217,14 @@ public sealed class ReferralPdfTests(AppFixture fixture)
             "Echocardiogram",
             "អ្នកជំងឺស្រី ឈឺទ្រូង",
             "Follow up next week",
-            "22 Jun 2026",
-            "Dr Test",
-            "Hypertension",
-            consultation,
-            diagnoses,
-            "Refer for echo",
-            "None"
+            new ReferralPdfConsult(
+                "Consultation",
+                "22 Jun 2026",
+                "Dr Test",
+                [new("Past medical history", "Hypertension"), new("Consultation", consultation)],
+                diagnoses,
+                [new("Plan", "Refer for echo"), new("Remarks", "None")]
+            )
         );
 
     private static async Task<Guid> CreateReferralAsync(HttpClient client)

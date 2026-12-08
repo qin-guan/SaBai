@@ -12,20 +12,48 @@ public sealed class Endpoint(AppDbContext db, PushNotifier notifier) : Endpoint<
     public override void Configure()
     {
         Post("/referrals");
-        Roles(StaffRoles.ReferralWork);
-        Summary(s => s.Summary = "Open a referral for a consult");
+        // Medical referrals need the referral roles, dental ones the dental roles (checked below).
+        Roles([.. StaffRoles.ReferralWork, .. StaffRoles.DentalWork]);
+        Summary(s =>
+            s.Summary = "Open a referral for a consult (medical) or for a dental consult (dental)"
+        );
     }
 
     public override async Task HandleAsync(Request req, CancellationToken ct)
     {
-        _ = await db.Consults.FirstOrNotFoundAsync(
-            x => x.Id == req.ConsultId,
-            "Consult was not found.",
-            ct
-        );
+        var kind = req.DentalConsultId is null ? ReferralKind.Medical : ReferralKind.Dental;
+        if (!ReferralProjection.MayAccess(User, kind, write: true))
+        {
+            await Send.ForbiddenAsync(ct);
+            return;
+        }
+
+        // The visit comes from the parent consult; patient, village and date are read through it.
+        Guid visitId;
+        if (kind == ReferralKind.Medical)
+        {
+            visitId = (
+                await db
+                    .Consults.AsNoTracking()
+                    .FirstOrNotFoundAsync(x => x.Id == req.ConsultId, "Consult was not found.", ct)
+            ).VisitId;
+        }
+        else
+        {
+            visitId = (
+                await db
+                    .DentalConsults.AsNoTracking()
+                    .FirstOrNotFoundAsync(
+                        x => x.Id == req.DentalConsultId,
+                        "Dental consultation was not found.",
+                        ct
+                    )
+            ).VisitId;
+        }
+
         var referral = await db.Referrals.FindExistingAsync(
             req.Id,
-            x => x.ConsultId == req.ConsultId,
+            x => x.ConsultId == req.ConsultId && x.DentalConsultId == req.DentalConsultId,
             ct
         );
         if (referral is null)
@@ -38,15 +66,22 @@ public sealed class Endpoint(AppDbContext db, PushNotifier notifier) : Endpoint<
             referral = new Referral
             {
                 Id = req.Id ?? Guid.CreateVersion7(),
+                Kind = kind,
                 ReferredFor = req.ReferredFor.Trim(),
                 ReferralSummary = string.IsNullOrWhiteSpace(req.ReferralSummary)
                     ? null
                     : req.ReferralSummary.Trim(),
                 ReferralNotes = req.ReferralNotes,
+                Priority = req.Priority,
+                RecommendedFacility = string.IsNullOrWhiteSpace(req.RecommendedFacility)
+                    ? null
+                    : req.RecommendedFacility.Trim(),
                 ReferralRunId = req.ReferralRunId,
                 ReferralState = ReferralState.New,
                 ReferralOutcome = null,
+                VisitId = visitId,
                 ConsultId = req.ConsultId,
+                DentalConsultId = req.DentalConsultId,
                 CreatedAt = DateTimeOffset.UtcNow,
             };
             db.Referrals.Add(referral);
@@ -75,15 +110,20 @@ public sealed class Endpoint(AppDbContext db, PushNotifier notifier) : Endpoint<
                 x.ReferralOutcome,
                 x.ConsultId,
                 x.CreatedAt,
-                x.Consult.Date,
-                x.Consult.DoctorId,
-                x.Consult.Visit.PatientId,
-                x.Consult.Visit.Patient.Name,
-                x.Consult.Doctor.Nickname,
+                x.Consult != null ? x.Consult.Date : x.DentalConsult!.RecordedAt ?? x.Visit.Date,
+                x.Consult != null ? x.Consult.DoctorId : null,
+                x.Visit.PatientId,
+                x.Visit.Patient.Name,
+                x.Consult != null ? x.Consult.Doctor.Nickname : null,
                 x.ReferralSummary,
                 x.ReferralRunId,
                 x.ReferralRun == null ? null : x.ReferralRun.Date,
-                x.ReferralRun == null ? null : x.ReferralRun.Time
+                x.ReferralRun == null ? null : x.ReferralRun.Time,
+                x.Kind,
+                x.VisitId,
+                x.DentalConsultId,
+                x.Priority,
+                x.RecommendedFacility
             ))
             .FirstAsync(ct);
 

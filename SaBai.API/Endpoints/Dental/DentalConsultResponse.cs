@@ -2,7 +2,10 @@ using SaBai.API.Domain;
 
 namespace SaBai.API.Endpoints.Dental;
 
-/// <summary>A visit's dental consultation.</summary>
+/// <summary>
+/// A visit's dental consultation. Its referrals are ordinary referrals (<c>Kind = Dental</c>): list them with
+/// <c>GET /visits/{visitId}/dental/referrals</c> and create them with <c>POST /referrals</c>.
+/// </summary>
 public sealed record DentalConsultResponse
 {
     public required Guid Id { get; init; }
@@ -95,14 +98,6 @@ public sealed record DentalConsultResponse
 
     public string? ScalingToothNumbers { get; init; }
 
-    public DentalReferralType? ReferredFor { get; init; }
-
-    public DentalReferralPriority? ReferralPriority { get; init; }
-
-    public string? ReferralNotes { get; init; }
-
-    public string? RecommendedFacility { get; init; }
-
     public string? Remarks { get; init; }
 
     /// <summary>Id of the consultation's image; fetch its bytes from <c>GET /files/{id}/content</c>.</summary>
@@ -158,10 +153,6 @@ public sealed record DentalConsultResponse
             ScalingDate = d.ScalingDate,
             ScalingOperator = d.ScalingOperator,
             ScalingToothNumbers = d.ScalingToothNumbers,
-            ReferredFor = d.ReferredFor,
-            ReferralPriority = d.ReferralPriority,
-            ReferralNotes = d.ReferralNotes,
-            RecommendedFacility = d.RecommendedFacility,
             Remarks = d.Remarks,
             ImageFileId = d.ImageFileId,
             UpdatedAt = d.UpdatedAt,

@@ -46,12 +46,17 @@ public sealed class Endpoint(AppDbContext db) : Endpoint<Request, Response>
                 x.ReferralOutcome,
                 x.ConsultId,
                 x.CreatedAt,
-                x.Consult.Date,
-                x.Consult.DoctorId,
-                x.Consult.Visit.PatientId,
-                x.Consult.Visit.Patient.Name,
-                x.Consult.Doctor.Nickname,
-                x.ReferralSummary
+                x.Consult != null ? x.Consult.Date : x.DentalConsult!.RecordedAt ?? x.Visit.Date,
+                x.Consult != null ? x.Consult.DoctorId : null,
+                x.Visit.PatientId,
+                x.Visit.Patient.Name,
+                x.Consult != null ? x.Consult.Doctor.Nickname : null,
+                x.ReferralSummary,
+                x.Kind,
+                x.VisitId,
+                x.DentalConsultId,
+                x.Priority,
+                x.RecommendedFacility
             ))
             .FirstAsync(ct);
 

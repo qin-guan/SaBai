@@ -35,7 +35,12 @@ public sealed class Endpoint(AppDbContext db) : Endpoint<Request, List<Response>
                 x.ReferralSummary,
                 x.ReferralRunId,
                 x.ReferralRun == null ? null : x.ReferralRun.Date,
-                x.ReferralRun == null ? null : x.ReferralRun.Time
+                x.ReferralRun == null ? null : x.ReferralRun.Time,
+                x.Kind,
+                x.VisitId,
+                x.DentalConsultId,
+                x.Priority,
+                x.RecommendedFacility
             ))
             .ToListAsync(ct);
 

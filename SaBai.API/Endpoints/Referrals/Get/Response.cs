@@ -4,6 +4,9 @@ namespace SaBai.API.Endpoints.Referrals.Get;
 
 /// <summary>
 /// Referral with consult, doctor nickname, patient, and the village of the visit it was made at.
+/// Patient, village and visit always come from the referral's visit. A dental referral has no
+/// consult and no doctor: <c>ConsultId</c>, <c>DoctorId</c> and <c>DoctorNickname</c> are null and
+/// <c>ConsultDate</c> is when the dental consult was recorded.
 /// </summary>
 public sealed record Response(
     Guid Id,
@@ -11,11 +14,11 @@ public sealed record Response(
     string? ReferralNotes,
     ReferralState ReferralState,
     string? ReferralOutcome,
-    Guid ConsultId,
+    Guid? ConsultId,
     DateTimeOffset CreatedAt,
     DateTimeOffset UpdatedAt,
     DateTimeOffset ConsultDate,
-    Guid DoctorId,
+    Guid? DoctorId,
     Guid PatientId,
     string PatientName,
     DateTimeOffset PatientDateOfBirth,
@@ -28,7 +31,7 @@ public sealed record Response(
     Guid VillageCodeId,
     string VillageCode,
     string VillageColorHex,
-    string DoctorNickname,
+    string? DoctorNickname,
     // Referral booth section
     Guid? ReferredToId,
     Guid? MemberInChargeId,
@@ -52,5 +55,11 @@ public sealed record Response(
     // Bus run the patient goes out on; all null while unscheduled
     Guid? ReferralRunId,
     DateOnly? RunDate,
-    TimeOnly? RunTime
+    TimeOnly? RunTime,
+    // Dental referrals share this table
+    ReferralKind Kind,
+    Guid VisitId,
+    Guid? DentalConsultId,
+    ReferralPriority? Priority,
+    string? RecommendedFacility
 );

@@ -111,8 +111,9 @@ public static class UpstreamMapper
     /// Upstream's dental enums are the same scales as SaBai's, spelled as Postgres enum labels
     /// (<c>'3+ times'</c>, <c>'non-cavitated'</c>, ...). Yes/no examination findings are
     /// booleans upstream and absent/present here; "done / not done" treatments become
-    /// <c>true</c>/<c>false</c>. Upstream records no treatment dates. The dental referral
-    /// (<c>referred_for</c>, priority, notes, recommended facility) maps one to one; the mouth photo
+    /// <c>true</c>/<c>false</c>. Upstream records no treatment dates. The dental referral columns
+    /// (<c>referred_for</c>, priority, notes, recommended facility) are not part of the consult: they become
+    /// an ordinary referral (see <see cref="ApplyDentalReferral"/>). The mouth photo
     /// is linked by the media phase once the file is copied.
     /// </summary>
     public static void Apply(UpDental up, DentalConsult target, DateTimeOffset? fallbackRecordedAt)
@@ -207,22 +208,6 @@ public static class UpstreamMapper
         target.ScalingDone = Done(up.ScalingStatus, "scaling_status");
         target.ScalingOperator = up.ScalingOperator;
         target.ScalingToothNumbers = up.ScalingToothNumber;
-        target.ReferredFor = Label(up.ReferredFor, "referred_for", new Dictionary<string, DentalReferralType>
-        {
-            ["restorative"] = DentalReferralType.Restorative,
-            ["extraction"] = DentalReferralType.Extraction,
-            ["perio"] = DentalReferralType.Perio,
-            ["other"] = DentalReferralType.Other,
-            ["not referred"] = DentalReferralType.NotReferred,
-        });
-        target.ReferralPriority = Label(up.ReferralPriority, "referral_priority", new Dictionary<string, DentalReferralPriority>
-        {
-            ["urgent"] = DentalReferralPriority.Urgent,
-            ["early"] = DentalReferralPriority.Early,
-            ["routine"] = DentalReferralPriority.Routine,
-        });
-        target.ReferralNotes = up.ReferralNotes;
-        target.RecommendedFacility = up.RecommendedFacility;
         target.Remarks = up.Remarks;
         target.RecordedAt = up.CreatedAt ?? fallbackRecordedAt;
     }
@@ -299,7 +284,7 @@ public static class UpstreamMapper
     }
 
     /// <summary>The SaBai rows a referral points at, resolved by the caller (null: not set).</summary>
-    public sealed record ReferralLinks(Guid? ReferredTo = null, Guid? Run = null, Guid? MemberInCharge = null, Guid? MemberOnRun = null, Guid? MemberWhoPaid = null);
+    public sealed record ReferralLinks(Guid? ReferredTo = null, Guid? Run = null, Guid? MemberInCharge = null, Guid? MemberOnRun = null, Guid? MemberWhoPaid = null, Guid? Visit = null);
 
     /// <summary>
     /// Upstream states by name. Upstream now has New, Seen and Completed (migration 0034 dropped
@@ -341,7 +326,15 @@ public static class UpstreamMapper
     public static void Apply(UpReferral up, Referral target, ReferralLinks? links = null)
     {
         links ??= new ReferralLinks();
+        target.Kind = ReferralKind.Medical;
         target.ConsultId = DeterministicIds.Consult(up.ConsultId);
+        target.DentalConsultId = null;
+        // The visit of the referral's consult, which the caller looks up (upstream's row only has the consult).
+        if (links.Visit is { } visit)
+        {
+            target.VisitId = visit;
+        }
+
         target.ReferredFor = Required(up.ReferredFor, "referredFor");
         target.ReferralSummary = Summary(up.ReferralSummary);
         target.ReferralNotes = up.ReferralNotes;
@@ -381,6 +374,50 @@ public static class UpstreamMapper
         target.AmountPaidUsd = Decimal(up.AmountPaidUsd, "amountPaidUsd");
         target.AmountPaidRiels = up.AmountPaidRiels;
         target.MemberWhoPaidId = links.MemberWhoPaid;
+    }
+
+    /// <summary>
+    /// Whether an upstream <c>dental</c> row records a referral: a reason other than <c>'not referred'</c>,
+    /// notes or a recommended facility (a priority alone does not count).
+    /// </summary>
+    public static bool HasDentalReferral(UpDental up) =>
+        (!string.IsNullOrWhiteSpace(up.ReferredFor)
+            && !string.Equals(up.ReferredFor, "not referred", StringComparison.OrdinalIgnoreCase))
+        || !string.IsNullOrWhiteSpace(up.ReferralNotes)
+        || !string.IsNullOrWhiteSpace(up.RecommendedFacility);
+
+    /// <summary>
+    /// Upstream keeps a dental referral as four columns of the <c>dental</c> row; here it is an ordinary
+    /// referral of kind Dental, linked to the imported dental consult and its visit. Only what upstream
+    /// holds is set (reason as text, priority, notes, recommended facility, creation time = the dental
+    /// row's), so a re-run never undoes what SaBai did with the referral afterwards (state, booth, run).
+    /// A reason of <c>'not referred'</c> with notes or a facility becomes the text "Not referred"; a missing
+    /// reason becomes <see cref="DentalReferralReason.NoReason"/>.
+    /// </summary>
+    public static void ApplyDentalReferral(UpDental up, Referral target, DateTimeOffset? fallbackCreatedAt)
+    {
+        var visit = DeterministicIds.Visit(up.VisitId ?? throw new MappingException("it has no visit"));
+        target.Kind = ReferralKind.Dental;
+        target.VisitId = visit;
+        target.DentalConsultId = DeterministicIds.Dental(up.Id);
+        target.ConsultId = null;
+        target.ReferredFor = string.IsNullOrWhiteSpace(up.ReferredFor)
+            ? DentalReferralReason.NoReason
+            : DentalReferralReason.FromUpstream(
+                DentalReferralReason.UpstreamLabels.FirstOrDefault(x => string.Equals(x, up.ReferredFor.Trim(), StringComparison.OrdinalIgnoreCase))
+                    ?? throw new MappingException($"unknown referred_for '{up.ReferredFor}'"));
+        target.ReferralNotes = string.IsNullOrWhiteSpace(up.ReferralNotes) ? null : up.ReferralNotes;
+        target.Priority = Label(up.ReferralPriority, "referral_priority", new Dictionary<string, ReferralPriority>
+        {
+            ["urgent"] = ReferralPriority.Urgent,
+            ["early"] = ReferralPriority.Early,
+            ["routine"] = ReferralPriority.Routine,
+        });
+        target.RecommendedFacility = string.IsNullOrWhiteSpace(up.RecommendedFacility) ? null : up.RecommendedFacility;
+        if (target.CreatedAt == default)
+        {
+            target.CreatedAt = up.CreatedAt ?? fallbackCreatedAt ?? default;
+        }
     }
 
     /// <summary>

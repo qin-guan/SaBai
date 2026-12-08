@@ -27,7 +27,7 @@ public sealed class ImportIntegrationTests(AppFixture fixture)
     private static readonly string[] Entities =
     [
         "staff users", "village codes", "patients", "visits", "vitals", "puberty", "eyesight", "consults",
-        "diagnoses", "dental", "referral partners", "referral runs", "referrals", "ingredients", "brands", "stock",
+        "diagnoses", "dental", "dental referrals", "referral partners", "referral runs", "referrals", "ingredients", "brands", "stock",
         "broadcasts",
     ];
 
@@ -370,9 +370,22 @@ public sealed class ImportIntegrationTests(AppFixture fixture)
         var dental = await db.DentalConsults.SingleAsync(x => x.Id == Ids.Dental(792001));
         await Assert.That(dental.VisitId).IsEqualTo(Ids.Visit(720001));
         await Assert.That(dental.Diagnoses).IsEquivalentTo(new[] { "Periodontitis", "Dental caries" });
-        await Assert.That(dental.ReferredFor).IsEqualTo(DentalReferralType.Perio);
-        await Assert.That(dental.ReferralPriority).IsEqualTo(DentalReferralPriority.Early);
-        await Assert.That(dental.RecommendedFacility).IsEqualTo("Import Dental Clinic");
+        // The referral columns are not on the consult: they became an ordinary Dental-kind referral with a derived id.
+        var dentalReferral = await db.Referrals.SingleAsync(x => x.DentalConsultId == dental.Id);
+        await Assert.That(dentalReferral.Id).IsEqualTo(Ids.DentalReferral(792001));
+        await Assert.That(dentalReferral.Kind).IsEqualTo(ReferralKind.Dental);
+        await Assert.That(dentalReferral.VisitId).IsEqualTo(Ids.Visit(720001));
+        await Assert.That(dentalReferral.ConsultId).IsNull();
+        await Assert.That(dentalReferral.ReferredFor).IsEqualTo("Perio");
+        await Assert.That(dentalReferral.Priority).IsEqualTo(ReferralPriority.Early);
+        await Assert.That(dentalReferral.ReferralNotes).IsEqualTo("scaling needed");
+        await Assert.That(dentalReferral.RecommendedFacility).IsEqualTo("Import Dental Clinic");
+        await Assert.That(dentalReferral.ReferralState).IsEqualTo(ReferralState.New);
+        await Assert.That(dentalReferral.CreatedAt).IsEqualTo(DateTimeOffset.Parse("2025-06-01T04:00:00Z"));
+        // Upstream referral rows stay Medical, with the visit of their consult.
+        await Assert.That(referral.Kind).IsEqualTo(ReferralKind.Medical);
+        await Assert.That(referral.VisitId).IsEqualTo(Ids.Visit(720003));
+        await Assert.That(referral.DentalConsultId).IsNull();
         await Assert.That(dental.Remarks).IsEqualTo("recall in 6 months");
 
         var stock = await db.MedicationStocks.Where(x => x.MedicationBrandId == Ids.Brand(790101)).ToListAsync();
@@ -471,7 +484,7 @@ public sealed class ImportIntegrationTests(AppFixture fixture)
             ["eyesight"] = await db.Eyesights.CountAsync(x => visitIds.Contains(x.VisitId)),
             ["consults"] = await db.Consults.CountAsync(x => visitIds.Contains(x.VisitId)),
             ["diagnoses"] = await db.Diagnoses.CountAsync(x => visitIds.Contains(x.Consult.VisitId)),
-            ["referrals"] = await db.Referrals.CountAsync(x => visitIds.Contains(x.Consult.VisitId)),
+            ["referrals"] = await db.Referrals.CountAsync(x => visitIds.Contains(x.VisitId)),
             ["referral runs"] = await db.ReferralRuns.CountAsync(x => x.Id == Ids.ReferralRun(791001) || x.Id == Ids.ReferralRun(791002)),
             ["dental"] = await db.DentalConsults.CountAsync(x => visitIds.Contains(x.VisitId)),
             ["dental attachments"] = await db.DentalAttachments.CountAsync(x => visitIds.Contains(x.DentalConsult.VisitId)),

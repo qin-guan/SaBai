@@ -85,6 +85,12 @@ public static class DeterministicIds
     public static Guid Consult(int id) => For("consults", id);
     public static Guid Diagnosis(int id) => For("diagnosis", id);
     public static Guid Referral(int id) => For("referrals", id);
+
+    /// <summary>
+    /// The dental referral made from an upstream <c>dental</c> row's referral columns. Upstream has no table
+    /// for it (it is the dental row itself), so the id is derived from the dental id and never turned back.
+    /// </summary>
+    public static Guid DentalReferral(int dentalId) => For("dental_referrals", dentalId);
     public static Guid ReferralPartner(Guid id) => For("referral_partners", id);
     public static Guid ReferralRun(int id) => For("referral_runs", id);
 

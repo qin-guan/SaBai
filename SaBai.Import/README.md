@@ -170,8 +170,9 @@ if a database without the constraint has several, and notes the others); a row w
 reported as failed. Enum labels map one to one (`'3+ times'` → three or more, `'not assessed'`,
 `'non-cavitated'`, ...); upstream's yes/no findings (facial swelling, calculus, missing/fractured
 teeth, mucosal lesions) become absent/present; `done`/`not done` treatments become done = true/false
-with the operator and tooth numbers. The dental referral (`referred_for`, `referral_priority`,
-`referral_notes`, `recommended_facility`) maps one to one (`'not referred'` → not referred).
+with the operator and tooth numbers. The dental referral columns (`referred_for`, `referral_priority`,
+`referral_notes`, `recommended_facility`) are **not** part of the consult here: they become a Dental-kind
+referral (see [Dental referrals](#dental-referrals)).
 Upstream records no treatment dates, so those stay empty. `dental_diagnosis` descriptions become the
 consult's diagnoses, in id order. `dental.created_at` becomes `RecordedAt`. The **mouth photo**
 (`dental.mouth_photo_file_id`) and the **attachments** (`dental_attachments`) are files: the media
@@ -299,6 +300,26 @@ All `referrals` columns are imported (upstream migrations 0032, 0035, 0040):
 
 A partner or run that upstream did not return (an older route set) is left unset on the referral and
 counted in a note; the referral itself is still imported.
+
+### Dental referrals
+
+SaBai stores a dental referral as an ordinary `Referral` of kind Dental, next to the medical ones, while upstream keeps it as four
+columns of the `dental` row. Each imported dental consult whose row has a reason other than `'not referred'`, notes or a recommended
+facility (a priority alone does not count) gets one referral, in the `dental referrals` stage of the report:
+
+| Upstream `dental` column | SaBai `Referral` | Notes |
+| --- | --- | --- |
+| row id | `Id` | Derived: `DeterministicIds.DentalReferral(dental id)`, so a re-run finds it. |
+| `visit_id` / the dental consult | `VisitId`, `DentalConsultId` | `Kind` = Dental, `ConsultId` null. |
+| `referred_for` | `ReferredFor` | The label as text: `Restorative`, `Extraction`, `Perio`, `Other`, `Not referred`. Missing: `Dental referral`. Anything else fails the row. |
+| `referral_priority` | `Priority` | `urgent`, `early`, `routine`. |
+| `referral_notes`, `recommended_facility` | `ReferralNotes`, `RecommendedFacility` | |
+| `created_at` | `CreatedAt` | Falls back to the visit's date. |
+
+The referral starts in state New (upstream has no state for it). A re-run updates only these fields: the state, run, booth, party and
+money sections that staff fill in SaBai are never touched, and a referral is never deleted when upstream clears the columns. A dental
+row superseded by a later one for the same visit (see Dental above) contributes none. Both sources read the columns
+(`dentalRouter.getByVisitId` returns them over tRPC). Upstream `referrals` rows stay Medical; their `VisitId` is the visit of their consult.
 
 ### Dental files
 

@@ -112,15 +112,10 @@ public sealed class DentalConsult : ITrackedEntity
 
     public string? ScalingToothNumbers { get; set; }
 
-    // 6. Referral
+    // 6. Referrals: not stored here. A dental referral is an ordinary Referral (Kind = Dental).
 
-    public DentalReferralType? ReferredFor { get; set; }
-
-    public DentalReferralPriority? ReferralPriority { get; set; }
-
-    public string? ReferralNotes { get; set; }
-
-    public string? RecommendedFacility { get; set; }
+    /// <summary>The dental referrals made at this consultation (see <see cref="Referral.Kind"/>).</summary>
+    public ICollection<Referral> Referrals { get; set; } = [];
 
     // 7. Remarks
 
@@ -250,18 +245,31 @@ public enum Malocclusion
     Suspected,
 }
 
-public enum DentalReferralType
+/// <summary>
+/// A dental referral's <see cref="Referral.ReferredFor"/> is free text like every referral's, while
+/// upstream keeps an enum (<c>dental_referral_reason</c>) on its dental table. These helpers translate
+/// between the two for the importer and the sync writer.
+/// </summary>
+public static class DentalReferralReason
 {
-    Restorative,
-    Extraction,
-    Perio,
-    Other,
-    NotReferred,
-}
+    /// <summary>Upstream's <c>dental_referral_reason</c> labels.</summary>
+    public static readonly IReadOnlyList<string> UpstreamLabels =
+        ["restorative", "extraction", "perio", "other", "not referred"];
 
-public enum DentalReferralPriority
-{
-    Urgent,
-    Early,
-    Routine,
+    /// <summary>
+    /// <c>ReferredFor</c> of a referral imported from a dental row that has notes or a facility but no
+    /// reason. The sync writer turns it back into an empty reason.
+    /// </summary>
+    public const string NoReason = "Dental referral";
+
+    /// <summary>The referral's text for an upstream label (<c>"not referred"</c> becomes <c>"Not referred"</c>).</summary>
+    public static string FromUpstream(string label) =>
+        char.ToUpperInvariant(label[0]) + label[1..];
+
+    /// <summary>
+    /// The upstream enum label for a referral's text, or null when the text is not one of the labels
+    /// (nor <see cref="NoReason"/>, which means "no reason"). Matching ignores case and surrounding space.
+    /// </summary>
+    public static string? ToUpstream(string referredFor) =>
+        UpstreamLabels.FirstOrDefault(x => string.Equals(x, referredFor.Trim(), StringComparison.OrdinalIgnoreCase));
 }

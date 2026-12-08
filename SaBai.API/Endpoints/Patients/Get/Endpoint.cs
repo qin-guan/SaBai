@@ -51,6 +51,7 @@ public sealed class Endpoint(AppDbContext db) : Endpoint<Request, Response>
             .Select(x => new { x.Id, x.Date })
             .FirstOrDefaultAsync(ct);
         var tags = await TagSync.LoadPatientTagsAsync(db, row.Id, ct);
+        var screening = await RegistrationFields.LoadAsync(db, row.Id, ct);
 
         await Send.OkAsync(
             new Response(
@@ -73,7 +74,18 @@ public sealed class Endpoint(AppDbContext db) : Endpoint<Request, Response>
                 lastVisit?.Id,
                 row.PhotoStoredFileName != null,
                 row.LatestFaceId != null,
-                tags
+                tags,
+                screening.RegistrationRemarks,
+                screening.Scoliosis,
+                screening.Pallor,
+                screening.VoiceChange,
+                screening.VoiceChangeAge,
+                screening.Pubarche,
+                screening.PubarcheAge,
+                screening.Menarche,
+                screening.MenarcheAge,
+                screening.Thelarche,
+                screening.ThelarcheAge
             ),
             ct
         );

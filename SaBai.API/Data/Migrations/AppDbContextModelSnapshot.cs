@@ -500,22 +500,8 @@ namespace SaBai.API.Migrations
                         .HasMaxLength(32)
                         .HasColumnType("character varying(32)");
 
-                    b.Property<string>("RecommendedFacility")
-                        .HasColumnType("text");
-
                     b.Property<DateTimeOffset?>("RecordedAt")
                         .HasColumnType("timestamp with time zone");
-
-                    b.Property<string>("ReferralNotes")
-                        .HasColumnType("text");
-
-                    b.Property<string>("ReferralPriority")
-                        .HasMaxLength(32)
-                        .HasColumnType("character varying(32)");
-
-                    b.Property<string>("ReferredFor")
-                        .HasMaxLength(32)
-                        .HasColumnType("character varying(32)");
 
                     b.Property<string>("Remarks")
                         .HasColumnType("text");
@@ -1183,11 +1169,14 @@ namespace SaBai.API.Migrations
                         .HasMaxLength(32)
                         .HasColumnType("character varying(32)");
 
-                    b.Property<Guid>("ConsultId")
+                    b.Property<Guid?>("ConsultId")
                         .HasColumnType("uuid");
 
                     b.Property<DateTimeOffset>("CreatedAt")
                         .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("DentalConsultId")
+                        .HasColumnType("uuid");
 
                     b.Property<string>("DescriptionOfService")
                         .HasColumnType("text");
@@ -1199,6 +1188,11 @@ namespace SaBai.API.Migrations
                         .HasColumnType("boolean");
 
                     b.Property<string>("GuardiansContacted")
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)");
+
+                    b.Property<string>("Kind")
+                        .IsRequired()
                         .HasMaxLength(32)
                         .HasColumnType("character varying(32)");
 
@@ -1216,6 +1210,14 @@ namespace SaBai.API.Migrations
 
                     b.Property<bool>("PresentAtReferralParty")
                         .HasColumnType("boolean");
+
+                    b.Property<string>("Priority")
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)");
+
+                    b.Property<string>("RecommendedFacility")
+                        .HasMaxLength(255)
+                        .HasColumnType("character varying(255)");
 
                     b.Property<string>("ReferralNotes")
                         .HasColumnType("text");
@@ -1254,9 +1256,14 @@ namespace SaBai.API.Migrations
                     b.Property<Guid?>("UpdatedByUserId")
                         .HasColumnType("uuid");
 
+                    b.Property<Guid>("VisitId")
+                        .HasColumnType("uuid");
+
                     b.HasKey("Id");
 
                     b.HasIndex("ConsultId");
+
+                    b.HasIndex("DentalConsultId");
 
                     b.HasIndex("MemberInChargeId");
 
@@ -1268,7 +1275,12 @@ namespace SaBai.API.Migrations
 
                     b.HasIndex("ReferredToId");
 
-                    b.ToTable("Referrals");
+                    b.HasIndex("VisitId");
+
+                    b.ToTable("Referrals", t =>
+                        {
+                            t.HasCheckConstraint("ck_referrals_kind_parent", "(\"Kind\" = 'Medical' AND \"ConsultId\" IS NOT NULL AND \"DentalConsultId\" IS NULL) OR (\"Kind\" = 'Dental' AND \"DentalConsultId\" IS NOT NULL AND \"ConsultId\" IS NULL)");
+                        });
                 });
 
             modelBuilder.Entity("SaBai.API.Domain.ReferralPartner", b =>
@@ -2128,8 +2140,12 @@ namespace SaBai.API.Migrations
                     b.HasOne("SaBai.API.Domain.Consult", "Consult")
                         .WithMany("Referrals")
                         .HasForeignKey("ConsultId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("SaBai.API.Domain.DentalConsult", "DentalConsult")
+                        .WithMany("Referrals")
+                        .HasForeignKey("DentalConsultId")
+                        .OnDelete(DeleteBehavior.Restrict);
 
                     b.HasOne("SaBai.API.Domain.StaffUser", "MemberInCharge")
                         .WithMany()
@@ -2156,7 +2172,15 @@ namespace SaBai.API.Migrations
                         .HasForeignKey("ReferredToId")
                         .OnDelete(DeleteBehavior.Restrict);
 
+                    b.HasOne("SaBai.API.Domain.Visit", "Visit")
+                        .WithMany("Referrals")
+                        .HasForeignKey("VisitId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
                     b.Navigation("Consult");
+
+                    b.Navigation("DentalConsult");
 
                     b.Navigation("MemberInCharge");
 
@@ -2167,6 +2191,8 @@ namespace SaBai.API.Migrations
                     b.Navigation("ReferralRun");
 
                     b.Navigation("ReferredTo");
+
+                    b.Navigation("Visit");
                 });
 
             modelBuilder.Entity("SaBai.API.Domain.StaffPushSubscription", b =>
@@ -2277,6 +2303,8 @@ namespace SaBai.API.Migrations
             modelBuilder.Entity("SaBai.API.Domain.DentalConsult", b =>
                 {
                     b.Navigation("Attachments");
+
+                    b.Navigation("Referrals");
                 });
 
             modelBuilder.Entity("SaBai.API.Domain.MedicationActiveIngredient", b =>
@@ -2348,6 +2376,8 @@ namespace SaBai.API.Migrations
                     b.Navigation("DentalConsult");
 
                     b.Navigation("Eyesight");
+
+                    b.Navigation("Referrals");
 
                     b.Navigation("Vitals");
                 });

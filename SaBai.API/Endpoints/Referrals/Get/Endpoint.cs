@@ -2,6 +2,7 @@ using FastEndpoints;
 using Microsoft.EntityFrameworkCore;
 using SaBai.API.Auth;
 using SaBai.API.Data;
+using SaBai.API.Domain;
 
 namespace SaBai.API.Endpoints.Referrals.Get;
 
@@ -10,71 +11,29 @@ public sealed class Endpoint(AppDbContext db) : Endpoint<Request, Response>
     public override void Configure()
     {
         Get("/referrals/{Id}");
-        Roles(StaffRoles.ReferralWork);
-        Summary(s => s.Summary = "Get a referral");
+        // Dental staff read dental referrals only; the kind is checked once it is loaded.
+        Roles([.. StaffRoles.ReferralWork, .. StaffRoles.DentalWork]);
+        Summary(s => s.Summary = "Get a referral (medical or dental)");
     }
 
     public override async Task HandleAsync(Request req, CancellationToken ct)
     {
         var referral = await db
             .Referrals.AsNoTracking()
-            .Include(x => x.ReferralRun)
-            .Include(x => x.Consult)
-                .ThenInclude(x => x.Doctor)
-            .Include(x => x.Consult)
-                .ThenInclude(x => x.Visit)
-                    .ThenInclude(x => x.Patient)
-            .Include(x => x.Consult)
-                .ThenInclude(x => x.Visit)
-                    .ThenInclude(x => x.VillageCode)
-            .FirstOrNotFoundAsync(x => x.Id == req.Id, "Referral was not found.", ct);
+            .Where(x => x.Id == req.Id)
+            .Select(ReferralProjection.ToGet)
+            .FirstOrDefaultAsync(ct);
+        if (referral is null)
+        {
+            throw new NotFoundException("Referral was not found.");
+        }
 
-        await Send.OkAsync(
-            new Response(
-                referral.Id,
-                referral.ReferredFor,
-                referral.ReferralNotes,
-                referral.ReferralState,
-                referral.ReferralOutcome,
-                referral.ConsultId,
-                referral.CreatedAt,
-                referral.UpdatedAt,
-                referral.Consult.Date,
-                referral.Consult.DoctorId,
-                referral.Consult.Visit.PatientId,
-                referral.Consult.Visit.Patient.Name,
-                referral.Consult.Visit.Patient.DateOfBirth,
-                referral.Consult.Visit.Patient.Gender,
-                referral.Consult.Visit.Patient.ContactNo,
-                referral.Consult.Visit.Patient.HasPoorCard,
-                referral.Consult.Visit.Patient.HasBS2Card,
-                referral.Consult.Visit.Patient.HasSabaiCard,
-                referral.Consult.Visit.Patient.PhotoStoredFileName != null,
-                referral.Consult.Visit.VillageCodeId,
-                referral.Consult.Visit.VillageCode.Code,
-                referral.Consult.Visit.VillageCode.ColorHex,
-                referral.Consult.Doctor.Nickname,
-                referral.ReferredToId,
-                referral.MemberInChargeId,
-                referral.GuardiansContacted,
-                referral.ClassOfService,
-                referral.DescriptionOfService,
-                referral.PatientSummaryFromScreening,
-                referral.RemarksAtBooth,
-                referral.MemberOnRunId,
-                referral.PresentAtReferralParty,
-                referral.ReferralPartyResults,
-                referral.FollowUp,
-                referral.DoctorsUpdated,
-                referral.AmountPaidUsd,
-                referral.AmountPaidRiels,
-                referral.MemberWhoPaidId,
-                referral.ReferralSummary,
-                referral.ReferralRunId,
-                referral.ReferralRun?.Date,
-                referral.ReferralRun?.Time
-            ),
-            ct
-        );
+        if (!ReferralProjection.MayAccess(User, referral.Kind, write: false))
+        {
+            await Send.ForbiddenAsync(ct);
+            return;
+        }
+
+        await Send.OkAsync(referral, ct);
     }
 }

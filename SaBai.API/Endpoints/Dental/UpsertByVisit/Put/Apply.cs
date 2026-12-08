@@ -49,10 +49,6 @@ internal static class Apply
         entity.ScalingDate = req.ScalingDate;
         entity.ScalingOperator = FreeText.Normalize(req.ScalingOperator);
         entity.ScalingToothNumbers = FreeText.Normalize(req.ScalingToothNumbers);
-        entity.ReferredFor = req.ReferredFor;
-        entity.ReferralPriority = req.ReferralPriority;
-        entity.ReferralNotes = FreeText.Normalize(req.ReferralNotes);
-        entity.RecommendedFacility = FreeText.Normalize(req.RecommendedFacility);
         entity.Remarks = FreeText.Normalize(req.Remarks);
         entity.ImageFileId = req.ImageFileId;
     }

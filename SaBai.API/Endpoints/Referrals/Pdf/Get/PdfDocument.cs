@@ -6,6 +6,11 @@ using QuestPDF.Infrastructure;
 namespace SaBai.API.Endpoints.Referrals.Pdf.Get;
 
 /// <summary>Text printed on a referral PDF.</summary>
+/// <param name="AgeAtConsult">Age on the consult date (a dental referral: on the dental consult date).</param>
+/// <param name="Priority">Printed only when set.</param>
+/// <param name="RecommendedFacility">Printed only when set.</param>
+/// <param name="Consult">The consultation the referral was made at: a doctor's consult for a medical
+/// referral, the dental consult for a dental one. Null leaves the section out.</param>
 public sealed record ReferralPdfContent(
     string PatientDisplayId,
     string PatientName,
@@ -23,17 +28,30 @@ public sealed record ReferralPdfContent(
     string? DescriptionOfService,
     string? PatientSummaryFromScreening,
     string? RemarksAtBooth,
-    string ConsultDate,
-    string DoctorNickname,
-    string? PastMedicalHistory,
-    string? Consultation,
-    IReadOnlyList<ReferralPdfDiagnosis> Diagnoses,
-    string? TreatmentPlan,
-    string? ConsultRemarks
+    ReferralPdfConsult? Consult,
+    string? Priority = null,
+    string? RecommendedFacility = null
 );
 
+/// <summary>The consultation block of a referral PDF.</summary>
+/// <param name="Title">Section title ("Consultation", "Dental consultation").</param>
+/// <param name="Doctor">Printed when set (dental consults record no doctor).</param>
+/// <param name="Before">Text sections printed before the diagnoses.</param>
+/// <param name="After">Text sections printed after the diagnoses.</param>
+public sealed record ReferralPdfConsult(
+    string Title,
+    string Date,
+    string? Doctor,
+    IReadOnlyList<ReferralPdfSection> Before,
+    IReadOnlyList<ReferralPdfDiagnosis> Diagnoses,
+    IReadOnlyList<ReferralPdfSection> After
+);
+
+/// <summary>A labelled block of text on a referral PDF.</summary>
+public sealed record ReferralPdfSection(string Label, string? Value);
+
 /// <summary>One diagnosis line on a referral PDF.</summary>
-public sealed record ReferralPdfDiagnosis(string? Category, string Details);
+public sealed record ReferralPdfDiagnosis(string? Category, string Details, bool ShowCategory = true);
 
 /// <summary>Builds the referral report with QuestPDF.</summary>
 public static class PdfDocument
@@ -115,6 +133,15 @@ public static class PdfDocument
                             SectionTitle(column, "Referral");
                             Field(column, "Referral type", c.ReferredFor);
                             Stacked(column, "Referral notes", c.ReferralNotes);
+                            if (!string.IsNullOrWhiteSpace(c.Priority))
+                            {
+                                Field(column, "Priority", c.Priority);
+                            }
+
+                            if (!string.IsNullOrWhiteSpace(c.RecommendedFacility))
+                            {
+                                Field(column, "Recommended facility", c.RecommendedFacility);
+                            }
 
                             SectionTitle(column, "Referral booth");
                             Field(column, "Clinic referred to", c.ClinicReferredTo);
@@ -124,30 +151,47 @@ public static class PdfDocument
                             Stacked(column, "Patient summary from screening", c.PatientSummaryFromScreening);
                             Stacked(column, "Remarks", c.RemarksAtBooth);
 
-                            SectionTitle(column, "Consultation");
-                            Field(column, "Date", c.ConsultDate);
-                            Field(column, "Doctor", c.DoctorNickname);
-                            Stacked(column, "Past medical history", c.PastMedicalHistory);
-                            Stacked(column, "Consultation", c.Consultation);
-
-                            column.Item().EnsureSpace(48).Text("Diagnoses").SemiBold();
-                            if (c.Diagnoses.Count == 0)
+                            if (c.Consult is { } consult)
                             {
-                                column.Item().Text(NotRecorded).FontColor(Colors.Grey.Darken1);
-                            }
-                            else
-                            {
-                                foreach (var diagnosis in c.Diagnoses)
+                                SectionTitle(column, consult.Title);
+                                Field(column, "Date", consult.Date);
+                                if (consult.Doctor is not null)
                                 {
-                                    var category = string.IsNullOrWhiteSpace(diagnosis.Category)
-                                        ? "Uncategorised"
-                                        : diagnosis.Category;
-                                    column.Item().Text($"•  {category}: {diagnosis.Details}");
+                                    Field(column, "Doctor", consult.Doctor);
+                                }
+
+                                foreach (var section in consult.Before)
+                                {
+                                    Stacked(column, section.Label, section.Value);
+                                }
+
+                                column.Item().EnsureSpace(48).Text("Diagnoses").SemiBold();
+                                if (consult.Diagnoses.Count == 0)
+                                {
+                                    column.Item().Text(NotRecorded).FontColor(Colors.Grey.Darken1);
+                                }
+                                else
+                                {
+                                    foreach (var diagnosis in consult.Diagnoses)
+                                    {
+                                        var category = string.IsNullOrWhiteSpace(diagnosis.Category)
+                                            ? "Uncategorised"
+                                            : diagnosis.Category;
+                                        column
+                                            .Item()
+                                            .Text(
+                                                diagnosis.ShowCategory
+                                                    ? $"•  {category}: {diagnosis.Details}"
+                                                    : $"•  {diagnosis.Details}"
+                                            );
+                                    }
+                                }
+
+                                foreach (var section in consult.After)
+                                {
+                                    Stacked(column, section.Label, section.Value);
                                 }
                             }
-
-                            Stacked(column, "Plan", c.TreatmentPlan);
-                            Stacked(column, "Remarks", c.ConsultRemarks);
                         });
 
                     page.Footer()

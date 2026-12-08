@@ -29,14 +29,21 @@ public sealed class Endpoint(AppDbContext db) : EndpointWithoutRequest<List<Resp
                 x.ReferralOutcome,
                 x.ConsultId,
                 x.CreatedAt,
-                ConsultDate = x.Consult.Date,
-                x.Consult.DoctorId,
-                x.Consult.Visit.PatientId,
-                PatientName = x.Consult.Visit.Patient.Name,
-                HasPhoto = x.Consult.Visit.Patient.PhotoStoredFileName != null,
-                x.Consult.Visit.VillageCodeId,
-                VillageCode = x.Consult.Visit.VillageCode.Code,
-                VillageColorHex = x.Consult.Visit.VillageCode.ColorHex,
+                ConsultDate = x.Consult != null
+                    ? x.Consult.Date
+                    : x.DentalConsult!.RecordedAt ?? x.Visit.Date,
+                DoctorId = x.Consult != null ? (Guid?)x.Consult.DoctorId : null,
+                x.Visit.PatientId,
+                PatientName = x.Visit.Patient.Name,
+                HasPhoto = x.Visit.Patient.PhotoStoredFileName != null,
+                x.Visit.VillageCodeId,
+                VillageCode = x.Visit.VillageCode.Code,
+                VillageColorHex = x.Visit.VillageCode.ColorHex,
+                x.Kind,
+                x.VisitId,
+                x.DentalConsultId,
+                x.Priority,
+                x.RecommendedFacility,
                 x.ReferredToId,
                 x.AmountPaidUsd,
                 x.AmountPaidRiels,
@@ -78,7 +85,12 @@ public sealed class Endpoint(AppDbContext db) : EndpointWithoutRequest<List<Resp
                 x.ReferralSummary,
                 x.ReferralRunId,
                 x.RunDate,
-                x.RunTime
+                x.RunTime,
+                x.Kind,
+                x.VisitId,
+                x.DentalConsultId,
+                x.Priority,
+                x.RecommendedFacility
             ))
             .ToList();
 

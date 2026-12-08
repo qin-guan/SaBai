@@ -35,8 +35,6 @@ public sealed class DentalTests(AppFixture fixture)
                 fluorideDate = "2026-11-02",
                 fluorideOperator = "Dr Tan",
                 fluorideToothNumbers = "36, 46",
-                referredFor = "Restorative",
-                referralPriority = "Early",
             },
             ApiJson.Options
         );
@@ -57,7 +55,8 @@ public sealed class DentalTests(AppFixture fixture)
         await Assert.That(body.GetProperty("caries").GetString()).IsEqualTo("NonCavitated");
         await Assert.That(body.GetProperty("diagnoses").GetArrayLength()).IsEqualTo(2);
         await Assert.That(body.GetProperty("fluorideDate").GetString()).IsEqualTo("2026-11-02");
-        await Assert.That(body.GetProperty("referralPriority").GetString()).IsEqualTo("Early");
+        // Referrals are ordinary referrals now (POST /referrals), not part of the dental consultation.
+        await Assert.That(body.TryGetProperty("referralPriority", out _)).IsFalse();
     }
 
     [Test]

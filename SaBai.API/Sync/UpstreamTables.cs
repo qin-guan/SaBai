@@ -270,6 +270,8 @@ public static class UpstreamTables
                 )
         );
 
+        // Medical referrals only. A dental referral has no row of its own upstream: it is written onto the
+        // referral columns of its dental row (see MapDentalAsync), so a Dental-kind row never reaches this table.
         yield return Entity<Referral>(
             "referrals",
             async (x, s) =>
@@ -280,7 +282,7 @@ public static class UpstreamTables
                     .Set("referral_state", ReferralStateLabel(x.ReferralState), "public.referral_state")
                     // SaBai keeps the booth's outcome and the party's results apart; upstream has one column.
                     .Set("referral_outcome", x.ReferralPartyResults ?? x.ReferralOutcome)
-                    .Set("consult_id", await s.IdAsync("consults", x.ConsultId))
+                    .Set("consult_id", await s.IdAsync("consults", x.ConsultId!.Value))
                     .Set("created_at", Ts(x.CreatedAt))
                     .Set("updated_at", Ts(x.UpdatedAt))
                     .Set("referred_to_id", await s.UuidAsync("referral_partners", x.ReferredToId))
@@ -297,7 +299,8 @@ public static class UpstreamTables
                     .Set("doctors_updated", x.DoctorsUpdated)
                     .Set("amount_paid_usd", x.AmountPaidUsd)
                     .Set("amount_paid_riels", x.AmountPaidRiels)
-                    .Set("member_who_paid_id", await s.UuidAsync(Users, x.MemberWhoPaidId))
+                    .Set("member_who_paid_id", await s.UuidAsync(Users, x.MemberWhoPaidId)),
+            include: q => q.Where(x => x.Kind == ReferralKind.Medical)
         );
 
         yield return Entity<StoredFile>(
@@ -316,7 +319,7 @@ public static class UpstreamTables
         yield return Entity<DentalConsult>(
             "dental",
             async (x, s) => await MapDentalAsync(x, s),
-            include: q => q.Include(x => x.Attachments),
+            include: q => q.Include(x => x.Attachments).Include(x => x.Referrals),
             after: async (x, s, id) =>
             {
                 var dentalId = int.Parse(id);
@@ -427,8 +430,64 @@ public static class UpstreamTables
         );
     }
 
-    private static async Task<UpRow> MapDentalAsync(DentalConsult x, UpstreamSession s) =>
-        new UpRow()
+    /// <summary>The referral columns of an upstream <c>dental</c> row.</summary>
+    internal readonly record struct DentalReferralColumns(
+        string? ReferredFor,
+        ReferralPriority? Priority,
+        string? Notes,
+        string? RecommendedFacility
+    );
+
+    /// <summary>
+    /// Upstream keeps one referral per dental row as four columns, SaBai any number of ordinary
+    /// referrals. The oldest one fills the columns (an empty set clears them). Its text becomes
+    /// upstream's <c>dental_referral_reason</c> when it is one of the enum's labels, else <c>other</c>
+    /// with the text put in front of the notes, so nothing is lost. Any further referral is appended to the
+    /// notes as <c>Also referred for: ...</c>. Notes are cut to upstream's <c>varchar(255)</c>.
+    /// </summary>
+    internal static DentalReferralColumns DentalReferral(IEnumerable<Referral> referrals)
+    {
+        var ordered = referrals
+            .Where(x => x.Kind == ReferralKind.Dental)
+            .OrderBy(x => x.CreatedAt)
+            .ThenBy(x => x.Id)
+            .ToList();
+        if (ordered.Count == 0)
+        {
+            return new DentalReferralColumns(null, null, null, null);
+        }
+
+        var first = ordered[0];
+        var text = first.ReferredFor.Trim();
+        string? reason;
+        var notes = string.IsNullOrWhiteSpace(first.ReferralNotes) ? null : first.ReferralNotes.Trim();
+        if (DentalReferralReason.ToUpstream(text) is { } label)
+        {
+            reason = label;
+        }
+        else if (string.Equals(text, DentalReferralReason.NoReason, StringComparison.OrdinalIgnoreCase))
+        {
+            reason = null;
+        }
+        else
+        {
+            reason = "other";
+            notes = notes is null ? text : $"{text}: {notes}";
+        }
+
+        foreach (var more in ordered.Skip(1))
+        {
+            var line = $"Also referred for: {more.ReferredFor.Trim()}";
+            notes = notes is null ? line : $"{notes}\n{line}";
+        }
+
+        return new DentalReferralColumns(reason, first.Priority, Trunc(notes), first.RecommendedFacility);
+    }
+
+    private static async Task<UpRow> MapDentalAsync(DentalConsult x, UpstreamSession s)
+    {
+        var referral = DentalReferral(x.Referrals);
+        return new UpRow()
             .Set("visit_id", await s.IdAsync("visits", x.VisitId))
             .Set("previous_dental_visit", YesNo(x.PreviousDentalVisit), "public.dental_yes_no_unknown")
             .Set("extraction", x.Extraction)
@@ -509,21 +568,13 @@ public static class UpstreamTables
             .Set("scaling_operator", Trunc(x.ScalingOperator))
             .Set("scaling_tooth_number", Trunc(x.ScalingToothNumbers))
             .Set("remarks", Trunc(x.Remarks))
-            .Set(
-                "referred_for",
-                x.ReferredFor switch
-                {
-                    null => null,
-                    DentalReferralType.NotReferred => "not referred",
-                    var v => v.ToString().ToLowerInvariant(),
-                },
-                "public.dental_referral_reason"
-            )
-            .Set("referral_priority", Lower(x.ReferralPriority), "public.dental_referral_priority")
-            .Set("referral_notes", Trunc(x.ReferralNotes))
-            .Set("recommended_facility", Trunc(x.RecommendedFacility))
+            .Set("referred_for", referral.ReferredFor, "public.dental_referral_reason")
+            .Set("referral_priority", Lower(referral.Priority), "public.dental_referral_priority")
+            .Set("referral_notes", referral.Notes)
+            .Set("recommended_facility", Trunc(referral.RecommendedFacility))
             .Set("mouth_photo_file_id", await s.IdAsync("files", x.ImageFileId))
             .Set("created_at", x.RecordedAt is { } r ? Tz(r) : null);
+    }
 
     /// <summary>The enum's JSON name when it has one (<c>male</c>, <c>PENDING</c>, <c>Ear Nose Throat</c>), else its name.</summary>
     public static string Label<T>(T value)

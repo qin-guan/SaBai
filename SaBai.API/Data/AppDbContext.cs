@@ -546,11 +546,33 @@ public class AppDbContext(DbContextOptions<AppDbContext> options)
             entity.Property(x => x.GuardiansContacted).HasConversion<string>().HasMaxLength(32);
             entity.Property(x => x.ClassOfService).HasConversion<string>().HasMaxLength(32);
             entity.Property(x => x.AmountPaidUsd).HasPrecision(10, 2);
+            entity.Property(x => x.Kind).HasConversion<string>().HasMaxLength(32);
+            entity.Property(x => x.Priority).HasConversion<string>().HasMaxLength(32);
+            entity.Property(x => x.RecommendedFacility).HasMaxLength(255);
+            entity.HasIndex(x => x.DentalConsultId);
+            entity
+                .HasOne(x => x.Visit)
+                .WithMany(x => x.Referrals)
+                .HasForeignKey(x => x.VisitId)
+                .OnDelete(DeleteBehavior.Restrict);
             entity
                 .HasOne(x => x.Consult)
                 .WithMany(x => x.Referrals)
                 .HasForeignKey(x => x.ConsultId)
                 .OnDelete(DeleteBehavior.Restrict);
+            entity
+                .HasOne(x => x.DentalConsult)
+                .WithMany(x => x.Referrals)
+                .HasForeignKey(x => x.DentalConsultId)
+                .OnDelete(DeleteBehavior.Restrict);
+            // Exactly one parent, matching the kind: a medical referral hangs off a consult, a dental one off the dental consult.
+            entity.ToTable(table =>
+                table.HasCheckConstraint(
+                    "ck_referrals_kind_parent",
+                    "(\"Kind\" = 'Medical' AND \"ConsultId\" IS NOT NULL AND \"DentalConsultId\" IS NULL) "
+                        + "OR (\"Kind\" = 'Dental' AND \"DentalConsultId\" IS NOT NULL AND \"ConsultId\" IS NULL)"
+                )
+            );
             entity
                 .HasOne(x => x.ReferredTo)
                 .WithMany(x => x.Referrals)

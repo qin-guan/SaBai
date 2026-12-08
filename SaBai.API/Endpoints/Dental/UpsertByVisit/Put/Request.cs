@@ -99,14 +99,6 @@ public sealed record Request
 
     public string? ScalingToothNumbers { get; init; }
 
-    public DentalReferralType? ReferredFor { get; init; }
-
-    public DentalReferralPriority? ReferralPriority { get; init; }
-
-    public string? ReferralNotes { get; init; }
-
-    public string? RecommendedFacility { get; init; }
-
     public string? Remarks { get; init; }
 
     /// <summary>Id of a file uploaded through <c>POST /files</c> for this patient. Null clears it.</summary>

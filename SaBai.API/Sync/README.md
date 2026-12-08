@@ -45,7 +45,7 @@ connection string in the environment, never in a committed file.
 ## What is written, and what is not
 
 Written: village codes, patients, visits, vitals (+ puberty, child vitals), eyesight, consults, diagnoses,
-referrals, referral partners and runs, dental consults (+ diagnoses and attachments), files (metadata),
+referrals (medical ones; dental ones travel on their dental row), referral partners and runs, dental consults (+ diagnoses, attachments and dental referrals), files (metadata),
 medication ingredients, brands and stock, orders (+ order items), broadcasts. Deletes are sent too.
 
 Not written:
@@ -58,6 +58,13 @@ Not written:
 
 Known differences, because the two models are not the same:
 
+- **Dental referrals.** SaBai stores them as ordinary referrals of kind Dental; upstream keeps them as four columns of the `dental`
+  row (`referred_for`, `referral_priority`, `referral_notes`, `recommended_facility`). A Dental referral is never written to `referrals`:
+  changing, adding or deleting one rewrites its dental row. The oldest referral of the dental consult fills the columns (none clears
+  them). Its text becomes the `dental_referral_reason` enum when it is one of `restorative`, `extraction`, `perio`, `other`,
+  `not referred` (ignoring case), `Dental referral` means no reason, anything else is `other` with the text in front of the notes;
+  further referrals are appended to the notes as `Also referred for: ...`; notes are cut to 255. A dental referral's state, outcome,
+  run, booth, party and money have no upstream column and stay in SaBai.
 - Patient soft delete has no upstream column: a deleted patient stays upstream.
 - Patient photos and files are objects in RustFS, upstream reads Cloudinary and its own S3; the keys are
   written (`patient_image_public_id`, `files.s3_key`) but the old app cannot load those bytes.

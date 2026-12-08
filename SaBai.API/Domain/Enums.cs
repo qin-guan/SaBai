@@ -61,6 +61,23 @@ public enum ReferralState
     None,
 }
 
+/// <summary>Where a referral comes from; decides which consult it hangs off.</summary>
+public enum ReferralKind
+{
+    /// <summary>From a doctor's consult (<c>ConsultId</c>).</summary>
+    Medical,
+
+    /// <summary>From the dental consult of a visit (<c>DentalConsultId</c>).</summary>
+    Dental,
+}
+
+public enum ReferralPriority
+{
+    Urgent,
+    Early,
+    Routine,
+}
+
 public enum GuardiansContacted
 {
     Yes,

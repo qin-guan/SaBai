@@ -39,7 +39,7 @@ public sealed class DatabaseSourceImportTests(AppFixture fixture)
     private static readonly string[] Entities =
     [
         "staff users", "village codes", "patients", "visits", "vitals", "puberty", "child vitals", "eyesight",
-        "consults", "diagnoses", "dental", "referral partners", "referral runs", "referrals", "ingredients", "brands",
+        "consults", "diagnoses", "dental", "dental referrals", "referral partners", "referral runs", "referrals", "ingredients", "brands",
         "stock", "orders", "broadcasts",
     ];
 
@@ -181,6 +181,45 @@ public sealed class DatabaseSourceImportTests(AppFixture fixture)
             NpgsqlConnection.ClearAllPools();
             await ExecuteAsync(server, $"DROP DATABASE IF EXISTS {old} WITH (FORCE)");
         }
+    }
+
+    [Test]
+    public async Task ARerun_RestoresTheUpstreamFieldsOfAnImportedDentalReferral_ButKeepsWhatStaffDidWithIt()
+    {
+        var ct = CancellationToken.None;
+        var upstream = await UpstreamConnectionStringAsync();
+        await using var images = await FakeMediaHost.StartAsync();
+        using var host = await BuildServicesAsync();
+        var bucket = await UploadUpstreamFileAsync(host.Services);
+        var first = await RunAsync(host, upstream, bucket, images.BaseUrl, ct);
+        var referralId = Ids.DentalReferral(885001);
+
+        await using (var scope = host.Services.CreateAsyncScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+            // Staff moved it on in SaBai and changed what upstream holds.
+            await db.Referrals.Where(x => x.Id == referralId).ExecuteUpdateAsync(s => s
+                .SetProperty(x => x.ReferralState, ReferralState.Completed)
+                .SetProperty(x => x.DescriptionOfService, "extraction done")
+                .SetProperty(x => x.Priority, ReferralPriority.Routine)
+                .SetProperty(x => x.ReferredFor, "Edited in SaBai"), ct);
+        }
+
+        var rerun = await RunAsync(host, upstream, bucket, images.BaseUrl, ct);
+        var again = await RunAsync(host, upstream, bucket, images.BaseUrl, ct);
+
+        await using var check = host.Services.CreateAsyncScope();
+        var read = check.ServiceProvider.GetRequiredService<AppDbContext>();
+        var referral = await read.Referrals.SingleAsync(x => x.Id == referralId, ct);
+        await Assert.That(first.Data["dental referrals"].Fetched).IsEqualTo(1);
+        await Assert.That(rerun.Data["dental referrals"].Updated).IsEqualTo(1);
+        await Assert.That(again.Data["dental referrals"].Created + again.Data["dental referrals"].Updated).IsEqualTo(0);
+        await Assert.That(referral.ReferredFor).IsEqualTo("Extraction");
+        await Assert.That(referral.Priority).IsEqualTo(ReferralPriority.Urgent);
+        await Assert.That(referral.ReferralState).IsEqualTo(ReferralState.Completed);
+        await Assert.That(referral.DescriptionOfService).IsEqualTo("extraction done");
+        // Exactly one referral per dental consult, however often it is imported.
+        await Assert.That(await read.Referrals.CountAsync(x => x.DentalConsultId == Ids.Dental(885001), ct)).IsEqualTo(1);
     }
 
     [Test]
@@ -677,18 +716,25 @@ public sealed class DatabaseSourceImportTests(AppFixture fixture)
         await Assert.That(dental.FluorideOperator).IsEqualTo("Dr Bopha");
         await Assert.That(dental.SdfDone).IsEqualTo(false);
         await Assert.That(dental.ChiefComplaint).IsEqualTo("toothache");
-        await Assert.That(dental.ReferredFor).IsEqualTo(DentalReferralType.Extraction);
-        await Assert.That(dental.ReferralPriority).IsEqualTo(DentalReferralPriority.Urgent);
-        await Assert.That(dental.ReferralNotes).IsEqualTo("upper left molar");
-        await Assert.That(dental.RecommendedFacility).IsEqualTo("Database Dental Clinic");
+        // The referral columns became a Dental-kind referral of the consult, with an id derived from the dental id.
+        var dentalReferral = await db.Referrals.SingleAsync(x => x.DentalConsultId == dental.Id);
+        await Assert.That(dentalReferral.Id).IsEqualTo(Ids.DentalReferral(885001));
+        await Assert.That(dentalReferral.Kind).IsEqualTo(ReferralKind.Dental);
+        await Assert.That(dentalReferral.VisitId).IsEqualTo(Ids.Visit(820001));
+        await Assert.That(dentalReferral.ConsultId).IsNull();
+        await Assert.That(dentalReferral.ReferredFor).IsEqualTo("Extraction");
+        await Assert.That(dentalReferral.Priority).IsEqualTo(ReferralPriority.Urgent);
+        await Assert.That(dentalReferral.ReferralNotes).IsEqualTo("upper left molar");
+        await Assert.That(dentalReferral.RecommendedFacility).IsEqualTo("Database Dental Clinic");
+        await Assert.That(dentalReferral.CreatedAt).IsEqualTo(DateTimeOffset.Parse("2025-07-01T02:30:00Z"));
         await Assert.That(dental.RecordedAt).IsEqualTo(DateTimeOffset.Parse("2025-07-01T02:30:00Z"));
         // Mouth photo -> the copied file; attachment -> a DentalAttachment on the copied file.
         await Assert.That(dental.ImageFileId).IsEqualTo(Ids.File(899001));
         await Assert.That(dental.Attachments.Select(x => x.FileId)).IsEquivalentTo(new[] { Ids.File(899003) });
         await Assert.That(dental.Attachments.Single().Id).IsEqualTo(Ids.DentalAttachment(820001, 899003));
         var second = await db.DentalConsults.Include(x => x.Attachments).SingleAsync(x => x.Id == Ids.Dental(885002));
-        await Assert.That(second.ReferredFor).IsEqualTo(DentalReferralType.NotReferred);
-        await Assert.That(second.ReferralPriority).IsEqualTo(DentalReferralPriority.Routine);
+        // 'not referred' with no notes and no facility records no referral (a priority alone does not make one).
+        await Assert.That(await db.Referrals.AnyAsync(x => x.DentalConsultId == second.Id)).IsFalse();
         // Its "mouth photo" is a file deleted upstream: not linked. The attachment to it is (SaBai hides deleted files).
         await Assert.That(second.ImageFileId).IsNull();
         await Assert.That(second.Attachments.Select(x => x.FileId)).IsEquivalentTo(new[] { Ids.File(899002) });
@@ -707,7 +753,11 @@ public sealed class DatabaseSourceImportTests(AppFixture fixture)
         await Assert.That(afternoon.IsAcceptingNewReferrals).IsFalse();
 
         var referral = await db.Referrals.SingleAsync(x => x.Id == Ids.Referral(880001));
+        await Assert.That(referral.Kind).IsEqualTo(ReferralKind.Medical);
         await Assert.That(referral.ConsultId).IsEqualTo(Ids.Consult(860002));
+        await Assert.That(referral.VisitId).IsEqualTo(Ids.Visit(820002));
+        await Assert.That(referral.DentalConsultId).IsNull();
+        await Assert.That(referral.Priority).IsNull();
         await Assert.That(referral.ReferralState).IsEqualTo(ReferralState.Seen);
         await Assert.That(referral.ReferralSummary).IsEqualTo("Blurry vision, eye clinic");
         await Assert.That(referral.ReferredToId).IsEqualTo(partner.Id);

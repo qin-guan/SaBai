@@ -27,6 +27,11 @@ public sealed class Endpoint(AppDbContext db) : Endpoint<Request>
             throw new ConflictException("A consult still references this visit.");
         }
 
+        if (await db.Referrals.AnyAsync(x => x.VisitId == visit.Id, ct))
+        {
+            throw new ConflictException("A referral still references this visit.");
+        }
+
         db.Visits.Remove(visit);
         await db.SaveChangesAsync(ct);
         await Send.NoContentAsync(ct);

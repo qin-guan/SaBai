@@ -115,6 +115,8 @@ public sealed class DataImporter(IServiceProvider services, ImportReport report,
 
         // Upstream keeps the referral summary on the referrals only; SaBai also keeps it on the consult.
         var referralsByConsult = up.Referrals.ToLookup(x => x.ConsultId);
+        // Upstream's referral row only has its consult; SaBai also keeps the consult's visit on the referral.
+        var visitOfConsult = up.Consults.ToDictionary(x => x.Id, x => x.VisitId);
         await StageAsync("consults", up.Consults, x => x.Id.ToString(), x => Ids.Consult(x.Id), (AppDbContext db, UpConsult x, Consult? consult) =>
         {
             Require(Ids.Visit(x.VisitId), "visit", x.VisitId);
@@ -184,7 +186,10 @@ public sealed class DataImporter(IServiceProvider services, ImportReport report,
             }
 
             UpstreamMapper.Apply(x, referral, new UpstreamMapper.ReferralLinks(
-                partner, run, Member(x.MemberInChargeId), Member(x.MemberOnRunId), Member(x.MemberWhoPaidId)));
+                partner, run, Member(x.MemberInChargeId), Member(x.MemberOnRunId), Member(x.MemberWhoPaidId),
+                Ids.Visit(visitOfConsult.TryGetValue(x.ConsultId, out var consultVisit)
+                    ? consultVisit
+                    : throw new MappingException($"its consult {x.ConsultId} was not imported"))));
             return Track(db, referral, isNew);
         }, ct);
         if (missingPartner.Count > 0)
@@ -371,6 +376,18 @@ public sealed class DataImporter(IServiceProvider services, ImportReport report,
             consult ??= new DentalConsult { Id = Ids.Dental(x.Id) };
             UpstreamMapper.Apply(x, consult, visitDates.TryGetValue(visitId, out var date) ? date : (DateTimeOffset?)null);
             return Track(db, consult, isNew);
+        }, ct);
+
+        // The referral columns of each dental row that records one become a Dental-kind referral, with an id
+        // derived from the dental id so a re-run updates it. Superseded rows are not imported, so neither are theirs.
+        var referralRows = rows.Where(x => !superseded.ContainsKey(x.Id) && x.VisitId is not null && UpstreamMapper.HasDentalReferral(x)).ToList();
+        await StageAsync("dental referrals", referralRows, x => x.Id.ToString(), x => Ids.DentalReferral(x.Id), (AppDbContext db, UpDental x, Referral? referral) =>
+        {
+            Require(Ids.Dental(x.Id), "dental consult", x.Id);
+            var isNew = referral is null;
+            referral ??= new Referral { Id = Ids.DentalReferral(x.Id), ReferredFor = "" };
+            UpstreamMapper.ApplyDentalReferral(x, referral, visitDates.TryGetValue(x.VisitId!.Value, out var date) ? date : null);
+            return Track(db, referral, isNew);
         }, ct);
 
         var images = rows.Count(x => !string.IsNullOrWhiteSpace(x.Image));

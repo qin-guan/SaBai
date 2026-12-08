@@ -104,6 +104,10 @@ public sealed class SyncOutboxInterceptor(SyncSignal signal, TimeProvider clock,
                 // Rows that upstream stores inside another row's tables: a change to one rewrites the owner.
                 OrderAllocation allocation => (nameof(Order), allocation.OrderId, false),
                 DentalAttachment attachment => (nameof(DentalConsult), attachment.DentalConsultId, false),
+                // A dental referral lives in the referral columns of its dental row, so a change to it
+                // (even a delete) rewrites that row rather than writing a row of its own.
+                Referral { Kind: ReferralKind.Dental } dental when dental.DentalConsultId is { } dentalId =>
+                    (nameof(DentalConsult), dentalId, false),
                 var other when UpstreamTables.IsSynced(other.GetType()) =>
                     (other.GetType().Name, (Guid)entry.Property("Id").CurrentValue!, deleted),
                 _ => null,

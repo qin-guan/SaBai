@@ -32,6 +32,9 @@ public sealed class Visit : ITrackedEntity
     public DentalConsult? DentalConsult { get; set; }
 
     public ICollection<Consult> Consults { get; set; } = [];
+
+    /// <summary>Every referral made at this visit, medical and dental.</summary>
+    public ICollection<Referral> Referrals { get; set; } = [];
 }
 
 /// <summary>Rules for <see cref="Visit.RegistrationRemarks"/>.</summary>

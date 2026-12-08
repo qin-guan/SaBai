@@ -107,6 +107,10 @@ public sealed class Endpoint(AppDbContext db) : Endpoint<Request, Response>
             await TagSync.SyncPatientTagsAsync(db, patient, req.Tags, ct);
         }
 
+        // Registration fields go on the earliest visit in the same SaveChanges as the patient, so an edit
+        // is all or nothing and the If-Unmodified-Since check covers every record it changes.
+        await RegistrationFields.ApplyAsync(db, patient, req, ct);
+
         await db.SaveChangesAsync(ct);
         await Send.OkAsync(await LoadAsync(patient.Id, ct), ct);
     }
@@ -147,6 +151,7 @@ public sealed class Endpoint(AppDbContext db) : Endpoint<Request, Response>
             .Select(x => new { x.Id, x.Date })
             .FirstOrDefaultAsync(ct);
         var tags = await TagSync.LoadPatientTagsAsync(db, row.Id, ct);
+        var screening = await RegistrationFields.LoadAsync(db, row.Id, ct);
 
         return new Response(
             row.Id,
@@ -168,7 +173,18 @@ public sealed class Endpoint(AppDbContext db) : Endpoint<Request, Response>
             lastVisit?.Id,
             row.PhotoStoredFileName != null,
             row.LatestFaceId != null,
-            tags
+            tags,
+            screening.RegistrationRemarks,
+            screening.Scoliosis,
+            screening.Pallor,
+            screening.VoiceChange,
+            screening.VoiceChangeAge,
+            screening.Pubarche,
+            screening.PubarcheAge,
+            screening.Menarche,
+            screening.MenarcheAge,
+            screening.Thelarche,
+            screening.ThelarcheAge
         );
     }
 }

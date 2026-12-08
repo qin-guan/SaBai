@@ -1,9 +1,10 @@
 <script setup lang="ts">
-import { PhCaretDown, PhCaretRight, PhScan } from '@phosphor-icons/vue'
+import { PhCaretRight, PhScan } from '@phosphor-icons/vue'
 import { useIntervalFn } from '@vueuse/core'
 import type { PatientJourneyStatus, StationKey } from '~/utils/journey'
 import type { TagMatchMode } from '~/utils/patient'
 import type { StationThroughput } from '~/utils/waitTime'
+import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 
 /**
@@ -276,22 +277,15 @@ const timeOf = (date: string) => timeFormat.format(new Date(date))
 const dateOf = (date: string) => (isRecentVisit(date, now.value) ? timeOf(date) : dayFormat.format(new Date(date)))
 
 /*
- * Rows show only what a station needs to pick the next patient: name, ID,
- * age/sex, allergy and the journey. Arrival time, time in clinic and tags are
- * one tap away: per row, or for every row with "Show details" (remembered on
- * this device).
+ * A row has two targets only: the row itself (opens the patient) and the
+ * journey steps. Arrival time, time in clinic and tags are plain text in the
+ * row; tags are filtered from the bar above, not from each row.
  */
-const { open: showAllDetails, toggle: toggleAllDetails } = usePersistedToggle('patient-list-details', false)
-const expandedRows = ref(new Set<string>())
-function toggleRow(id: string) {
-  const next = new Set(expandedRows.value)
-  if (next.has(id))
-    next.delete(id)
-  else
-    next.add(id)
-  expandedRows.value = next
+const MAX_ROW_TAGS = 3
+const rowTags = (tags: readonly string[] | null | undefined) => {
+  const all = tags ?? []
+  return { shown: all.slice(0, MAX_ROW_TAGS), hidden: all.slice(MAX_ROW_TAGS) }
 }
-const rowExpanded = (id: string) => showAllDetails.value || expandedRows.value.has(id)
 
 /** Time in clinic so far ("42 min", "1 h 05"), for visits within the last 24 hours. */
 function waited(date: string | null) {
@@ -303,8 +297,8 @@ function waited(date: string | null) {
 
 /*
  * One grid for the heading and every row, so columns line up:
- *   phone   photo | patient (meta below) | details ›     journey on its own line
- *   tablet+ photo | patient (meta below) | journey | details ›
+ *   phone   photo | patient (meta below) | ›     journey on its own line
+ *   tablet+ photo | patient (meta below) | journey | ›
  */
 const gridCols = 'md:grid-cols-[2.5rem_minmax(0,1fr)_minmax(16rem,24rem)_auto]'
 </script>
@@ -376,15 +370,6 @@ const gridCols = 'md:grid-cols-[2.5rem_minmax(0,1fr)_minmax(16rem,24rem)_auto]'
         >
           Clear filters
         </Button>
-        <Button
-          variant="outline"
-          size="sm"
-          :aria-pressed="showAllDetails"
-          :class="showAllDetails && 'bg-accent text-accent-foreground'"
-          @click="toggleAllDetails"
-        >
-          {{ showAllDetails ? 'Hide details' : 'Show details' }}
-        </Button>
       </div>
     </div>
 
@@ -409,7 +394,7 @@ const gridCols = 'md:grid-cols-[2.5rem_minmax(0,1fr)_minmax(16rem,24rem)_auto]'
           <span />
           <span>Patient</span>
           <span>Journey</span>
-          <span class="sr-only">Details</span>
+          <span />
         </div>
 
         <div v-if="section.rows.length === 0" class="flex flex-col items-center gap-2 px-3 py-10 text-center">
@@ -434,7 +419,7 @@ const gridCols = 'md:grid-cols-[2.5rem_minmax(0,1fr)_minmax(16rem,24rem)_auto]'
           <li v-for="patient in section.rows" :key="patient.id">
             <!--
               The whole row opens the patient (the name's link stretches over
-              it); the details toggle, tag badges and journey tiles sit above that (z-[1]).
+              it); only the journey steps sit above that (z-[1]).
             -->
             <div
               class="group relative grid grid-cols-[2.5rem_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2 px-3 py-2.5 hover:bg-accent/60 has-[a.row-link:focus-visible]:bg-accent"
@@ -458,27 +443,21 @@ const gridCols = 'md:grid-cols-[2.5rem_minmax(0,1fr)_minmax(16rem,24rem)_auto]'
                 <p class="flex flex-wrap items-center gap-x-2 text-xs text-muted-foreground">
                   <PatientCode :village-code="patient.villageCode" :village-color-hex="patient.villageColorHex" :id="patient.id" :display-id="patient.displayId" />
                   <span>{{ calculateAge(patient.dateOfBirth) }} y <span class="capitalize">{{ patient.gender }}</span></span>
-                </p>
-                <div
-                  v-if="rowExpanded(patient.id)"
-                  :id="`patient-details-${section.key}-${patient.id}`"
-                  class="relative z-[1] mt-1.5 flex flex-col gap-1.5 text-xs"
-                >
-                  <p class="tabular-nums">
-                    <template v-if="patient.lastVisitDate">
-                      <span class="text-muted-foreground">{{ section.arrivedLabel }}</span>
-                      {{ dateOf(patient.lastVisitDate) }}<template v-if="waited(patient.lastVisitDate)">
-                        <span class="text-muted-foreground"> · in clinic for</span> {{ waited(patient.lastVisitDate) }}
-                      </template>
+                  <span v-if="patient.lastVisitDate" class="tabular-nums">
+                    {{ section.arrivedLabel }} <span class="text-foreground">{{ dateOf(patient.lastVisitDate) }}</span><template v-if="waited(patient.lastVisitDate)">
+                      · in clinic <span class="text-foreground">{{ waited(patient.lastVisitDate) }}</span>
                     </template>
-                    <span v-else class="text-muted-foreground">No visit yet</span>
-                  </p>
-                  <PatientTagBadges
-                    v-if="patient.tags?.length"
-                    v-model:selected-tags="selectedTags"
-                    :tags="patient.tags"
-                  />
-                </div>
+                  </span>
+                </p>
+                <p v-if="patient.tags?.length" class="mt-1 flex flex-wrap items-center gap-1 text-xs text-muted-foreground">
+                  <span class="sr-only">Tags:</span>
+                  <Badge v-for="tag in rowTags(patient.tags).shown" :key="tag" variant="secondary" class="max-w-full min-w-0">
+                    <span class="truncate">{{ tag }}</span>
+                  </Badge>
+                  <span v-if="rowTags(patient.tags).hidden.length" :title="rowTags(patient.tags).hidden.join(', ')">
+                    +{{ rowTags(patient.tags).hidden.length }}<span class="sr-only"> more: {{ rowTags(patient.tags).hidden.join(', ') }}</span>
+                  </span>
+                </p>
               </div>
 
               <div class="relative z-[1] col-span-3 min-w-0 md:col-span-1 md:col-start-3 md:row-start-1">
@@ -493,22 +472,7 @@ const gridCols = 'md:grid-cols-[2.5rem_minmax(0,1fr)_minmax(16rem,24rem)_auto]'
                 <span v-else class="text-xs text-muted-foreground">No visit yet</span>
               </div>
 
-              <div class="col-start-3 row-start-1 flex items-center gap-1 md:col-start-4">
-                <Button
-                  v-if="!showAllDetails"
-                  variant="ghost"
-                  size="icon-sm"
-                  class="relative z-[1] text-muted-foreground hover:text-foreground"
-                  :aria-expanded="rowExpanded(patient.id)"
-                  :aria-controls="`patient-details-${section.key}-${patient.id}`"
-                  :aria-label="`${rowExpanded(patient.id) ? 'Hide' : 'Show'} details for ${patient.name}`"
-                  :title="rowExpanded(patient.id) ? 'Hide details' : 'Arrival time and tags'"
-                  @click="toggleRow(patient.id)"
-                >
-                  <PhCaretDown class="transition-transform motion-reduce:transition-none" :class="rowExpanded(patient.id) && 'rotate-180'" aria-hidden="true" />
-                </Button>
-                <PhCaretRight class="size-5 text-muted-foreground group-hover:text-primary" aria-hidden="true" />
-              </div>
+              <PhCaretRight class="col-start-3 row-start-1 size-5 text-muted-foreground group-hover:text-primary md:col-start-4" aria-hidden="true" />
             </div>
           </li>
         </ul>

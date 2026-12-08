@@ -438,6 +438,48 @@ public sealed class UpstreamSession(AppDbContext db, NpgsqlConnection connection
         }
     }
 
+    // ---- Upstream's schema -------------------------------------------------------------------
+
+    private readonly Dictionary<(string Table, string Column), bool> _columns = [];
+
+    /// <summary>Whether upstream's table has the column (for changes newer upstream migrations made).</summary>
+    public async Task<bool> HasColumnAsync(string table, string column)
+    {
+        if (!_columns.TryGetValue((table, column), out var exists))
+        {
+            exists =
+                await ScalarAsync(
+                    "SELECT 1 FROM information_schema.columns WHERE table_schema = 'public' AND table_name = @t AND column_name = @c",
+                    ("t", table),
+                    ("c", column)
+                ) is not null;
+            _columns[(table, column)] = exists;
+        }
+
+        return exists;
+    }
+
+    /// <summary>The upstream key of a SaBai row if upstream already has it; never writes.</summary>
+    public async Task<string?> ExistingKeyAsync(string table, Guid local) =>
+        _keys.TryGetValue((table, local), out var key) ? key : await FindKeyAsync(table, local);
+
+    /// <summary>Whether a query returns a row.</summary>
+    public async Task<bool> ExistsAsync(string sql, params (string Name, object? Value)[] parameters) =>
+        await ScalarAsync(sql, parameters) is not null;
+
+    /// <summary>Updates the given columns of the rows of <paramref name="table"/> that <paramref name="where"/> selects.</summary>
+    public async Task<int> UpdateWhereAsync(string table, UpRow row, string where, params (string Name, object? Value)[] parameters)
+    {
+        var columns = row.Keys.ToList();
+        var sets = string.Join(
+            ", ",
+            columns.Select((c, i) => row[c].Cast is { } cast ? $"\"{c}\" = CAST(@u{i} AS {cast})" : $"\"{c}\" = @u{i}")
+        );
+        var all = new List<(string, object?)>(parameters);
+        all.AddRange(columns.Select((c, i) => ($"u{i}", row[c].Value)));
+        return await ExecuteAsync($"UPDATE public.\"{table}\" SET {sets} WHERE {where}", [.. all]);
+    }
+
     // ---- SQL ---------------------------------------------------------------------------------
 
     public async Task<int> ExecuteAsync(string sql, params (string Name, object? Value)[] parameters)

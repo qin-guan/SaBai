@@ -12,8 +12,9 @@ namespace SaBai.Tests.Sync;
 
 /// <summary>
 /// The write-back of dental referrals. Upstream keeps a dental referral as four columns of its <c>dental</c> row,
-/// so the writer maps the oldest Dental-kind referral of a dental consult onto them and a Dental-kind referral
-/// never gets a row of its own in <c>referrals</c>. These tests run the real writer (<see cref="UpstreamSession"/>) against a
+/// so the writer maps the oldest Dental-kind referral of a dental consult onto them and never writes a Dental-kind
+/// referral to <c>referrals</c> itself; since upstream's migration 0046 a trigger there makes that row from the
+/// columns, and the writer adds the referral's workflow (state, booth, party, money) to it. These tests run the real writer (<see cref="UpstreamSession"/>) against a
 /// database built from upstream's schema, and the real outbox interceptor against the test database; every
 /// assertion is about the rows each test made.
 /// </summary>
@@ -111,25 +112,80 @@ public sealed class DentalReferralSyncTests(AppFixture fixture)
     }
 
     [Test]
-    public async Task Writer_RewritingAfterTheReferralIsDeleted_ClearsTheColumns()
+    public async Task Writer_RewritingAfterAnIssuedReferralIsDeleted_LeavesItUpstream_WhichRefusesToTakeItBack()
     {
+        // Upstream's migration 0046: once its trigger has made a referrals row for the dental row, the dental row
+        // cannot go back to no referral. The writer leaves the columns as they are instead of failing every retry.
         var world = await SetupAsync();
         var referralId = await world.ReferAsync("Extraction", "Urgent", "molar", "Clinic");
         var written = await world.WriteDentalAsync();
 
+        await world.DeleteReferralAsync(referralId);
+        var rewritten = await world.WriteDentalAsync();
+
+        await Assert.That(written.ReferredFor).IsEqualTo("extraction");
+        await Assert.That(rewritten.ReferredFor).IsEqualTo("extraction");
+        await Assert.That(rewritten.Notes).IsEqualTo("molar");
+        await Assert.That(await world.IssuedReferralAsync()).IsNotNull();
+    }
+
+    [Test]
+    public async Task Writer_RewritingAfterAReferralUpstreamNeverIssuedIsDeleted_ClearsTheColumns()
+    {
+        // A referral with no reason makes no referrals row upstream (its trigger needs one), so it can be cleared.
+        var world = await SetupAsync();
+        var referralId = await world.ReferAsync(DentalReferralReason.NoReason, null, "call the clinic", "Clinic");
+        var written = await world.WriteDentalAsync();
+
+        await world.DeleteReferralAsync(referralId);
+        var cleared = await world.WriteDentalAsync();
+
+        await Assert.That(written.Notes).IsEqualTo("call the clinic");
+        await Assert.That(await world.IssuedReferralAsync()).IsNull();
+        await Assert.That(cleared.ReferredFor).IsNull();
+        await Assert.That(cleared.Notes).IsNull();
+        await Assert.That(cleared.Facility).IsNull();
+    }
+
+    [Test]
+    public async Task Writer_TheReferralsWorkflow_GoesOntoTheReferralsRowUpstreamsTriggerMade()
+    {
+        var world = await SetupAsync();
+        var referralId = await world.ReferAsync("Extraction", "Urgent", "molar", "Clinic");
         await using (var db = world.Db())
         {
-            db.Referrals.Remove(await db.Referrals.SingleAsync(x => x.Id == referralId));
+            var referral = await db.Referrals.SingleAsync(x => x.Id == referralId);
+            referral.ReferralState = ReferralState.Seen;
+            referral.RemarksAtBooth = $"booth {world.Suffix}";
+            referral.FollowUp = true;
             await db.SaveChangesAsync();
         }
 
-        var cleared = await world.WriteDentalAsync();
+        await world.WriteDentalAsync();
+        var issued = await world.IssuedReferralAsync();
 
-        await Assert.That(written.ReferredFor).IsEqualTo("extraction");
-        await Assert.That(cleared.ReferredFor).IsNull();
-        await Assert.That(cleared.Priority).IsNull();
-        await Assert.That(cleared.Notes).IsNull();
-        await Assert.That(cleared.Facility).IsNull();
+        // What it is for, its summary and notes are the trigger's (from the dental columns); the rest is SaBai's.
+        await Assert.That(issued).IsNotNull();
+        await Assert.That(issued!.ReferredFor).IsEqualTo("Dental");
+        await Assert.That(issued.Summary).IsEqualTo("extraction · urgent");
+        await Assert.That(issued.State).IsEqualTo("Seen");
+        await Assert.That(issued.RemarksAtBooth).IsEqualTo($"booth {world.Suffix}");
+        await Assert.That(issued.FollowUp).IsTrue();
+    }
+
+    [Test]
+    public async Task Writer_DeletingADentalRecordWithAnIssuedReferral_RemovesTheReferralRowFirst()
+    {
+        var world = await SetupAsync();
+        await world.ReferAsync("Perio", null, null, null);
+        await world.WriteDentalAsync();
+        var key = await world.DentalKeyAsync();
+        var issuedBefore = await world.IssuedReferralAsync(key);
+
+        await world.DeleteUpstreamDentalAsync();
+
+        await Assert.That(issuedBefore).IsNotNull();
+        await Assert.That(await world.IssuedReferralAsync(key)).IsNull();
     }
 
     [Test]
@@ -266,6 +322,8 @@ public sealed class DentalReferralSyncTests(AppFixture fixture)
 
     private sealed record DentalRow(string? ReferredFor, string? Priority, string? Notes, string? Facility);
 
+    private sealed record IssuedRow(string ReferredFor, string? Summary, string State, string? RemarksAtBooth, bool FollowUp);
+
     private sealed class World(HttpClient client, Guid patientId, Guid visitId, Guid dentalConsultId, string saBaiConnection, Func<Task<string>> upstreamConnection)
     {
         public HttpClient Client { get; } = client;
@@ -328,6 +386,53 @@ public sealed class DentalReferralSyncTests(AppFixture fixture)
                 reader.IsDBNull(2) ? null : reader.GetString(2),
                 reader.IsDBNull(3) ? null : reader.GetString(3)
             );
+        }
+
+        public async Task DeleteReferralAsync(Guid referralId)
+        {
+            await using var db = Db();
+            db.Referrals.Remove(await db.Referrals.SingleAsync(x => x.Id == referralId));
+            await db.SaveChangesAsync();
+        }
+
+        /// <summary>Deletes this world's dental row upstream the way the sync worker does after a delete here.</summary>
+        public async Task DeleteUpstreamDentalAsync()
+        {
+            await using var db = Db();
+            await using var upstream = new NpgsqlConnection(await upstreamConnection());
+            await upstream.OpenAsync();
+            await using var transaction = await upstream.BeginTransactionAsync();
+            await new UpstreamSession(db, upstream, transaction).DeleteAsync(UpstreamTables.ByEntityType[nameof(DentalConsult)], DentalConsultId);
+            await transaction.CommitAsync();
+        }
+
+        /// <summary>The referrals row upstream's trigger (migration 0046) made for this world's dental row, if any.</summary>
+        public async Task<string> DentalKeyAsync()
+        {
+            await using var db = Db();
+            return await db.Set<SyncIdMap>().Where(x => x.UpstreamTable == "dental" && x.LocalId == DentalConsultId).Select(x => x.UpstreamId).SingleAsync();
+        }
+
+        public async Task<IssuedRow?> IssuedReferralAsync(string? dentalKey = null)
+        {
+            var key = dentalKey ?? await DentalKeyAsync();
+            await using var upstream = new NpgsqlConnection(await upstreamConnection());
+            await upstream.OpenAsync();
+            await using var command = new NpgsqlCommand(
+                "SELECT referred_for, referral_summary, referral_state::text, remarks_at_booth, follow_up FROM referrals WHERE dental_id = @d",
+                upstream
+            );
+            command.Parameters.AddWithValue("d", int.Parse(key));
+            await using var reader = await command.ExecuteReaderAsync();
+            return await reader.ReadAsync()
+                ? new IssuedRow(
+                    reader.GetString(0),
+                    reader.IsDBNull(1) ? null : reader.GetString(1),
+                    reader.GetString(2),
+                    reader.IsDBNull(3) ? null : reader.GetString(3),
+                    reader.GetBoolean(4)
+                )
+                : null;
         }
 
         public async Task<int> UpstreamCountAsync(string table, string _)

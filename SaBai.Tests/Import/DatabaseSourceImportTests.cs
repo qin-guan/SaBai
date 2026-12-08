@@ -253,6 +253,13 @@ public sealed class DatabaseSourceImportTests(AppFixture fixture)
                   (880007, 'Perio', 'New', NULL, NULL, '2025-07-02 05:00:00')
                 """);
 
+            // A fresh import: no referral made earlier from the dental columns (another test's import leaves them).
+            await using (var cleanup = host.Services.CreateAsyncScope())
+            {
+                Guid[] columnMade = [Ids.DentalReferral(885001), Ids.DentalReferral(885002)];
+                await cleanup.ServiceProvider.GetRequiredService<AppDbContext>().Referrals.Where(x => columnMade.Contains(x.Id)).ExecuteDeleteAsync(ct);
+            }
+
             using var source = new DatabaseUpstreamSource(database);
             var report = new ImportReport();
             await new DataImporter(host.Services, report, dryRun: false, _ => { }).RunAsync(await source.FetchSnapshotAsync(_ => { }, ct), ct);
@@ -286,6 +293,78 @@ public sealed class DatabaseSourceImportTests(AppFixture fixture)
             await using (var scope = host.Services.CreateAsyncScope())
             {
                 await scope.ServiceProvider.GetRequiredService<AppDbContext>().Referrals.Where(x => added.Contains(x.Id)).ExecuteDeleteAsync(ct);
+            }
+
+            NpgsqlConnection.ClearAllPools();
+            await ExecuteAsync(server, $"DROP DATABASE IF EXISTS {variant} WITH (FORCE)");
+        }
+    }
+
+    [Test]
+    public async Task AnUpstreamAtMigration0046_ItsDentalReferralRowsImport_WithoutDuplicatingOnesImportedFromTheColumns()
+    {
+        const string variant = "sabai_import_upstream_0046_fixture";
+        var ct = CancellationToken.None;
+        var upstream = await UpstreamConnectionStringAsync();
+        var server = new NpgsqlConnectionStringBuilder(upstream) { Database = "postgres" }.ConnectionString;
+        await ExecuteAsync(server, $"DROP DATABASE IF EXISTS {variant} WITH (FORCE)");
+        await ExecuteAsync(server, $"CREATE DATABASE {variant}");
+        var database = new NpgsqlConnectionStringBuilder(server) { Database = variant }.ConnectionString;
+        using var host = await BuildServicesAsync();
+        var fromColumns = Ids.DentalReferral(885001);
+        try
+        {
+            // First the plain fixture (before 0046): dental 885001's referral comes from its columns. Staff work on it.
+            using (var before = new DatabaseUpstreamSource(upstream))
+            {
+                await new DataImporter(host.Services, new ImportReport(), dryRun: false, _ => { }).RunAsync(await before.FetchSnapshotAsync(_ => { }, ct), ct);
+            }
+
+            await using (var scope = host.Services.CreateAsyncScope())
+            {
+                await scope.ServiceProvider.GetRequiredService<AppDbContext>().Referrals.Where(x => x.Id == fromColumns)
+                    .ExecuteUpdateAsync(x => x.SetProperty(r => r.RemarksAtBooth, "Entered in SaBai"), ct);
+            }
+
+            // Then the same data after upstream's migration 0046: its backfill makes a referrals row for 885001; a
+            // referral made afterwards (885002) gets its row from the trigger. Plus a diagnosis with blank details.
+            foreach (var fixtureFile in new[] { "upstream-database-schema.sql", "upstream-database-seed.sql", "upstream-database-dental-referrals.sql" })
+            {
+                await ExecuteAsync(database, await File.ReadAllTextAsync(Path.Combine(AppContext.BaseDirectory, "Import", "Fixtures", fixtureFile)));
+            }
+
+            await ExecuteAsync(database, "UPDATE dental SET referred_for = 'perio', referral_notes = 'gums' WHERE id = 885002");
+            await ExecuteAsync(database, "INSERT INTO diagnosis (id, details, category, consult_id) VALUES (870099, '', 'Respiratory', 860001)");
+
+            using var source = new DatabaseUpstreamSource(database);
+            var report = new ImportReport();
+            await new DataImporter(host.Services, report, dryRun: false, _ => { }).RunAsync(await source.FetchSnapshotAsync(_ => { }, ct), ct);
+
+            await Assert.That(report.Failures.Where(x => x.Entity is "referrals" or "diagnoses").Select(x => $"{x.Entity} {x.Key}: {x.Reason}").ToArray()).IsEmpty();
+            await Assert.That(report.Notes.Any(x => x.Contains("now updated from upstream's referrals rows"))).IsTrue();
+            await using var check = host.Services.CreateAsyncScope();
+            var db = check.ServiceProvider.GetRequiredService<AppDbContext>();
+            var first = await db.Referrals.Where(x => x.DentalConsultId == Ids.Dental(885001)).ToListAsync(ct);
+            await Assert.That(first.Select(x => x.Id).ToArray()).IsEquivalentTo(new[] { fromColumns });
+            await Assert.That(first[0].RemarksAtBooth).IsEqualTo("Entered in SaBai");
+            await Assert.That(first[0].ReferredFor).IsEqualTo(DentalReferralReason.FromUpstream("extraction"));
+            var second = await db.Referrals.SingleAsync(x => x.DentalConsultId == Ids.Dental(885002), ct);
+            await Assert.That(second.Kind).IsEqualTo(ReferralKind.Dental);
+            // Upstream's trigger writes "Dental" and "perio · routine"; the reason comes from the dental row instead.
+            await Assert.That(second.ReferredFor).IsEqualTo(DentalReferralReason.FromUpstream("perio"));
+            await Assert.That(second.ReferralSummary).IsNull();
+            await Assert.That(second.ReferralNotes).IsEqualTo("gums");
+            await Assert.That(second.Priority).IsEqualTo(ReferralPriority.Routine);
+            await Assert.That((await db.Diagnoses.SingleAsync(x => x.Id == Ids.Diagnosis(870099), ct)).Details).IsEqualTo("NIL");
+        }
+        finally
+        {
+            await using (var scope = host.Services.CreateAsyncScope())
+            {
+                var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+                await db.Referrals.Where(x => x.DentalConsultId == Ids.Dental(885002)).ExecuteDeleteAsync(ct);
+                await db.Referrals.Where(x => x.Id == fromColumns).ExecuteUpdateAsync(x => x.SetProperty(r => r.RemarksAtBooth, (string?)null), ct);
+                await db.Diagnoses.Where(x => x.Id == Ids.Diagnosis(870099)).ExecuteDeleteAsync(ct);
             }
 
             NpgsqlConnection.ClearAllPools();

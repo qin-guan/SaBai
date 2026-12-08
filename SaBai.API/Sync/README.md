@@ -59,7 +59,7 @@ Not written:
 
 ### Audit: every SaBai field that has an upstream counterpart
 
-Audited against upstream `main` (`225e3341`, migrations up to 0043; eyesight after-glasses from `2ff7c48e`, migration 0044). "Before" is what the writer did before the audit pass, "Now"
+Audited against upstream `main` (`225e3341`, migrations up to 0043; eyesight after-glasses from `2ff7c48e`, migration 0044; brushing frequency, dental referral rows and low-vision checks from `30da2ecf`, migrations 0045 to 0047). The writer targets upstream at 0047. "Before" is what the writer did before the audit pass, "Now"
 what it does. Fields not listed have no upstream column (the list of those is under the table).
 
 | SaBai entity.field | Upstream table.column | Before | Now |
@@ -71,7 +71,7 @@ what it does. Fields not listed have no upstream column (the list of those is un
 | Patient: IsDeleted, DeletedAt | none | not written | **skipped**: upstream has no soft delete, see below |
 | Visit: Date, PatientId, VillageCodeId | `visits`: date, patient_id, village_code_id | written | written |
 | Visit: RegistrationRemarks | `visits.registration_remarks` (0043) | **missing** | written (trimmed text; blank clears it) |
-| Visit delete (SaBai cascades to vitals, eyesight and the dental record) | `visits` delete | the delete failed upstream when the visit had a dental row | the dental row, its diagnoses and attachments are removed first; vitals and eyesight cascade upstream |
+| Visit delete (SaBai cascades to vitals, eyesight and the dental record) | `visits` delete | the delete failed upstream when the visit had a dental row | the dental row, its diagnoses and attachments (and, since 0046, its referrals row) are removed first; vitals and eyesight cascade upstream |
 | Vitals: Height, Weight, Temperature, Systolic, Diastolic, HeartRate, HemocueCount, DiabetesMellitus, UrineTest, BloodGlucoseNonFasting, BloodGlucoseFasting, Hba1c, Others | `vitals`: same names (snake case) | written | written |
 | ChildVitals: GrossMotor, RedReflex, Scoliosis, Pallor, OralCavity, Heart, Abdomen, Lungs, HernialOrifices | `child_vitals`: same names | written | written (scoliosis and pallor set by #528 included) |
 | PubertyAssessment: Pubarche(+Age), Thelarche(+Age), Menarche(+Age), VoiceChange(+Age), TesticularGrowth(+Age), AdditionalNotes | `puberty`: same names | written | written |
@@ -87,7 +87,10 @@ what it does. Fields not listed have no upstream column (the list of those is un
 | Referral party: MemberOnRunId, PresentAtReferralParty, FollowUp, DoctorsUpdated, ReferralPartyResults / ReferralOutcome | `referrals`: member_on_run_id, present_at_referral_party, follow_up, doctors_updated, referral_outcome | written | written (**lossy**: two SaBai fields, one column: the party results win, the booth outcome is used when there are none) |
 | Referral money: AmountPaidUsd, AmountPaidRiels, MemberWhoPaidId | `referrals`: amount_paid_usd, amount_paid_riels, member_who_paid_id | written | written |
 | Referral: Priority, RecommendedFacility (medical) | none (only the dental row has them) | not written | not written |
-| Referral (dental) | `dental`: referred_for, referral_priority, referral_notes, recommended_facility | written on the dental row | unchanged (see "Known differences") |
+| Referral (dental) | `dental`: referred_for, referral_priority, referral_notes, recommended_facility | written on the dental row | unchanged (see "Known differences"). Since upstream's migration 0046 its trigger makes a `referrals` row (dental_id) from these columns and refuses to take an issued one back: when SaBai has no referral (any more) for a dental row upstream has issued one for, the columns are left as they are |
+| Referral (dental): state, booth, party, money, run, partner | `referrals` row with `dental_id` (0046) | not written | written onto the row upstream's trigger made, for the referral the columns carry; what it is for, its summary and notes stay the trigger's |
+| DentalConsult: BrushingFrequency | `dental.brushing_frequency` | written (old labels) | daily labels of upstream's 0045 (`more than twice a day`, `once a day`, `less than once a day`, `never`) |
+| Eyesight: low-vision checks (12 columns, upstream #545) | `eyesight.low_vision_results` jsonb (0047, camelCase keys) | n/a (new) | written |
 | ReferralRun: Date, Time, IsAcceptingNewReferrals, CreatedAt, UpdatedAt | `referral_runs`: date, time, is_accepting_new_referrals, created_at, updated_at | written | written |
 | ReferralPartner: Name, Remarks, IsActive, CreatedAt, UpdatedAt | `referral_partners` (uuid key = SaBai id) | written | written |
 | DentalConsult: every history, exam and treatment field, Remarks, RecordedAt | `dental`: same columns, created_at | written | written |

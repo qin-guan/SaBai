@@ -330,7 +330,9 @@ imported dental consult fails, with the reason. The run's notes say how many the
 consult has such referrals, its `dental` referral columns do not make another one (noted, with the dental ids): their priority and
 recommended facility go on the first (lowest id) of them. Upstream's migration 0046 (#543) makes such a row for every dental
 referral, with a trigger: `referred_for` is just `Dental` and the summary is `<reason> · <priority>`. For those rows the reason comes
-from the dental row's `referred_for`, and a summary that is only that made-up text is not kept (one staff wrote is). Upstream `referrals` rows with a consult stay Medical; their `VisitId` is
+from the dental row's `referred_for`, and a summary that is only that made-up text is not kept (one staff wrote is). A SaBai
+database imported before 0046 already has that referral, made from the dental row's columns: a re-run updates that one (only what
+the columns hold, so what staff did with it stays) instead of importing a second one, and the run's notes say how many. Upstream `referrals` rows with a consult stay Medical; their `VisitId` is
 the visit of their consult.
 
 ### Dental files

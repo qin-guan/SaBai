@@ -32,7 +32,7 @@ internal static class UpstreamWriterDatabase
             await ExecuteAsync(server.ConnectionString, $"DROP DATABASE IF EXISTS {Name} WITH (FORCE)");
             await ExecuteAsync(server.ConnectionString, $"CREATE DATABASE {Name}");
             var upstream = new NpgsqlConnectionStringBuilder(server.ConnectionString) { Database = Name }.ConnectionString;
-            foreach (var file in new[] { "upstream-database-schema.sql", "upstream-database-stock-trigger.sql" })
+            foreach (var file in new[] { "upstream-database-schema.sql", "upstream-database-stock-trigger.sql", "upstream-database-dental-referrals.sql" })
             {
                 await ExecuteAsync(
                     upstream,

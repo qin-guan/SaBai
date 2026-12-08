@@ -161,6 +161,15 @@ public static class UpstreamTables
                     ("v", visit)
                 );
                 await s.ExecuteAsync("DELETE FROM public.dental_attachments WHERE visit_id = @v", ("v", visit));
+                if (await s.HasColumnAsync("referrals", "dental_id"))
+                {
+                    // Since migration 0046 an issued dental referral's row points at the dental row and blocks its delete.
+                    await s.ExecuteAsync(
+                        "DELETE FROM public.referrals WHERE dental_id IN (SELECT id FROM public.dental WHERE visit_id = @v)",
+                        ("v", visit)
+                    );
+                }
+
                 await s.ExecuteAsync("DELETE FROM public.dental WHERE visit_id = @v", ("v", visit));
             }
         );
@@ -293,36 +302,21 @@ public static class UpstreamTables
                 )
         );
 
-        // Medical referrals only. A dental referral has no row of its own upstream: it is written onto the
-        // referral columns of its dental row (see MapDentalAsync), so a Dental-kind row never reaches this table.
+        // Medical referrals only. A dental referral is written onto the referral columns of its dental row
+        // (see MapDentalAsync), and since upstream's migration 0046 its workflow onto the referrals row upstream's
+        // trigger makes from them (the dental table's After), so a Dental-kind row never reaches this table.
         yield return Entity<Referral>(
             "referrals",
             async (x, s) =>
-                new UpRow()
-                    .Set("referred_for", x.ReferredFor)
-                    .Set("referral_summary", x.ReferralSummary is null ? null : Trunc(x.ReferralSummary))
-                    .Set("referral_notes", x.ReferralNotes)
-                    .Set("referral_state", ReferralStateLabel(x.ReferralState), "public.referral_state")
-                    // SaBai keeps the booth's outcome and the party's results apart; upstream has one column.
-                    .Set("referral_outcome", x.ReferralPartyResults ?? x.ReferralOutcome)
-                    .Set("consult_id", await s.IdAsync("consults", x.ConsultId!.Value))
-                    .Set("created_at", Ts(x.CreatedAt))
-                    .Set("updated_at", Ts(x.UpdatedAt))
-                    .Set("referred_to_id", await s.UuidAsync("referral_partners", x.ReferredToId))
-                    .Set("member_in_charge_id", await s.UuidAsync(Users, x.MemberInChargeId))
-                    .Set("guardians_contacted", x.GuardiansContacted is { } g ? Label(g) : null, "public.guardians_contacted")
-                    .Set("class_of_service", x.ClassOfService is { } c ? Label(c) : null, "public.referral_service_class")
-                    .Set("description_of_service", x.DescriptionOfService)
-                    .Set("patient_summary_from_screening", x.PatientSummaryFromScreening)
-                    .Set("remarks_at_booth", x.RemarksAtBooth)
-                    .Set("referral_run_id", await s.IdAsync("referral_runs", x.ReferralRunId))
-                    .Set("member_on_run_id", await s.UuidAsync(Users, x.MemberOnRunId))
-                    .Set("present_at_referral_party", x.PresentAtReferralParty)
-                    .Set("follow_up", x.FollowUp)
-                    .Set("doctors_updated", x.DoctorsUpdated)
-                    .Set("amount_paid_usd", x.AmountPaidUsd)
-                    .Set("amount_paid_riels", x.AmountPaidRiels)
-                    .Set("member_who_paid_id", await s.UuidAsync(Users, x.MemberWhoPaidId)),
+                await ReferralWorkflowAsync(
+                    x,
+                    s,
+                    new UpRow()
+                        .Set("referred_for", x.ReferredFor)
+                        .Set("referral_summary", x.ReferralSummary is null ? null : Trunc(x.ReferralSummary))
+                        .Set("referral_notes", x.ReferralNotes)
+                        .Set("consult_id", await s.IdAsync("consults", x.ConsultId!.Value))
+                ),
             include: q => q.Where(x => x.Kind == ReferralKind.Medical)
         );
 
@@ -366,6 +360,8 @@ public static class UpstreamTables
                         ("f", await s.IdAsync("files", fileId))
                     );
                 }
+
+                await WriteDentalReferralWorkflowAsync(x, s, dentalId);
             },
             beforeDelete: async (s, id) =>
             {
@@ -377,6 +373,11 @@ public static class UpstreamTables
                     ("d", dentalId)
                 );
                 await s.ExecuteAsync("DELETE FROM public.dental_diagnosis WHERE dental_id = @d", ("d", dentalId));
+                if (await s.HasColumnAsync("referrals", "dental_id"))
+                {
+                    // Since migration 0046 an issued dental referral's row points at the dental row and blocks its delete.
+                    await s.ExecuteAsync("DELETE FROM public.referrals WHERE dental_id = @d", ("d", dentalId));
+                }
             }
         );
 
@@ -471,6 +472,29 @@ public static class UpstreamTables
         );
     }
 
+    /// <summary>A referral's state, booth, party and money columns (all but what it is for and what it came from).</summary>
+    private static async Task<UpRow> ReferralWorkflowAsync(Referral x, UpstreamSession s, UpRow row) =>
+        row.Set("referral_state", ReferralStateLabel(x.ReferralState), "public.referral_state")
+            // SaBai keeps the booth's outcome and the party's results apart; upstream has one column.
+            .Set("referral_outcome", x.ReferralPartyResults ?? x.ReferralOutcome)
+            .Set("created_at", Ts(x.CreatedAt))
+            .Set("updated_at", Ts(x.UpdatedAt))
+            .Set("referred_to_id", await s.UuidAsync("referral_partners", x.ReferredToId))
+            .Set("member_in_charge_id", await s.UuidAsync(Users, x.MemberInChargeId))
+            .Set("guardians_contacted", x.GuardiansContacted is { } g ? Label(g) : null, "public.guardians_contacted")
+            .Set("class_of_service", x.ClassOfService is { } c ? Label(c) : null, "public.referral_service_class")
+            .Set("description_of_service", x.DescriptionOfService)
+            .Set("patient_summary_from_screening", x.PatientSummaryFromScreening)
+            .Set("remarks_at_booth", x.RemarksAtBooth)
+            .Set("referral_run_id", await s.IdAsync("referral_runs", x.ReferralRunId))
+            .Set("member_on_run_id", await s.UuidAsync(Users, x.MemberOnRunId))
+            .Set("present_at_referral_party", x.PresentAtReferralParty)
+            .Set("follow_up", x.FollowUp)
+            .Set("doctors_updated", x.DoctorsUpdated)
+            .Set("amount_paid_usd", x.AmountPaidUsd)
+            .Set("amount_paid_riels", x.AmountPaidRiels)
+            .Set("member_who_paid_id", await s.UuidAsync(Users, x.MemberWhoPaidId));
+
     /// <summary>The referral columns of an upstream <c>dental</c> row.</summary>
     internal readonly record struct DentalReferralColumns(
         string? ReferredFor,
@@ -528,7 +552,7 @@ public static class UpstreamTables
     private static async Task<UpRow> MapDentalAsync(DentalConsult x, UpstreamSession s)
     {
         var referral = DentalReferral(x.Referrals);
-        return new UpRow()
+        var row = new UpRow()
             .Set("visit_id", await s.IdAsync("visits", x.VisitId))
             .Set("previous_dental_visit", YesNo(x.PreviousDentalVisit), "public.dental_yes_no_unknown")
             .Set("extraction", x.Extraction)
@@ -608,12 +632,44 @@ public static class UpstreamTables
             .Set("scaling_operator", Trunc(x.ScalingOperator))
             .Set("scaling_tooth_number", Trunc(x.ScalingToothNumbers))
             .Set("remarks", Trunc(x.Remarks))
-            .Set("referred_for", referral.ReferredFor, "public.dental_referral_reason")
-            .Set("referral_priority", Lower(referral.Priority), "public.dental_referral_priority")
-            .Set("referral_notes", referral.Notes)
-            .Set("recommended_facility", Trunc(referral.RecommendedFacility))
             .Set("mouth_photo_file_id", await s.IdAsync("files", x.ImageFileId))
             .Set("created_at", x.RecordedAt is { } r ? Tz(r) : null);
+
+        // Upstream's migration 0046 keeps every issued dental referral as a referrals row (its trigger makes it
+        // from these columns) and refuses to take one back: a dental row with such a row cannot go back to no
+        // reason or 'not referred'. When SaBai has no referral for it (any more), the columns are left as they are.
+        var unrefers = referral.ReferredFor is null || referral.ReferredFor == "not referred";
+        if (unrefers && await DentalReferralIssuedAsync(x, s))
+        {
+            return row;
+        }
+
+        return row.Set("referred_for", referral.ReferredFor, "public.dental_referral_reason")
+            .Set("referral_priority", Lower(referral.Priority), "public.dental_referral_priority")
+            .Set("referral_notes", referral.Notes)
+            .Set("recommended_facility", Trunc(referral.RecommendedFacility));
+    }
+
+    /// <summary>Whether upstream (migration 0046 or later) has a referrals row for this dental record.</summary>
+    private static async Task<bool> DentalReferralIssuedAsync(DentalConsult x, UpstreamSession s) =>
+        await s.HasColumnAsync("referrals", "dental_id")
+        && await s.ExistingKeyAsync("dental", x.Id) is { } key
+        && await s.ExistsAsync("SELECT 1 FROM public.referrals WHERE dental_id = @d", ("d", int.Parse(key)));
+
+    /// <summary>
+    /// The state, booth, party and money of the dental record's first referral (the one its columns carry), written
+    /// onto the referrals row upstream's trigger made for it (migration 0046). What it is for, its summary and notes
+    /// are the trigger's, from the dental columns. Nothing to do on an older upstream or before one is issued.
+    /// </summary>
+    private static async Task WriteDentalReferralWorkflowAsync(DentalConsult x, UpstreamSession s, int dentalId)
+    {
+        var first = x.Referrals.Where(r => r.Kind == ReferralKind.Dental).OrderBy(r => r.CreatedAt).ThenBy(r => r.Id).FirstOrDefault();
+        if (first is null || !await s.HasColumnAsync("referrals", "dental_id"))
+        {
+            return;
+        }
+
+        await s.UpdateWhereAsync("referrals", await ReferralWorkflowAsync(first, s, new UpRow()), "dental_id = @d", ("d", dentalId));
     }
 
     /// <summary>Upstream's order statuses are <c>PENDING</c>, <c>APPROVED</c> and <c>CANCELLED</c>; a dispensed order is the approved one.</summary>

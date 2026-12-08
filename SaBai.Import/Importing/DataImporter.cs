@@ -166,9 +166,33 @@ public sealed class DataImporter(IServiceProvider services, ImportReport report,
 
         await RunsAsync(up.ReferralRuns, ct);
 
+        // A database imported before upstream's migration 0046 has each dental referral as the one made from its dental
+        // row's columns (Ids.DentalReferral). Now that upstream has a referrals row for it, that row updates the
+        // referral already here instead of adding a second one (and keeps what SaBai did with it).
+        HashSet<Guid> fromColumns;
+        await using (var scope = services.CreateAsyncScope())
+        {
+            var candidates = firstOfDental.Values.Select(Ids.DentalReferral).ToArray();
+            fromColumns = [.. await scope.ServiceProvider.GetRequiredService<AppDbContext>().Referrals.AsNoTracking()
+                .Where(r => candidates.Contains(r.Id))
+                .Select(r => r.Id)
+                .ToListAsync(ct)];
+        }
+
+        Guid ReferralKey(UpReferral x) =>
+            firstOfDental.TryGetValue(x.Id, out var ofDental) && fromColumns.Contains(Ids.DentalReferral(ofDental))
+                ? Ids.DentalReferral(ofDental)
+                : Ids.Referral(x.Id);
+        if (fromColumns.Count > 0)
+        {
+            report.Note(
+                $"{fromColumns.Count} dental referral(s) imported earlier from their dental row's columns are now updated from "
+                    + "upstream's referrals rows for them (migration 0046), not imported a second time");
+        }
+
         var missingPartner = new HashSet<int>();
         var missingRun = new HashSet<int>();
-        await StageAsync("referrals", up.Referrals, x => x.Id.ToString(), x => Ids.Referral(x.Id), (AppDbContext db, UpReferral x, Referral? referral) =>
+        await StageAsync("referrals", up.Referrals, x => x.Id.ToString(), ReferralKey, (AppDbContext db, UpReferral x, Referral? referral) =>
         {
             int? dentalId = null;
             Guid visit;
@@ -190,7 +214,15 @@ public sealed class DataImporter(IServiceProvider services, ImportReport report,
             }
 
             var isNew = referral is null;
-            referral ??= new Referral { Id = Ids.Referral(x.Id), ReferredFor = "" };
+            if (!isNew && dentalId is { } fromDental && referral!.Id == Ids.DentalReferral(fromDental))
+            {
+                // Imported earlier from the dental row's columns: only what those columns hold is refreshed, as the
+                // dental referrals stage does, so what staff did with it here (state, booth, run, money) stays.
+                UpstreamMapper.ApplyDentalReferral(_dental[fromDental], referral, null);
+                return Track(db, referral, isNew);
+            }
+
+            referral ??= new Referral { Id = ReferralKey(x), ReferredFor = "" };
 
             // The partner and the run are optional links: one upstream did not return (an older
             // route set) is left unset and counted, rather than failing the whole referral.

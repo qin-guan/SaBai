@@ -27,10 +27,12 @@ public sealed record GlassesResponse(
     string? Notes
 );
 
-/// <summary>Unaided acuity and pinhole readings for a visit.</summary>
+/// <summary>Unaided acuity, pinhole and after-glasses readings for a visit.</summary>
 public sealed record AcuityResponse(
     string? LeftEyeDegree,
     string? RightEyeDegree,
     string? LeftEyePinhole,
-    string? RightEyePinhole
+    string? RightEyePinhole,
+    string? LeftEyeDegreeAfterGlasses,
+    string? RightEyeDegreeAfterGlasses
 );

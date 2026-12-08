@@ -84,7 +84,9 @@ public sealed record UpEyesight(
     string? RightAstigmatism,
     string? Comments,
     string? LeftPrescribedGlassesDegree,
-    string? RightPrescribedGlassesDegree
+    string? RightPrescribedGlassesDegree,
+    string? LeftEyeDegreeAfterGlasses = null,
+    string? RightEyeDegreeAfterGlasses = null
 );
 
 public sealed record UpDiagnosis(int Id, string Details, string? Category, int ConsultId);

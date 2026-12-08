@@ -59,7 +59,7 @@ Not written:
 
 ### Audit: every SaBai field that has an upstream counterpart
 
-Audited against upstream `main` (`225e3341`, migrations up to 0043). "Before" is what the writer did before the audit pass, "Now"
+Audited against upstream `main` (`225e3341`, migrations up to 0043; eyesight after-glasses from `2ff7c48e`, migration 0044). "Before" is what the writer did before the audit pass, "Now"
 what it does. Fields not listed have no upstream column (the list of those is under the table).
 
 | SaBai entity.field | Upstream table.column | Before | Now |
@@ -76,6 +76,7 @@ what it does. Fields not listed have no upstream column (the list of those is un
 | ChildVitals: GrossMotor, RedReflex, Scoliosis, Pallor, OralCavity, Heart, Abdomen, Lungs, HernialOrifices | `child_vitals`: same names | written | written (scoliosis and pallor set by #528 included) |
 | PubertyAssessment: Pubarche(+Age), Thelarche(+Age), Menarche(+Age), VoiceChange(+Age), TesticularGrowth(+Age), AdditionalNotes | `puberty`: same names | written | written |
 | Eyesight (incl. the prescribed glasses degrees that `/glasses` edits) | `eyesight`: left/right_eye_degree, _pinhole, _astigmatism, comments, left/right_prescribed_glasses_degree | written | written |
+| Eyesight: Left/RightEyeDegreeAfterGlasses (upstream #532) | `eyesight.left/right_eye_degree_after_glasses` (0044) | n/a (new) | written (blank clears it); the upstream database must be at migration 0044 |
 | Consult: Date, PastMedicalHistory, Consultation, TreatmentPlan, Remarks, DoctorId, VisitId | `consults`: date, past_medical_history, consultation, treatment_plan, remarks, doctor_id (a `users` row), visit_id | written | written |
 | Consult: ReferredFor, ReferralSummary, ReferralNotes | none (upstream keeps them on the referral) | not written | not written (the referral rows carry them; editing a consult's summary updates its referrals, which are queued) |
 | Diagnosis: Details, Category, ConsultId; added, changed and removed by `PATCH /consults/{id}` | `diagnosis`: details, category, consult_id; insert, update, delete | written (each add, change and delete queues its own row) | written; verified end to end |

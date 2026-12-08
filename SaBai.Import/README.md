@@ -159,7 +159,7 @@ checks that a write inside the source's transaction is refused.
 | `dental` + `dental_diagnosis` | The tRPC source reads them per visit through `dentalRouter.getByVisitId`; both import them as `DentalConsult` (see below). |
 | `medication_stock` | All rows, including quantity 0: a batch imported earlier is brought down to 0; an empty row not imported yet (a split parent) is not created (noted). |
 | `orders`, `order_items`, `stock_changes` | Every order (pending, approved, cancelled) with its consult, and when and by whom its stock was reserved and dispensed. The tRPC source reads only pending orders, without their consult or times. |
-| Upstream version | The database must be at upstream migration 0042 or newer (referral booth/party/money, runs, partners, summary, dental referral and mouth photo, attachments). An older one is refused with the list of missing columns instead of being imported without them. Migration 0043 (`visits.registration_remarks`, upstream #522) is optional: a 0042 database still imports, its visits have no registration remarks, and the run's notes say so (migrate it and re-run to fill them in). |
+| Upstream version | The database must be at upstream migration 0042 or newer (referral booth/party/money, runs, partners, summary, dental referral and mouth photo, attachments). An older one is refused with the list of missing columns instead of being imported without them. Migration 0043 (`visits.registration_remarks`, upstream #522) is optional: a 0042 database still imports, its visits have no registration remarks, and the run's notes say so (migrate it and re-run to fill them in). Migration 0044 (`eyesight.left/right_eye_degree_after_glasses`, upstream #532) is optional the same way. |
 | Timestamps | `timestamp without time zone` columns are taken as UTC, as upstream's Drizzle client does. |
 | Photos | Need `--cloudinary-url-prefix` (only the public id is stored). |
 | Files | Need `--upstream-files-s3`; read by `s3_key`. Soft-deleted files (`is_deleted`) are imported too, flagged `IsDeleted` (SaBai hides them like upstream did); the tRPC source never sees them. |
@@ -261,7 +261,7 @@ non-batched GET `/api/trpc/<procedure>?input=<url-encoded JSON>`. Upstream confi
 | `visits` | `visitsRouter.list` | `Visit` | Status `started` (upstream has no visit status). `registration_remarks` (upstream #522, migration 0043) becomes `RegistrationRemarks`, trimmed, blank as null. A re-run fills it only while SaBai's value is empty: remarks entered or edited in SaBai are never overwritten. An upstream without the column (database) or without the field in `visitsRouter.list` (tRPC) imports visits without remarks. |
 | `vitals` | `vitalsRouter.getByVisitId` | `Vitals` | `RecordedAt` = visit date (upstream does not record it). |
 | `puberty` | `pubertyRouter.getByVitalId` | `PubertyAssessment` | |
-| `eyesight` | `eyesightRouter.getByVisitId` | `Eyesight` | `RecordedAt` = visit date. |
+| `eyesight` | `eyesightRouter.getByVisitId` | `Eyesight` | `RecordedAt` = visit date. `left/right_eye_degree_after_glasses` (upstream #532, migration 0044) become `Left/RightEyeDegreeAfterGlasses`; an upstream without them imports eyesight without them (noted). |
 | `consults` | `consultsRouter.getByVisitId` | `Consult` | `DoctorId` → placeholder staff account (see Users). Upstream keeps referrals in their own table, so `Consult.ReferredFor/ReferralNotes` stay null. `ReferralSummary` = the summary of the consult's first referral (lowest id) that has one (upstream has it on the referrals only; SaBai keeps it on both and keeps them in step). |
 | `diagnosis` | (inside consults) | `Diagnosis` | Category by name; unknown text → `Others` with `(category: <text>)` appended to the details. |
 | `referrals` | `referralRouter.list` | `Referral` | Every column; see [Referrals](#referrals). |
@@ -536,9 +536,9 @@ server and a fake image/file host into the real test stack (Postgres, RustFS, Qd
 every imported referral/run/dental/attachment field and that the second run changes nothing.
 `DatabaseSourceImportTests` does the same from an upstream database
 created on the test Postgres server from `upstream-database-schema.sql` and
-`upstream-database-seed.sql` (both current to upstream migration 0043), with the upstream files
+`upstream-database-seed.sql` (both current to upstream migration 0044), with the upstream files
 bucket in the test RustFS, and also checks a dry run (writes nothing), the unmapped-data notes, the
-refusal of a database older than migration 0042, a 0042 database that still imports (no registration remarks, with a note), a re-run that never overwrites remarks entered in SaBai, the read-only transaction and the
+refusal of a database older than migration 0042, a 0042 database that still imports (no registration remarks or after-glasses acuity, with notes), a re-run that never overwrites remarks entered in SaBai, the read-only transaction and the
 row-level-security check. The fixtures hold pending, approved (single and multi-item), cancelled and
 unimportable orders: the tests assert the orders, allocations, batch quantities and reservations, what the
 API shows for them (pharmacist queue, order list, stock list, medication history, a batch's change log),

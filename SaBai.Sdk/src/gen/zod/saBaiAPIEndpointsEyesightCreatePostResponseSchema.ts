@@ -12,6 +12,8 @@ export const saBaiAPIEndpointsEyesightCreatePostResponseSchema = z.object({
   rightEyeDegree: z.string().nullable(),
   leftEyePinhole: z.string().nullable(),
   rightEyePinhole: z.string().nullable(),
+  leftEyeDegreeAfterGlasses: z.string().nullable(),
+  rightEyeDegreeAfterGlasses: z.string().nullable(),
   leftAstigmatism: z.string().nullable(),
   rightAstigmatism: z.string().nullable(),
   comments: z.string().nullable(),

@@ -255,6 +255,8 @@ public static class UpstreamMapper
         target.Comments = up.Comments;
         target.LeftPrescribedGlassesDegree = up.LeftPrescribedGlassesDegree;
         target.RightPrescribedGlassesDegree = up.RightPrescribedGlassesDegree;
+        target.LeftEyeDegreeAfterGlasses = up.LeftEyeDegreeAfterGlasses;
+        target.RightEyeDegreeAfterGlasses = up.RightEyeDegreeAfterGlasses;
         target.RecordedAt = visitDate;
     }
 

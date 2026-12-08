@@ -34,8 +34,8 @@ INSERT INTO child_vitals (id, gross_motor, red_reflex, scoliosis, pallor, oral_c
 INSERT INTO puberty (id, pubarche, pubarche_age, thelarche, thelarche_age, menarche, menarche_age, additional_notes, vital_id) VALUES
   (832001, false, NULL, true, 9, false, NULL, 'early thelarche', 830001);
 
-INSERT INTO eyesight (id, visit_id, left_eye_degree, right_eye_degree, comments) VALUES
-  (840001, 820001, '6/9', '6/6', 'review next year');
+INSERT INTO eyesight (id, visit_id, left_eye_degree, right_eye_degree, comments, left_eye_degree_after_glasses, right_eye_degree_after_glasses) VALUES
+  (840001, 820001, '6/9', '6/6', 'review next year', '6/6', '6/5');
 
 INSERT INTO consults (id, date, past_medical_history, consultation, treatment_plan, remarks, doctor_id, visit_id) VALUES
   (860001, '2025-07-01 03:00:00+00', 'none', 'cough for 3 days', 'syrup', NULL, '8a000000-0000-4000-8000-000000000001', 820001),

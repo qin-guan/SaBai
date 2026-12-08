@@ -21,6 +21,8 @@ export type SaBaiAPIEndpointsEyesightCreatePostRequest = {
   rightEyeDegree?: string | null;
   leftEyePinhole?: string | null;
   rightEyePinhole?: string | null;
+  leftEyeDegreeAfterGlasses?: string | null;
+  rightEyeDegreeAfterGlasses?: string | null;
   leftAstigmatism?: string | null;
   rightAstigmatism?: string | null;
   comments?: string | null;

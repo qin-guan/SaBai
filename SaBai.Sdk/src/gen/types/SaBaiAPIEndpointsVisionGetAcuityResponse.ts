@@ -8,4 +8,6 @@ export type SaBaiAPIEndpointsVisionGetAcuityResponse = {
   rightEyeDegree: string | null;
   leftEyePinhole: string | null;
   rightEyePinhole: string | null;
+  leftEyeDegreeAfterGlasses: string | null;
+  rightEyeDegreeAfterGlasses: string | null;
 };

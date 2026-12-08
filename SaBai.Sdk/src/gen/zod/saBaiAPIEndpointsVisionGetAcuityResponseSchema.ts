@@ -10,4 +10,6 @@ export const saBaiAPIEndpointsVisionGetAcuityResponseSchema = z.object({
   rightEyeDegree: z.string().nullable(),
   leftEyePinhole: z.string().nullable(),
   rightEyePinhole: z.string().nullable(),
+  leftEyeDegreeAfterGlasses: z.string().nullable(),
+  rightEyeDegreeAfterGlasses: z.string().nullable(),
 })

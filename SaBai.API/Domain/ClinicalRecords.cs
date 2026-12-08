@@ -70,6 +70,12 @@ public sealed class Eyesight : ITrackedEntity
 
     public string? RightEyePinhole { get; set; }
 
+    /// <summary>Visual acuity with the fitted glasses on (upstream #532).</summary>
+    public string? LeftEyeDegreeAfterGlasses { get; set; }
+
+    /// <summary>Visual acuity with the fitted glasses on (upstream #532).</summary>
+    public string? RightEyeDegreeAfterGlasses { get; set; }
+
     public string? LeftAstigmatism { get; set; }
 
     public string? RightAstigmatism { get; set; }

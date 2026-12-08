@@ -12,6 +12,8 @@ export function createSaBaiAPIEndpointsVisionGetAcuityResponse<TData extends Par
     rightEyeDegree: faker.string.alpha(),
     leftEyePinhole: faker.string.alpha(),
     rightEyePinhole: faker.string.alpha(),
+    leftEyeDegreeAfterGlasses: faker.string.alpha(),
+    rightEyeDegreeAfterGlasses: faker.string.alpha(),
   }
   return {
     ...defaultFakeData,

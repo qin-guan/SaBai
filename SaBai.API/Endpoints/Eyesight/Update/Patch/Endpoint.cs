@@ -42,6 +42,16 @@ public sealed class Endpoint(AppDbContext db) : Endpoint<Request, Response>
             entity.RightEyePinhole = EyesightRules.NormalizePinhole(req.RightEyePinhole);
         }
 
+        if (req.LeftEyeDegreeAfterGlasses is not null)
+        {
+            entity.LeftEyeDegreeAfterGlasses = EyesightRules.NormalizeAcuity(req.LeftEyeDegreeAfterGlasses);
+        }
+
+        if (req.RightEyeDegreeAfterGlasses is not null)
+        {
+            entity.RightEyeDegreeAfterGlasses = EyesightRules.NormalizeAcuity(req.RightEyeDegreeAfterGlasses);
+        }
+
         if (req.LeftAstigmatism is not null)
         {
             entity.LeftAstigmatism = FreeText.Normalize(req.LeftAstigmatism);

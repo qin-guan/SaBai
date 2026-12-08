@@ -233,6 +233,8 @@ public static class UpstreamTables
                     .Set("comments", x.Comments)
                     .Set("left_prescribed_glasses_degree", x.LeftPrescribedGlassesDegree)
                     .Set("right_prescribed_glasses_degree", x.RightPrescribedGlassesDegree)
+                    .Set("left_eye_degree_after_glasses", x.LeftEyeDegreeAfterGlasses)
+                    .Set("right_eye_degree_after_glasses", x.RightEyeDegreeAfterGlasses)
         );
 
         yield return Entity<Consult>(

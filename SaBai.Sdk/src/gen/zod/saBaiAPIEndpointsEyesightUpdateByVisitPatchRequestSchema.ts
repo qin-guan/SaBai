@@ -10,6 +10,8 @@ export const saBaiAPIEndpointsEyesightUpdateByVisitPatchRequestSchema = z.object
   rightEyeDegree: z.string().nullish(),
   leftEyePinhole: z.string().nullish(),
   rightEyePinhole: z.string().nullish(),
+  leftEyeDegreeAfterGlasses: z.string().nullish(),
+  rightEyeDegreeAfterGlasses: z.string().nullish(),
   leftAstigmatism: z.string().nullish(),
   rightAstigmatism: z.string().nullish(),
   comments: z.string().nullish(),

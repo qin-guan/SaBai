@@ -22,6 +22,8 @@ public sealed class Endpoint(AppDbContext db) : Endpoint<Request, Response>
         var rightEyeDegree = EyesightRules.NormalizeAcuity(req.RightEyeDegree);
         var leftEyePinhole = EyesightRules.NormalizePinhole(req.LeftEyePinhole);
         var rightEyePinhole = EyesightRules.NormalizePinhole(req.RightEyePinhole);
+        var leftEyeDegreeAfterGlasses = EyesightRules.NormalizeAcuity(req.LeftEyeDegreeAfterGlasses);
+        var rightEyeDegreeAfterGlasses = EyesightRules.NormalizeAcuity(req.RightEyeDegreeAfterGlasses);
 
         _ = await db
             .Visits.AsNoTracking()
@@ -56,6 +58,8 @@ public sealed class Endpoint(AppDbContext db) : Endpoint<Request, Response>
             RightEyeDegree = rightEyeDegree,
             LeftEyePinhole = leftEyePinhole,
             RightEyePinhole = rightEyePinhole,
+            LeftEyeDegreeAfterGlasses = leftEyeDegreeAfterGlasses,
+            RightEyeDegreeAfterGlasses = rightEyeDegreeAfterGlasses,
             LeftAstigmatism = FreeText.Normalize(req.LeftAstigmatism),
             RightAstigmatism = FreeText.Normalize(req.RightAstigmatism),
             Comments = FreeText.Normalize(req.Comments),

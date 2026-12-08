@@ -54,7 +54,9 @@ public sealed class Endpoint(AppDbContext db) : Endpoint<Request, Response>
                         eyesight.LeftEyeDegree,
                         eyesight.RightEyeDegree,
                         eyesight.LeftEyePinhole,
-                        eyesight.RightEyePinhole
+                        eyesight.RightEyePinhole,
+                        eyesight.LeftEyeDegreeAfterGlasses,
+                        eyesight.RightEyeDegreeAfterGlasses
                     )
             ),
             ct

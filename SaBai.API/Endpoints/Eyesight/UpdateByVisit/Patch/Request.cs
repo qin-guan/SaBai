@@ -13,6 +13,12 @@ public sealed record Request
 
     public string? RightEyePinhole { get; init; }
 
+    /// <summary>Visual acuity with the fitted glasses on; same notation as the eye degrees.</summary>
+    public string? LeftEyeDegreeAfterGlasses { get; init; }
+
+    /// <summary>Visual acuity with the fitted glasses on; same notation as the eye degrees.</summary>
+    public string? RightEyeDegreeAfterGlasses { get; init; }
+
     public string? LeftAstigmatism { get; init; }
 
     public string? RightAstigmatism { get; init; }

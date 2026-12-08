@@ -188,6 +188,50 @@ public sealed class VitalsEndpointTests(AppFixture fixture)
     }
 
     [Test]
+    public async Task Eyesight_AcuityAfterGlasses_IsValidated_Stored_AndClearedWithABlank()
+    {
+        // Arrange
+        var client = fixture.CreateApiClient();
+        await client.LoginAsync();
+        var seed = await SeedVisitAsync(client);
+
+        // Act
+        var invalid = await client.PostAsJsonAsync(
+            "/eyesight",
+            new { visitId = seed.VisitId, rightEyeDegreeAfterGlasses = "20/20" },
+            ApiJson.Options
+        );
+        var created = await client.PostAsJsonAsync(
+            "/eyesight",
+            new
+            {
+                visitId = seed.VisitId,
+                leftEyeDegree = "6/36",
+                leftEyeDegreeAfterGlasses = "6/9-3",
+                rightEyeDegreeAfterGlasses = "cf",
+            },
+            ApiJson.Options
+        );
+        var stored = await client.GetFromJsonAsync<EyesightBody>($"/visits/{seed.VisitId}/eyesight", ApiJson.Options);
+        var cleared = await client.PatchAsJsonAsync(
+            $"/eyesight/{stored!.Id}",
+            new { leftEyeDegreeAfterGlasses = "" },
+            ApiJson.Options
+        );
+        var afterClear = await client.GetFromJsonAsync<EyesightBody>($"/visits/{seed.VisitId}/eyesight", ApiJson.Options);
+
+        // Assert
+        await Assert.That(invalid.StatusCode).IsEqualTo(HttpStatusCode.BadRequest);
+        await Assert.That(created.StatusCode).IsEqualTo(HttpStatusCode.Created);
+        await Assert.That(stored.LeftEyeDegreeAfterGlasses).IsEqualTo("6/9-3");
+        await Assert.That(stored.RightEyeDegreeAfterGlasses).IsEqualTo("CF");
+        await Assert.That(cleared.StatusCode).IsEqualTo(HttpStatusCode.OK);
+        await Assert.That(afterClear!.LeftEyeDegreeAfterGlasses).IsNull();
+        await Assert.That(afterClear.RightEyeDegreeAfterGlasses).IsEqualTo("CF");
+        await Assert.That(afterClear.LeftEyeDegree).IsEqualTo("6/36");
+    }
+
+    [Test]
     public async Task CreatePuberty_AgeWhenFlagFalse_ReturnsBadRequest()
     {
         // Arrange
@@ -344,7 +388,10 @@ public sealed class VitalsEndpointTests(AppFixture fixture)
         Guid VisitId,
         string? LeftEyeDegree,
         string? RightEyeDegree,
-        string? LeftEyePinhole
+        string? LeftEyePinhole,
+        string? RightEyePinhole = null,
+        string? LeftEyeDegreeAfterGlasses = null,
+        string? RightEyeDegreeAfterGlasses = null
     );
 
     private sealed record VisionBody(

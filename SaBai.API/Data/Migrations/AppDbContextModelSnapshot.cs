@@ -657,6 +657,9 @@ namespace SaBai.API.Migrations
                     b.Property<string>("LeftEyeDegree")
                         .HasColumnType("text");
 
+                    b.Property<string>("LeftEyeDegreeAfterGlasses")
+                        .HasColumnType("text");
+
                     b.Property<string>("LeftEyePinhole")
                         .HasColumnType("text");
 
@@ -670,6 +673,9 @@ namespace SaBai.API.Migrations
                         .HasColumnType("text");
 
                     b.Property<string>("RightEyeDegree")
+                        .HasColumnType("text");
+
+                    b.Property<string>("RightEyeDegreeAfterGlasses")
                         .HasColumnType("text");
 
                     b.Property<string>("RightEyePinhole")

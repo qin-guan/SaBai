@@ -263,7 +263,7 @@ public sealed class DatabaseSourceImportTests(AppFixture fixture)
     }
 
     [Test]
-    public async Task AnUpstreamDatabaseWithoutMigration0043_StillImports_AndSaysVisitsHaveNoRemarks()
+    public async Task AnUpstreamDatabaseWithoutMigrations0043And0044_StillImports_AndSaysWhatIsMissing()
     {
         const string old = "sabai_import_upstream_0042_fixture";
         var upstream = await UpstreamConnectionStringAsync();
@@ -275,15 +275,20 @@ public sealed class DatabaseSourceImportTests(AppFixture fixture)
         {
             await ExecuteAsync(oldDatabase, await File.ReadAllTextAsync(Path.Combine(AppContext.BaseDirectory, "Import", "Fixtures", "upstream-database-schema.sql")));
             await ExecuteAsync(oldDatabase, "ALTER TABLE visits DROP COLUMN registration_remarks");
+            await ExecuteAsync(oldDatabase, "ALTER TABLE eyesight DROP COLUMN left_eye_degree_after_glasses, DROP COLUMN right_eye_degree_after_glasses");
             await ExecuteAsync(oldDatabase, "INSERT INTO village_codes (id, code, name, color_hex) VALUES (1, 'OLD', 'Old', '#000000')");
             await ExecuteAsync(oldDatabase, "INSERT INTO patients (id, name, gender, drug_allergy, date_of_birth, has_poor_card, has_bs2_card, has_sabai_card, patient_image_public_id) VALUES (1, 'Old Patient', 'male', '', '1990-01-01', false, false, false, '')");
             await ExecuteAsync(oldDatabase, "INSERT INTO visits (id, date, patient_id, village_code_id) VALUES (1, '2025-01-01 00:00:00+00', 1, 1)");
+            await ExecuteAsync(oldDatabase, "INSERT INTO eyesight (id, visit_id, left_eye_degree) VALUES (1, 1, '6/9')");
             using var source = new DatabaseUpstreamSource(oldDatabase);
 
             var snapshot = await source.FetchSnapshotAsync(_ => { }, CancellationToken.None);
 
             await Assert.That(snapshot.Visits.Single().RegistrationRemarks).IsNull();
             await Assert.That(snapshot.Notes.Any(x => x.Contains("visits.registration_remarks") && x.Contains("0043"))).IsTrue();
+            await Assert.That(snapshot.Eyesight.Single().LeftEyeDegree).IsEqualTo("6/9");
+            await Assert.That(snapshot.Eyesight.Single().LeftEyeDegreeAfterGlasses).IsNull();
+            await Assert.That(snapshot.Notes.Any(x => x.Contains("after-glasses") && x.Contains("0044"))).IsTrue();
         }
         finally
         {
@@ -701,6 +706,11 @@ public sealed class DatabaseSourceImportTests(AppFixture fixture)
         await Assert.That((await db.Visits.SingleAsync(x => x.Id == Ids.Visit(820001))).RegistrationRemarks)
             .IsEqualTo("Came with grandmother; walked 2 hours");
         await Assert.That((await db.Visits.SingleAsync(x => x.Id == Ids.Visit(820002))).RegistrationRemarks).IsNull();
+
+        // Acuity after glasses (upstream #532, migration 0044).
+        var eyesight = await db.Eyesights.SingleAsync(x => x.Id == Ids.Eyesight(840001));
+        await Assert.That(eyesight.LeftEyeDegreeAfterGlasses).IsEqualTo("6/6");
+        await Assert.That(eyesight.RightEyeDegreeAfterGlasses).IsEqualTo("6/5");
 
         // Dental (one per visit upstream): history, examination, treatment, referral and the photo.
         var dental = await db.DentalConsults.Include(x => x.Attachments).SingleAsync(x => x.VisitId == Ids.Visit(820001));

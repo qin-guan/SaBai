@@ -110,7 +110,20 @@ public sealed class DatabaseUpstreamSource : IUpstreamSource, IDisposable
         public const string Eyesight =
             """
             SELECT id, visit_id, left_eye_degree, right_eye_degree, left_eye_pinhole, right_eye_pinhole,
-                   left_astigmatism, right_astigmatism, comments, left_prescribed_glasses_degree, right_prescribed_glasses_degree
+                   left_astigmatism, right_astigmatism, comments, left_prescribed_glasses_degree, right_prescribed_glasses_degree,
+                   left_eye_degree_after_glasses, right_eye_degree_after_glasses
+            FROM eyesight ORDER BY id
+            """;
+
+        /// <summary>
+        /// <see cref="Eyesight"/> for a database older than upstream's migration 0044, which has no
+        /// after-glasses columns.
+        /// </summary>
+        public const string EyesightWithoutAfterGlasses =
+            """
+            SELECT id, visit_id, left_eye_degree, right_eye_degree, left_eye_pinhole, right_eye_pinhole,
+                   left_astigmatism, right_astigmatism, comments, left_prescribed_glasses_degree, right_prescribed_glasses_degree,
+                   NULL::text, NULL::text
             FROM eyesight ORDER BY id
             """;
 
@@ -281,7 +294,12 @@ public sealed class DatabaseUpstreamSource : IUpstreamSource, IDisposable
     /// Columns added after migration 0042 that the import can do without. A database that lacks one
     /// still imports (the value is absent), and the run's notes say so.
     /// </summary>
-    internal static readonly string[] OptionalColumns = ["visits.registration_remarks"];
+    internal static readonly string[] OptionalColumns =
+    [
+        "visits.registration_remarks",
+        "eyesight.left_eye_degree_after_glasses",
+        "eyesight.right_eye_degree_after_glasses",
+    ];
 
     public Task<UpstreamSnapshot> FetchSnapshotAsync(Action<string> log, CancellationToken ct) =>
         ReadOnlyAsync(async (conn, tx) =>
@@ -290,6 +308,8 @@ public sealed class DatabaseUpstreamSource : IUpstreamSource, IDisposable
             await CheckTablesAsync(conn, tx, ct);
             var optionalColumns = await QueryAsync(conn, tx, Sql.ExistingColumns, r => r.GetString(0), ct, OptionalColumns);
             var hasRemarks = optionalColumns.Contains("visits.registration_remarks");
+            var hasAfterGlasses = optionalColumns.Contains("eyesight.left_eye_degree_after_glasses")
+                && optionalColumns.Contains("eyesight.right_eye_degree_after_glasses");
 
             async Task<List<T>> List<T>(string name, string sql, Func<DbDataReader, T> map)
             {
@@ -312,9 +332,9 @@ public sealed class DatabaseUpstreamSource : IUpstreamSource, IDisposable
             var puberty = await List("puberty", Sql.Puberty, r => new UpPuberty(
                 r.GetInt32(0), Bool(r, 1), Int(r, 2), Bool(r, 3), Int(r, 4), Bool(r, 5), Int(r, 6), Bool(r, 7), Int(r, 8),
                 Bool(r, 9), Int(r, 10), Str(r, 11), r.GetInt32(12)));
-            var eyesight = await List("eyesight", Sql.Eyesight, r => new UpEyesight(
+            var eyesight = await List("eyesight", hasAfterGlasses ? Sql.Eyesight : Sql.EyesightWithoutAfterGlasses, r => new UpEyesight(
                 r.GetInt32(0), r.GetInt32(1), Str(r, 2), Str(r, 3), Str(r, 4), Str(r, 5), Str(r, 6), Str(r, 7), Str(r, 8),
-                Str(r, 9), Str(r, 10)));
+                Str(r, 9), Str(r, 10), Str(r, 11), Str(r, 12)));
             var diagnoses = (await List("diagnosis", Sql.Diagnoses, r => new UpDiagnosis(
                 r.GetInt32(0), r.GetString(1), Str(r, 2), r.GetInt32(3))))
                 .GroupBy(x => x.ConsultId)
@@ -357,6 +377,13 @@ public sealed class DatabaseUpstreamSource : IUpstreamSource, IDisposable
                 notes.Add(
                     "upstream database has no visits.registration_remarks column (it is older than upstream's migration 0043): "
                         + "visits are imported without registration remarks; migrate it and re-run to fill them in");
+            }
+
+            if (!hasAfterGlasses)
+            {
+                notes.Add(
+                    "upstream database has no eyesight after-glasses columns (it is older than upstream's migration 0044): "
+                        + "eyesight is imported without acuity after glasses; migrate it and re-run to fill them in");
             }
 
             AddCount(notes, unmapped.Orphans, "files with no patient", "files whose patient was deleted upstream (not reachable from the patient loop)");

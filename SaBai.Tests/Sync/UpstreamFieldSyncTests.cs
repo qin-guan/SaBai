@@ -46,6 +46,41 @@ public sealed class UpstreamFieldSyncTests(AppFixture fixture)
     }
 
     [Test]
+    public async Task Eyesight_AcuityAfterGlasses_IsWritten_AndCleared()
+    {
+        // Arrange
+        var world = await SetupAsync();
+        var (patientId, visitId) = await world.RegisterChildAsync(null);
+        var eyesightId = await world.CreateAsync(
+            "/eyesight",
+            new { visitId, leftEyeDegree = "6/18", rightEyeDegree = "6/24", leftEyeDegreeAfterGlasses = "6/9-3", rightEyeDegreeAfterGlasses = "6/6" }
+        );
+
+        // Act
+        await world.WriteAsync(nameof(Patient), patientId);
+        await world.WriteAsync(nameof(Visit), visitId);
+        await world.WriteAsync(nameof(Eyesight), eyesightId);
+        var key = int.Parse(await world.KeyAsync("eyesight", eyesightId));
+        var written = await world.RowAsync(
+            "SELECT left_eye_degree_after_glasses, right_eye_degree_after_glasses FROM eyesight WHERE id = @id",
+            ("id", key)
+        );
+        var cleared = await world.Admin.PatchAsJsonAsync($"/eyesight/{eyesightId}", new { leftEyeDegreeAfterGlasses = "" }, ApiJson.Options);
+        await world.WriteAsync(nameof(Eyesight), eyesightId);
+        var afterClear = await world.RowAsync(
+            "SELECT left_eye_degree_after_glasses, right_eye_degree_after_glasses FROM eyesight WHERE id = @id",
+            ("id", key)
+        );
+
+        // Assert
+        await Assert.That(written[0]).IsEqualTo("6/9-3");
+        await Assert.That(written[1]).IsEqualTo("6/6");
+        await Assert.That(cleared.IsSuccessStatusCode).IsTrue();
+        await Assert.That(afterClear[0]).IsNull();
+        await Assert.That(afterClear[1]).IsEqualTo("6/6");
+    }
+
+    [Test]
     public async Task PatchPatient_RegistrationScreening_ReachesChildVitalsAndPuberty()
     {
         // Arrange

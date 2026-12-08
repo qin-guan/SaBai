@@ -12,6 +12,8 @@ export function createSaBaiAPIEndpointsEyesightUpdatePatchRequest<TData extends 
     rightEyeDegree: faker.string.alpha(),
     leftEyePinhole: faker.string.alpha(),
     rightEyePinhole: faker.string.alpha(),
+    leftEyeDegreeAfterGlasses: faker.string.alpha(),
+    rightEyeDegreeAfterGlasses: faker.string.alpha(),
     leftAstigmatism: faker.string.alpha(),
     rightAstigmatism: faker.string.alpha(),
     comments: faker.string.alpha(),

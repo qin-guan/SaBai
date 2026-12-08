@@ -3,6 +3,8 @@
 * Do not edit manually.
 */
 
+import type { SaBaiAPIDomainReferralPriorityKey } from './SaBaiAPIDomainReferralPriority'
+
 export type SaBaiAPIEndpointsReferralsCreatePostRequest = {
   /**
    * @description
@@ -13,10 +15,15 @@ export type SaBaiAPIEndpointsReferralsCreatePostRequest = {
   /**
    * @description
    * Format: `uuid`
-   * @minLength 1
-   * @type string
+   * @type string | undefined
    */
-  consultId: string;
+  consultId?: string | null;
+  /**
+   * @description
+   * Format: `uuid`
+   * @type string | undefined
+   */
+  dentalConsultId?: string | null;
   /**
    * @minLength 1
    * @type string
@@ -35,4 +42,11 @@ export type SaBaiAPIEndpointsReferralsCreatePostRequest = {
    * @type string | undefined
    */
   referralRunId?: string | null;
+  priority?: null | SaBaiAPIDomainReferralPriorityKey;
+  /**
+   * @minLength 0
+   * @maxLength 255
+   * @type string | undefined
+   */
+  recommendedFacility?: string | null;
 };

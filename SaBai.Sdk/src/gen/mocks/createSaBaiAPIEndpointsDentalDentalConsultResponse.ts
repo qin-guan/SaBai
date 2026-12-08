@@ -7,8 +7,6 @@ import type { SaBaiAPIEndpointsDentalDentalConsultResponse } from '../types/SaBa
 import { createSaBaiAPIDomainAbsentPresent } from './createSaBaiAPIDomainAbsentPresent'
 import { createSaBaiAPIDomainBrushingFrequency } from './createSaBaiAPIDomainBrushingFrequency'
 import { createSaBaiAPIDomainCariesStatus } from './createSaBaiAPIDomainCariesStatus'
-import { createSaBaiAPIDomainDentalReferralPriority } from './createSaBaiAPIDomainDentalReferralPriority'
-import { createSaBaiAPIDomainDentalReferralType } from './createSaBaiAPIDomainDentalReferralType'
 import { createSaBaiAPIDomainFacialSymmetry } from './createSaBaiAPIDomainFacialSymmetry'
 import { createSaBaiAPIDomainGingivalCondition } from './createSaBaiAPIDomainGingivalCondition'
 import { createSaBaiAPIDomainLymphadenopathy } from './createSaBaiAPIDomainLymphadenopathy'
@@ -69,10 +67,6 @@ export function createSaBaiAPIEndpointsDentalDentalConsultResponse<TData extends
     scalingDate: faker.helpers.arrayElement([null, createSystemNullableOfSystemDateOnly()]),
     scalingOperator: faker.string.alpha(),
     scalingToothNumbers: faker.string.alpha(),
-    referredFor: faker.helpers.arrayElement([null, createSaBaiAPIDomainDentalReferralType()]),
-    referralPriority: faker.helpers.arrayElement([null, createSaBaiAPIDomainDentalReferralPriority()]),
-    referralNotes: faker.string.alpha(),
-    recommendedFacility: faker.string.alpha(),
     remarks: faker.string.alpha(),
     imageFileId: faker.string.uuid(),
     updatedAt: faker.date.anytime().toISOString(),

@@ -7,8 +7,6 @@ import type { SaBaiAPIEndpointsDentalUpsertByVisitPutRequest } from '../types/Sa
 import { createSaBaiAPIDomainAbsentPresent } from './createSaBaiAPIDomainAbsentPresent'
 import { createSaBaiAPIDomainBrushingFrequency } from './createSaBaiAPIDomainBrushingFrequency'
 import { createSaBaiAPIDomainCariesStatus } from './createSaBaiAPIDomainCariesStatus'
-import { createSaBaiAPIDomainDentalReferralPriority } from './createSaBaiAPIDomainDentalReferralPriority'
-import { createSaBaiAPIDomainDentalReferralType } from './createSaBaiAPIDomainDentalReferralType'
 import { createSaBaiAPIDomainFacialSymmetry } from './createSaBaiAPIDomainFacialSymmetry'
 import { createSaBaiAPIDomainGingivalCondition } from './createSaBaiAPIDomainGingivalCondition'
 import { createSaBaiAPIDomainLymphadenopathy } from './createSaBaiAPIDomainLymphadenopathy'
@@ -67,10 +65,6 @@ export function createSaBaiAPIEndpointsDentalUpsertByVisitPutRequest<TData exten
     scalingDate: faker.helpers.arrayElement([null, createSystemNullableOfSystemDateOnly()]),
     scalingOperator: faker.string.alpha({ length: { min: 0, max: 200 } }),
     scalingToothNumbers: faker.string.alpha({ length: { min: 0, max: 200 } }),
-    referredFor: faker.helpers.arrayElement([null, createSaBaiAPIDomainDentalReferralType()]),
-    referralPriority: faker.helpers.arrayElement([null, createSaBaiAPIDomainDentalReferralPriority()]),
-    referralNotes: faker.string.alpha({ length: { min: 0, max: 2000 } }),
-    recommendedFacility: faker.string.alpha({ length: { min: 0, max: 200 } }),
     remarks: faker.string.alpha({ length: { min: 0, max: 2000 } }),
     imageFileId: faker.string.uuid(),
   }

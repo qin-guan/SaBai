@@ -52,4 +52,35 @@ export type SaBaiAPIEndpointsPatientsUpdatePatchResponse = {
   hasPhoto: boolean;
   hasFace: boolean;
   tags: SystemCollectionsGenericIReadOnlyListOfSystemString;
+  registrationRemarks: string | null;
+  scoliosis: string | null;
+  pallor: boolean | null;
+  voiceChange: boolean | null;
+  /**
+   * @description
+   * Format: `int32`
+   * @type integer
+   */
+  voiceChangeAge: number | null;
+  pubarche: boolean | null;
+  /**
+   * @description
+   * Format: `int32`
+   * @type integer
+   */
+  pubarcheAge: number | null;
+  menarche: boolean | null;
+  /**
+   * @description
+   * Format: `int32`
+   * @type integer
+   */
+  menarcheAge: number | null;
+  thelarche: boolean | null;
+  /**
+   * @description
+   * Format: `int32`
+   * @type integer
+   */
+  thelarcheAge: number | null;
 };

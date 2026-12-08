@@ -4,16 +4,20 @@
 */
 
 import type { SaBaiAPIEndpointsReferralsCreatePostRequest } from '../types/SaBaiAPIEndpointsReferralsCreatePostRequest'
+import { createSaBaiAPIDomainReferralPriority } from './createSaBaiAPIDomainReferralPriority'
 import { fakerEN as faker } from '@faker-js/faker'
 
 export function createSaBaiAPIEndpointsReferralsCreatePostRequest<TData extends Partial<SaBaiAPIEndpointsReferralsCreatePostRequest> = object>(data?: TData) {
   const defaultFakeData = {
     id: faker.string.uuid(),
     consultId: faker.string.uuid(),
+    dentalConsultId: faker.string.uuid(),
     referredFor: faker.string.alpha({ length: 1 }),
     referralSummary: faker.string.alpha({ length: { min: 0, max: 255 } }),
     referralNotes: faker.string.alpha(),
     referralRunId: faker.string.uuid(),
+    priority: faker.helpers.arrayElement([null, createSaBaiAPIDomainReferralPriority()]),
+    recommendedFacility: faker.string.alpha({ length: { min: 0, max: 255 } }),
   }
   return {
     ...defaultFakeData,

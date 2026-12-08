@@ -7,8 +7,6 @@ import * as z from 'zod'
 import { saBaiAPIDomainAbsentPresentSchema } from './saBaiAPIDomainAbsentPresentSchema'
 import { saBaiAPIDomainBrushingFrequencySchema } from './saBaiAPIDomainBrushingFrequencySchema'
 import { saBaiAPIDomainCariesStatusSchema } from './saBaiAPIDomainCariesStatusSchema'
-import { saBaiAPIDomainDentalReferralPrioritySchema } from './saBaiAPIDomainDentalReferralPrioritySchema'
-import { saBaiAPIDomainDentalReferralTypeSchema } from './saBaiAPIDomainDentalReferralTypeSchema'
 import { saBaiAPIDomainFacialSymmetrySchema } from './saBaiAPIDomainFacialSymmetrySchema'
 import { saBaiAPIDomainGingivalConditionSchema } from './saBaiAPIDomainGingivalConditionSchema'
 import { saBaiAPIDomainLymphadenopathySchema } from './saBaiAPIDomainLymphadenopathySchema'
@@ -67,10 +65,6 @@ export const saBaiAPIEndpointsDentalDentalConsultResponseSchema = z.object({
   scalingDate: z.union([z.null(), systemNullableOfSystemDateOnlySchema]).optional(),
   scalingOperator: z.string().nullish(),
   scalingToothNumbers: z.string().nullish(),
-  referredFor: z.union([z.null(), saBaiAPIDomainDentalReferralTypeSchema]).optional(),
-  referralPriority: z.union([z.null(), saBaiAPIDomainDentalReferralPrioritySchema]).optional(),
-  referralNotes: z.string().nullish(),
-  recommendedFacility: z.string().nullish(),
   remarks: z.string().nullish(),
   imageFileId: z.uuid().nullish(),
   updatedAt: z.iso.datetime(),

@@ -8,7 +8,7 @@ import type { CallToolResult, ServerContext } from '@modelcontextprotocol/server
 import { saBaiAPIEndpointsReferralsCreatePostEndpoint } from '../clients/saBaiAPIEndpointsReferralsCreatePostEndpoint'
 
 /**
- * @summary Open a referral for a consult
+ * @summary Open a referral for a consult (medical) or for a dental consult (dental)
  * {@link /referrals}
  */
 export async function saBaiAPIEndpointsReferralsCreatePostEndpointHandler({ body }: SaBaiAPIEndpointsReferralsCreatePostEndpointOptions, ctx: ServerContext): Promise<CallToolResult> {

@@ -4,12 +4,16 @@
 */
 
 import * as z from 'zod'
+import { saBaiAPIDomainReferralPrioritySchema } from './saBaiAPIDomainReferralPrioritySchema'
 
 export const saBaiAPIEndpointsReferralsCreatePostRequestSchema = z.object({
   id: z.uuid().nullish(),
-  consultId: z.uuid().min(1),
+  consultId: z.uuid().nullish(),
+  dentalConsultId: z.uuid().nullish(),
   referredFor: z.string().min(1),
   referralSummary: z.string().min(0).max(255).nullish(),
   referralNotes: z.string().nullish(),
   referralRunId: z.uuid().nullish(),
+  priority: z.union([z.null(), saBaiAPIDomainReferralPrioritySchema]).optional(),
+  recommendedFacility: z.string().min(0).max(255).nullish(),
 })

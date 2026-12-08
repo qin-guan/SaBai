@@ -8,7 +8,7 @@ import type { SaBaiAPIEndpointsReferralsPdfGetEndpointOptions, SaBaiAPIEndpoints
 import { client, withUnwrap } from '../.kubb/client'
 
 /**
- * @summary Download a referral as a PDF
+ * @summary Download a referral (medical or dental) as a PDF
  * {@link /referrals/:id/pdf}
  */
 export function saBaiAPIEndpointsReferralsPdfGetEndpoint<ThrowOnError extends boolean = true>(options: Options<SaBaiAPIEndpointsReferralsPdfGetEndpointOptions, ThrowOnError>): Unwrappable<RequestResult<SaBaiAPIEndpointsReferralsPdfGetEndpointResponses, ThrowOnError>> {

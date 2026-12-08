@@ -8,7 +8,7 @@ import type { CallToolResult, ServerContext } from '@modelcontextprotocol/server
 import { saBaiAPIEndpointsReferralsGetEndpoint } from '../clients/saBaiAPIEndpointsReferralsGetEndpoint'
 
 /**
- * @summary Get a referral
+ * @summary Get a referral (medical or dental)
  * {@link /referrals/:id}
  */
 export async function saBaiAPIEndpointsReferralsGetEndpointHandler({ path }: SaBaiAPIEndpointsReferralsGetEndpointOptions, ctx: ServerContext): Promise<CallToolResult> {

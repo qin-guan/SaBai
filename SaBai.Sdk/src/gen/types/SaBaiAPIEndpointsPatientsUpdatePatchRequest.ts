@@ -38,4 +38,40 @@ export type SaBaiAPIEndpointsPatientsUpdatePatchRequest = {
    */
   villageCodeId?: string | null;
   tags?: string[] | null;
+  registrationRemarks?: string | null;
+  /**
+   * @minLength 0
+   * @maxLength 255
+   * @type string | undefined
+   */
+  scoliosis?: string | null;
+  pallor?: boolean | null;
+  voiceChange?: boolean | null;
+  /**
+   * @description
+   * Format: `int32`
+   * @type integer | undefined
+   */
+  voiceChangeAge?: number | null;
+  pubarche?: boolean | null;
+  /**
+   * @description
+   * Format: `int32`
+   * @type integer | undefined
+   */
+  pubarcheAge?: number | null;
+  menarche?: boolean | null;
+  /**
+   * @description
+   * Format: `int32`
+   * @type integer | undefined
+   */
+  menarcheAge?: number | null;
+  thelarche?: boolean | null;
+  /**
+   * @description
+   * Format: `int32`
+   * @type integer | undefined
+   */
+  thelarcheAge?: number | null;
 };

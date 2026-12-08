@@ -30,6 +30,17 @@ export function createSaBaiAPIEndpointsPatientsGetResponse<TData extends Partial
     hasPhoto: faker.datatype.boolean(),
     hasFace: faker.datatype.boolean(),
     tags: createSystemCollectionsGenericIReadOnlyListOfSystemString(),
+    registrationRemarks: faker.string.alpha(),
+    scoliosis: faker.string.alpha(),
+    pallor: faker.datatype.boolean(),
+    voiceChange: faker.datatype.boolean(),
+    voiceChangeAge: faker.number.int(),
+    pubarche: faker.datatype.boolean(),
+    pubarcheAge: faker.number.int(),
+    menarche: faker.datatype.boolean(),
+    menarcheAge: faker.number.int(),
+    thelarche: faker.datatype.boolean(),
+    thelarcheAge: faker.number.int(),
   }
   return {
     ...defaultFakeData,

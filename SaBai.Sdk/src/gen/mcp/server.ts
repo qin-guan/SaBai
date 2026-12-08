@@ -48,6 +48,7 @@ import { saBaiAPIEndpointsDentalAttachmentsAddPostEndpointHandler } from './saBa
 import { saBaiAPIEndpointsDentalAttachmentsListGetEndpointHandler } from './saBaiAPIEndpointsDentalAttachmentsListGetEndpoint'
 import { saBaiAPIEndpointsDentalAttachmentsRemoveDeleteEndpointHandler } from './saBaiAPIEndpointsDentalAttachmentsRemoveDeleteEndpoint'
 import { saBaiAPIEndpointsDentalGetByVisitGetEndpointHandler } from './saBaiAPIEndpointsDentalGetByVisitGetEndpoint'
+import { saBaiAPIEndpointsDentalReferralsListGetEndpointHandler } from './saBaiAPIEndpointsDentalReferralsListGetEndpoint'
 import { saBaiAPIEndpointsDentalUpsertByVisitPutEndpointHandler } from './saBaiAPIEndpointsDentalUpsertByVisitPutEndpoint'
 import { saBaiAPIEndpointsDiagnosesCreatePostEndpointHandler } from './saBaiAPIEndpointsDiagnosesCreatePostEndpoint'
 import { saBaiAPIEndpointsDiagnosesDeleteDeleteEndpointHandler } from './saBaiAPIEndpointsDiagnosesDeleteDeleteEndpoint'
@@ -164,6 +165,7 @@ import { saBaiAPIEndpointsReferralsListByConsultGetEndpointHandler } from './saB
 import { saBaiAPIEndpointsReferralsListGetEndpointHandler } from './saBaiAPIEndpointsReferralsListGetEndpoint'
 import { saBaiAPIEndpointsReferralsPdfGetEndpointHandler } from './saBaiAPIEndpointsReferralsPdfGetEndpoint'
 import { saBaiAPIEndpointsReferralsUpdateBoothPatchEndpointHandler } from './saBaiAPIEndpointsReferralsUpdateBoothPatchEndpoint'
+import { saBaiAPIEndpointsReferralsUpdateDetailsPatchEndpointHandler } from './saBaiAPIEndpointsReferralsUpdateDetailsPatchEndpoint'
 import { saBaiAPIEndpointsReferralsUpdateMoneyPatchEndpointHandler } from './saBaiAPIEndpointsReferralsUpdateMoneyPatchEndpoint'
 import { saBaiAPIEndpointsReferralsUpdateOutcomePatchEndpointHandler } from './saBaiAPIEndpointsReferralsUpdateOutcomePatchEndpoint'
 import { saBaiAPIEndpointsReferralsUpdatePartyPatchEndpointHandler } from './saBaiAPIEndpointsReferralsUpdatePartyPatchEndpoint'
@@ -234,6 +236,7 @@ import { saBaiAPIEndpointsDentalAttachmentsAddPostEndpointBodySchema, saBaiAPIEn
 import { saBaiAPIEndpointsDentalAttachmentsListGetEndpointPathVisitIdSchema, saBaiAPIEndpointsDentalAttachmentsListGetEndpointStatus200Schema } from '../zod/saBaiAPIEndpointsDentalAttachmentsListGetEndpointSchema'
 import { saBaiAPIEndpointsDentalAttachmentsRemoveDeleteEndpointPathFileIdSchema, saBaiAPIEndpointsDentalAttachmentsRemoveDeleteEndpointPathVisitIdSchema, saBaiAPIEndpointsDentalAttachmentsRemoveDeleteEndpointStatus204Schema } from '../zod/saBaiAPIEndpointsDentalAttachmentsRemoveDeleteEndpointSchema'
 import { saBaiAPIEndpointsDentalGetByVisitGetEndpointPathVisitIdSchema, saBaiAPIEndpointsDentalGetByVisitGetEndpointStatus200Schema } from '../zod/saBaiAPIEndpointsDentalGetByVisitGetEndpointSchema'
+import { saBaiAPIEndpointsDentalReferralsListGetEndpointPathVisitIdSchema, saBaiAPIEndpointsDentalReferralsListGetEndpointStatus200Schema } from '../zod/saBaiAPIEndpointsDentalReferralsListGetEndpointSchema'
 import { saBaiAPIEndpointsDentalUpsertByVisitPutEndpointBodySchema, saBaiAPIEndpointsDentalUpsertByVisitPutEndpointPathVisitIdSchema, saBaiAPIEndpointsDentalUpsertByVisitPutEndpointStatus200Schema } from '../zod/saBaiAPIEndpointsDentalUpsertByVisitPutEndpointSchema'
 import { saBaiAPIEndpointsDiagnosesCreatePostEndpointBodySchema, saBaiAPIEndpointsDiagnosesCreatePostEndpointStatus200Schema } from '../zod/saBaiAPIEndpointsDiagnosesCreatePostEndpointSchema'
 import { saBaiAPIEndpointsDiagnosesDeleteDeleteEndpointPathIdSchema, saBaiAPIEndpointsDiagnosesDeleteDeleteEndpointStatus204Schema } from '../zod/saBaiAPIEndpointsDiagnosesDeleteDeleteEndpointSchema'
@@ -350,6 +353,7 @@ import { saBaiAPIEndpointsReferralsListByConsultGetEndpointPathConsultIdSchema, 
 import { saBaiAPIEndpointsReferralsListGetEndpointStatus200Schema } from '../zod/saBaiAPIEndpointsReferralsListGetEndpointSchema'
 import { saBaiAPIEndpointsReferralsPdfGetEndpointPathIdSchema, saBaiAPIEndpointsReferralsPdfGetEndpointStatus204Schema } from '../zod/saBaiAPIEndpointsReferralsPdfGetEndpointSchema'
 import { saBaiAPIEndpointsReferralsUpdateBoothPatchEndpointBodySchema, saBaiAPIEndpointsReferralsUpdateBoothPatchEndpointPathIdSchema, saBaiAPIEndpointsReferralsUpdateBoothPatchEndpointStatus200Schema } from '../zod/saBaiAPIEndpointsReferralsUpdateBoothPatchEndpointSchema'
+import { saBaiAPIEndpointsReferralsUpdateDetailsPatchEndpointBodySchema, saBaiAPIEndpointsReferralsUpdateDetailsPatchEndpointPathIdSchema, saBaiAPIEndpointsReferralsUpdateDetailsPatchEndpointStatus200Schema } from '../zod/saBaiAPIEndpointsReferralsUpdateDetailsPatchEndpointSchema'
 import { saBaiAPIEndpointsReferralsUpdateMoneyPatchEndpointBodySchema, saBaiAPIEndpointsReferralsUpdateMoneyPatchEndpointPathIdSchema, saBaiAPIEndpointsReferralsUpdateMoneyPatchEndpointStatus200Schema } from '../zod/saBaiAPIEndpointsReferralsUpdateMoneyPatchEndpointSchema'
 import { saBaiAPIEndpointsReferralsUpdateOutcomePatchEndpointBodySchema, saBaiAPIEndpointsReferralsUpdateOutcomePatchEndpointPathIdSchema, saBaiAPIEndpointsReferralsUpdateOutcomePatchEndpointStatus200Schema } from '../zod/saBaiAPIEndpointsReferralsUpdateOutcomePatchEndpointSchema'
 import { saBaiAPIEndpointsReferralsUpdatePartyPatchEndpointBodySchema, saBaiAPIEndpointsReferralsUpdatePartyPatchEndpointPathIdSchema, saBaiAPIEndpointsReferralsUpdatePartyPatchEndpointStatus200Schema } from '../zod/saBaiAPIEndpointsReferralsUpdatePartyPatchEndpointSchema'
@@ -1820,7 +1824,7 @@ export function getServer() {
 
 
   server.registerTool("SaBaiAPIEndpointsReferralsCreatePostEndpoint", {
-    title: "Open a referral for a consult",
+    title: "Open a referral for a consult (medical) or for a dental consult (dental)",
     description: "Make a POST request to /referrals",
     outputSchema: z.object({ data: saBaiAPIEndpointsReferralsCreatePostEndpointStatus200Schema }),
     inputSchema: z.object({ body: saBaiAPIEndpointsReferralsCreatePostEndpointBodySchema }),
@@ -1830,7 +1834,7 @@ export function getServer() {
 
 
   server.registerTool("SaBaiAPIEndpointsReferralsGetEndpoint", {
-    title: "Get a referral",
+    title: "Get a referral (medical or dental)",
     description: "Make a GET request to /referrals/{id}",
     outputSchema: z.object({ data: saBaiAPIEndpointsReferralsGetEndpointStatus200Schema }),
     inputSchema: z.object({ path: z.object({ "id": saBaiAPIEndpointsReferralsGetEndpointPathIdSchema }) }),
@@ -1846,6 +1850,16 @@ export function getServer() {
     inputSchema: z.object({ path: z.object({ "id": saBaiAPIEndpointsReferralsUpdateBoothPatchEndpointPathIdSchema }), body: saBaiAPIEndpointsReferralsUpdateBoothPatchEndpointBodySchema }),
   }, async ({ path, body }, ctx) => {
     return saBaiAPIEndpointsReferralsUpdateBoothPatchEndpointHandler({ path, body }, ctx)
+  })
+
+
+  server.registerTool("SaBaiAPIEndpointsReferralsUpdateDetailsPatchEndpoint", {
+    title: "Update only what a referral is for, its notes, priority and recommended facility",
+    description: "Make a PATCH request to /referrals/{id}/details",
+    outputSchema: z.object({ data: saBaiAPIEndpointsReferralsUpdateDetailsPatchEndpointStatus200Schema }),
+    inputSchema: z.object({ path: z.object({ "id": saBaiAPIEndpointsReferralsUpdateDetailsPatchEndpointPathIdSchema }), body: saBaiAPIEndpointsReferralsUpdateDetailsPatchEndpointBodySchema }),
+  }, async ({ path, body }, ctx) => {
+    return saBaiAPIEndpointsReferralsUpdateDetailsPatchEndpointHandler({ path, body }, ctx)
   })
 
 
@@ -1880,7 +1894,7 @@ export function getServer() {
 
 
   server.registerTool("SaBaiAPIEndpointsReferralsPdfGetEndpoint", {
-    title: "Download a referral as a PDF",
+    title: "Download a referral (medical or dental) as a PDF",
     description: "Make a GET request to /referrals/{id}/pdf",
     outputSchema: z.object({ data: saBaiAPIEndpointsReferralsPdfGetEndpointStatus204Schema }),
     inputSchema: z.object({ path: z.object({ "id": saBaiAPIEndpointsReferralsPdfGetEndpointPathIdSchema }) }),
@@ -2095,6 +2109,16 @@ export function getServer() {
     inputSchema: z.object({ path: z.object({ "visitId": saBaiAPIEndpointsDentalAttachmentsRemoveDeleteEndpointPathVisitIdSchema, "fileId": saBaiAPIEndpointsDentalAttachmentsRemoveDeleteEndpointPathFileIdSchema }) }),
   }, async ({ path }, ctx) => {
     return saBaiAPIEndpointsDentalAttachmentsRemoveDeleteEndpointHandler({ path }, ctx)
+  })
+
+
+  server.registerTool("SaBaiAPIEndpointsDentalReferralsListGetEndpoint", {
+    title: "List the dental referrals of a visit's dental consultation, newest first",
+    description: "Make a GET request to /visits/{visitId}/dental/referrals",
+    outputSchema: z.object({ data: saBaiAPIEndpointsDentalReferralsListGetEndpointStatus200Schema }),
+    inputSchema: z.object({ path: z.object({ "visitId": saBaiAPIEndpointsDentalReferralsListGetEndpointPathVisitIdSchema }) }),
+  }, async ({ path }, ctx) => {
+    return saBaiAPIEndpointsDentalReferralsListGetEndpointHandler({ path }, ctx)
   })
 
 

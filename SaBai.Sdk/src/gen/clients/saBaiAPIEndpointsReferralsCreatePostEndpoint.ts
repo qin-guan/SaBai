@@ -8,7 +8,7 @@ import type { SaBaiAPIEndpointsReferralsCreatePostEndpointOptions, SaBaiAPIEndpo
 import { client, withUnwrap } from '../.kubb/client'
 
 /**
- * @summary Open a referral for a consult
+ * @summary Open a referral for a consult (medical) or for a dental consult (dental)
  * {@link /referrals}
  */
 export function saBaiAPIEndpointsReferralsCreatePostEndpoint<ThrowOnError extends boolean = true>(options: Options<SaBaiAPIEndpointsReferralsCreatePostEndpointOptions, ThrowOnError>): Unwrappable<RequestResult<SaBaiAPIEndpointsReferralsCreatePostEndpointResponses, ThrowOnError>> {

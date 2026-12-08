@@ -21,6 +21,17 @@ export function createSaBaiAPIEndpointsPatientsUpdatePatchRequest<TData extends 
     toGetReport: faker.datatype.boolean(),
     villageCodeId: faker.string.uuid(),
     tags: faker.helpers.multiple(() => (faker.string.alpha())),
+    registrationRemarks: faker.string.alpha(),
+    scoliosis: faker.string.alpha({ length: { min: 0, max: 255 } }),
+    pallor: faker.datatype.boolean(),
+    voiceChange: faker.datatype.boolean(),
+    voiceChangeAge: faker.number.int(),
+    pubarche: faker.datatype.boolean(),
+    pubarcheAge: faker.number.int(),
+    menarche: faker.datatype.boolean(),
+    menarcheAge: faker.number.int(),
+    thelarche: faker.datatype.boolean(),
+    thelarcheAge: faker.number.int(),
   }
   return {
     ...defaultFakeData,

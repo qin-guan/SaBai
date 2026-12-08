@@ -4,6 +4,8 @@
 */
 
 import type { SaBaiAPIEndpointsReferralsUpdateStatePatchResponse } from '../types/SaBaiAPIEndpointsReferralsUpdateStatePatchResponse'
+import { createSaBaiAPIDomainReferralKind } from './createSaBaiAPIDomainReferralKind'
+import { createSaBaiAPIDomainReferralPriority } from './createSaBaiAPIDomainReferralPriority'
 import { createSaBaiAPIDomainReferralState } from './createSaBaiAPIDomainReferralState'
 import { fakerEN as faker } from '@faker-js/faker'
 
@@ -22,6 +24,11 @@ export function createSaBaiAPIEndpointsReferralsUpdateStatePatchResponse<TData e
     patientName: faker.string.alpha(),
     doctorNickname: faker.string.alpha(),
     referralSummary: faker.string.alpha(),
+    kind: createSaBaiAPIDomainReferralKind(),
+    visitId: faker.string.uuid(),
+    dentalConsultId: faker.string.uuid(),
+    priority: faker.helpers.arrayElement([null, createSaBaiAPIDomainReferralPriority()]),
+    recommendedFacility: faker.string.alpha(),
   }
   return {
     ...defaultFakeData,

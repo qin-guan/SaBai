@@ -5,4 +5,4 @@
 
 import * as z from 'zod'
 
-export const saBaiAPIDomainDentalReferralPrioritySchema = z.enum(['Urgent', 'Early', 'Routine'])
+export const saBaiAPIDomainReferralKindSchema = z.enum(['Medical', 'Dental'])

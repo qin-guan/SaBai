@@ -4,6 +4,8 @@
 */
 
 import type { SaBaiAPIEndpointsReferralsListGetResponse } from '../types/SaBaiAPIEndpointsReferralsListGetResponse'
+import { createSaBaiAPIDomainReferralKind } from './createSaBaiAPIDomainReferralKind'
+import { createSaBaiAPIDomainReferralPriority } from './createSaBaiAPIDomainReferralPriority'
 import { createSaBaiAPIDomainReferralState } from './createSaBaiAPIDomainReferralState'
 import { createSystemCollectionsGenericIReadOnlyListOfSystemString } from './createSystemCollectionsGenericIReadOnlyListOfSystemString'
 import { createSystemNullableOfSystemDateOnly } from './createSystemNullableOfSystemDateOnly'
@@ -37,6 +39,11 @@ export function createSaBaiAPIEndpointsReferralsListGetResponse<TData extends Pa
     referralRunId: faker.string.uuid(),
     runDate: faker.helpers.arrayElement([null, createSystemNullableOfSystemDateOnly()]),
     runTime: faker.helpers.arrayElement([null, createSystemNullableOfSystemTimeOnly()]),
+    kind: createSaBaiAPIDomainReferralKind(),
+    visitId: faker.string.uuid(),
+    dentalConsultId: faker.string.uuid(),
+    priority: faker.helpers.arrayElement([null, createSaBaiAPIDomainReferralPriority()]),
+    recommendedFacility: faker.string.alpha(),
   }
   return {
     ...defaultFakeData,

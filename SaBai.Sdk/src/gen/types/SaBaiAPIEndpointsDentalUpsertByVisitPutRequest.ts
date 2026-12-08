@@ -6,8 +6,6 @@
 import type { SaBaiAPIDomainAbsentPresentKey } from './SaBaiAPIDomainAbsentPresent'
 import type { SaBaiAPIDomainBrushingFrequencyKey } from './SaBaiAPIDomainBrushingFrequency'
 import type { SaBaiAPIDomainCariesStatusKey } from './SaBaiAPIDomainCariesStatus'
-import type { SaBaiAPIDomainDentalReferralPriorityKey } from './SaBaiAPIDomainDentalReferralPriority'
-import type { SaBaiAPIDomainDentalReferralTypeKey } from './SaBaiAPIDomainDentalReferralType'
 import type { SaBaiAPIDomainFacialSymmetryKey } from './SaBaiAPIDomainFacialSymmetry'
 import type { SaBaiAPIDomainGingivalConditionKey } from './SaBaiAPIDomainGingivalCondition'
 import type { SaBaiAPIDomainLymphadenopathyKey } from './SaBaiAPIDomainLymphadenopathy'
@@ -119,20 +117,6 @@ export type SaBaiAPIEndpointsDentalUpsertByVisitPutRequest = {
    * @type string | undefined
    */
   scalingToothNumbers?: string | null;
-  referredFor?: null | SaBaiAPIDomainDentalReferralTypeKey;
-  referralPriority?: null | SaBaiAPIDomainDentalReferralPriorityKey;
-  /**
-   * @minLength 0
-   * @maxLength 2000
-   * @type string | undefined
-   */
-  referralNotes?: string | null;
-  /**
-   * @minLength 0
-   * @maxLength 200
-   * @type string | undefined
-   */
-  recommendedFacility?: string | null;
   /**
    * @minLength 0
    * @maxLength 2000

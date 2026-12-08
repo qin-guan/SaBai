@@ -3,6 +3,8 @@
 * Do not edit manually.
 */
 
+import type { SaBaiAPIDomainReferralKindKey } from './SaBaiAPIDomainReferralKind'
+import type { SaBaiAPIDomainReferralPriorityKey } from './SaBaiAPIDomainReferralPriority'
 import type { SaBaiAPIDomainReferralStateKey } from './SaBaiAPIDomainReferralState'
 import type { SystemCollectionsGenericIReadOnlyListOfSystemString } from './SystemCollectionsGenericIReadOnlyListOfSystemString'
 import type { SystemNullableOfSystemDateOnly } from './SystemNullableOfSystemDateOnly'
@@ -24,7 +26,7 @@ export type SaBaiAPIEndpointsReferralsListGetResponse = {
    * Format: `uuid`
    * @type string
    */
-  consultId: string;
+  consultId: string | null;
   /**
    * @description
    * Format: `date-time`
@@ -42,7 +44,7 @@ export type SaBaiAPIEndpointsReferralsListGetResponse = {
    * Format: `uuid`
    * @type string
    */
-  doctorId: string;
+  doctorId: string | null;
   /**
    * @description
    * Format: `uuid`
@@ -99,4 +101,19 @@ export type SaBaiAPIEndpointsReferralsListGetResponse = {
   referralRunId: string | null;
   runDate: null | SystemNullableOfSystemDateOnly;
   runTime: null | SystemNullableOfSystemTimeOnly;
+  kind: SaBaiAPIDomainReferralKindKey;
+  /**
+   * @description
+   * Format: `uuid`
+   * @type string
+   */
+  visitId: string;
+  /**
+   * @description
+   * Format: `uuid`
+   * @type string
+   */
+  dentalConsultId: string | null;
+  priority: null | SaBaiAPIDomainReferralPriorityKey;
+  recommendedFacility: string | null;
 };

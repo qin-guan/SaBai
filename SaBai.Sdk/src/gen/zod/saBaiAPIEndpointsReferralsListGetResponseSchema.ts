@@ -4,6 +4,8 @@
 */
 
 import * as z from 'zod'
+import { saBaiAPIDomainReferralKindSchema } from './saBaiAPIDomainReferralKindSchema'
+import { saBaiAPIDomainReferralPrioritySchema } from './saBaiAPIDomainReferralPrioritySchema'
 import { saBaiAPIDomainReferralStateSchema } from './saBaiAPIDomainReferralStateSchema'
 import { systemCollectionsGenericIReadOnlyListOfSystemStringSchema } from './systemCollectionsGenericIReadOnlyListOfSystemStringSchema'
 import { systemNullableOfSystemDateOnlySchema } from './systemNullableOfSystemDateOnlySchema'
@@ -15,10 +17,10 @@ export const saBaiAPIEndpointsReferralsListGetResponseSchema = z.object({
   referralNotes: z.string().nullable(),
   referralState: saBaiAPIDomainReferralStateSchema,
   referralOutcome: z.string().nullable(),
-  consultId: z.uuid(),
+  consultId: z.uuid().nullable(),
   createdAt: z.iso.datetime(),
   consultDate: z.iso.datetime(),
-  doctorId: z.uuid(),
+  doctorId: z.uuid().nullable(),
   patientId: z.uuid(),
   patientName: z.string(),
   hasPhoto: z.boolean(),
@@ -35,4 +37,9 @@ export const saBaiAPIEndpointsReferralsListGetResponseSchema = z.object({
   referralRunId: z.uuid().nullable(),
   runDate: z.union([z.null(), systemNullableOfSystemDateOnlySchema]),
   runTime: z.union([z.null(), systemNullableOfSystemTimeOnlySchema]),
+  kind: saBaiAPIDomainReferralKindSchema,
+  visitId: z.uuid(),
+  dentalConsultId: z.uuid().nullable(),
+  priority: z.union([z.null(), saBaiAPIDomainReferralPrioritySchema]),
+  recommendedFacility: z.string().nullable(),
 })

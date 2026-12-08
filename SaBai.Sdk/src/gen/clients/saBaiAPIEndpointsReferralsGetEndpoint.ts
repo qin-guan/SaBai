@@ -8,7 +8,7 @@ import type { SaBaiAPIEndpointsReferralsGetEndpointOptions, SaBaiAPIEndpointsRef
 import { client, withUnwrap } from '../.kubb/client'
 
 /**
- * @summary Get a referral
+ * @summary Get a referral (medical or dental)
  * {@link /referrals/:id}
  */
 export function saBaiAPIEndpointsReferralsGetEndpoint<ThrowOnError extends boolean = true>(options: Options<SaBaiAPIEndpointsReferralsGetEndpointOptions, ThrowOnError>): Unwrappable<RequestResult<SaBaiAPIEndpointsReferralsGetEndpointResponses, ThrowOnError>> {

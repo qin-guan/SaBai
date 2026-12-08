@@ -1,6 +1,6 @@
 import { QueryClient } from '@tanstack/vue-query'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { createQueryPersistence, QUERY_CACHE_VERSION } from '~/offline/queryPersistence'
+import { createQueryPersistence } from '~/offline/queryPersistence'
 import { getStartupTimings, resetStartupTimings, timeStartup } from '~/offline/startupTiming'
 
 // The persisted cache lives in IndexedDB (absent under node): keep it in a map.
@@ -30,7 +30,7 @@ describe('query persistence', () => {
 
   it('saves a change about a second later, but while busy only every 15 seconds, and at once when no longer busy', async () => {
     const queryClient = new QueryClient()
-    const persistence = createQueryPersistence(queryClient)
+    const persistence = createQueryPersistence(queryClient, { buster: 'build-1' })
     persistence.start()
 
     queryClient.setQueryData(['a'], 1)
@@ -52,21 +52,19 @@ describe('query persistence', () => {
     expect(savedQueries()).toEqual(['a', 'b', 'c'])
   })
 
-  it('restores a cache saved by another build, and drops one saved under another cache version', async () => {
+  it('restores a cache saved by the same build, and drops one saved by another build', async () => {
     const first = new QueryClient()
-    const persistence = createQueryPersistence(first)
+    const persistence = createQueryPersistence(first, { buster: 'build-1' })
     persistence.start()
     first.setQueryData(['patients'], ['p1'])
     await vi.advanceTimersByTimeAsync(1100)
-    expect(JSON.parse(saved.get('vue-query')!).buster).toBe(QUERY_CACHE_VERSION)
+    const sameBuild = new QueryClient()
+    await createQueryPersistence(sameBuild, { buster: 'build-1' }).restore()
+    expect(sameBuild.getQueryData(['patients'])).toEqual(['p1'])
 
-    const sameVersion = new QueryClient()
-    await createQueryPersistence(sameVersion).restore()
-    expect(sameVersion.getQueryData(['patients'])).toEqual(['p1'])
-
-    const nextVersion = new QueryClient()
-    await createQueryPersistence(nextVersion, { buster: 'next' }).restore()
-    expect(nextVersion.getQueryData(['patients'])).toBeUndefined()
+    const nextBuild = new QueryClient()
+    await createQueryPersistence(nextBuild, { buster: 'build-2' }).restore()
+    expect(nextBuild.getQueryData(['patients'])).toBeUndefined()
     expect(saved.has('vue-query')).toBe(false)
   })
 })

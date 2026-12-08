@@ -12,9 +12,10 @@ import { createStore, del, get, set } from 'idb-keyval'
  * stays readable offline and after a reload.
  *
  * - Restored before the app renders (the API plugin awaits `restore()`).
- * - Kept for {@link QUERY_CACHE_MAX_AGE_MS}, and dropped when
- *   {@link QUERY_CACHE_VERSION} changes. It survives an ordinary app update,
- *   so the first open after updating is not an empty app refetching everything.
+ * - Kept for {@link QUERY_CACHE_MAX_AGE_MS}, and dropped when the app build
+ *   changes (`buster`): data cached by one build is never read by another,
+ *   whose code may expect other shapes. The API plugin then starts the
+ *   offline download again, so the device is not left without its lists.
  * - Only queries with data are saved, never in an error state: a query whose
  *   refetch failed offline is saved as its last good data. Queries with
  *   `meta: { persist: false }` (face search, the session check…) are skipped.
@@ -27,13 +28,6 @@ export const QUERY_CACHE_MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000
 const DB_NAME = 'sabai-query-cache'
 const STORE_NAME = 'cache'
 const KEY = 'vue-query'
-/**
- * Bump when a release changes the shape of cached API data in a way older
- * cached entries would break the screens (a field the code now reads without
- * a fallback, a changed query key meaning). Every device then drops its saved
- * cache once and downloads afresh. Additive changes do not need a bump.
- */
-export const QUERY_CACHE_VERSION = '1'
 const THROTTLE_MS = 1000
 /**
  * The interval between saves while the cache is busy filling (the offline
@@ -98,10 +92,7 @@ export interface QueryPersistence {
   clear: () => Promise<void>
 }
 
-export function createQueryPersistence(
-  queryClient: QueryClient,
-  { buster = QUERY_CACHE_VERSION }: { buster?: string } = {},
-): QueryPersistence {
+export function createQueryPersistence(queryClient: QueryClient, { buster }: { buster: string }): QueryPersistence {
   const store = typeof indexedDB === 'undefined' ? undefined : createStore(DB_NAME, STORE_NAME)
   // Saves the latest state at most once per THROTTLE_MS (BUSY_THROTTLE_MS
   // while busy; when the main thread is next idle, from the end of the

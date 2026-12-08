@@ -4,6 +4,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import {
   saBaiAPIEndpointsPatientsCreatePostEndpointMutationOptions,
   saBaiAPIEndpointsPatientsListGetEndpointQueryKey,
+  saBaiAPIEndpointsPatientsUpdatePatchEndpointMutationOptions,
 } from "@sabai/sdk/hooks";
 import { apiConfig } from "@/lib/api/config";
 import { getApiErrorMessage } from "@/lib/api/errors";
@@ -19,6 +20,15 @@ import { Mode } from "@/types/scan";
 import { useVillageCode } from "@/lib/context/VillageCodeContext";
 import { Button } from "@/components/interactive/Button/Button";
 import { isFutureDate } from "@/lib/utils/date";
+import {
+  ChildRegistrationFields,
+  isPediatricDob,
+} from "@/components/patient/PatientRegistrationFields";
+import {
+  blankRegistrationFormValues,
+  toRegistrationPatch,
+  type RegistrationFormValues,
+} from "@/lib/mappers/patient.mapper";
 
 export type PatientForm = {
   name: string;
@@ -30,8 +40,7 @@ export type PatientForm = {
   hasPoorCard: boolean;
   hasBS2Card: boolean;
   hasSabaiCard: boolean;
-  registrationRemarks?: string;
-};
+} & RegistrationFormValues;
 
 export default function RegistrationPage({
   imgDetails,
@@ -42,11 +51,16 @@ export default function RegistrationPage({
   setImgDetails: React.Dispatch<React.SetStateAction<string | null>>;
   setMode: React.Dispatch<React.SetStateAction<Mode>>;
 }) {
-  const form = useForm<PatientForm>();
+  const form = useForm<PatientForm>({
+    defaultValues: blankRegistrationFormValues(),
+  });
 
   const queryClient = useQueryClient();
   const createMutation = useMutation(
     saBaiAPIEndpointsPatientsCreatePostEndpointMutationOptions(apiConfig),
+  );
+  const updateMutation = useMutation(
+    saBaiAPIEndpointsPatientsUpdatePatchEndpointMutationOptions(apiConfig),
   );
 
   const { selectedVillageCodeId } = useVillageCode();
@@ -91,6 +105,28 @@ export default function RegistrationPage({
       return;
     }
 
+    // The child assessment and puberty go on the visit the registration opened
+    // (the remarks were sent with the registration itself).
+    const childPatch = toRegistrationPatch(
+      data,
+      blankRegistrationFormValues(),
+      { gender: data.gender, pediatric: isPediatricDob(data.dateOfBirth) },
+    );
+    delete childPatch.registrationRemarks;
+    if (Object.keys(childPatch).length > 0) {
+      try {
+        await updateMutation.mutateAsync({
+          path: { id: patient.id },
+          body: childPatch,
+        });
+      } catch (error) {
+        console.error("Error saving child assessment:", error);
+        toast.error(
+          "Patient created, but the child assessment and puberty answers could not be saved. You can add them from the patient page.",
+        );
+      }
+    }
+
     queryClient.invalidateQueries({
       queryKey: saBaiAPIEndpointsPatientsListGetEndpointQueryKey({}),
     });
@@ -108,7 +144,7 @@ export default function RegistrationPage({
 
     toast.success("Patient created successfully!");
     setImgDetails(null);
-    form.reset();
+    form.reset(blankRegistrationFormValues());
   };
 
   return (
@@ -170,6 +206,7 @@ export default function RegistrationPage({
                 `Registration Remarks must be at most ${REGISTRATION_REMARKS_MAX_LENGTH} characters`,
             }}
           />
+          <ChildRegistrationFields />
           <div className="rounded-lg border border-gray-200 bg-gray-50 divide-y divide-gray-200">
             <RHFInput
               name="hasPoorCard"

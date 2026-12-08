@@ -374,3 +374,14 @@ stock-change trigger refuses a write without `app.current_user_id`, so every sto
 acting staff member, or bypasses the trigger when there is none); broadcast sender (`created_by`); a visit delete with a dental record.
 Skipped on purpose: patient soft delete (no upstream column), staff renames, fields with no upstream column. When a port adds a SaBai
 field or table that upstream has, add it to the writer and the audit table in the same change.
+
+## Registration-time child assessment (Dec 2026)
+
+Owner decision, reversing the earlier "not port" of #415 (puberty at registration): the child health assessment and puberty
+are recorded on the register-patient form, not the vitals form, and urinalysis is hidden from the vitals form (a saved urine
+test is still loaded and kept). Frontend only, no API change. Nuxt: the register form shows the full child health assessment
+(under 18) and puberty (8 to 17, once a gender is chosen); when anything is answered the registration opens an empty vitals
+record and the child vitals and puberty records are created on it (queued behind the registration offline). SaBai.Web: the
+register page shows the registration child fields (scoliosis, pallor, gendered puberty) and sends them with
+`PATCH /patients/{id}` after the registration. Either way the first visit then has a vitals row, which the journey reads as
+vitals done.

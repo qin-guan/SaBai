@@ -3,6 +3,19 @@ import { PhCircleNotch, PhMagnifyingGlass, PhUserPlus } from '@phosphor-icons/vu
 import { useQueryClient } from '@tanstack/vue-query'
 import { toast } from 'vue-sonner'
 import { newRegisterPatientVars, pendingDisplayId, registerPatient } from '~/offline/mutations/patients'
+import { createChildVitals, createPuberty } from '~/offline/mutations/visitRecords'
+import {
+  blankChildVitals,
+  blankPuberty,
+  childVitalsFields,
+  isBlank,
+  pubertyErrors,
+  pubertyFields,
+  showChildVitals,
+  showPuberty,
+  type ChildVitalsValues,
+  type PubertyValues,
+} from '~/utils/childVitals'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Label } from '@/components/ui/label'
@@ -13,17 +26,49 @@ const emit = defineEmits<{ match: [] }>()
 
 // The photo is not kept (too large for storage); the typed details are. Registration remarks
 // go on the first visit, not the patient, so they are not part of the patient form's fields.
-type RegistrationFormValues = PatientFormValues & { registrationRemarks: string }
-const blankRegistration = (): RegistrationFormValues => ({ ...blankPatientForm(), registrationRemarks: '' })
+// The child health assessment and puberty are recorded here for children, on the first visit's
+// vitals (they used to be on the vitals form).
+type RegistrationFormValues = PatientFormValues & {
+  registrationRemarks: string
+  child: ChildVitalsValues
+  puberty: PubertyValues
+}
+const blankRegistration = (): RegistrationFormValues => ({
+  ...blankPatientForm(),
+  registrationRemarks: '',
+  child: blankChildVitals(),
+  puberty: blankPuberty(),
+})
 const form = ref<RegistrationFormValues>(blankRegistration())
 const draft = useFormDraft('register-patient', form)
-// A draft saved before the remarks field existed lacks it.
-form.value = { ...blankRegistration(), ...draft.resume(blankRegistration()) }
+// A draft saved before the remarks, child assessment or puberty fields existed lacks them.
+const resumed = draft.resume(blankRegistration())
+form.value = {
+  ...blankRegistration(),
+  ...resumed,
+  child: { ...blankChildVitals(), ...resumed.child },
+  puberty: { ...blankPuberty(), ...resumed.puberty },
+}
 const errors = ref<Partial<Record<keyof PatientFormValues, string>>>({})
 const formEl = ref<HTMLFormElement>()
 const { selectedVillageCodeId, selectedVillage } = useVillageCode()
 const queryClient = useQueryClient()
 const { mutateAsync, isPending: isRegistering } = useOfflineMutation(registerPatient)
+const createChildMutation = useOfflineMutation(createChildVitals)
+const createPubertyMutation = useOfflineMutation(createPuberty)
+
+// Age today, from the date of birth typed so far (null until it is a date).
+const age = computed(() => {
+  if (!form.value.dateOfBirth)
+    return null
+  const born = new Date(form.value.dateOfBirth)
+  return Number.isNaN(born.getTime()) ? null : calculateAge(born)
+})
+const showChildPanel = computed(() => age.value !== null && showChildVitals(age.value))
+// Puberty asks the signs of the patient's gender, so it waits for one.
+const pubertyGender = computed(() => (form.value.gender === 'male' || form.value.gender === 'female') ? form.value.gender : null)
+const showPubertyPanel = computed(() => age.value !== null && showPuberty(age.value) && pubertyGender.value !== null)
+const pubertyFormErrors = computed(() => (showPubertyPanel.value ? pubertyErrors(form.value.puberty) : {}))
 const isSubmitting = ref(false)
 const isSaving = computed(() => isSubmitting.value || isRegistering.value)
 const { remember } = useRecentPatients()
@@ -58,7 +103,9 @@ async function submit() {
   if (isSaving.value)
     return
   errors.value = validatePatientForm(form.value)
-  if (Object.keys(errors.value).length) {
+  if (Object.keys(errors.value).length || Object.keys(pubertyFormErrors.value).length) {
+    if (!Object.keys(errors.value).length)
+      toast.error('Please check the puberty ages before saving.')
     focusFirstInvalid(formEl.value)
     return
   }
@@ -78,6 +125,10 @@ async function submit() {
     return
   }
 
+  // Only what is shown for the patient's age (and gender) is saved; a child with nothing answered gets no vitals record.
+  const childAnswers = showChildPanel.value && !isBlank(values.child) ? childVitalsFields(values.child) : null
+  const pubertyAnswers = showPubertyPanel.value && !isBlank(values.puberty) ? pubertyFields(values.puberty) : null
+
   isSubmitting.value = true
   try {
     const vars = newRegisterPatientVars(
@@ -94,7 +145,8 @@ async function submit() {
         tags: values.tags,
       },
       { villageCodeId: village.id, code: village.code, name: village.name, colorHex: village.colorHex },
-      undefined,
+      // Child vitals and puberty belong to a vitals record, so one is opened with the visit.
+      childAnswers || pubertyAnswers ? {} : undefined,
       values.registrationRemarks,
     )
 
@@ -109,6 +161,29 @@ async function submit() {
     }
 
     remember(vars.id)
+
+    // Offline they queue behind the registration (and its vitals record).
+    if (vars.vitalsId) {
+      const context = { vitalsId: vars.vitalsId, visitId: vars.visitId, patientId: vars.id, patientName: vars.name.trim() }
+      if (childAnswers) {
+        try {
+          await createChildMutation.mutateAsync({ id: uuidv7(), ...context, fields: childAnswers })
+        }
+        catch (error) {
+          console.error('Error saving the child health assessment:', error)
+          toast.error('Patient created, but the child health assessment was not saved.', { description: getApiErrorMessage(error) })
+        }
+      }
+      if (pubertyAnswers) {
+        try {
+          await createPubertyMutation.mutateAsync({ id: uuidv7(), ...context, fields: pubertyAnswers })
+        }
+        catch (error) {
+          console.error('Error saving the puberty assessment:', error)
+          toast.error('Patient created, but the puberty assessment was not saved.', { description: getApiErrorMessage(error) })
+        }
+      }
+    }
 
     // Recorded before the face is enrolled, which the API only allows with face recognition
     // consent. Offline they queue behind the registration.
@@ -213,6 +288,34 @@ useKeyShortcut('Escape', () => emit('match'), { enabled: () => !isSaving.value }
     @keydown.enter="enterMovesToNextField">
       <PatientFields v-model="form" :errors="errors" />
       <RegistrationRemarksField v-model="form.registrationRemarks" class="mt-3" :disabled="isSaving" />
+      <fieldset v-if="showChildPanel" class="mt-3 border border-border">
+        <legend class="sr-only">
+          Child health assessment
+        </legend>
+        <div class="border-b border-border px-3 py-1.5">
+          <p class="font-semibold">
+            Child health assessment
+          </p>
+          <p class="text-xs text-muted-foreground touch:text-sm">
+            Examination findings for children under 18.
+          </p>
+        </div>
+        <ChildAssessmentFields v-model="form.child" class="p-3" />
+      </fieldset>
+      <fieldset v-if="showPubertyPanel && pubertyGender" class="mt-3 border border-border">
+        <legend class="sr-only">
+          Puberty
+        </legend>
+        <div class="border-b border-border px-3 py-1.5">
+          <p class="font-semibold">
+            Puberty
+          </p>
+          <p class="text-xs text-muted-foreground touch:text-sm">
+            Signs of puberty seen so far, and the age they started.
+          </p>
+        </div>
+        <PubertyAssessmentFields v-model="form.puberty" :gender="pubertyGender" :errors="pubertyFormErrors" class="p-3" />
+      </fieldset>
       <fieldset class="mt-3 border border-border">
         <legend class="sr-only">
           Consents given by the patient

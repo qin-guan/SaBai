@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { PhCaretRight, PhScan } from '@phosphor-icons/vue'
+import { PhCaretRight, PhEye, PhEyeSlash, PhScan } from '@phosphor-icons/vue'
 import { useIntervalFn } from '@vueuse/core'
 import type { PatientJourneyStatus, StationKey } from '~/utils/journey'
 import type { TagMatchMode } from '~/utils/patient'
@@ -277,15 +277,15 @@ const timeOf = (date: string) => timeFormat.format(new Date(date))
 const dateOf = (date: string) => (isRecentVisit(date, now.value) ? timeOf(date) : dayFormat.format(new Date(date)))
 
 /*
- * A row has two targets only: the row itself (opens the patient) and the
- * journey steps. Arrival time, time in clinic and tags are plain text in the
- * row; tags are filtered from the bar above, not from each row.
+ * Rows show only what a station needs to pick the next patient: name, ID,
+ * age/sex, allergy and the journey. Arrival time, time in clinic and tags
+ * stay hidden until asked for with the one "Arrival & tags" switch in the bar
+ * above the list (remembered on this device), which reveals them on every row
+ * as plain text. Rows carry no control of their own for it, so a row's only
+ * targets are the row itself (opens the patient) and the journey steps; tags
+ * are filtered from the bar, not from each row.
  */
-const MAX_ROW_TAGS = 3
-const rowTags = (tags: readonly string[] | null | undefined) => {
-  const all = tags ?? []
-  return { shown: all.slice(0, MAX_ROW_TAGS), hidden: all.slice(MAX_ROW_TAGS) }
-}
+const { open: showDetails, toggle: toggleDetails } = usePersistedToggle('patient-list-details', false)
 
 /** Time in clinic so far ("42 min", "1 h 05"), for visits within the last 24 hours. */
 function waited(date: string | null) {
@@ -370,6 +370,17 @@ const gridCols = 'md:grid-cols-[2.5rem_minmax(0,1fr)_minmax(16rem,24rem)_auto]'
         >
           Clear filters
         </Button>
+        <Button
+          variant="outline"
+          size="sm"
+          role="switch"
+          :aria-checked="showDetails"
+          :class="showDetails && 'border-primary bg-primary text-primary-foreground hover:bg-primary/90 hover:text-primary-foreground'"
+          :title="showDetails ? 'Hide arrival time and tags on every row' : 'Show arrival time and tags on every row'"
+          @click="toggleDetails"
+        >
+          <component :is="showDetails ? PhEye : PhEyeSlash" aria-hidden="true" /> Arrival &amp; tags
+        </Button>
       </div>
     </div>
 
@@ -443,20 +454,17 @@ const gridCols = 'md:grid-cols-[2.5rem_minmax(0,1fr)_minmax(16rem,24rem)_auto]'
                 <p class="flex flex-wrap items-center gap-x-2 text-xs text-muted-foreground">
                   <PatientCode :village-code="patient.villageCode" :village-color-hex="patient.villageColorHex" :id="patient.id" :display-id="patient.displayId" />
                   <span>{{ calculateAge(patient.dateOfBirth) }} y <span class="capitalize">{{ patient.gender }}</span></span>
-                  <span v-if="patient.lastVisitDate" class="tabular-nums">
+                  <span v-if="showDetails && patient.lastVisitDate" class="tabular-nums">
                     {{ section.arrivedLabel }} <span class="text-foreground">{{ dateOf(patient.lastVisitDate) }}</span><template v-if="waited(patient.lastVisitDate)">
                       · in clinic <span class="text-foreground">{{ waited(patient.lastVisitDate) }}</span>
                     </template>
                   </span>
                 </p>
-                <p v-if="patient.tags?.length" class="mt-1 flex flex-wrap items-center gap-1 text-xs text-muted-foreground">
+                <p v-if="showDetails && patient.tags?.length" class="mt-1 flex flex-wrap items-center gap-1">
                   <span class="sr-only">Tags:</span>
-                  <Badge v-for="tag in rowTags(patient.tags).shown" :key="tag" variant="secondary" class="max-w-full min-w-0">
+                  <Badge v-for="tag in patient.tags" :key="tag" variant="secondary" class="max-w-full min-w-0">
                     <span class="truncate">{{ tag }}</span>
                   </Badge>
-                  <span v-if="rowTags(patient.tags).hidden.length" :title="rowTags(patient.tags).hidden.join(', ')">
-                    +{{ rowTags(patient.tags).hidden.length }}<span class="sr-only"> more: {{ rowTags(patient.tags).hidden.join(', ') }}</span>
-                  </span>
                 </p>
               </div>
 

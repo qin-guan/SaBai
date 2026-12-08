@@ -7,6 +7,10 @@ Last synced upstream commit: `7de0f019` (upstream `main`, which now contains `de
 
 ## Mapping upstream changes
 
+- **Owner rule (Dec 2026): model the schema efficiently, do not copy upstream's jsonb.** When upstream stores
+  structured data as jsonb (e.g. `eyesight.low_vision_results`, #545), SaBai stores it as typed columns or
+  tables; the API may return the same shape, and the importer and the legacy sync convert at the boundary.
+
 | Upstream                          | Here                                                                 |
 | --------------------------------- | -------------------------------------------------------------------- |
 | tRPC router procedure             | FastEndpoints slice in `SaBai.API/Endpoints/<Area>/<Action>/<Verb>/` |

@@ -76,11 +76,68 @@ public sealed class Eyesight : ITrackedEntity
     /// <summary>Visual acuity with the fitted glasses on (upstream #532).</summary>
     public string? RightEyeDegreeAfterGlasses { get; set; }
 
+    // The counting-fingers, hand-movement and light checks, answered one by one for each acuity reading
+    // (upstream #545): yes, no, or not checked (null). Plain columns; upstream keeps them as jsonb.
+
+    public bool? RightEyeCountsFingers { get; set; }
+
+    public bool? RightEyeSeesHandMovement { get; set; }
+
+    public bool? RightEyePerceivesLight { get; set; }
+
+    public bool? LeftEyeCountsFingers { get; set; }
+
+    public bool? LeftEyeSeesHandMovement { get; set; }
+
+    public bool? LeftEyePerceivesLight { get; set; }
+
+    public bool? RightEyeAfterGlassesCountsFingers { get; set; }
+
+    public bool? RightEyeAfterGlassesSeesHandMovement { get; set; }
+
+    public bool? RightEyeAfterGlassesPerceivesLight { get; set; }
+
+    public bool? LeftEyeAfterGlassesCountsFingers { get; set; }
+
+    public bool? LeftEyeAfterGlassesSeesHandMovement { get; set; }
+
+    public bool? LeftEyeAfterGlassesPerceivesLight { get; set; }
+
     /// <summary>
-    /// The counting-fingers, hand-movement and light checks, answered one by one for each acuity reading
-    /// (upstream #545). Stored as jsonb on the row.
+    /// The low-vision checks above as one object per acuity reading (null when none was checked), the shape
+    /// the API and upstream use. Not mapped: reading and setting it go through the columns.
     /// </summary>
-    public LowVisionResults? LowVisionResults { get; set; }
+    public LowVisionResults? LowVisionResults
+    {
+        get
+        {
+            var results = new LowVisionResults
+            {
+                RightEyeDegree = Answers(RightEyeCountsFingers, RightEyeSeesHandMovement, RightEyePerceivesLight),
+                LeftEyeDegree = Answers(LeftEyeCountsFingers, LeftEyeSeesHandMovement, LeftEyePerceivesLight),
+                RightEyeDegreeAfterGlasses = Answers(
+                    RightEyeAfterGlassesCountsFingers, RightEyeAfterGlassesSeesHandMovement, RightEyeAfterGlassesPerceivesLight),
+                LeftEyeDegreeAfterGlasses = Answers(
+                    LeftEyeAfterGlassesCountsFingers, LeftEyeAfterGlassesSeesHandMovement, LeftEyeAfterGlassesPerceivesLight),
+            };
+            return results.IsEmpty ? null : results;
+        }
+        set
+        {
+            (RightEyeCountsFingers, RightEyeSeesHandMovement, RightEyePerceivesLight) = Columns(value?.RightEyeDegree);
+            (LeftEyeCountsFingers, LeftEyeSeesHandMovement, LeftEyePerceivesLight) = Columns(value?.LeftEyeDegree);
+            (RightEyeAfterGlassesCountsFingers, RightEyeAfterGlassesSeesHandMovement, RightEyeAfterGlassesPerceivesLight) =
+                Columns(value?.RightEyeDegreeAfterGlasses);
+            (LeftEyeAfterGlassesCountsFingers, LeftEyeAfterGlassesSeesHandMovement, LeftEyeAfterGlassesPerceivesLight) =
+                Columns(value?.LeftEyeDegreeAfterGlasses);
+        }
+    }
+
+    private static LowVisionAnswers? Answers(bool? fingers, bool? hand, bool? light) =>
+        fingers is null && hand is null && light is null ? null : new LowVisionAnswers { Fingers = fingers, Hand = hand, Light = light };
+
+    private static (bool?, bool?, bool?) Columns(LowVisionAnswers? answers) =>
+        (answers?.Fingers, answers?.Hand, answers?.Light);
 
     public string? LeftAstigmatism { get; set; }
 

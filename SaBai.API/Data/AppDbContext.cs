@@ -430,18 +430,8 @@ public class AppDbContext(DbContextOptions<AppDbContext> options)
         modelBuilder.Entity<Eyesight>(entity =>
         {
             entity.HasIndex(x => x.VisitId).IsUnique();
-            // Low-vision checks per acuity reading (upstream #545), a jsonb column like upstream's.
-            entity.OwnsOne(
-                x => x.LowVisionResults,
-                results =>
-                {
-                    results.ToJson();
-                    results.OwnsOne(x => x.RightEyeDegree);
-                    results.OwnsOne(x => x.LeftEyeDegree);
-                    results.OwnsOne(x => x.RightEyeDegreeAfterGlasses);
-                    results.OwnsOne(x => x.LeftEyeDegreeAfterGlasses);
-                }
-            );
+            // Low-vision checks (upstream #545) are stored in their own columns; this is a view over them.
+            entity.Ignore(x => x.LowVisionResults);
             entity
                 .HasOne(x => x.Visit)
                 .WithOne(x => x.Eyesight)

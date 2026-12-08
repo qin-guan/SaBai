@@ -19,6 +19,7 @@ public sealed record Response(
     Guid PatientId,
     string PatientName,
     DateTimeOffset PatientDateOfBirth,
+    Gender PatientGender,
     string? PatientContactNo,
     bool PatientHasPoorCard,
     bool PatientHasBS2Card,

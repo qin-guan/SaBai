@@ -44,6 +44,7 @@ public sealed class Endpoint(AppDbContext db) : Endpoint<Request, Response>
                 referral.Consult.Visit.PatientId,
                 referral.Consult.Visit.Patient.Name,
                 referral.Consult.Visit.Patient.DateOfBirth,
+                referral.Consult.Visit.Patient.Gender,
                 referral.Consult.Visit.Patient.ContactNo,
                 referral.Consult.Visit.Patient.HasPoorCard,
                 referral.Consult.Visit.Patient.HasBS2Card,

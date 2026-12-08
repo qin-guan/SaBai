@@ -4,6 +4,7 @@
 */
 
 import * as z from 'zod'
+import { saBaiAPIDomainLowVisionResultsSchema } from './saBaiAPIDomainLowVisionResultsSchema'
 
 export const saBaiAPIEndpointsEyesightUpdatePatchResponseSchema = z.object({
   id: z.uuid(),
@@ -14,6 +15,7 @@ export const saBaiAPIEndpointsEyesightUpdatePatchResponseSchema = z.object({
   rightEyePinhole: z.string().nullable(),
   leftEyeDegreeAfterGlasses: z.string().nullable(),
   rightEyeDegreeAfterGlasses: z.string().nullable(),
+  lowVisionResults: z.union([z.null(), saBaiAPIDomainLowVisionResultsSchema.strict()]),
   leftAstigmatism: z.string().nullable(),
   rightAstigmatism: z.string().nullable(),
   comments: z.string().nullable(),

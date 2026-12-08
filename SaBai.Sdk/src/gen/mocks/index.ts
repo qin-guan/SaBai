@@ -10,6 +10,8 @@ export { createSaBaiAPIDomainFacialSymmetry } from './createSaBaiAPIDomainFacial
 export { createSaBaiAPIDomainGender } from './createSaBaiAPIDomainGender'
 export { createSaBaiAPIDomainGingivalCondition } from './createSaBaiAPIDomainGingivalCondition'
 export { createSaBaiAPIDomainGuardiansContacted } from './createSaBaiAPIDomainGuardiansContacted'
+export { createSaBaiAPIDomainLowVisionAnswers } from './createSaBaiAPIDomainLowVisionAnswers'
+export { createSaBaiAPIDomainLowVisionResults } from './createSaBaiAPIDomainLowVisionResults'
 export { createSaBaiAPIDomainLymphadenopathy } from './createSaBaiAPIDomainLymphadenopathy'
 export { createSaBaiAPIDomainMalocclusion } from './createSaBaiAPIDomainMalocclusion'
 export { createSaBaiAPIDomainMouthOpening } from './createSaBaiAPIDomainMouthOpening'

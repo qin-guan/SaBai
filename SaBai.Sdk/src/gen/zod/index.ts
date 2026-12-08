@@ -10,6 +10,8 @@ export { saBaiAPIDomainFacialSymmetrySchema } from './saBaiAPIDomainFacialSymmet
 export { saBaiAPIDomainGenderSchema } from './saBaiAPIDomainGenderSchema'
 export { saBaiAPIDomainGingivalConditionSchema } from './saBaiAPIDomainGingivalConditionSchema'
 export { saBaiAPIDomainGuardiansContactedSchema } from './saBaiAPIDomainGuardiansContactedSchema'
+export { saBaiAPIDomainLowVisionAnswersSchema } from './saBaiAPIDomainLowVisionAnswersSchema'
+export { saBaiAPIDomainLowVisionResultsSchema } from './saBaiAPIDomainLowVisionResultsSchema'
 export { saBaiAPIDomainLymphadenopathySchema } from './saBaiAPIDomainLymphadenopathySchema'
 export { saBaiAPIDomainMalocclusionSchema } from './saBaiAPIDomainMalocclusionSchema'
 export { saBaiAPIDomainMouthOpeningSchema } from './saBaiAPIDomainMouthOpeningSchema'

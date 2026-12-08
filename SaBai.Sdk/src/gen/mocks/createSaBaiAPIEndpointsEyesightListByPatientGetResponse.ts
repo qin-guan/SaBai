@@ -4,6 +4,7 @@
 */
 
 import type { SaBaiAPIEndpointsEyesightListByPatientGetResponse } from '../types/SaBaiAPIEndpointsEyesightListByPatientGetResponse'
+import { createSaBaiAPIDomainLowVisionResults } from './createSaBaiAPIDomainLowVisionResults'
 import { fakerEN as faker } from '@faker-js/faker'
 
 export function createSaBaiAPIEndpointsEyesightListByPatientGetResponse<TData extends Partial<SaBaiAPIEndpointsEyesightListByPatientGetResponse> = object>(data?: TData) {
@@ -16,6 +17,7 @@ export function createSaBaiAPIEndpointsEyesightListByPatientGetResponse<TData ex
     rightEyePinhole: faker.string.alpha(),
     leftEyeDegreeAfterGlasses: faker.string.alpha(),
     rightEyeDegreeAfterGlasses: faker.string.alpha(),
+    lowVisionResults: faker.helpers.arrayElement([null, createSaBaiAPIDomainLowVisionResults()]),
     leftAstigmatism: faker.string.alpha(),
     rightAstigmatism: faker.string.alpha(),
     comments: faker.string.alpha(),

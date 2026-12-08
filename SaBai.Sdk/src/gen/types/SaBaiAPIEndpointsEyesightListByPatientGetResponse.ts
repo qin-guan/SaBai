@@ -3,6 +3,8 @@
 * Do not edit manually.
 */
 
+import type { SaBaiAPIDomainLowVisionResults } from './SaBaiAPIDomainLowVisionResults'
+
 export type SaBaiAPIEndpointsEyesightListByPatientGetResponse = {
   /**
    * @description
@@ -22,6 +24,7 @@ export type SaBaiAPIEndpointsEyesightListByPatientGetResponse = {
   rightEyePinhole: string | null;
   leftEyeDegreeAfterGlasses: string | null;
   rightEyeDegreeAfterGlasses: string | null;
+  lowVisionResults: null | SaBaiAPIDomainLowVisionResults;
   leftAstigmatism: string | null;
   rightAstigmatism: string | null;
   comments: string | null;

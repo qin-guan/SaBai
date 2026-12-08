@@ -3,6 +3,8 @@
 * Do not edit manually.
 */
 
+import type { SaBaiAPIDomainLowVisionResults } from './SaBaiAPIDomainLowVisionResults'
+
 export type SaBaiAPIEndpointsVisionGetAcuityResponse = {
   leftEyeDegree: string | null;
   rightEyeDegree: string | null;
@@ -10,4 +12,5 @@ export type SaBaiAPIEndpointsVisionGetAcuityResponse = {
   rightEyePinhole: string | null;
   leftEyeDegreeAfterGlasses: string | null;
   rightEyeDegreeAfterGlasses: string | null;
+  lowVisionResults: null | SaBaiAPIDomainLowVisionResults;
 };

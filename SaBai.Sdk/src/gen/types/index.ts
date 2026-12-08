@@ -10,6 +10,8 @@ export type { SaBaiAPIDomainFacialSymmetryKey } from './SaBaiAPIDomainFacialSymm
 export type { SaBaiAPIDomainGenderKey } from './SaBaiAPIDomainGender'
 export type { SaBaiAPIDomainGingivalConditionKey } from './SaBaiAPIDomainGingivalCondition'
 export type { SaBaiAPIDomainGuardiansContactedKey } from './SaBaiAPIDomainGuardiansContacted'
+export type { SaBaiAPIDomainLowVisionAnswers } from './SaBaiAPIDomainLowVisionAnswers'
+export type { SaBaiAPIDomainLowVisionResults } from './SaBaiAPIDomainLowVisionResults'
 export type { SaBaiAPIDomainLymphadenopathyKey } from './SaBaiAPIDomainLymphadenopathy'
 export type { SaBaiAPIDomainMalocclusionKey } from './SaBaiAPIDomainMalocclusion'
 export type { SaBaiAPIDomainMouthOpeningKey } from './SaBaiAPIDomainMouthOpening'

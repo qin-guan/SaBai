@@ -5,4 +5,4 @@
 
 import * as z from 'zod'
 
-export const saBaiAPIDomainBrushingFrequencySchema = z.enum(['Once', 'Twice', 'ThreeOrMore', 'Occasionally', 'Never'])
+export const saBaiAPIDomainBrushingFrequencySchema = z.enum(['MoreThanTwiceADay', 'OnceADay', 'LessThanOnceADay', 'Never', 'Once', 'Twice', 'ThreeOrMore', 'Occasionally'])

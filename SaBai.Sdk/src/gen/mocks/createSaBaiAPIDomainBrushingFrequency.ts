@@ -7,5 +7,5 @@ import type { SaBaiAPIDomainBrushingFrequencyKey } from '../types/SaBaiAPIDomain
 import { fakerEN as faker } from '@faker-js/faker'
 
 export function createSaBaiAPIDomainBrushingFrequency(data?: SaBaiAPIDomainBrushingFrequencyKey): SaBaiAPIDomainBrushingFrequencyKey {
-  return data ?? faker.helpers.arrayElement<SaBaiAPIDomainBrushingFrequencyKey>(['Once', 'Twice', 'ThreeOrMore', 'Occasionally', 'Never'])
+  return data ?? faker.helpers.arrayElement<SaBaiAPIDomainBrushingFrequencyKey>(['MoreThanTwiceADay', 'OnceADay', 'LessThanOnceADay', 'Never', 'Once', 'Twice', 'ThreeOrMore', 'Occasionally'])
 }

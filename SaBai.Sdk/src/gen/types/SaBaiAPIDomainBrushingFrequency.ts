@@ -4,11 +4,14 @@
 */
 
 export const saBaiAPIDomainBrushingFrequency = {
+  MoreThanTwiceADay: 'MoreThanTwiceADay',
+  OnceADay: 'OnceADay',
+  LessThanOnceADay: 'LessThanOnceADay',
+  Never: 'Never',
   Once: 'Once',
   Twice: 'Twice',
   ThreeOrMore: 'ThreeOrMore',
   Occasionally: 'Occasionally',
-  Never: 'Never',
 } as const;
 
 export type SaBaiAPIDomainBrushingFrequencyKey = (typeof saBaiAPIDomainBrushingFrequency)[keyof typeof saBaiAPIDomainBrushingFrequency];

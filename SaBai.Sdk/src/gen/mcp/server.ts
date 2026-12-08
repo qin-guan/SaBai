@@ -1472,7 +1472,7 @@ export function getServer() {
 
   server.registerTool("SaBaiAPIEndpointsPatientsPhotoGetEndpoint", {
     title: "Download a patient's profile photo",
-    description: "Make a GET request to /patients/{id}/photo",
+    description: "With ?size=thumb, a small JPEG for lists and banners instead of the full photo. Answers 304 to If-None-Match when the browser's copy is current.",
     outputSchema: z.object({ data: saBaiAPIEndpointsPatientsPhotoGetEndpointStatus204Schema }),
     inputSchema: z.object({ path: z.object({ "id": saBaiAPIEndpointsPatientsPhotoGetEndpointPathIdSchema }) }),
   }, async ({ path }, ctx) => {

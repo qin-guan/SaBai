@@ -8,6 +8,7 @@ import type { SaBaiAPIEndpointsPatientsPhotoGetEndpointOptions, SaBaiAPIEndpoint
 import { client, withUnwrap } from '../.kubb/client'
 
 /**
+ * @description With ?size=thumb, a small JPEG for lists and banners instead of the full photo. Answers 304 to If-None-Match when the browser's copy is current.
  * @summary Download a patient's profile photo
  * {@link /patients/:id/photo}
  */

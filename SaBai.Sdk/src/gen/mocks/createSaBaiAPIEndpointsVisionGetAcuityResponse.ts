@@ -4,6 +4,7 @@
 */
 
 import type { SaBaiAPIEndpointsVisionGetAcuityResponse } from '../types/SaBaiAPIEndpointsVisionGetAcuityResponse'
+import { createSaBaiAPIDomainLowVisionResults } from './createSaBaiAPIDomainLowVisionResults'
 import { fakerEN as faker } from '@faker-js/faker'
 
 export function createSaBaiAPIEndpointsVisionGetAcuityResponse<TData extends Partial<SaBaiAPIEndpointsVisionGetAcuityResponse> = object>(data?: TData) {
@@ -14,6 +15,7 @@ export function createSaBaiAPIEndpointsVisionGetAcuityResponse<TData extends Par
     rightEyePinhole: faker.string.alpha(),
     leftEyeDegreeAfterGlasses: faker.string.alpha(),
     rightEyeDegreeAfterGlasses: faker.string.alpha(),
+    lowVisionResults: faker.helpers.arrayElement([null, createSaBaiAPIDomainLowVisionResults()]),
   }
   return {
     ...defaultFakeData,

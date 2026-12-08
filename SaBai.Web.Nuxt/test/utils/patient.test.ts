@@ -5,6 +5,7 @@ import {
   parseDrugAllergies,
   patientMatches,
   isRecentVisit,
+  IN_CLINIC_MS,
   formatPatientCode,
   formatPatientId,
   formatPatientNameWithId,
@@ -163,6 +164,13 @@ describe("isRecentVisit", () => {
     expect(isRecentVisit(new Date(2026, 10, 6, 23, 45), afterMidnight)).toBe(true);
     expect(isRecentVisit(new Date(2026, 10, 5, 23, 45), afterMidnight)).toBe(false);
     expect(isRecentVisit(null, afterMidnight)).toBe(false);
+  });
+
+  it("narrows to the 12-hour in-clinic window when asked", () => {
+    const now = new Date(2026, 10, 7, 20, 0);
+    expect(isRecentVisit(new Date(2026, 10, 7, 8, 30), now, IN_CLINIC_MS)).toBe(true);
+    expect(isRecentVisit(new Date(2026, 10, 7, 7, 30), now, IN_CLINIC_MS)).toBe(false);
+    expect(isRecentVisit(new Date(2026, 10, 7, 7, 30), now)).toBe(true);
   });
 });
 

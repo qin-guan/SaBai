@@ -287,9 +287,9 @@ const dateOf = (date: string) => (isRecentVisit(date, now.value) ? timeOf(date) 
  */
 const { open: showDetails, toggle: toggleDetails } = usePersistedToggle('patient-list-details', false)
 
-/** Time in clinic so far ("42 min", "1 h 05"), for visits within the last 24 hours. */
+/** Time in clinic so far ("42 min", "1 h 05"), for visits within the last 12 hours. */
 function waited(date: string | null) {
-  if (!isRecentVisit(date, now.value))
+  if (!isRecentVisit(date, now.value, IN_CLINIC_MS))
     return ''
   const minutes = Math.max(0, Math.floor((now.value.getTime() - new Date(date!).getTime()) / 60_000))
   return minutes < 60 ? `${minutes} min` : `${Math.floor(minutes / 60)} h ${String(minutes % 60).padStart(2, '0')}`

@@ -79,11 +79,12 @@ builder
     .Services.AddIdentityCore<StaffUser>(options =>
     {
         options.User.RequireUniqueEmail = false; // optional; uniqueness enforced by an index
-        options.Password.RequiredLength = builder.Environment.IsDevelopment() ? 8 : 12;
-        options.Password.RequireDigit = !builder.Environment.IsDevelopment();
-        options.Password.RequireLowercase = !builder.Environment.IsDevelopment();
-        options.Password.RequireUppercase = !builder.Environment.IsDevelopment();
-        options.Password.RequireNonAlphanumeric = !builder.Environment.IsDevelopment();
+        // Length is the only rule: at least 8 characters, no character-class requirements.
+        options.Password.RequiredLength = 8;
+        options.Password.RequireDigit = false;
+        options.Password.RequireLowercase = false;
+        options.Password.RequireUppercase = false;
+        options.Password.RequireNonAlphanumeric = false;
         options.Lockout.AllowedForNewUsers = true;
         options.Lockout.MaxFailedAccessAttempts = 5;
         options.Lockout.DefaultLockoutTimeSpan = TimeSpan.FromMinutes(5);

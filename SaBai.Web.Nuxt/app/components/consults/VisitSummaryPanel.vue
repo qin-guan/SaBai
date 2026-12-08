@@ -54,8 +54,10 @@ const vitalGroups = computed<{ title: string, rows: SummaryRow[] }[]>(() => {
 
 const nlpEyes = computed(() => eyesWithReading(eyesight.value, 'NLP'))
 const hmEyes = computed(() => eyesWithReading(eyesight.value, 'HM'))
-// A failed vision read must not look like "no findings".
-const eyesightFailed = computed(() => eyesightQuery.isError.value && !eyesight.value)
+// A failed vision read must not look like "no findings"; a visit with no vision record (404) is not a failure.
+const eyesightFailed = computed(() =>
+  eyesightQuery.isError.value && !eyesight.value && !isNoRecordError(eyesightQuery.error.value),
+)
 
 const eyeRows = computed(() => {
   const e = eyesight.value

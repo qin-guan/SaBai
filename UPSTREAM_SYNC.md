@@ -3,7 +3,7 @@
 SaBai is a port of [NUS-Project-SaBai/project-sabai](https://github.com/NUS-Project-SaBai/project-sabai).
 Merges to upstream `dev` are ported here daily.
 
-Last synced upstream commit: `7de0f019` except #532 (`2ff7c48e`, pending a decision); upstream `main` now contains `dev`, so sync from `main`
+Last synced upstream commit: `7de0f019` (upstream `main`, which now contains `dev`; sync from `main`)
 
 ## Mapping upstream changes
 
@@ -305,8 +305,11 @@ upstream made. `SaBai.Web`'s tests are not run by CI.
 - #538 (previous consults list their prescriptions and referrals): both frontends. `GET /orders` gained an
   optional `visitId` filter so the consult page fetches only that visit's orders.
 - #536 (allow duplicate identification numbers): not applicable; the API never rejected duplicates.
-- #532 (guided Snellen after glasses fitting): pending owner decision; it needs two new eyesight fields
-  (vision after glasses, per eye) in the API, importer and legacy sync.
+- #532 (guided Snellen after glasses fitting), owner said yes: eyesight has `Left/RightEyeDegreeAfterGlasses`
+  (validated like acuity; blank clears on PATCH), imported from upstream's after-glasses columns (migration
+  0044, optional: an older database imports without them, noted) and written back by the legacy sync. Both
+  frontends have the after-glasses fields and a guided test that fills only them and skips the pinhole step;
+  the visit summary shows them and its HM/NLP alert checks them. Nuxt's Snellen setup text now says 3 metres.
 
 ## Dental referrals and registration fields (owner decisions, Dec 2026)
 

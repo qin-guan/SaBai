@@ -6,6 +6,10 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { ReactNode } from "react";
 
 const createEyesight = vi.hoisted(() => vi.fn());
+const updateEyesight = vi.hoisted(() => vi.fn());
+const saved = vi.hoisted(() => ({
+  value: null as Record<string, unknown> | null,
+}));
 
 vi.mock("@sabai/sdk/hooks", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@sabai/sdk/hooks")>();
@@ -15,10 +19,14 @@ vi.mock("@sabai/sdk/hooks", async (importOriginal) => {
       mutationKey: ["create-eyesight"],
       mutationFn: createEyesight,
     }),
+    saBaiAPIEndpointsEyesightUpdateByVisitPatchEndpointMutationOptions: () => ({
+      mutationKey: ["update-eyesight"],
+      mutationFn: updateEyesight,
+    }),
     saBaiAPIEndpointsEyesightGetByVisitGetEndpointQueryOptions: () => ({
-      queryKey: ["eyesight"],
-      queryFn: () => Promise.resolve(null),
-      initialData: null,
+      queryKey: ["eyesight", saved.value],
+      queryFn: () => Promise.resolve(saved.value),
+      initialData: saved.value,
       staleTime: Infinity,
     }),
   };
@@ -35,6 +43,9 @@ function Wrapper({ children }: { children: ReactNode }) {
 
 describe("EyesightForm guided test", () => {
   beforeEach(() => {
+    saved.value = null;
+    createEyesight.mockReset();
+    updateEyesight.mockReset();
     // jsdom does not implement the native dialog methods the Modal calls.
     HTMLDialogElement.prototype.showModal = function (this: HTMLDialogElement) {
       this.setAttribute("open", "");
@@ -252,6 +263,88 @@ describe("EyesightForm guided test", () => {
     await waitFor(() => expect(createEyesight).toHaveBeenCalled());
     expect(createEyesight.mock.calls[0][0]).toMatchObject({
       body: { rightEyeDegree: "6/6", rightEyePinhole: "", leftEyePinhole: "" },
+    });
+  });
+
+  test("after-glasses guide fills only the after-glasses fields and skips the pinhole step", async () => {
+    saved.value = {
+      id: 7,
+      visitId: "v1",
+      rightEyeDegree: "6/60",
+      leftEyeDegree: "6/36",
+      rightEyePinhole: "6/18",
+      leftEyePinhole: "6/24",
+    };
+    updateEyesight.mockResolvedValue({});
+    const user = userEvent.setup();
+    render(
+      <Wrapper>
+        <EyesightForm visitId="v1" visitSelect="v1" />
+      </Wrapper>,
+    );
+    await user.click(
+      await screen.findByRole("button", { name: "Guided test after glasses" }),
+    );
+    expect(
+      await screen.findByRole("heading", {
+        name: "Guided vision test after glasses",
+      }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("dialog")).toHaveTextContent(
+      "wear the fitted glasses",
+    );
+    expect(screen.getByRole("dialog")).not.toHaveTextContent(/pinhole/i);
+    await user.click(
+      screen.getByRole("button", { name: "Start with the right eye" }),
+    );
+    await user.click(screen.getByRole("button", { name: "Line 6/9" }));
+    await user.click(screen.getByRole("button", { name: "Record 6/9" }));
+    // Right eye is done without a pinhole step: the left eye is next.
+    expect(
+      screen.getByRole("heading", { name: /Left eye: visual acuity/ }),
+    ).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Skip this eye" }));
+    await user.click(screen.getByRole("button", { name: "Fill in the form" }));
+
+    expect(screen.getByLabelText("Right Eye After Glasses")).toHaveValue("6/9");
+    expect(screen.getByLabelText("Left Eye After Glasses")).toHaveValue("");
+    expect(screen.getByLabelText("Right Eye Pinhole")).toHaveValue("6/18");
+    expect(screen.getByLabelText("Left Eye Visual Acuity")).toHaveValue("6/36");
+    expect(updateEyesight).not.toHaveBeenCalled();
+
+    await user.click(screen.getByRole("button", { name: /save records/i }));
+    await waitFor(() => expect(updateEyesight).toHaveBeenCalled());
+    expect(updateEyesight.mock.calls[0][0]).toMatchObject({
+      body: {
+        rightEyeDegree: "6/60",
+        rightEyePinhole: "6/18",
+        rightEyeDegreeAfterGlasses: "6/9",
+        leftEyeDegreeAfterGlasses: "",
+      },
+    });
+  });
+
+  test("validates after-glasses acuity and sends it on create", async () => {
+    createEyesight.mockResolvedValue({});
+    const user = userEvent.setup();
+    render(
+      <Wrapper>
+        <EyesightForm visitId="v1" visitSelect="v1" />
+      </Wrapper>,
+    );
+    const right = await screen.findByLabelText("Right Eye After Glasses");
+    await user.type(right, "not valid");
+    await user.click(screen.getByRole("button", { name: /save records/i }));
+    expect(createEyesight).not.toHaveBeenCalled();
+    await user.clear(right);
+    await user.type(right, "6/9");
+    await user.click(screen.getByRole("button", { name: /save records/i }));
+    await waitFor(() => expect(createEyesight).toHaveBeenCalled());
+    expect(createEyesight.mock.calls[0][0]).toMatchObject({
+      body: {
+        rightEyeDegreeAfterGlasses: "6/9",
+        leftEyeDegreeAfterGlasses: "",
+      },
     });
   });
 });

@@ -21,6 +21,8 @@ import { SnellenGuide } from "@/components/vision/SnellenGuide";
 import type { GuideResults } from "@/lib/utils/snellenGuide";
 
 const BLANK_EYESIGHT: EyesightFormValues = {
+  rightEyeDegreeAfterGlasses: "",
+  leftEyeDegreeAfterGlasses: "",
   leftEyeDegree: "",
   rightEyeDegree: "",
   leftEyePinhole: "",
@@ -84,6 +86,21 @@ const EYE_SECTIONS: {
     ],
   },
   {
+    title: "Visual Acuity After Glasses",
+    fields: [
+      {
+        name: "rightEyeDegreeAfterGlasses",
+        label: "Right Eye After Glasses",
+        registerOptions: { validate: validateVisualAcuity },
+      },
+      {
+        name: "leftEyeDegreeAfterGlasses",
+        label: "Left Eye After Glasses",
+        registerOptions: { validate: validateVisualAcuity },
+      },
+    ],
+  },
+  {
     title: "Astigmatism",
     fields: [
       { name: "leftAstigmatism", label: "Left Astigmatism" },
@@ -120,7 +137,10 @@ export function EyesightForm({
     setValue,
   } = useFormContext<EyesightFormValues>();
   /** The form's acuity and pinhole values when the guide opened; null while it is closed. */
-  const [guideFrom, setGuideFrom] = useState<GuideResults | null>(null);
+  const [guideFrom, setGuideFrom] = useState<{
+    afterGlasses: boolean;
+    current: GuideResults;
+  } | null>(null);
 
   const reset = resetCtx as (
     values: EyesightFormValues & { visitSelect: string },
@@ -156,17 +176,40 @@ export function EyesightForm({
 
   if (eyesightLoading) return <LoadingSpinner message="Loading vision data" />;
 
-  function openGuide() {
+  function openGuide(afterGlasses = false) {
     const values = getValues();
     setGuideFrom({
-      rightEyeDegree: values.rightEyeDegree ?? "",
-      leftEyeDegree: values.leftEyeDegree ?? "",
-      rightEyePinhole: values.rightEyePinhole ?? "",
-      leftEyePinhole: values.leftEyePinhole ?? "",
+      afterGlasses,
+      current: {
+        rightEyeDegree:
+          (afterGlasses
+            ? values.rightEyeDegreeAfterGlasses
+            : values.rightEyeDegree) ?? "",
+        leftEyeDegree:
+          (afterGlasses
+            ? values.leftEyeDegreeAfterGlasses
+            : values.leftEyeDegree) ?? "",
+        rightEyePinhole: afterGlasses ? "" : (values.rightEyePinhole ?? ""),
+        leftEyePinhole: afterGlasses ? "" : (values.leftEyePinhole ?? ""),
+      },
     });
   }
 
   function applyGuide(values: Partial<GuideResults>) {
+    if (guideFrom?.afterGlasses) {
+      if (values.rightEyeDegree !== undefined)
+        setValue("rightEyeDegreeAfterGlasses", values.rightEyeDegree, {
+          shouldDirty: true,
+          shouldValidate: true,
+        });
+      if (values.leftEyeDegree !== undefined)
+        setValue("leftEyeDegreeAfterGlasses", values.leftEyeDegree, {
+          shouldDirty: true,
+          shouldValidate: true,
+        });
+      setGuideFrom(null);
+      return;
+    }
     for (const [key, value] of Object.entries(values) as [
       keyof GuideResults,
       string,
@@ -185,6 +228,10 @@ export function EyesightForm({
     const payload = {
       visitId,
       leftEyeDegree: data.leftEyeDegree || undefined,
+      // After-glasses scores follow the pinhole rule: blank is sent as "" so
+      // the API clears them on a reassessment.
+      leftEyeDegreeAfterGlasses: data.leftEyeDegreeAfterGlasses?.trim() ?? "",
+      rightEyeDegreeAfterGlasses: data.rightEyeDegreeAfterGlasses?.trim() ?? "",
       rightEyeDegree: data.rightEyeDegree || undefined,
       // A blank pinhole is sent as "" (the API stores it as null) so that a
       // reassessment clears an old pinhole result; undefined would leave it.
@@ -235,7 +282,7 @@ export function EyesightForm({
           colour="white"
           variant="outline"
           size="small"
-          onClick={openGuide}
+          onClick={() => openGuide()}
         />
       </div>
 
@@ -244,6 +291,16 @@ export function EyesightForm({
           <h2 className="text-sm font-semibold text-slate-700">
             {section.title}
           </h2>
+          {section.title === "Visual Acuity After Glasses" && (
+            <Button
+              title="Guided test after glasses"
+              icon={<HiOutlineEye aria-hidden className="h-4 w-4" />}
+              colour="white"
+              variant="outline"
+              size="small"
+              onClick={() => openGuide(true)}
+            />
+          )}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             {section.fields.map((field) => (
               <RHFInput
@@ -278,7 +335,8 @@ export function EyesightForm({
       </div>
       {guideFrom ? (
         <SnellenGuide
-          current={guideFrom}
+          current={guideFrom.current}
+          afterGlasses={guideFrom.afterGlasses}
           onApply={applyGuide}
           onClose={() => setGuideFrom(null)}
         />

@@ -123,11 +123,19 @@ export function VisitSummaryPanel({
   const eyes = [
     {
       label: "Right eye",
-      readings: [eyesight?.rightEyeDegree, eyesight?.rightEyePinhole],
+      readings: [
+        eyesight?.rightEyeDegree,
+        eyesight?.rightEyePinhole,
+        eyesight?.rightEyeDegreeAfterGlasses,
+      ],
     },
     {
       label: "Left eye",
-      readings: [eyesight?.leftEyeDegree, eyesight?.leftEyePinhole],
+      readings: [
+        eyesight?.leftEyeDegree,
+        eyesight?.leftEyePinhole,
+        eyesight?.leftEyeDegreeAfterGlasses,
+      ],
     },
   ];
   const hasReading = (code: string) =>
@@ -249,6 +257,14 @@ export function VisitSummaryPanel({
           <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
             <ReadOnlyField label="Right Eye" value={eyesight?.rightEyeDegree} />
             <ReadOnlyField label="Left Eye" value={eyesight?.leftEyeDegree} />
+            <ReadOnlyField
+              label="Right Eye After Glasses"
+              value={eyesight?.rightEyeDegreeAfterGlasses}
+            />
+            <ReadOnlyField
+              label="Left Eye After Glasses"
+              value={eyesight?.leftEyeDegreeAfterGlasses}
+            />
             <ReadOnlyField
               label="Right Eye Pinhole"
               value={eyesight?.rightEyePinhole}

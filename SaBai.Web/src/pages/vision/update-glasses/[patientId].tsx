@@ -141,6 +141,7 @@ function UpdateGlassesPage() {
                 // so it uses the eyesight endpoints rather than the
                 // glasses-only endpoints.
                 <EyesightForm
+                  key={selectedVisit.id}
                   visitId={selectedVisit.id}
                   visitSelect={selectedVisitValue ?? ""}
                 />

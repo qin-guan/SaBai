@@ -1,4 +1,6 @@
 export type EyesightFormValues = {
+  rightEyeDegreeAfterGlasses?: string | null;
+  leftEyeDegreeAfterGlasses?: string | null;
   leftEyeDegree?: string | null;
   rightEyeDegree?: string | null;
   leftEyePinhole?: string | null;

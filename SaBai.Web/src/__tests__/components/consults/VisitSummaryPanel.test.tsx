@@ -129,6 +129,8 @@ describe("VisitSummaryPanel", () => {
     [{ rightEyeDegree: " nlp ", leftEyeDegree: "LP" }, "Right eye"],
     [{ rightEyePinhole: "NLP" }, "Right eye"],
     [{ leftEyePinhole: "NLP" }, "Left eye"],
+    [{ rightEyeDegreeAfterGlasses: "NLP" }, "Right eye"],
+    [{ leftEyeDegreeAfterGlasses: " nlp " }, "Left eye"],
   ])("flags NLP and the affected eye for %j", async (data, eyes) => {
     mocks.eyesight = data;
     renderWithQueryClient(<VisitSummaryPanel visitId={VISIT_ID} />);
@@ -143,12 +145,26 @@ describe("VisitSummaryPanel", () => {
     [{ rightEyeDegree: "HM", leftEyeDegree: "HM" }, "Right eye and Left eye"],
     [{ rightEyeDegree: " hm " }, "Right eye"],
     [{ leftEyePinhole: "HM" }, "Left eye"],
+    [{ rightEyeDegreeAfterGlasses: "HM" }, "Right eye"],
+    [{ leftEyeDegreeAfterGlasses: "HM" }, "Left eye"],
   ])("flags HM and the affected eye for %j", async (data, eyes) => {
     mocks.eyesight = data;
     renderWithQueryClient(<VisitSummaryPanel visitId={VISIT_ID} />);
     expect(await screen.findByRole("alert")).toHaveTextContent(
       `Hand movement only (HM): ${eyes}.`,
     );
+  });
+
+  it("shows the after-glasses readings as read-only fields", async () => {
+    mocks.eyesight = {
+      rightEyeDegreeAfterGlasses: "6/9",
+      leftEyeDegreeAfterGlasses: "6/12",
+    };
+    renderWithQueryClient(<VisitSummaryPanel visitId={VISIT_ID} />);
+    expect(await screen.findByText("Right Eye After Glasses")).toBeVisible();
+    expect(screen.getByText("Left Eye After Glasses")).toBeVisible();
+    expect(screen.getByText("6/9")).toBeVisible();
+    expect(screen.getByText("6/12")).toBeVisible();
   });
 
   it("shows HM and NLP findings together for different eyes", async () => {

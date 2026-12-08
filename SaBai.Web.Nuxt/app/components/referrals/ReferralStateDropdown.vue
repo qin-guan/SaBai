@@ -37,12 +37,12 @@ function onChange(event: Event) {
     {
       onSuccess: (outcome) => {
         emit('update:modelValue', newState)
-        notifySaved(outcome, 'Referral status updated')
+        notifySaved(outcome, 'Referral status updated.')
       },
       onError: (err) => {
         // Reset back to previous value
         target.value = props.modelValue
-        toast.error(getApiErrorMessage(err, 'Failed to update referral status'))
+        toast.error(getApiErrorMessage(err, "Couldn't update the referral status."))
       },
     },
   )

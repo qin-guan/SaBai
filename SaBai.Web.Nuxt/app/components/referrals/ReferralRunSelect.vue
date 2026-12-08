@@ -49,7 +49,7 @@ const missingCurrent = computed(() =>
       {{ formatRunLabel(run) }}{{ run.isAcceptingNewReferrals ? '' : ' (closed)' }}
     </NativeSelectOption>
     <NativeSelectOption v-if="isError && !runs && options.length === 0" value="" disabled>
-      Runs could not be loaded
+      Couldn't load runs
     </NativeSelectOption>
   </NativeSelect>
 </template>

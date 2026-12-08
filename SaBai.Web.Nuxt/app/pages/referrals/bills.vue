@@ -42,7 +42,7 @@ import {
   type ReferralBillLookup,
 } from '@/utils/referralBills'
 
-useHead({ title: "PN Bills & Ledger · Sa'Bai" })
+useHead({ title: "PN bills and ledger · Sa'Bai" })
 
 const { data: referrals, isLoading: referralsLoading, isError: referralsError, error: referralsErr } = useReferralsList()
 const { data: ledger, isLoading: ledgerLoading, isError: ledgerError, error: ledgerErr } = usePnLedger()
@@ -239,19 +239,19 @@ function openRepayDialog(memberId = '') {
 async function submitRepay() {
   const memberId = repayDialog.value.memberId
   if (!memberId) {
-    toast.error('Select a PN member to repay.')
+    toast.error('Choose a PN member to repay.')
     return
   }
   const parsedUsd = parseOptionalUsdInput(repayDialog.value.amountUsd)
   const parsedRiels = parseOptionalRielsInput(repayDialog.value.amountRiels)
   if (!parsedUsd.valid || !parsedRiels.valid) {
-    toast.error('Enter valid non-negative USD (up to 2 decimals) and whole-number KHR amounts.')
+    toast.error("Check the amounts. They can't be negative. USD can have up to 2 decimals. KHR must be a whole number.")
     return
   }
   const usd = parsedUsd.value ?? 0
   const riels = parsedRiels.value ?? 0
   if (usd <= 0 && riels <= 0) {
-    toast.error('Enter a positive USD or KHR repayment amount.')
+    toast.error('Enter a repayment amount above 0, in USD or KHR.')
     return
   }
 
@@ -265,10 +265,10 @@ async function submitRepay() {
       notes: repayDialog.value.notes.trim() || null,
     })
     repayDialog.value.open = false
-    notifySaved(outcome, `Recorded ${formatBillAmount(usd, riels)} repayment to ${memberName}`)
+    notifySaved(outcome, `Repayment of ${formatBillAmount(usd, riels)} to ${memberName} recorded.`)
   }
   catch (err) {
-    toast.error(getApiErrorMessage(err, 'Could not record repayment.'))
+    toast.error(getApiErrorMessage(err, "Couldn't record the repayment."))
   }
 }
 
@@ -297,10 +297,10 @@ async function submitReverse() {
       notes: reverseDialog.value.notes.trim() || null,
     })
     reverseDialog.value.open = false
-    notifySaved(outcome, 'Ledger entry reversed')
+    notifySaved(outcome, 'Ledger entry reversed.')
   }
   catch (err) {
-    toast.error(getApiErrorMessage(err, 'Could not reverse ledger entry.'))
+    toast.error(getApiErrorMessage(err, "Couldn't reverse the ledger entry."))
   }
 }
 
@@ -337,11 +337,11 @@ async function saveEditBill() {
   const parsedUsd = parseOptionalUsdInput(editDialog.value.amountPaidUsd)
   const parsedRiels = parseOptionalRielsInput(editDialog.value.amountPaidRiels)
   if (!parsedUsd.valid) {
-    toast.error('USD amount must be a non-negative number (up to 2 decimals).')
+    toast.error("Check the USD amount. It can't be negative and can have up to 2 decimals.")
     return
   }
   if (!parsedRiels.valid) {
-    toast.error('KHR amount must be a non-negative whole number.')
+    toast.error('Check the KHR amount. It must be a whole number, 0 or more.')
     return
   }
 
@@ -354,10 +354,10 @@ async function saveEditBill() {
       memberWhoPaidId: editDialog.value.memberWhoPaidId || null,
     })
     editDialog.value.open = false
-    notifySaved(outcome, 'Bill payment updated and ledger adjusted')
+    notifySaved(outcome, 'Payment updated. The ledger now matches.')
   }
   catch (err) {
-    toast.error(getApiErrorMessage(err, 'Could not update bill payment.'))
+    toast.error(getApiErrorMessage(err, "Couldn't update the payment."))
   }
 }
 
@@ -385,12 +385,12 @@ function exportCsv() {
 <template>
   <div class="flex flex-col gap-3">
     <PageHeader
-      title="PN Bills & Ledger"
-      description="Double-entry ledger of referral bills paid by PNs and repayments made by person."
+      title="PN bills and ledger"
+      description="Referral bills paid by PNs, and repayments made to each PN."
       :breadcrumbs="[
         { label: 'Home', to: '/' },
         { label: 'Referrals', to: paths.referrals() },
-        { label: 'PN Bills & Ledger' },
+        { label: 'PN bills and ledger' },
       ]"
     >
       <template #actions>
@@ -418,7 +418,7 @@ function exportCsv() {
     <StateMessage
       v-else-if="referralsError || ledgerError"
       kind="error"
-      :message="describeLoadError(ledgerErr ?? referralsErr, 'Could not load PN bills and ledger.')"
+      :message="describeLoadError(ledgerErr ?? referralsErr, 'Couldn\'t load PN bills and ledger.')"
     />
 
     <template v-else>
@@ -438,7 +438,7 @@ function exportCsv() {
 
         <div class="bg-card px-3 py-2.5">
           <p class="text-[0.8125rem] font-bold uppercase tracking-[0.06em] text-muted-foreground">
-            Overpaid credits
+            Overpaid (credit)
           </p>
           <p class="mt-0.5 text-base font-bold tabular-nums text-chrome">
             {{ formatBillAmount(ledgerTotals.overpaidUsd, ledgerTotals.overpaidRiels) }}
@@ -467,21 +467,21 @@ function exportCsv() {
         >
           <p class="flex items-center gap-1 text-[0.8125rem] font-bold uppercase tracking-[0.06em] text-muted-foreground">
             <PhWarning v-if="billsSummary.unattributedCount" class="size-3.5 text-destructive" aria-hidden="true" />
-            Unattributed bills
+            Bills with no PN
           </p>
           <p class="mt-0.5 text-base font-bold tabular-nums" :class="billsSummary.unattributedCount ? 'text-destructive' : 'text-muted-foreground'">
             {{ formatBillAmount(billsSummary.unattributedUsd, billsSummary.unattributedRiels) }}
           </p>
           <p class="text-xs text-muted-foreground tabular-nums">
-            {{ billsSummary.unattributedCount }} without PN assigned
+            {{ billsSummary.unattributedCount }} {{ billsSummary.unattributedCount === 1 ? 'needs' : 'need' }} a PN
           </p>
         </button>
       </section>
 
       <!-- Per-person balances -->
-      <AppPanel title="Balances by person" description="Repay by person. Underpaying leaves an owed balance; overpaying records a credit against future bills.">
+      <AppPanel title="Balances by person" description="Pay back each PN here. If you pay less, the rest stays owed. If you pay more, the extra is credit against their future bills.">
         <div v-if="!balances.length" class="py-4 text-center text-xs text-muted-foreground">
-          No PN ledger entries yet. Record a referral bill payment or click "Record repayment".
+          No ledger entries yet. They appear when a PN pays a referral bill or you record a repayment.
         </div>
         <div v-else class="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
           <div
@@ -536,7 +536,7 @@ function exportCsv() {
             :class="activeTab === 'ledger' ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:text-foreground'"
             @click="activeTab = 'ledger'"
           >
-            Double-entry ledger ({{ ledgerEntries.length }})
+            Ledger ({{ ledgerEntries.length }})
           </button>
           <button
             type="button"
@@ -552,7 +552,7 @@ function exportCsv() {
           <span class="text-muted-foreground">
             Filtered by:
             <strong class="text-foreground">
-              {{ filters.unattributedOnly ? 'Unattributed bills' : lookup.memberName(filters.memberWhoPaidId) ?? 'Selected PN' }}
+              {{ filters.unattributedOnly ? 'Bills with no PN' : lookup.memberName(filters.memberWhoPaidId) ?? 'Selected PN' }}
             </strong>
           </span>
           <Button type="button" size="sm" variant="ghost" @click="clearFilters">
@@ -562,7 +562,7 @@ function exportCsv() {
       </div>
 
       <!-- Tab 1: Double-entry ledger -->
-      <AppPanel v-if="activeTab === 'ledger'" title="Double-entry ledger" flush>
+      <AppPanel v-if="activeTab === 'ledger'" title="Ledger" flush>
         <div v-if="!ledgerEntries.length" class="px-3 py-10 text-center text-xs text-muted-foreground">
           No ledger entries match the current filter.
         </div>
@@ -571,11 +571,11 @@ function exportCsv() {
             <TableHeader>
               <TableRow>
                 <TableHead>Date</TableHead>
-                <TableHead>PN Member</TableHead>
+                <TableHead>PN member</TableHead>
                 <TableHead>Type</TableHead>
-                <TableHead>Debit → Credit</TableHead>
+                <TableHead>Debit → credit</TableHead>
                 <TableHead class="text-right">Amount</TableHead>
-                <TableHead>Notes / Referral</TableHead>
+                <TableHead>Notes / referral</TableHead>
                 <TableHead class="text-right">Action</TableHead>
               </TableRow>
             </TableHeader>
@@ -648,7 +648,7 @@ function exportCsv() {
             <Input
               v-model="filters.search"
               type="search"
-              placeholder="Search patient, ID, clinic, PN…"
+              placeholder="Patient, ID, clinic or PN"
               class="pl-8"
               aria-label="Search referral bills"
             />
@@ -693,8 +693,8 @@ function exportCsv() {
               <TableRow>
                 <TableHead>Date</TableHead>
                 <TableHead>Patient</TableHead>
-                <TableHead>Clinic / Referred for</TableHead>
-                <TableHead>PN Who Paid</TableHead>
+                <TableHead>Clinic / referred for</TableHead>
+                <TableHead>PN who paid</TableHead>
                 <TableHead class="text-right">Amount</TableHead>
                 <TableHead class="text-right">Edit</TableHead>
               </TableRow>
@@ -756,16 +756,16 @@ function exportCsv() {
     <Dialog v-model:open="repayDialog.open">
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>Record repayment by person</DialogTitle>
+          <DialogTitle>Record repayment</DialogTitle>
           <DialogDescription>
-            Record cash repaid to a PN member. You can underpay (partial) or overpay (credit); the ledger tracks the net balance.
+            Record cash paid back to a PN. You can pay less than they're owed, or more. Any extra becomes credit.
           </DialogDescription>
         </DialogHeader>
 
         <div class="flex flex-col gap-3">
-          <FormField v-slot="{ id }" label="PN Member">
+          <FormField v-slot="{ id }" label="PN member">
             <NativeSelect :id="id" v-model="repayDialog.memberId">
-              <NativeSelectOption value="">Select PN member…</NativeSelectOption>
+              <NativeSelectOption value="">Choose a PN member</NativeSelectOption>
               <NativeSelectOption v-for="u in staffOptions" :key="u.id" :value="u.id">
                 {{ u.nickname || u.userName }}
               </NativeSelectOption>
@@ -816,7 +816,7 @@ function exportCsv() {
         <DialogHeader>
           <DialogTitle>Reverse ledger entry</DialogTitle>
           <DialogDescription>
-            Creates an equal-and-opposite double-entry adjustment for {{ reverseDialog.entry?.memberName }}.
+            Adds an entry for {{ reverseDialog.entry?.memberName }} that cancels this one out. The original stays in the ledger, marked as reversed.
           </DialogDescription>
         </DialogHeader>
 
@@ -825,7 +825,7 @@ function exportCsv() {
             Original: <strong>{{ reverseDialog.entry.entryType }}</strong>
             ({{ formatSignedBillAmount(reverseDialog.entry.amountUsd, reverseDialog.entry.amountRiels) }})
           </div>
-          <FormField v-slot="{ id }" label="Reason / notes">
+          <FormField v-slot="{ id }" label="Reason">
             <Textarea :id="id" v-model="reverseDialog.notes" :rows="2" placeholder="e.g. Entered wrong amount" />
           </FormField>
         </div>
@@ -833,7 +833,7 @@ function exportCsv() {
         <DialogFooter>
           <Button type="button" variant="outline" @click="reverseDialog.open = false">Cancel</Button>
           <Button type="button" variant="destructive" :disabled="reverseEntry.isPending.value" @click="submitReverse">
-            {{ reverseEntry.isPending.value ? 'Reversing…' : 'Confirm reversal' }}
+            {{ reverseEntry.isPending.value ? 'Reversing…' : 'Reverse entry' }}
           </Button>
         </DialogFooter>
       </DialogContent>
@@ -845,12 +845,12 @@ function exportCsv() {
         <DialogHeader>
           <DialogTitle>Edit referral payment</DialogTitle>
           <DialogDescription>
-            Updating the amount or PN automatically posts a double-entry adjustment to the ledger.
+            If you change the amount or the PN, the app adds an adjustment to the ledger.
           </DialogDescription>
         </DialogHeader>
 
         <div v-if="editDialog.item" class="flex flex-col gap-3">
-          <FormField v-slot="{ id }" label="PN Member Who Paid">
+          <FormField v-slot="{ id }" label="PN member who paid">
             <NativeSelect :id="id" v-model="editDialog.memberWhoPaidId">
               <NativeSelectOption value="">Unassigned</NativeSelectOption>
               <NativeSelectOption v-for="u in staffOptions" :key="u.id" :value="u.id">

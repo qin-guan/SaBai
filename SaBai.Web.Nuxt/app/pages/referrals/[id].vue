@@ -73,7 +73,7 @@ const unsavedLabel = computed(() => changedSteps.value.map(s => REFERRAL_PART_LA
 <template>
   <div class="flex flex-col">
     <StateMessage v-if="isLoading" kind="loading" message="Loading referral…" />
-    <StateMessage v-else-if="!referral" kind="error" :message="isError ? describeLoadError(error, 'This referral could not be loaded. Check the link, or go back to Referrals.') : 'This referral could not be loaded. Check the link, or go back to Referrals.'" />
+    <StateMessage v-else-if="!referral" kind="error" :message="isError ? describeLoadError(error, 'Couldn\'t load this referral. Check the link, or go back to Referrals.') : 'Couldn\'t load this referral. Check the link, or go back to Referrals.'" />
 
     <template v-else>
       <PageHeader
@@ -241,7 +241,7 @@ const unsavedLabel = computed(() => changedSteps.value.map(s => REFERRAL_PART_LA
         >
           <DraftNotice :restored-at="draft.restoredAt.value" class="mb-0!" @discard="reset" />
 
-          <AppPanel :id="steps[0]!.anchor" :step="1" :title="steps[0]!.label" description="At the booth: where the patient is going and who is responsible.">
+          <AppPanel :id="steps[0]!.anchor" :step="1" :title="steps[0]!.label" description="Where the patient is going and which PN is in charge.">
             <template v-if="steps[0]!.changed" #actions>
               <span class="text-xs font-semibold text-warning touch:text-sm">Unsaved</span>
             </template>
@@ -275,7 +275,7 @@ const unsavedLabel = computed(() => changedSteps.value.map(s => REFERRAL_PART_LA
             </div>
           </AppPanel>
 
-          <AppPanel :id="steps[3]!.anchor" :step="4" :title="steps[3]!.label" description="The final result. Set the status to completed when it is done.">
+          <AppPanel :id="steps[3]!.anchor" :step="4" :title="steps[3]!.label" description="The final result. When it's done, set the status to Completed.">
             <template v-if="steps[3]!.changed" #actions>
               <span class="text-xs font-semibold text-warning touch:text-sm">Unsaved</span>
             </template>

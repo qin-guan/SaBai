@@ -254,7 +254,7 @@ const gridCols = 'md:grid-cols-[2rem_minmax(9rem,1fr)_minmax(0,2fr)_5.5rem_11rem
       <template #actions>
         <Button as-child variant="outline">
           <NuxtLink :to="paths.referralBills()">
-            <PhReceipt aria-hidden="true" /> PN Bills
+            <PhReceipt aria-hidden="true" /> PN bills
           </NuxtLink>
         </Button>
         <Button as-child variant="outline">
@@ -319,9 +319,9 @@ const gridCols = 'md:grid-cols-[2rem_minmax(9rem,1fr)_minmax(0,2fr)_5.5rem_11rem
               {{ v.name }} ({{ v.code }})
             </NativeSelectOption>
           </NativeSelect>
-          <NativeSelect v-model="filters.memberOnRunId" aria-label="PN assigned for run" class="bg-card sm:w-44">
+          <NativeSelect v-model="filters.memberOnRunId" aria-label="PN on the run" class="bg-card sm:w-44">
             <NativeSelectOption value="">
-              All PNs (run)
+              All PNs on runs
             </NativeSelectOption>
             <NativeSelectOption :value="UNASSIGNED_PN_ON_RUN_KEY">
               Unassigned
@@ -364,13 +364,13 @@ const gridCols = 'md:grid-cols-[2rem_minmax(9rem,1fr)_minmax(0,2fr)_5.5rem_11rem
       </template>
 
       <StateMessage v-if="isLoading" kind="loading" message="Loading referrals…" />
-      <StateMessage v-else-if="isError && !referrals" kind="error" :message="describeLoadError(error, 'Referrals could not be loaded. Check the connection and reload.')" />
+      <StateMessage v-else-if="isError && !referrals" kind="error" :message="describeLoadError(error, 'Couldn\'t load referrals. Check the connection and reload.')" />
       <div v-else-if="!enrichedReferrals.length" class="flex flex-col items-center gap-1 px-3 py-10 text-center" role="status">
         <p class="font-semibold">
           No referrals yet
         </p>
         <p class="text-xs text-muted-foreground touch:text-sm">
-          Doctors and dentists open a referral from the consult form; it shows up here for the PN team.
+          Doctors and dentists add referrals from the consult form. They show up here for the PN team.
         </p>
       </div>
       <template v-else>

@@ -104,6 +104,12 @@ export default defineNuxtConfig({
     // Run the worker under `pnpm dev` too, so notifications and offline shell can be tested locally.
     devOptions: { enabled: true, type: 'module' },
   },
+  nitro: {
+    // Ship .gz and .br copies of the app's files (JS and CSS shrink to about a
+    // third), served to browsers that accept them. API responses are
+    // compressed as they pass through the proxy (server/utils/proxyCompression.ts).
+    compressPublicAssets: true,
+  },
   fonts: {
     defaults: {
       weights: [400, 500, 600, 700],

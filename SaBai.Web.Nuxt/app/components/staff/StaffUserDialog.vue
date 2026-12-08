@@ -70,7 +70,7 @@ const save = useMutation({
     }).unwrap()
   },
   onSuccess: () => done(isEditing.value ? 'Staff user updated.' : 'Staff user created.'),
-  onError: err => toast.error(getApiErrorMessage(err, isEditing.value ? 'Unable to update staff user.' : 'Unable to create staff user.')),
+  onError: err => toast.error(getApiErrorMessage(err, isEditing.value ? 'Couldn\'t update the staff user.' : 'Couldn\'t create the staff user.')),
 })
 
 function submit() {
@@ -98,7 +98,7 @@ useSaveShortcut(submit)
 </script>
 
 <template>
-  <AppDialog :title="isEditing ? `Edit ${props.user!.nickname}` : 'New Staff User'" size="sm" @close="emit('close')">
+  <AppDialog :title="isEditing ? `Edit ${props.user!.nickname}` : 'New staff user'" size="sm" @close="emit('close')">
     <form id="staff-user-form" ref="formEl" novalidate class="flex flex-col gap-3" @submit.prevent="submit">
       <FormField v-slot="{ id, describedby, invalid }" label="Username" required :error="errors.userName" hint="Used to sign in.">
         <Input
@@ -111,7 +111,7 @@ useSaveShortcut(submit)
           :aria-invalid="invalid || undefined"
         />
       </FormField>
-      <FormField v-slot="{ id, describedby }" label="Display name" hint="Shown on consults and orders. Defaults to the username.">
+      <FormField v-slot="{ id, describedby }" label="Display name" hint="Shown on consults and orders. Leave empty to use the username.">
         <Input :id="id" v-model="form.nickname" autocomplete="off" :aria-describedby="describedby" />
       </FormField>
       <FormField v-slot="{ id, describedby, invalid }" label="Email" :error="errors.email" hint="Optional. Can also be used to sign in.">
@@ -123,7 +123,7 @@ useSaveShortcut(submit)
         label="Password"
         required
         :error="errors.password"
-        :hint="`At least ${MIN_PASSWORD} characters. Share it with the person; they can change it under My Account.`"
+        :hint="`At least ${MIN_PASSWORD} characters. Give it to the person. They can change it in My account.`"
       >
         <Input :id="id" v-model="form.password" type="password" autocomplete="new-password" :aria-describedby="describedby" :aria-invalid="invalid || undefined" />
       </FormField>
@@ -150,7 +150,7 @@ useSaveShortcut(submit)
           {{ errors.roles }}
         </p>
       </fieldset>
-      <FormField v-slot="{ id, describedby }" label="Tags" hint="Optional freeform labels (e.g. Khmer-speaking, Pediatric).">
+      <FormField v-slot="{ id, describedby }" label="Tags" hint="Optional. e.g. Khmer speaker, Paediatrics">
         <TagInput :id="id" v-model="form.tags" :describedby="describedby" />
       </FormField>
     </form>

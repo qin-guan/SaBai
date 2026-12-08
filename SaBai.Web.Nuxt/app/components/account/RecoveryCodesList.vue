@@ -12,7 +12,7 @@ async function copy() {
     toast.success('Recovery codes copied.')
   }
   catch {
-    toast.error('Could not copy. Select the codes and copy them by hand.')
+    toast.error('Couldn\'t copy. Select the codes and copy them by hand.')
   }
 }
 
@@ -31,7 +31,7 @@ function download() {
   <div class="flex flex-col gap-2">
     <StateMessage
       kind="warning"
-      message="Save these codes somewhere safe. Each one signs you in once if you lose your phone. They will not be shown again."
+      message="Save these codes somewhere safe. If you lose your phone, each code signs you in once. You won't see them again."
     />
     <ul class="grid grid-cols-2 gap-1 border border-border bg-stripe p-3 font-mono text-sm" aria-label="Recovery codes">
       <li v-for="code in props.codes" :key="code">

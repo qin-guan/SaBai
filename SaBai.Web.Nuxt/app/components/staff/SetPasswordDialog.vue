@@ -29,7 +29,7 @@ const save = useMutation({
     emit('close')
   },
   onError: (err) => {
-    error.value = getApiErrorMessage(err, 'Unable to set the password.')
+    error.value = getApiErrorMessage(err, 'Couldn\'t set the password.')
   },
 })
 
@@ -45,10 +45,10 @@ function submit() {
     <form id="set-password-form" novalidate class="flex flex-col gap-3" @submit.prevent="submit">
       <p>
         <template v-if="props.user.hasPassword">
-          Replaces the current password and signs <strong>{{ props.user.userName }}</strong> out everywhere.
+          This replaces the current password and signs <strong>{{ props.user.userName }}</strong> out on every device.
         </template>
         <template v-else>
-          <strong>{{ props.user.userName }}</strong> has no password yet and cannot sign in until you set one.
+          <strong>{{ props.user.userName }}</strong> has no password yet and can't sign in until you set one.
         </template>
       </p>
       <FormField v-slot="{ id, describedby, invalid }" label="New password" required :error="error" :hint="`At least ${MIN_PASSWORD} characters.`">

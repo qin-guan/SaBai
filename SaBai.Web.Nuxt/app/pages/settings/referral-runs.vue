@@ -7,7 +7,7 @@ import { Input } from '@/components/ui/input'
 import type { ReferralRun } from '@/composables/useReferralRuns'
 import { formatRunDate, formatRunLabel, formatRunTime, groupRunsByDay, missingDefaultTimes, todayIsoDate } from '@/utils/referralRun'
 
-useHead({ title: "Referral Runs · Sa'Bai" })
+useHead({ title: "Referral runs · Sa'Bai" })
 
 const { data: runs, isLoading, isError, error } = useReferralRunsList()
 const updateRun = useUpdateReferralRunDetails()
@@ -45,11 +45,11 @@ async function toggleAccepting(run: ReferralRun) {
   try {
     notifySaved(
       await updateRun.mutateAsync({ id: run.id, date: run.date, time: run.time, isAcceptingNewReferrals: !run.isAcceptingNewReferrals }),
-      run.isAcceptingNewReferrals ? 'Run closed to new referrals' : 'Run open to new referrals',
+      run.isAcceptingNewReferrals ? 'Run closed to new referrals.' : 'Run open to new referrals.',
     )
   }
   catch (err) {
-    toast.error(getApiErrorMessage(err, 'Unable to update the run.'))
+    toast.error(getApiErrorMessage(err, 'Couldn\'t update the run.'))
   }
   finally {
     pendingToggle.value = null
@@ -60,11 +60,11 @@ async function confirmDelete() {
   if (!active.value || deleteRun.isPending.value)
     return
   try {
-    notifySaved(await deleteRun.mutateAsync(active.value.id), 'Referral run deleted')
+    notifySaved(await deleteRun.mutateAsync(active.value.id), 'Referral run deleted.')
     close()
   }
   catch (err) {
-    toast.error(getApiErrorMessage(err, 'Unable to delete the run. If referrals are scheduled on it, stop it accepting new referrals instead.'))
+    toast.error(getApiErrorMessage(err, 'Couldn\'t delete the run. If it has referrals, stop accepting new ones instead.'))
   }
 }
 
@@ -87,17 +87,17 @@ async function submitDay() {
     return
   }
   if (dayDate.value < today) {
-    dayError.value = 'A run cannot be on a day that has already passed.'
+    dayError.value = 'Choose today or a later day.'
     return
   }
   try {
     const created = await createDay.mutateAsync(dayDate.value)
-    toast.success(created.length === 1 ? 'Added 1 run' : `Added ${created.length} runs`)
+    toast.success(created.length === 1 ? '1 run added.' : `${created.length} runs added.`)
     close()
   }
   catch (err) {
     // Adding a day needs a connection: the server picks the runs' ids.
-    dayError.value = describeLoadError(err, 'Unable to add the day.')
+    dayError.value = describeLoadError(err, 'Couldn\'t add the day.')
   }
 }
 </script>
@@ -105,9 +105,9 @@ async function submitDay() {
 <template>
   <div>
     <PageHeader
-      title="Referral Runs"
-      description="The trips patients are referred on. Doctors and PNs schedule each referral on one."
-      :breadcrumbs="[{ label: 'Home', to: '/' }, { label: 'Settings', to: paths.settings() }, { label: 'Referral Runs' }]"
+      title="Referral runs"
+      description="Trips that take referred patients. Doctors and PNs put each referral on a run."
+      :breadcrumbs="[{ label: 'Home', to: '/' }, { label: 'Settings', to: paths.settings() }, { label: 'Referral runs' }]"
     >
       <template #actions>
         <Button variant="outline" @click="openAddDay">
@@ -120,7 +120,7 @@ async function submitDay() {
     </PageHeader>
 
     <StateMessage v-if="isLoading" kind="loading" message="Loading referral runs..." />
-    <StateMessage v-else-if="isError && !runs" kind="error" :message="describeLoadError(error, 'Failed to load referral runs.')" />
+    <StateMessage v-else-if="isError && !runs" kind="error" :message="describeLoadError(error, 'Couldn\'t load referral runs.')" />
     <div v-else-if="days.length === 0" class="border border-border bg-card px-3 py-10 text-center text-xs text-muted-foreground touch:text-sm" role="status">
       No referral runs yet. Add a day to create its 9:00 AM and 1:00 PM runs.
     </div>
@@ -168,7 +168,7 @@ async function submitDay() {
                 variant="destructive"
                 size="sm"
                 :disabled="run.referralCount > 0"
-                :title="run.referralCount > 0 ? 'A run with referrals cannot be deleted. Stop it accepting new referrals instead.' : undefined"
+                :title="run.referralCount > 0 ? 'This run has referrals, so you can\'t delete it. Stop accepting new referrals instead.' : undefined"
                 :aria-label="`Delete ${formatRunLabel(run)}`"
                 @click="openDelete(run)"
               >
@@ -184,7 +184,7 @@ async function submitDay() {
 
     <AppDialog v-if="mode === 'adding-day'" title="Add a clinic day" size="sm" @close="close">
       <form id="referral-day-form" novalidate class="flex flex-col gap-3" @submit.prevent="submitDay">
-        <FormField v-slot="{ id, describedby, invalid }" label="Day" required :error="dayError" hint="Adds a run at 9:00 AM and one at 1:00 PM. Times that already have a run are skipped.">
+        <FormField v-slot="{ id, describedby, invalid }" label="Day" required :error="dayError" hint="Adds runs at 9:00 AM and 1:00 PM, unless the day already has them.">
           <Input
             :id="id"
             v-model="dayDate"
@@ -209,22 +209,22 @@ async function submitDay() {
 
     <AppDialog
       v-if="mode === 'deleting' && active"
-      title="Confirm Deletion"
+      title="Delete referral run?"
       size="sm"
       @close="close"
     >
       <p class="text-sm text-foreground">
-        Are you sure you want to delete the run on <strong>{{ formatRunLabel(active) }}</strong>?
+        Delete the run on <strong>{{ formatRunLabel(active) }}</strong>?
       </p>
       <p class="mt-2 text-xs text-muted-foreground">
-        A run with referrals scheduled on it cannot be deleted. Stop it accepting new referrals instead.
+        You can't delete a run that has referrals. Stop accepting new referrals instead.
       </p>
       <template #footer>
         <Button variant="outline" @click="close">
           Cancel
         </Button>
         <Button variant="destructive" :disabled="deleteRun.isPending.value" @click="confirmDelete">
-          <PhTrash aria-hidden="true" /> {{ deleteRun.isPending.value ? 'Deleting...' : 'Confirm' }}
+          <PhTrash aria-hidden="true" /> {{ deleteRun.isPending.value ? 'Deleting...' : 'Delete run' }}
         </Button>
       </template>
     </AppDialog>

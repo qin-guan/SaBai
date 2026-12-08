@@ -13,7 +13,7 @@ const settingsItems = computed(() =>
   <div>
     <PageHeader
       title="Settings"
-      description="Manage configuration for this clinic deployment."
+      description="Clinic settings and your account."
       :breadcrumbs="[{ label: 'Home', to: '/' }, { label: 'Settings' }]"
     />
     <AppPanel title="Configuration" flush>

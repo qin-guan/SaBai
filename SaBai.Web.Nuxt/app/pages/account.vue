@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { Badge } from '@/components/ui/badge'
 
-useHead({ title: "My Account · Sa'Bai" })
+useHead({ title: "My account · Sa'Bai" })
 
 const { user } = useCurrentUser()
 </script>
@@ -9,9 +9,9 @@ const { user } = useCurrentUser()
 <template>
   <div class="flex flex-col gap-3">
     <PageHeader
-      title="My Account"
+      title="My account"
       description="Your sign-in details. Ask an admin to change your name, username or roles."
-      :breadcrumbs="[{ label: 'Home', to: '/' }, { label: 'My Account' }]"
+      :breadcrumbs="[{ label: 'Home', to: '/' }, { label: 'My account' }]"
     />
 
     <AppPanel title="Profile">

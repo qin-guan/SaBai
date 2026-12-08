@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/button'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 
 definePageMeta({ requiresAdmin: true })
-useHead({ title: "Face Index · Sa'Bai" })
+useHead({ title: "Face index · Sa'Bai" })
 
 const { data: status, isPending, isError, error } = useFaceReindexStatus()
 const start = useStartFaceReindex()
@@ -24,7 +24,7 @@ async function onStart() {
   }
   catch (err) {
     console.error(err)
-    toast.error(getApiErrorMessage(err, 'Could not start the re-index. Try again.'))
+    toast.error(getApiErrorMessage(err, 'Couldn\'t start the re-index. Try again.'))
   }
 }
 
@@ -33,7 +33,7 @@ watch(() => status.value?.state, (state, previous) => {
   if (previous !== 'Running' || !status.value)
     return
   if (state === 'Completed')
-    toast.success(`Re-index finished: ${status.value.enrolled} face(s) enrolled.`)
+    toast.success(`Done. ${status.value.enrolled} ${status.value.enrolled === 1 ? 'face' : 'faces'} enrolled.`)
   else if (state === 'Failed')
     toast.error('The re-index stopped before the end.')
 })
@@ -45,23 +45,23 @@ const formatTime = (value: string | null | undefined) => (value ? timeFormat.for
 <template>
   <div class="flex flex-col gap-4">
     <PageHeader
-      title="Face Index"
+      title="Face index"
       description="Enrol stored patient photos in face search."
-      :breadcrumbs="[{ label: 'Home', to: '/' }, { label: 'Settings', to: paths.settings() }, { label: 'Face Index' }]"
+      :breadcrumbs="[{ label: 'Home', to: '/' }, { label: 'Settings', to: paths.settings() }, { label: 'Face index' }]"
     />
 
     <AppPanel title="Re-index faces">
       <div class="flex flex-col gap-3">
         <p class="text-sm">
-          The server goes through every patient photo it has stored and enrols the face in face search, so the patient can be found from Scan Face. Use it after importing patients, or after the face search database was replaced.
+          Adds every stored patient photo to face search, so the patient can be found with Scan Face. Run it after you import patients or replace the face search database.
         </p>
         <ul class="list-disc space-y-1 pl-5 text-xs text-muted-foreground touch:text-sm">
           <li>Only patients with face recognition consent on record are enrolled.</li>
-          <li>Patients who already have an enrolled face are left as they are, so it is safe to run again.</li>
-          <li>It runs on the server: you can leave this page and come back.</li>
+          <li>Faces that are already enrolled stay as they are, so it's safe to run again.</li>
+          <li>It runs on the server. You can leave this page and come back.</li>
         </ul>
 
-        <StateMessage v-if="!status && isError" kind="error" :message="describeLoadError(error, 'Unable to load the re-index status.')" />
+        <StateMessage v-if="!status && isError" kind="error" :message="describeLoadError(error, 'Couldn\'t load the re-index status.')" />
         <StateMessage v-else-if="!status && isPending" kind="loading" message="Loading status..." />
         <template v-else-if="status">
           <div v-if="running" class="flex flex-col gap-1" role="status" data-testid="reindex-progress">
@@ -150,7 +150,7 @@ const formatTime = (value: string | null | undefined) => (value ? timeFormat.for
           </div>
           <div>
             <dt class="text-xs text-muted-foreground touch:text-sm">
-              Could not be enrolled
+              Couldn't enrol
             </dt>
             <dd class="font-semibold tabular-nums" :class="notEnrolled > 0 && 'text-warning'">
               {{ notEnrolled }}
@@ -163,7 +163,7 @@ const formatTime = (value: string | null | undefined) => (value ? timeFormat.for
       </div>
     </AppPanel>
 
-    <AppPanel v-if="status && status.failures.length > 0" :title="`Could not be enrolled (${notEnrolled})`" flush>
+    <AppPanel v-if="status && status.failures.length > 0" :title="`Couldn't enrol (${notEnrolled})`" flush>
       <Table class="grid-table stack-table">
         <TableHeader>
           <TableRow>
@@ -188,7 +188,7 @@ const formatTime = (value: string | null | undefined) => (value ? timeFormat.for
         And {{ unlistedFailures }} more not listed here.
       </p>
       <p class="border-t border-border px-3 py-2 text-xs text-muted-foreground touch:text-sm">
-        Take a new, closer and well-lit photo of the patient from their page, then run this again.
+        Take a new photo from the patient's page (closer, with good light), then run this again.
       </p>
     </AppPanel>
   </div>

@@ -7,7 +7,7 @@ import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 
 definePageMeta({ requiresAdmin: true })
-useHead({ title: "Audit Log · Sa'Bai" })
+useHead({ title: "Audit log · Sa'Bai" })
 
 const route = useRoute()
 const fromQuery = (key: string) => (typeof route.query[key] === 'string' ? route.query[key] : '')
@@ -140,9 +140,9 @@ function filterByEntity(entry: AuditLogEntry) {
 <template>
   <div>
     <PageHeader
-      title="Audit Log"
-      description="Every record created, changed or deleted, staff sign-ins, and who viewed, exported or disclosed patient data. Newest first."
-      :breadcrumbs="[{ label: 'Home', to: '/' }, { label: 'Settings', to: paths.settings() }, { label: 'Audit Log' }]"
+      title="Audit log"
+      description="Who changed, viewed, exported or shared records, and staff sign-ins. Newest first."
+      :breadcrumbs="[{ label: 'Home', to: '/' }, { label: 'Settings', to: paths.settings() }, { label: 'Audit log' }]"
     />
 
     <AppPanel title="Filters" class="mb-4">
@@ -189,8 +189,8 @@ function filterByEntity(entry: AuditLogEntry) {
 
     <AppPanel title="Entries" flush>
       <StateMessage v-if="isLoading" kind="loading" message="Loading audit log..." />
-      <StateMessage v-else-if="isError" kind="error" :message="describeLoadError(error, 'Unable to load the audit log.')" />
-      <StateMessage v-else-if="entries.length === 0" :message="hasFilters ? 'No entries match these filters.' : 'Nothing has been recorded yet.'" />
+      <StateMessage v-else-if="isError" kind="error" :message="describeLoadError(error, 'Couldn\'t load the audit log.')" />
+      <StateMessage v-else-if="entries.length === 0" :message="hasFilters ? 'No entries match these filters.' : 'Nothing recorded yet.'" />
       <Table v-else class="grid-table stack-table">
         <TableHeader>
           <TableRow>

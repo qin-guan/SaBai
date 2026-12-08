@@ -58,7 +58,7 @@ async function onSyncNow() {
   syncing.value = true
   try {
     const reached = await syncNow()
-    if (!reached) toast.warning('The server cannot be reached. Changes stay on this device until it can.')
+    if (!reached) toast.warning('Can\'t reach the server. Your changes stay on this device until it can.')
     else if (pendingCount.value === 0 && attentionCount.value === 0) toast.success('Everything is synced.')
   }
   finally {
@@ -68,7 +68,7 @@ async function onSyncNow() {
 
 async function onDownload() {
   const result = await downloadForOffline()
-  if (result.failed.length > 0) toast.warning(`Some data could not be downloaded (${result.failed.join(', ')}). Try again when the connection is better.`)
+  if (result.failed.length > 0) toast.warning(`Couldn't download some data (${result.failed.join(', ')}). Try again when the connection is better.`)
   else toast.success('Downloaded for offline use.')
 }
 
@@ -80,7 +80,7 @@ async function act(item: OutboxItem, action: (id: string) => Promise<unknown>) {
   }
   catch (err) {
     console.error(err)
-    toast.error('That did not work. Try again.')
+    toast.error('Couldn\'t do that. Try again.')
   }
   finally {
     busyId.value = null
@@ -94,7 +94,7 @@ async function confirmDiscard() {
   await act(item, async id => (shownAtOnce = await discard(id)))
   discarding.value = null
   if (shownAtOnce) toast.success('Change discarded.')
-  else toast.success('Change discarded. Screens show it until they are next refreshed from the server.')
+  else toast.success('Change discarded. Some screens may still show it until they reload from the server.')
 }
 
 const retryingAll = ref(false)
@@ -105,7 +105,7 @@ async function onRetryAll() {
   }
   catch (err) {
     console.error(err)
-    toast.error('That did not work. Try again.')
+    toast.error('Couldn\'t retry. Try again.')
   }
   finally {
     retryingAll.value = false
@@ -126,7 +126,7 @@ const prefetchPercent = computed(() =>
   <div class="flex flex-col gap-4">
     <PageHeader
       title="Sync"
-      description="Changes saved on this device and the connection to the server."
+      description="Changes saved on this device and whether they have reached the server."
       :breadcrumbs="[{ label: 'Home', to: '/' }, { label: 'Settings', to: paths.settings() }, { label: 'Sync' }]"
     />
 
@@ -208,11 +208,11 @@ const prefetchPercent = computed(() =>
     <AppPanel
       v-for="group in parkedGroups"
       :key="group.name"
-      :title="`Changes made by ${group.name} waiting for them to sign in again (${group.items.length})`"
+      :title="`Waiting for ${group.name} to sign in again (${group.items.length})`"
       flush
     >
       <p class="border-b border-border px-3 py-2 text-xs text-muted-foreground touch:text-sm">
-        These were saved on this device by {{ group.name }} and are sent only when {{ group.name }} signs in here again.
+        {{ group.name }} saved these on this device. They're sent only when {{ group.name }} signs in here again.
         <template v-if="!isAdmin">An admin can discard them.</template>
       </p>
       <ol class="divide-y divide-border">
@@ -241,7 +241,7 @@ const prefetchPercent = computed(() =>
     <AppPanel :title="`Waiting to be sent (${pendingItems.length})`" flush>
       <StateMessage
         v-if="pendingItems.length === 0"
-        message="Nothing waiting. Every change made on this device has been sent."
+        message="Nothing waiting. Every change on this device has been sent."
       />
       <ol v-else class="divide-y divide-border">
         <li
@@ -256,7 +256,7 @@ const prefetchPercent = computed(() =>
         </li>
       </ol>
       <p v-if="pendingItems.length > 0" class="border-t border-border px-3 py-2 text-xs text-muted-foreground touch:text-sm">
-        Sent in this order as soon as the server can be reached. A change that waits behind one needing attention is sent once that is resolved.
+        Sent in this order as soon as the server can be reached. A change stuck behind one that needs attention is sent once that one is sorted out.
       </p>
     </AppPanel>
 
@@ -264,7 +264,7 @@ const prefetchPercent = computed(() =>
     <AppPanel title="Download for offline use">
       <div class="flex flex-col gap-3 text-sm">
         <p class="text-muted-foreground">
-          Saves the lists this clinic works from (patients, villages, medication…) on this device, so they can be opened without a connection. It also happens by itself after signing in.
+          Saves the clinic's lists (patients, villages, medication…) on this device so you can open them offline. This also happens by itself when you sign in.
         </p>
         <div v-if="prefetch.running" class="flex flex-col gap-1" role="status">
           <div class="h-2 w-full overflow-hidden border border-border bg-muted" aria-hidden="true">
@@ -287,11 +287,11 @@ const prefetchPercent = computed(() =>
     <!-- Explanation -->
     <AppPanel title="Working offline">
       <ul class="list-disc space-y-1 pl-5 text-sm text-muted-foreground">
-        <li>Anything this device has already opened or downloaded can be read without a connection.</li>
-        <li>Saving patient records, visits and station forms works offline. The change shows straight away and is sent when the server can be reached.</li>
-        <li>If someone else changed the same record in the meantime, the change is held here so you can decide what to keep.</li>
+        <li>You can open anything this device has already opened or downloaded.</li>
+        <li>You can save patient records, visits and station forms. The change shows straight away and is sent when the server can be reached.</li>
+        <li>If someone else changed the same record in the meantime, your change waits here so you can decide what to keep.</li>
         <li>Face search, photos and files, PDFs, the audit log, staff accounts and notifications need a connection.</li>
-        <li>Signing out deletes your changes that have not been sent yet, so sync first.</li>
+        <li>Signing out deletes changes that haven't been sent yet, so sync first.</li>
         <li>If your session ends before your changes are sent and someone else signs in on this device, your changes wait here, unsent, until you sign in again.</li>
       </ul>
     </AppPanel>
@@ -301,13 +301,13 @@ const prefetchPercent = computed(() =>
         {{ discarding.label }}
       </p>
       <p class="mt-2">
-        The change is deleted from this device and will never reach the server. This cannot be undone.
+        The change is deleted from this device and won't reach the server. You can't undo this.
       </p>
       <p v-if="discarding.status === 'queued'" class="mt-2 text-muted-foreground">
-        Screens may still show it until they are next refreshed from the server.
+        Some screens may still show it until they reload from the server.
       </p>
       <p v-if="discardingParked" class="mt-2">
-        It was made by {{ discarding.userName || 'another user' }}, who has not signed in again since.
+        {{ discarding.userName || 'Another user' }} made it and hasn't signed in again since.
       </p>
       <template #footer>
         <Button variant="outline" @click="discarding = null">

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { toDentalFormValues, toDentalRequest } from "~/utils/dental";
+import { normalizeDentalDraft, toDentalFormValues, toDentalRequest, withoutRemovedDentalFields } from "~/utils/dental";
 import type { DentalResponse } from "~/utils/dental";
 
 describe("dental form mapping", () => {
@@ -67,5 +67,36 @@ describe("dental form mapping", () => {
     const draft = { ...fresh };
     delete draft.imageFileId;
     expect((toDentalRequest(draft) as Record<string, unknown>).imageFileId).toBeNull();
+  });
+
+  it("no longer maps the referral fields the dental consult used to carry", () => {
+    const saved = { chiefComplaint: "x", referredFor: "Extraction", referralPriority: "Urgent", referralNotes: "n", recommendedFacility: "f" };
+    const values = toDentalFormValues(saved as unknown as DentalResponse) as Record<string, unknown>;
+    for (const name of ["referredFor", "referralPriority", "referralNotes", "recommendedFacility"]) {
+      expect(values).not.toHaveProperty(name);
+    }
+    const body = toDentalRequest(toDentalFormValues(saved as unknown as DentalResponse)) as Record<string, unknown>;
+    for (const name of ["referredFor", "referralPriority", "referralNotes", "recommendedFacility"]) {
+      expect(body).not.toHaveProperty(name);
+    }
+  });
+
+  it("drops the removed fields from an older draft and fills what it lacks", () => {
+    const fresh = toDentalFormValues(null);
+    const draft = { ...fresh, chiefComplaint: "typed", referredFor: "Perio", referralNotes: "old" } as Record<string, unknown>;
+    delete draft.sugarConsumption;
+    const normalized = normalizeDentalDraft(draft as never) as Record<string, unknown>;
+    expect(normalized.chiefComplaint).toBe("typed");
+    expect(normalized.sugarConsumption).toBe("");
+    expect(normalized).not.toHaveProperty("referredFor");
+    expect(normalized).not.toHaveProperty("referralNotes");
+    // Nothing else differed: it is the saved form again, in the same key order.
+    expect(JSON.stringify(normalizeDentalDraft(draft as never))).toBe(JSON.stringify({ ...fresh, chiefComplaint: "typed" }));
+  });
+
+  it("strips the removed fields from a queued write without touching the input", () => {
+    const queued = { chiefComplaint: "x", referredFor: "Other", referralPriority: "Early", referralNotes: null, recommendedFacility: "f" };
+    expect(withoutRemovedDentalFields(queued)).toEqual({ chiefComplaint: "x" });
+    expect(queued.referredFor).toBe("Other");
   });
 });

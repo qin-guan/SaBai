@@ -8,7 +8,10 @@ import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select'
 import { collectUniqueTags, type TagMatchMode } from '@/utils/patient'
 import {
   inReferralStatusGroup,
+  isDentalReferral,
   matchesReferral,
+  REFERRAL_PRIORITY_LABELS,
+  referralPriorityBadgeClass,
   REFERRAL_STATE_OPTIONS,
   REFERRAL_STATUS_GROUPS,
   UNASSIGNED_PN_ON_RUN_KEY,
@@ -367,7 +370,7 @@ const gridCols = 'md:grid-cols-[2rem_minmax(9rem,1fr)_minmax(0,2fr)_5.5rem_11rem
           No referrals yet
         </p>
         <p class="text-xs text-muted-foreground touch:text-sm">
-          Doctors open a referral from the consult form; it shows up here for the PN team.
+          Doctors and dentists open a referral from the consult form; it shows up here for the PN team.
         </p>
       </div>
       <template v-else>
@@ -467,8 +470,17 @@ const gridCols = 'md:grid-cols-[2rem_minmax(9rem,1fr)_minmax(0,2fr)_5.5rem_11rem
               </span>
 
               <div class="col-start-2 min-w-0 text-xs touch:text-sm md:col-start-auto">
-                <p class="font-bold text-chrome">
-                  {{ r.referredFor }}
+                <p class="flex flex-wrap items-center gap-x-1.5 gap-y-1 font-bold text-chrome">
+                  <Badge v-if="isDentalReferral(r)" variant="outline" class="border-primary/40 text-primary">
+                    Dental
+                  </Badge>
+                  <span>{{ r.referredFor }}</span>
+                  <Badge v-if="r.priority" variant="outline" :class="referralPriorityBadgeClass(r.priority)">
+                    {{ REFERRAL_PRIORITY_LABELS[r.priority] ?? r.priority }}
+                  </Badge>
+                </p>
+                <p v-if="r.recommendedFacility" class="mt-0.5 break-words text-foreground">
+                  <span class="font-semibold text-muted-foreground">Facility:</span> {{ r.recommendedFacility }}
                 </p>
                 <p v-if="r.referralSummary" class="mt-0.5 line-clamp-2 break-words text-foreground">
                   {{ r.referralSummary }}

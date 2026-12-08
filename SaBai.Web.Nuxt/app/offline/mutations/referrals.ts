@@ -17,7 +17,9 @@ import {
   saBaiAPIEndpointsReferralsGetEndpoint,
   saBaiAPIEndpointsReferralsListByConsultGetEndpoint,
   saBaiAPIEndpointsReferralsListGetEndpoint,
+  saBaiAPIEndpointsDentalReferralsListGetEndpoint,
   saBaiAPIEndpointsReferralsUpdateBoothPatchEndpoint,
+  saBaiAPIEndpointsReferralsUpdateDetailsPatchEndpoint,
   saBaiAPIEndpointsReferralsUpdateMoneyPatchEndpoint,
   saBaiAPIEndpointsReferralsUpdateOutcomePatchEndpoint,
   saBaiAPIEndpointsReferralsUpdatePartyPatchEndpoint,
@@ -25,6 +27,8 @@ import {
   saBaiAPIEndpointsReferralsUpdateStatePatchEndpoint,
 } from '@sabai/sdk/clients'
 import type {
+  SaBaiAPIDomainReferralKindKey,
+  SaBaiAPIDomainReferralPriorityKey,
   SaBaiAPIDomainReferralStateKey,
   SaBaiAPIEndpointsPnLedgerListGetPnLedgerEntryResponse,
   SaBaiAPIEndpointsPnLedgerListGetPnMemberBalanceResponse,
@@ -48,6 +52,7 @@ import { sortRuns } from '~/utils/referralRun'
  * - `queryKeys.referrals()`: the list (newest first),
  * - `queryKeys.referral(id)`: one referral with its booth, party and money parts,
  * - `queryKeys.referralsByConsult(consultId)`: the referrals of one consult,
+ * - `queryKeys.dentalReferrals(visitId)`: the dental referrals of one visit,
  * - `queryKeys.referralPartners()`: partners, active first,
  * - `queryKeys.referralRuns()`: referral runs in departure order,
  * - `queryKeys.pnLedger()`: per-PN balances and double-entry ledger entries.
@@ -76,6 +81,10 @@ export function fetchReferral(id: string, signal?: AbortSignal) {
   return saBaiAPIEndpointsReferralsGetEndpoint({ ...apiConfig, path: { id }, signal }).unwrap()
 }
 
+export function fetchDentalReferrals(visitId: string, signal?: AbortSignal) {
+  return saBaiAPIEndpointsDentalReferralsListGetEndpoint({ ...apiConfig, path: { visitId }, signal }).unwrap()
+}
+
 export function fetchReferralsByConsult(consultId: string, signal?: AbortSignal) {
   return saBaiAPIEndpointsReferralsListByConsultGetEndpoint({ ...apiConfig, path: { consultId }, signal }).unwrap()
 }
@@ -97,6 +106,8 @@ export async function fetchReferralRuns(signal?: AbortSignal) {
 /** Referrals still being worked; their pages are downloaded for offline use. */
 const OPEN_STATES: readonly SaBaiAPIDomainReferralStateKey[] = ['New', 'Seen', 'Outgoing']
 const PREFETCH_DETAIL_CONCURRENCY = 4
+/** Who may read the referral list (a dentist can only open dental referrals one by one: the list answers 403). */
+const REFERRAL_WORK_ROLES = ['admin', 'member', 'pn', 'doctor']
 
 registerOfflinePrefetch('referrals', async (queryClient) => {
   const [referrals] = await Promise.all([
@@ -119,7 +130,7 @@ registerOfflinePrefetch('referrals', async (queryClient) => {
     }
   }
   await Promise.all(Array.from({ length: PREFETCH_DETAIL_CONCURRENCY }, worker))
-})
+}, { roles: REFERRAL_WORK_ROLES })
 
 // ── Cache edits ──────────────────────────────────────────────────────────
 
@@ -130,9 +141,11 @@ export type ReferralPatch = Partial<Pick<ReferralDetail,
   | 'descriptionOfService' | 'patientSummaryFromScreening' | 'remarksAtBooth'
   | 'memberOnRunId' | 'presentAtReferralParty' | 'referralPartyResults' | 'followUp' | 'doctorsUpdated'
   | 'amountPaidUsd' | 'amountPaidRiels' | 'memberWhoPaidId'
-  | 'referralRunId' | 'runDate' | 'runTime'>>
+  | 'referralRunId' | 'runDate' | 'runTime'
+  | 'referredFor' | 'referralNotes' | 'priority' | 'recommendedFacility'>>
 
 const CONSULT_REFERRALS_KEY = ['referrals', 'consult'] as const
+const DENTAL_REFERRALS_KEY = ['referrals', 'dental'] as const
 
 const LIST_PATCH_KEYS = [
   'referralState',
@@ -145,10 +158,17 @@ const LIST_PATCH_KEYS = [
   'referralRunId',
   'runDate',
   'runTime',
+  'referredFor',
+  'referralNotes',
+  'priority',
+  'recommendedFacility',
 ] as const
 
 /** Shown on the consult's referral list as well as the full list. */
-const CONSULT_PATCH_KEYS = ['referralState', 'referralOutcome', 'referralRunId', 'runDate', 'runTime'] as const
+const CONSULT_PATCH_KEYS = [
+  'referralState', 'referralOutcome', 'referralRunId', 'runDate', 'runTime',
+  'referredFor', 'referralNotes', 'priority', 'recommendedFacility',
+] as const
 
 /** Sets `patch` on the referral wherever it is cached (detail, list row, consult list). */
 function patchReferral(queryClient: QueryClient, id: string, patch: ReferralPatch) {
@@ -168,8 +188,10 @@ function patchReferral(queryClient: QueryClient, id: string, patch: ReferralPatc
       (consultPatch as Record<string, unknown>)[key] = listPatch[key]
   }
   if (Object.keys(consultPatch).length > 0) {
-    queryClient.setQueriesData<ConsultReferral[]>({ queryKey: CONSULT_REFERRALS_KEY }, old =>
-      old?.map(r => (r.id === id ? { ...r, ...consultPatch } : r)))
+    for (const queryKey of [CONSULT_REFERRALS_KEY, DENTAL_REFERRALS_KEY]) {
+      queryClient.setQueriesData<ConsultReferral[]>({ queryKey }, old =>
+        old?.map(r => (r.id === id ? { ...r, ...consultPatch } : r)))
+    }
   }
 }
 
@@ -206,8 +228,10 @@ export interface CreateReferralContext {
   villageCodeId: string
   villageCode: string
   villageColorHex: string
-  doctorId: string
-  doctorNickname: string
+  /** Null for a dental referral: a dental consult records no doctor. */
+  doctorId: string | null
+  doctorNickname: string | null
+  /** The consult's date (the dental consult's, for a dental referral). */
   consultDate: string
   patientDateOfBirth?: string
   /** Optional so referral writes queued before this field existed still replay. */
@@ -217,8 +241,15 @@ export interface CreateReferralContext {
 
 export interface CreateReferralVars {
   id: string
-  consultId: string
+  /** The medical consult this referral belongs to. Exactly one of `consultId` and `dentalConsultId` is set. */
+  consultId?: string | null
+  /** The dental consult this referral belongs to (a Dental referral). */
+  dentalConsultId?: string | null
+  /** The visit; names the dental referral list to edit. Optional so referral writes queued before it existed still replay. */
+  visitId?: string
   referredFor: string
+  priority?: SaBaiAPIDomainReferralPriorityKey | null
+  recommendedFacility?: string | null
   /** Up to 255 characters; shown in the lists and on the PDF. */
   referralSummary?: string | null
   referralNotes: string | null
@@ -226,6 +257,18 @@ export interface CreateReferralVars {
   referralRunId?: string | null
   /** Optimistic display only; not sent. */
   context?: CreateReferralContext
+}
+
+/** Older queued writes only have `consultId`, which makes them Medical. */
+export function referralKindOf(vars: Pick<CreateReferralVars, 'dentalConsultId'>): SaBaiAPIDomainReferralKindKey {
+  return vars.dentalConsultId ? 'Dental' : 'Medical'
+}
+
+/** The cached list the referral belongs to: its consult's, or its visit's for a dental one. */
+function parentListKey(vars: Pick<CreateReferralVars, 'consultId' | 'dentalConsultId' | 'visitId'>) {
+  if (vars.dentalConsultId)
+    return vars.visitId ? queryKeys.dentalReferrals(vars.visitId) : undefined
+  return vars.consultId ? queryKeys.referralsByConsult(vars.consultId) : undefined
 }
 
 function optimisticReferral(vars: CreateReferralVars, now: string, queryClient: QueryClient) {
@@ -239,11 +282,16 @@ function optimisticReferral(vars: CreateReferralVars, now: string, queryClient: 
     referralNotes: vars.referralNotes,
     referralState: 'New',
     referralOutcome: null,
-    consultId: vars.consultId,
+    consultId: vars.dentalConsultId ? null : vars.consultId ?? null,
     createdAt: now,
     referralRunId: vars.referralRunId ?? null,
     runDate: run?.date ?? null,
     runTime: run?.time ?? null,
+    kind: referralKindOf(vars),
+    visitId: vars.visitId ?? '',
+    dentalConsultId: vars.dentalConsultId ?? null,
+    priority: vars.priority ?? null,
+    recommendedFacility: vars.recommendedFacility ?? null,
   }
   return base
 }
@@ -255,9 +303,11 @@ export const createReferral = defineOfflineMutation({
     `Referral${vars.context ? ` for ${vars.context.patientName}` : ''}: ${vars.referredFor}`,
   recordIds: vars => [vars.id],
   // The run may have been added on this device too.
-  dependsOn: vars => [vars.consultId, ...(vars.context ? [vars.context.patientId] : []), ...(vars.referralRunId ? [vars.referralRunId] : [])],
+  dependsOn: vars => [vars.dentalConsultId ?? vars.consultId ?? '', ...(vars.context ? [vars.context.patientId] : []), ...(vars.referralRunId ? [vars.referralRunId] : [])],
   revert: (vars, queryClient) => {
-    queryClient.setQueryData<ConsultReferral[]>(queryKeys.referralsByConsult(vars.consultId), old => old?.filter(r => r.id !== vars.id))
+    const listKey = parentListKey(vars)
+    if (listKey)
+      queryClient.setQueryData<ConsultReferral[]>(listKey, old => old?.filter(r => r.id !== vars.id))
     queryClient.setQueryData<ReferralListEntry[]>(queryKeys.referrals(), old => old?.filter(r => r.id !== vars.id))
     queryClient.removeQueries({ queryKey: queryKeys.referral(vars.id), exact: true })
   },
@@ -267,20 +317,24 @@ export const createReferral = defineOfflineMutation({
       ...requestOptions(ctx),
       body: {
         id: vars.id,
-        consultId: vars.consultId,
+        ...(vars.dentalConsultId ? { dentalConsultId: vars.dentalConsultId } : { consultId: vars.consultId }),
         referredFor: vars.referredFor,
         referralSummary: vars.referralSummary || null,
         referralNotes: vars.referralNotes,
         referralRunId: vars.referralRunId || null,
+        priority: vars.priority ?? null,
+        recommendedFacility: vars.recommendedFacility || null,
       },
     }).unwrap(),
   optimistic: (vars, queryClient) => {
-    const existing = queryClient.getQueryData<ConsultReferral[]>(queryKeys.referralsByConsult(vars.consultId))
-      ?.find(r => r.id === vars.id)
+    const listKey = parentListKey(vars)
+    const existing = listKey
+      ? queryClient.getQueryData<ConsultReferral[]>(listKey)?.find(r => r.id === vars.id)
+      : undefined
     const created = existing ?? optimisticReferral(vars, new Date().toISOString(), queryClient)
     // A consult made offline has no cached list yet; start one.
-    queryClient.setQueryData<ConsultReferral[]>(queryKeys.referralsByConsult(vars.consultId), old =>
-      upsertById(old ?? [], created))
+    if (listKey)
+      queryClient.setQueryData<ConsultReferral[]>(listKey, old => upsertById(old ?? [], created))
 
     const c = vars.context
     if (!c) return
@@ -332,7 +386,9 @@ export const createReferral = defineOfflineMutation({
   },
   onSuccess: async (_created, vars, queryClient) => {
     await queryClient.invalidateQueries({ queryKey: queryKeys.referrals() })
-    await queryClient.invalidateQueries({ queryKey: queryKeys.referralsByConsult(vars.consultId) })
+    const listKey = parentListKey(vars)
+    if (listKey)
+      await queryClient.invalidateQueries({ queryKey: listKey })
     // A run's referral count changed.
     if (vars.referralRunId) await queryClient.invalidateQueries({ queryKey: queryKeys.referralRuns() })
   },
@@ -432,6 +488,41 @@ export const updateReferralRun = defineOfflineMutation({
     await afterFullPatch(updated, _vars, queryClient)
     await queryClient.invalidateQueries({ queryKey: queryKeys.referralRuns() })
   },
+})
+
+export interface UpdateReferralDetailsVars extends Labelled {
+  referredFor: string
+  referralNotes: string | null
+  priority: SaBaiAPIDomainReferralPriorityKey | null
+  recommendedFacility: string | null
+}
+
+/** Replaces what the referral is for, its notes, priority and recommended facility as a unit (any kind). */
+export const updateReferralDetails = defineOfflineMutation({
+  key: 'referrals.details',
+  describe: (vars: UpdateReferralDetailsVars) => `Referral details${forPatient(vars)}: ${vars.referredFor}`,
+  recordIds: vars => [vars.id],
+  // The referral page shows the referral detail.
+  baseQueries: vars => [queryKeys.referral(vars.id)],
+  send: (vars, ctx) =>
+    saBaiAPIEndpointsReferralsUpdateDetailsPatchEndpoint({
+      ...apiConfig,
+      ...requestOptions(ctx),
+      path: { id: vars.id },
+      body: {
+        referredFor: vars.referredFor,
+        referralNotes: vars.referralNotes,
+        priority: vars.priority,
+        recommendedFacility: vars.recommendedFacility,
+      },
+    }).unwrap(),
+  optimistic: (vars, queryClient) => patchReferral(queryClient, vars.id, {
+    referredFor: vars.referredFor,
+    referralNotes: vars.referralNotes,
+    priority: vars.priority,
+    recommendedFacility: vars.recommendedFacility,
+  }),
+  onSuccess: afterFullPatch,
 })
 
 export interface UpdateReferralBoothVars extends Labelled {

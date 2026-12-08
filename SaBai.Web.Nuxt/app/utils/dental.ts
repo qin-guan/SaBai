@@ -6,8 +6,6 @@ import type {
   SaBaiAPIDomainAbsentPresentKey,
   SaBaiAPIDomainBrushingFrequencyKey,
   SaBaiAPIDomainCariesStatusKey,
-  SaBaiAPIDomainDentalReferralPriorityKey,
-  SaBaiAPIDomainDentalReferralTypeKey,
   SaBaiAPIDomainFacialSymmetryKey,
   SaBaiAPIDomainGingivalConditionKey,
   SaBaiAPIDomainLymphadenopathyKey,
@@ -15,6 +13,7 @@ import type {
   SaBaiAPIDomainMouthOpeningKey,
   SaBaiAPIDomainOralHygieneKey,
   SaBaiAPIDomainPlaqueLevelKey,
+  SaBaiAPIDomainReferralPriorityKey,
   SaBaiAPIDomainSugarConsumptionKey,
   SaBaiAPIDomainYesNoUnknownKey,
 } from "@sabai/sdk/types";
@@ -102,20 +101,23 @@ export const DENTAL_MALOCCLUSION: Option<SaBaiAPIDomainMalocclusionKey>[] = [
   { label: "Suspected", value: "Suspected" },
 ];
 
-export const REFERRED_FOR: Option<SaBaiAPIDomainDentalReferralTypeKey>[] = [
+/**
+ * What a dental referral is for. The API stores the text as typed; these are the
+ * labels the sync to upstream recognises (upstream's "not referred" is the absence
+ * of a referral now).
+ */
+export const REFERRED_FOR: Option<string>[] = [
   { label: "Restorative", value: "Restorative" },
   { label: "Extraction", value: "Extraction" },
   { label: "Perio", value: "Perio" },
   { label: "Other", value: "Other" },
-  { label: "Not referred", value: "NotReferred" },
 ];
 
-export const REFERRAL_PRIORITY: Option<SaBaiAPIDomainDentalReferralPriorityKey>[] =
-  [
-    { label: "Urgent", value: "Urgent" },
-    { label: "Early", value: "Early" },
-    { label: "Routine", value: "Routine" },
-  ];
+export const REFERRAL_PRIORITY: Option<SaBaiAPIDomainReferralPriorityKey>[] = [
+  { label: "Urgent", value: "Urgent" },
+  { label: "Early", value: "Early" },
+  { label: "Routine", value: "Routine" },
+];
 
 /** Dental history questions answered with Yes / No / Unknown. */
 export const HISTORY_YES_NO_UNKNOWN = [
@@ -189,14 +191,10 @@ export type ChoiceName =
   | (typeof EXTRAORAL_EXAM)[number]["name"]
   | (typeof INTRAORAL_EXAM)[number]["name"]
   | "brushingFrequency"
-  | "sugarConsumption"
-  | "referredFor"
-  | "referralPriority";
+  | "sugarConsumption";
 export type TextName =
   | "otherDentalHistory"
   | "chiefComplaint"
-  | "referralNotes"
-  | "recommendedFacility"
   | "remarks";
 
 /**
@@ -220,14 +218,10 @@ const CHOICE_NAMES: ChoiceName[] = [
   ...INTRAORAL_EXAM.map((q) => q.name),
   "brushingFrequency",
   "sugarConsumption",
-  "referredFor",
-  "referralPriority",
 ];
 const TEXT_NAMES: TextName[] = [
   "otherDentalHistory",
   "chiefComplaint",
-  "referralNotes",
-  "recommendedFacility",
   "remarks",
 ];
 
@@ -254,6 +248,38 @@ export function toDentalFormValues(data?: DentalResponse | null): DentalFormValu
   values.imageFileId = data?.imageFileId ?? "";
   values.diagnoses = ((data?.diagnoses as string[] | undefined) ?? []).map((value) => ({ value }));
   return values as DentalFormValues;
+}
+
+/**
+ * Referral fields the dental consult used to carry. Dental referrals are ordinary
+ * referrals now, so form drafts and queued saves that still have these fields drop them.
+ */
+export const REMOVED_DENTAL_FIELDS = [
+  "referredFor",
+  "referralPriority",
+  "referralNotes",
+  "recommendedFacility",
+] as const;
+
+/** Removes the fields `REMOVED_DENTAL_FIELDS` names from an object (copy; null/undefined pass through). */
+export function withoutRemovedDentalFields<T extends object>(fields: T): T {
+  const copy = { ...fields } as Record<string, unknown>;
+  for (const name of REMOVED_DENTAL_FIELDS) delete copy[name];
+  return copy as T;
+}
+
+/**
+ * A stored form draft as the form's current shape: unknown fields (the removed
+ * referral ones) are dropped and anything missing takes its empty value.
+ */
+export function normalizeDentalDraft(draft: Partial<DentalFormValues>): DentalFormValues {
+  const base = toDentalFormValues(null);
+  const out: Record<string, unknown> = {};
+  for (const key of Object.keys(base)) {
+    const value = (draft as Record<string, unknown>)[key];
+    out[key] = value === undefined || value === null ? (base as Record<string, unknown>)[key] : value;
+  }
+  return out as DentalFormValues;
 }
 
 export function toDentalRequest(values: DentalFormValues): DentalRequest {

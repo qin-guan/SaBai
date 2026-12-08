@@ -77,8 +77,11 @@ export const PUBERTY_SIGNS: Record<'female' | 'male', { sign: PubertySign, label
 export const pubertySignsFor = (gender: string) => PUBERTY_SIGNS[gender === 'female' ? 'female' : 'male']
 
 const text = (value: string | null | undefined) => value ?? ''
-const yesNo = (value: boolean | null | undefined) => (value === true ? 'true' : value === false ? 'false' : '')
-const toYesNo = (value: string) => (value === 'true' ? true : value === 'false' ? false : null)
+/** Yes/No answers held as 'true'/'false' text. */
+export const YES_NO_TEXT_OPTIONS = [{ label: 'Yes', value: 'true' }, { label: 'No', value: 'false' }]
+
+export const yesNo = (value: boolean | null | undefined) => (value === true ? 'true' : value === false ? 'false' : '')
+export const toYesNo = (value: string) => (value === 'true' ? true : value === 'false' ? false : null)
 
 export function childVitalsValues(record: VitalsChildVitals | null | undefined): ChildVitalsValues {
   return {

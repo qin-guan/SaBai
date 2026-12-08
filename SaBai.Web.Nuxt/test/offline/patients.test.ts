@@ -15,7 +15,7 @@ import {
 import { queryKeys } from '~/utils/api'
 
 // Capture the bodies the mutations send instead of calling the API.
-const created = vi.hoisted(() => ({ patient: [] as Array<Record<string, unknown>>, visit: [] as Array<Record<string, unknown>> }))
+const created = vi.hoisted(() => ({ patient: [] as Array<Record<string, unknown>>, visit: [] as Array<Record<string, unknown>>, update: [] as Array<Record<string, unknown>> }))
 vi.mock('@sabai/sdk/clients', async (importOriginal) => {
   const actual = await importOriginal<Record<string, unknown>>()
   const fake = (sink: Array<Record<string, unknown>>) => (opts: { body: Record<string, unknown> }) => {
@@ -26,6 +26,7 @@ vi.mock('@sabai/sdk/clients', async (importOriginal) => {
     ...actual,
     saBaiAPIEndpointsPatientsCreatePostEndpoint: fake(created.patient),
     saBaiAPIEndpointsVisitsCreatePostEndpoint: fake(created.visit),
+    saBaiAPIEndpointsPatientsUpdatePatchEndpoint: fake(created.update),
   }
 })
 
@@ -207,6 +208,38 @@ describe('updatePatient (optimistic)', () => {
     expect(qc.getQueryData<PatientDetail>(queryKeys.patient('p-old'))).toMatchObject({ name: 'New Name', tags: ['Fresh'], gender: 'male', contactNo: '012 345 678' })
     expect(qc.getQueryData<{ patients: PatientDetail[] }>(queryKeys.patientsList())!.patients[0]!.name).toBe('New Name')
     expect(qc.getQueryData<string[]>(queryKeys.tags())).toEqual(['Elderly', 'Fresh'])
+  })
+})
+
+describe('updatePatient registration fields (#528)', () => {
+  const ctx = { headers: {}, replay: false }
+
+  it('sends the changed registration fields with the patient fields', async () => {
+    await updatePatient.send({ ...fields, id: 'p-old', registration: { registrationRemarks: 'Walked', pallor: true, menarche: true, menarcheAge: 12 } }, ctx)
+    expect(created.update.at(-1)).toMatchObject({ name: '  Sok Dara ', registrationRemarks: 'Walked', pallor: true, menarche: true, menarcheAge: 12 })
+  })
+
+  it('a write queued before the fields existed sends none of them', async () => {
+    await updatePatient.send({ ...fields, id: 'p-old' }, ctx)
+    const body = created.update.at(-1)!
+    for (const key of ['registrationRemarks', 'scoliosis', 'pallor', 'voiceChange', 'menarche', 'thelarche', 'pubarche'])
+      expect(body).not.toHaveProperty(key)
+  })
+
+  it('shows them on the cached patient at once; "no" clears the age, blank text clears the remarks', () => {
+    const qc = seededClient()
+    qc.setQueryData(queryKeys.patient('p-old'), { ...existing, registrationRemarks: 'old', menarche: true, menarcheAge: 11 })
+    updatePatient.optimistic!({ ...fields, id: 'p-old', registration: { scoliosis: 'Mild', menarche: false, registrationRemarks: ' ' } }, qc)
+    expect(qc.getQueryData<PatientDetail>(queryKeys.patient('p-old'))).toMatchObject({ scoliosis: 'Mild', menarche: false, menarcheAge: null, registrationRemarks: null })
+    // Not on the list rows, which do not carry them.
+    expect(qc.getQueryData<{ patients: Array<Record<string, unknown>> }>(queryKeys.patientsList())!.patients[0]).not.toHaveProperty('scoliosis')
+  })
+
+  it('without registration fields the cached ones are left alone', () => {
+    const qc = seededClient()
+    qc.setQueryData(queryKeys.patient('p-old'), { ...existing, registrationRemarks: 'keep' })
+    updatePatient.optimistic!({ ...fields, id: 'p-old' }, qc)
+    expect(qc.getQueryData<PatientDetail>(queryKeys.patient('p-old'))!.registrationRemarks).toBe('keep')
   })
 })
 

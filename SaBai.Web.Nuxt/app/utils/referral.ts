@@ -2,6 +2,8 @@ import type { Option } from './options'
 import { cleanKhmerText, matchesSearchText } from './khmer'
 import { calculateAge, matchesTags, type TagMatchMode } from './patient'
 import type {
+  SaBaiAPIDomainReferralKindKey,
+  SaBaiAPIDomainReferralPriorityKey,
   SaBaiAPIDomainReferralStateKey,
   SaBaiAPIEndpointsReferralsGetResponse,
   SaBaiAPIEndpointsReferralsListGetResponse,
@@ -117,6 +119,30 @@ export function referralStateBadgeClass(state: SaBaiAPIDomainReferralStateKey): 
   }
 }
 
+/** Referrals cached before dental referrals existed have no `kind`; they are Medical. */
+export function isDentalReferral(referral: { kind?: SaBaiAPIDomainReferralKindKey | null }): boolean {
+  return referral.kind === 'Dental'
+}
+
+export const REFERRAL_PRIORITY_LABELS: Record<SaBaiAPIDomainReferralPriorityKey, string> = {
+  Urgent: 'Urgent',
+  Early: 'Early',
+  Routine: 'Routine',
+}
+
+/** Badge classes for a referral's priority (only dental referrals set one so far). */
+export function referralPriorityBadgeClass(priority: SaBaiAPIDomainReferralPriorityKey): string {
+  switch (priority) {
+    case 'Urgent':
+      return 'border-destructive/40 bg-destructive-subtle text-destructive'
+    case 'Early':
+      return 'border-warning-border bg-warning-subtle text-warning'
+    case 'Routine':
+    default:
+      return 'border-border bg-muted text-muted-foreground'
+  }
+}
+
 export const UNASSIGNED_PN_ON_RUN_KEY = '__unassigned__'
 /** The run filter's value for referrals not scheduled on any run. */
 export const UNSCHEDULED_RUN_KEY = '__unscheduled__'
@@ -182,6 +208,8 @@ export function matchesReferral(item: ReferralListItem, filters: ReferralFilterO
     item.referralSummary ?? '',
     item.referralNotes ?? '',
     item.referralOutcome ?? '',
+    item.recommendedFacility ?? '',
+    isDentalReferral(item) ? 'Dental' : '',
     REFERRAL_STATE_LABELS[item.referralState] ?? item.referralState,
     ...(item.tags ?? []),
   ]

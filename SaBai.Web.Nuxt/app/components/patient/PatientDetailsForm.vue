@@ -11,7 +11,7 @@ import { Button } from '@/components/ui/button'
 const props = defineProps<{ patient: PatientDetail }>()
 
 const formEl = ref<HTMLFormElement>()
-const { form, draft, errors, newPhoto, isDirty, isSaving, submit, reset } = usePatientEditForm(() => props.patient, formEl)
+const { form, draft, errors, registrationFormErrors, under18, newPhoto, isDirty, isSaving, submit, reset } = usePatientEditForm(() => props.patient, formEl)
 const showCamera = ref(false)
 
 useSaveShortcut(submit)
@@ -23,7 +23,10 @@ const guard = useUnsavedChangesGuard(isDirty, { save: submit, discard: reset })
     <DraftNotice :restored-at="draft.restoredAt.value" @discard="reset" />
     <div class="flex flex-col gap-3">
       <AppPanel title="Patient details">
-        <PatientFields v-model="form" :errors="errors" />
+        <PatientFields :model-value="form" :errors="errors" />
+      </AppPanel>
+      <AppPanel title="Registration details" description="Recorded at registration; kept on the patient's first visit.">
+        <PatientRegistrationFields v-model="form.registration" :gender="form.gender" :under18="under18" :errors="registrationFormErrors" />
       </AppPanel>
       <AppPanel
         title="Profile photo & face"

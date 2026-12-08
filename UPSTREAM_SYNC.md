@@ -263,9 +263,9 @@ at all ages (it used to be adults only), the fever threshold went from 38 to abo
 boundary 90/60 now counts as low. In `SaBai.Web`, scoliosis is free text here, so
 `formatScoliosisFlag` treats "abnormal" and any text that is not a plain negative as a flag.
 
-**Open decisions (the synced commit stays at `d1415de` until they are made):**
-- #526 (dental referrals listed on the referrals page): needs the referral list endpoint to include
-  dental referrals, which is a new API behaviour.
+**Open decision (the synced commit stays at `d1415de` until it is made):**
+- #526 is done: dental referrals are referrals now (see the dental referrals section), so they are in
+  `GET /referrals` and on the referrals pages of both frontends with a Dental badge.
 - #524's puberty screening flag: `GET /vitals/{id}/puberty` is limited to the nurse roles, so a doctor
   gets 403 on the consult page. Needs Doctor allowed on that endpoint, or puberty added to
   `GET /patient-consult`. Skipped in `SaBai.Web`; the Nuxt flag list reads it through its existing query.
@@ -279,11 +279,11 @@ upstream made. `SaBai.Web`'s tests are not run by CI.
 - #529 (retry options when the face search fails): both frontends now offer "Try again" on the error state
   of the face-match screen. Link existing patient and Register new patient were already there in both, so
   upstream's duplicate buttons were not added.
-- **Open decision, #528** (registration fields on the edit patient form): upstream edits the registration
-  fields (scoliosis, pallor, puberty, registration remarks) after the fact, stored on the patient's
-  earliest visit. `SaBai.Web` has no pediatric registration section (#415 was skipped) and the API has no
-  way to edit a visit's registration remarks. It would need an update path for remarks and an editor for
-  the vitals-side fields.
+- #528 (registration fields on the edit patient form), owner said yes: `PATCH /patients/{id}` takes
+  registration remarks, scoliosis, pallor and the gendered puberty answers, written to the patient's
+  earliest visit (409 when the patient has no visit); `GET /patients/{id}` returns them. Both
+  frontends' edit forms show remarks for everyone and the vitals-side fields for patients under 18. The
+  edit forms send only the fields that changed, so a demographics-only edit never needs a visit.
 
 ## Dental referrals and registration fields (owner decisions, Dec 2026)
 

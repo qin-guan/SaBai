@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { PhPencilSimple, PhPlus, PhX } from '@phosphor-icons/vue'
 import { Button } from '@/components/ui/button'
-import type { SaBaiAPIEndpointsPatientsGetResponse, SaBaiAPIEndpointsPatientsVisitsGetItem } from '@sabai/sdk/types'
+import type { SaBaiAPIEndpointsPatientsVisitsGetItem } from '@sabai/sdk/types'
+import type { PatientDetail } from '~/composables/usePatientData'
 import type { CreateOrderContext, MedicationOrder } from '~/offline/mutations/medication'
 import { ORDER_ROLES } from '~/offline/mutations/medication'
 
@@ -14,7 +15,7 @@ import { ORDER_ROLES } from '~/offline/mutations/medication'
 const props = defineProps<{
   visitId: string
   highlightConsultId?: string | null
-  patient?: SaBaiAPIEndpointsPatientsGetResponse
+  patient?: PatientDetail
   visit?: SaBaiAPIEndpointsPatientsVisitsGetItem
 }>()
 const { data, isLoading } = useVisitConsults(() => props.visitId)

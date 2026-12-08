@@ -25,6 +25,7 @@ import {
   pubertyValues,
   showChildVitals,
   showPuberty,
+  YES_NO_TEXT_OPTIONS,
   type ChildVitalsValues,
   type PubertyValues,
 } from '~/utils/childVitals'
@@ -269,7 +270,7 @@ const pallorLabelId = useId()
 const pubertyLabelIds = Object.fromEntries(
   (['pubarche', 'thelarche', 'menarche', 'voiceChange', 'testicularGrowth'] as const).map(sign => [sign, useId()]),
 ) as Record<'pubarche' | 'thelarche' | 'menarche' | 'voiceChange' | 'testicularGrowth', string>
-const YES_NO = [{ label: 'Yes', value: 'true' }, { label: 'No', value: 'false' }]
+const YES_NO = YES_NO_TEXT_OPTIONS
 
 const CHILD_FINDINGS = [
   { key: 'grossMotor', label: 'Gross Motor' },

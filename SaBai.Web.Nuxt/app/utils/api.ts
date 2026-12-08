@@ -65,6 +65,7 @@ export const queryKeys = {
   referrals: () => ["referrals"] as const,
   referral: (id: string | number) => ["referrals", id] as const,
   referralsByConsult: (consultId: string | number) => ["referrals", "consult", consultId] as const,
+  dentalReferrals: (visitId: string | number) => ["referrals", "dental", visitId] as const,
   referralPartners: () => ["referral-partners"] as const,
   referralRuns: () => ["referral-runs"] as const,
   pnLedger: () => ["pn-ledger"] as const,

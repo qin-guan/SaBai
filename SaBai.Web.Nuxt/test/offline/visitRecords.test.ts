@@ -26,6 +26,23 @@ const vitalsVars = (fields: SaveVitalsVars['fields'], id = 'v-1'): SaveVitalsVar
   fields,
 })
 
+describe('dental save from before dental referrals were referrals', () => {
+  it('a queued write that still carries the removed referral fields ignores them', () => {
+    const queryClient = newQueryClient()
+    const queued = {
+      id: 'new',
+      visitId: 'visit-1',
+      recordedAt: 'x',
+      fields: { chiefComplaint: 'pain', diagnoses: [], referredFor: 'Extraction', referralPriority: 'Urgent', referralNotes: 'n', recommendedFacility: 'f' },
+    } as unknown as Parameters<NonNullable<typeof saveDental.optimistic>>[0]
+    saveDental.optimistic!(queued, queryClient)
+    const cached = queryClient.getQueryData<Record<string, unknown>>(queryKeys.dental('visit-1'))!
+    expect(cached.chiefComplaint).toBe('pain')
+    for (const name of ['referredFor', 'referralPriority', 'referralNotes', 'recommendedFacility'])
+      expect(cached).not.toHaveProperty(name)
+  })
+})
+
 describe('visit record mutations', () => {
   it('registers every definition by key', () => {
     for (const def of [createVitals, updateVitals, createChildVitals, updateChildVitals, createPuberty, updatePuberty, createEyesight, updateEyesight, saveDental, createConsult])

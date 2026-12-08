@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { PhCaretRight, PhIdentificationCard, PhPencilSimple } from '@phosphor-icons/vue'
-import type { SaBaiAPIEndpointsPatientsGetResponse, SaBaiAPIEndpointsPatientsVisitsGetItem } from '@sabai/sdk/types'
+import type { SaBaiAPIEndpointsPatientsVisitsGetItem } from '@sabai/sdk/types'
+import type { PatientDetail } from '~/composables/usePatientData'
 import type { Crumb } from '~/components/app/PageHeader.vue'
 import type { StationKey } from '~/utils/journey'
 import { Button } from '@/components/ui/button'
@@ -16,7 +17,7 @@ import { Skeleton } from '@/components/ui/skeleton'
 const props = defineProps<{
   station: StationKey
   title: string
-  patient: SaBaiAPIEndpointsPatientsGetResponse | undefined
+  patient: PatientDetail | undefined
   visits: SaBaiAPIEndpointsPatientsVisitsGetItem[] | undefined
   selectedVisit: SaBaiAPIEndpointsPatientsVisitsGetItem | null
   isLoading: boolean

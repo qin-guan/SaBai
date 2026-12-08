@@ -12,7 +12,7 @@ const props = defineProps<{ patient: PatientDetail }>()
 const emit = defineEmits<{ close: [] }>()
 
 const formEl = ref<HTMLFormElement>()
-const { form, draft, errors, newPhoto, isSaving, submit } = usePatientEditForm(() => props.patient, formEl)
+const { form, draft, errors, registrationFormErrors, under18, newPhoto, isSaving, submit } = usePatientEditForm(() => props.patient, formEl)
 
 async function save() {
   if (await submit())
@@ -27,7 +27,10 @@ useSaveShortcut(save)
     <form id="edit-patient-form" ref="formEl" novalidate class="flex flex-col gap-4" @submit.prevent="save"
     @keydown.enter="enterMovesToNextField">
       <DraftNotice :restored-at="draft.restoredAt.value" class="mb-0" @discard="form = draft.discard()" />
-      <PatientFields v-model="form" :errors="errors" />
+      <PatientFields :model-value="form" :errors="errors" />
+      <AppPanel title="Registration details">
+        <PatientRegistrationFields v-model="form.registration" :gender="form.gender" :under18="under18" :errors="registrationFormErrors" />
+      </AppPanel>
       <AppPanel title="Profile photo & face">
         <p class="mb-3 text-xs text-muted-foreground touch:text-sm">
           {{ props.patient.hasPhoto

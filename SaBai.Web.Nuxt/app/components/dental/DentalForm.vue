@@ -44,9 +44,13 @@ watch([data, isLoading], () => {
     return
   const values = toDentalFormValues(data.value)
   load(values)
-  const resumed = draft.resume(values)
+  const stored = draft.resume(values)
+  const resumed = normalizeDentalDraft(stored)
   // A draft saved before the mouth photo existed has no id: keep the saved photo.
-  form.value = { ...resumed, imageFileId: resumed.imageFileId ?? values.imageFileId }
+  form.value = { ...resumed, imageFileId: stored.imageFileId ?? values.imageFileId }
+  // A draft that only differed in the removed referral fields is no draft at all.
+  if (JSON.stringify(form.value) === JSON.stringify(values))
+    draft.clear(values)
 }, { immediate: true })
 
 function addDiagnosis() {
@@ -90,7 +94,7 @@ const guard = useUnsavedChangesGuard(isDirty, { save: submit, discard: () => { f
 const ids = Object.fromEntries(
   [...HISTORY_YES_NO_UNKNOWN, ...HISTORY_YES_NO].map(q => [q.name, useId()]),
 ) as Record<string, string>
-const extraIds = { brushingFrequency: useId(), sugarConsumption: useId(), referredFor: useId(), referralPriority: useId() }
+const extraIds = { brushingFrequency: useId(), sugarConsumption: useId() }
 </script>
 
 <template>
@@ -225,22 +229,12 @@ const extraIds = { brushingFrequency: useId(), sugarConsumption: useId(), referr
       </AppPanel>
 
       <AppPanel :id="SECTIONS[5].id" :step="6" :title="SECTIONS[5].title">
-        <div class="grid grid-cols-1 gap-3 md:grid-cols-2">
-          <div class="flex flex-col gap-1">
-            <span :id="extraIds.referredFor" class="text-xs font-semibold touch:text-sm">Referred for</span>
-            <ChoiceGroup v-model="form.referredFor" :labelledby="extraIds.referredFor" :options="REFERRED_FOR" />
-          </div>
-          <div class="flex flex-col gap-1">
-            <span :id="extraIds.referralPriority" class="text-xs font-semibold touch:text-sm">Priority</span>
-            <ChoiceGroup v-model="form.referralPriority" :labelledby="extraIds.referralPriority" :options="REFERRAL_PRIORITY" />
-          </div>
-          <FormField v-slot="{ id }" label="Referral notes">
-            <Input :id="id" v-model="form.referralNotes" placeholder="e.g. Deep caries, needs restorative treatment" />
-          </FormField>
-          <FormField v-slot="{ id }" label="Recommended facility">
-            <Input :id="id" v-model="form.recommendedFacility" placeholder="e.g. Provincial Dental Clinic" />
-          </FormField>
-        </div>
+        <DentalReferrals
+          :visit-id="props.visitId"
+          :dental-consult-id="data?.id"
+          :patient-id="props.patientId"
+          :patient-name="props.patientName"
+        />
       </AppPanel>
 
       <AppPanel :id="SECTIONS[6].id" :step="7" :title="SECTIONS[6].title">

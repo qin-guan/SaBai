@@ -28,6 +28,7 @@ import type {
 import { defineOfflineMutation, requestOptions } from '~/offline/defineOfflineMutation'
 import { CLINIC_STAFF_ROLES, registerOfflinePrefetch } from '~/offline/prefetch'
 import { apiConfig, queryKeys } from '~/utils/api'
+import type { PatientRegistrationRecord, RegistrationFields } from '~/utils/patientRegistration'
 import { normalizeRegistrationRemarks } from '~/utils/registrationRemarks'
 import { uuidv7 } from '~/utils/uuid'
 
@@ -42,7 +43,12 @@ import { uuidv7 } from '~/utils/uuid'
  * opened at the next station on the same device.
  */
 
-export type PatientDetail = SaBaiAPIEndpointsPatientsGetResponse & { tags?: string[] }
+/** Registration fields kept on the patient's earliest visit (#528). Optional: patients cached before they existed lack them. */
+type PatientRegistrationKeys = keyof PatientRegistrationRecord
+export type PatientDetail =
+  & Omit<SaBaiAPIEndpointsPatientsGetResponse, PatientRegistrationKeys>
+  & Partial<Pick<SaBaiAPIEndpointsPatientsGetResponse, PatientRegistrationKeys>>
+  & { tags?: string[] }
 export type PatientListItem = SaBaiAPIEndpointsPatientsListGetItem & { tags?: string[] }
 export type PatientWithLatestVisitItem = SaBaiAPIEndpointsPatientsWithLatestVisitGetItem & { tags?: string[] }
 /** `registrationRemarks` is optional: visits cached before the field existed lack it. */
@@ -436,6 +442,11 @@ export const registerPatient = defineOfflineMutation({
 
 export interface UpdatePatientVars extends PatientFields {
   id: string
+  /**
+   * Registration fields that changed (remarks, scoliosis, pallor, puberty), applied by the API to the
+   * patient's earliest visit (409 when there is none). Absent in writes queued before they existed.
+   */
+  registration?: RegistrationFields
 }
 
 function applyUpdate(vars: UpdatePatientVars, queryClient: QueryClient) {
@@ -462,6 +473,25 @@ function applyUpdate(vars: UpdatePatientVars, queryClient: QueryClient) {
   queryClient.setQueryData<PatientVisits | undefined>(queryKeys.patientVisits(vars.id), old =>
     old && { ...old, visits: old.visits.map(v => ({ ...v, patientName: vars.name.trim() })) })
   addTagsToCache(queryClient, tags)
+  if (vars.registration) {
+    const registration = vars.registration
+    queryClient.setQueryData<PatientDetail | undefined>(queryKeys.patient(vars.id), old =>
+      old && { ...old, ...registrationPatch(registration) })
+  }
+}
+
+/** The patient fields a registration edit sets; blank text reads as none, as on the server. */
+function registrationPatch(registration: RegistrationFields): Partial<PatientDetail> {
+  const patch: Partial<PatientDetail> = {}
+  for (const [key, value] of Object.entries(registration)) {
+    if (value === undefined) continue
+    ;(patch as Record<string, unknown>)[key] = typeof value === 'string' ? (value.trim() || null) : value
+  }
+  // An age belongs to a milestone that is "yes": answering "no" clears it.
+  for (const sign of ['voiceChange', 'pubarche', 'menarche', 'thelarche'] as const) {
+    if (registration[sign] === false) (patch as Record<string, unknown>)[`${sign}Age`] = null
+  }
+  return patch
 }
 
 export const updatePatient = defineOfflineMutation({
@@ -486,6 +516,7 @@ export const updatePatient = defineOfflineMutation({
         hasBS2Card: vars.hasBS2Card,
         hasSabaiCard: vars.hasSabaiCard,
         tags: vars.tags,
+        ...vars.registration,
       },
     }).unwrap(),
   optimistic: applyUpdate,
@@ -494,6 +525,11 @@ export const updatePatient = defineOfflineMutation({
     await Promise.all([
       queryClient.invalidateQueries({ queryKey: queryKeys.patients() }),
       queryClient.invalidateQueries({ queryKey: queryKeys.tags() }),
+      // Scoliosis, pallor and puberty live on the earliest visit's vitals records, which the vitals form reads
+      // (the visits list, with the remarks, is under `patients()`).
+      ...(vars.registration
+        ? ['vitals', 'child-vitals', 'puberty'].map(key => queryClient.invalidateQueries({ queryKey: [key] }))
+        : []),
     ])
   },
 })

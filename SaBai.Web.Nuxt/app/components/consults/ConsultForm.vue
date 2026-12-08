@@ -8,7 +8,8 @@ import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select'
 import { Textarea } from '@/components/ui/textarea'
 import { createConsult } from '~/offline/mutations/visitRecords'
 import type { CreateReferralContext } from '~/offline/mutations/referrals'
-import type { SaBaiAPIEndpointsPatientsGetResponse, SaBaiAPIEndpointsPatientsVisitsGetItem } from '@sabai/sdk/types'
+import type { SaBaiAPIEndpointsPatientsVisitsGetItem } from '@sabai/sdk/types'
+import type { PatientDetail } from '~/composables/usePatientData'
 import { REFERRAL_CATEGORY_OPTIONS, REFERRAL_SUMMARY_MAX_LENGTH } from '@/utils/referral'
 import { runsToPick, todayIsoDate } from '@/utils/referralRun'
 
@@ -20,7 +21,7 @@ import { runsToPick, todayIsoDate } from '@/utils/referralRun'
 const props = defineProps<{
   visitId: string
   patientName?: string
-  patient?: SaBaiAPIEndpointsPatientsGetResponse
+  patient?: PatientDetail
   visit?: SaBaiAPIEndpointsPatientsVisitsGetItem
 }>()
 
@@ -256,6 +257,7 @@ async function submit() {
       // Queued behind the consult when the consult itself is waiting to be sent.
       await createReferral.mutateAsync({
         consultId,
+        visitId: props.visitId,
         referredFor: data.referredFor!,
         referralSummary: data.referralSummary || undefined,
         referralNotes: data.referralNotes || undefined,

@@ -6,6 +6,7 @@ import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Kbd } from '@/components/ui/kbd'
 import { Textarea } from '@/components/ui/textarea'
+import { isDentalReferral, REFERRAL_PRIORITY_LABELS, referralPriorityBadgeClass } from '@/utils/referral'
 import { hasReferralBill } from '@/utils/referralBills'
 import { referralRunLabel } from '@/utils/referralRun'
 
@@ -120,8 +121,17 @@ const unsavedLabel = computed(() => changedSteps.value.map(s => REFERRAL_PART_LA
                 <dt class="font-semibold text-muted-foreground">
                   Referred for
                 </dt>
-                <dd class="text-sm font-bold text-chrome touch:text-base">
-                  {{ referral.referredFor }}
+                <dd class="flex flex-wrap items-center gap-x-1.5 gap-y-1 text-sm font-bold text-chrome touch:text-base">
+                  <Badge v-if="isDentalReferral(referral)" variant="outline" class="border-primary/40 text-primary">
+                    Dental
+                  </Badge>
+                  <span>{{ referral.referredFor }}</span>
+                  <Badge v-if="referral.priority" variant="outline" :class="referralPriorityBadgeClass(referral.priority)">
+                    {{ REFERRAL_PRIORITY_LABELS[referral.priority] ?? referral.priority }}
+                  </Badge>
+                </dd>
+                <dd v-if="referral.recommendedFacility" class="break-words text-foreground">
+                  <span class="font-semibold text-muted-foreground">Recommended facility:</span> {{ referral.recommendedFacility }}
                 </dd>
                 <dd v-if="referral.referralSummary" class="break-words font-semibold text-foreground">
                   {{ referral.referralSummary }}
@@ -140,12 +150,18 @@ const unsavedLabel = computed(() => changedSteps.value.map(s => REFERRAL_PART_LA
                   </template>
                 </dd>
                 <dd class="mt-1 flex flex-wrap gap-2">
-                  <Button as-child variant="outline" size="sm">
+                  <!-- A dental referral has no doctor consult: it links to the dental consultation of its visit. -->
+                  <Button v-if="referral.consultId" as-child variant="outline" size="sm">
                     <NuxtLink :to="paths.consultsDetail(referral.patientId, undefined, referral.consultId)">
                       <PhStethoscope aria-hidden="true" /> Consult
                     </NuxtLink>
                   </Button>
-                  <ConsultPdfLink :consult-id="referral.consultId" />
+                  <Button v-else-if="isDentalReferral(referral) && referral.visitId" as-child variant="outline" size="sm">
+                    <NuxtLink :to="paths.dentalDetail(referral.patientId, referral.visitId)">
+                      <PhStethoscope aria-hidden="true" /> Dental consult
+                    </NuxtLink>
+                  </Button>
+                  <ConsultPdfLink v-if="referral.consultId" :consult-id="referral.consultId" />
                   <ReferralPdfLink :referral-id="referral.id" />
                 </dd>
               </div>

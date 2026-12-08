@@ -3,8 +3,19 @@ import { toast } from 'vue-sonner'
 import type { PatientDetail } from '~/composables/usePatientData'
 import { updatePatient } from '~/offline/mutations/patients'
 import type { PatientFormValues } from '~/utils/patientForm'
+import {
+  isUnder18,
+  normalizeRegistration,
+  registrationChanges,
+  registrationErrors,
+  registrationValues,
+  type PatientRegistrationValues,
+} from '~/utils/patientRegistration'
 
-function toFormValues(patient: PatientDetail): PatientFormValues {
+/** The edit form: the demographic fields (also used by registration) plus the registration fields of the earliest visit. */
+export type PatientEditFormValues = PatientFormValues & { registration: PatientRegistrationValues }
+
+function toFormValues(patient: PatientDetail): PatientEditFormValues {
   return {
     name: patient.name,
     identificationNumber: patient.identificationNumber ?? '',
@@ -17,7 +28,13 @@ function toFormValues(patient: PatientDetail): PatientFormValues {
     hasBS2Card: patient.hasBS2Card,
     hasSabaiCard: patient.hasSabaiCard,
     tags: [...(patient.tags ?? [])],
+    registration: registrationValues(patient),
   }
+}
+
+/** A draft from before the registration fields existed has none; keep the loaded ones. */
+function withRegistration(draft: PatientEditFormValues, fresh: PatientEditFormValues): PatientEditFormValues {
+  return { ...draft, registration: draft.registration ? normalizeRegistration(draft.registration) : fresh.registration }
 }
 
 /**
@@ -31,11 +48,15 @@ export function usePatientEditForm(
   formEl: Ref<HTMLElement | undefined>,
 ) {
   const initial = toFormValues(patient())
-  const form = ref<PatientFormValues>({ ...initial })
+  const form = ref<PatientEditFormValues>({ ...initial })
   const draft = useFormDraft(`edit-patient:${patient().id}`, form)
-  form.value = draft.resume(initial)
+  form.value = withRegistration(draft.resume(initial), initial)
   const baseline = ref(JSON.stringify(initial))
+  /** What the patient record held when the form was loaded; registration edits are sent as changes from it. */
+  const saved = ref(initial.registration)
   const errors = ref<Partial<Record<keyof PatientFormValues, string>>>({})
+  const under18 = computed(() => isUnder18(form.value.dateOfBirth))
+  const registrationFormErrors = computed(() => registrationErrors(form.value.registration, form.value.gender, under18.value))
   const newPhoto = ref<string | null>(null)
   const isDirty = computed(() => JSON.stringify(form.value) !== baseline.value || !!newPhoto.value)
 
@@ -46,6 +67,7 @@ export function usePatientEditForm(
       return
     const values = toFormValues(next)
     form.value = values
+    saved.value = values.registration
     baseline.value = JSON.stringify(values)
     draft.clear(values)
   })
@@ -63,9 +85,15 @@ export function usePatientEditForm(
       focusFirstInvalid(formEl.value)
       return false
     }
+    if (Object.keys(registrationFormErrors.value).length) {
+      toast.error('Please check the puberty ages before saving.')
+      focusFirstInvalid(formEl.value)
+      return false
+    }
 
     const id = patient().id
     const values = form.value
+    const registration = registrationChanges(values.registration, saved.value, values.gender, under18.value)
     let outcome
     try {
       outcome = await mutateAsync({
@@ -80,6 +108,7 @@ export function usePatientEditForm(
         hasBS2Card: values.hasBS2Card,
         hasSabaiCard: values.hasSabaiCard,
         tags: values.tags,
+        ...(registration && { registration }),
       })
     }
     catch (error) {
@@ -87,9 +116,12 @@ export function usePatientEditForm(
       // Surface a known conflict (duplicate ID, changed by someone else) directly; otherwise a generic message.
       const status = getApiErrorStatus(error)
       toast.error(
-        status === 409 || status === 412
-          ? getApiErrorMessage(error, 'Failed to update patient. Please try again.')
-          : 'Failed to update patient. Please try again.',
+        status === 409 && registration
+          // Registration details are kept on the patient's earliest visit, so a patient with no visit cannot take them.
+          ? `${getApiErrorMessage(error, 'The patient has no visit yet.')} The registration details need a visit: start a visit for this patient first, or clear the registration fields. Nothing was saved.`
+          : status === 409 || status === 412
+            ? getApiErrorMessage(error, 'Failed to update patient. Please try again.')
+            : 'Failed to update patient. Please try again.',
       )
       return false
     }
@@ -116,6 +148,7 @@ export function usePatientEditForm(
     }
 
     baseline.value = JSON.stringify(form.value)
+    saved.value = { ...form.value.registration }
     draft.clear(form.value)
     notifySaved(outcome, 'Patient details updated successfully!')
     return true
@@ -127,5 +160,5 @@ export function usePatientEditForm(
     errors.value = {}
   }
 
-  return { form, draft, errors, newPhoto, isDirty, isSaving: isPending, submit, reset }
+  return { form, draft, errors, registrationFormErrors, under18, newPhoto, isDirty, isSaving: isPending, submit, reset }
 }

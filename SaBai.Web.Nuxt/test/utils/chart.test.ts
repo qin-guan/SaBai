@@ -1,5 +1,17 @@
 import { describe, expect, it } from 'vitest'
-import { buildVitalsFlowsheet, formatChartDate, hasAnyRole, type FlowsheetVitals } from '~/utils/chart'
+import {
+  buildVitalsFlowsheet,
+  encounters,
+  formatChartDate,
+  hasAnyRole,
+  latestPastMedicalHistory,
+  medicationHistory,
+  patientReferrals,
+  problemList,
+  type ChartConsult,
+  type ChartOrder,
+  type FlowsheetVitals,
+} from '~/utils/chart'
 
 const blank = (visitId: string, over: Partial<FlowsheetVitals> = {}): FlowsheetVitals => ({
   visitId,
@@ -97,5 +109,130 @@ describe('buildVitalsFlowsheet', () => {
       'height', 'weight', 'bmi', 'bloodPressure', 'heartRate', 'temperature',
       'haemoglobin', 'glucoseFasting', 'glucoseNonFasting', 'hba1c',
     ])
+  })
+})
+
+const consult = (id: string, visitId: string, date: string, over: Partial<ChartConsult> = {}): ChartConsult => ({
+  id,
+  visitId,
+  date,
+  pastMedicalHistory: null,
+  treatmentPlan: null,
+  referredFor: null,
+  doctorNickname: 'Sam',
+  diagnoses: [],
+  ...over,
+})
+
+describe('problemList', () => {
+  it('merges the same diagnosis across visits, case and spacing insensitively', () => {
+    const list = problemList([
+      consult('c1', 'v1', '2026-03-02T09:00:00Z', { diagnoses: [{ details: 'Hypertension', category: 'Cardiovascular' }] }),
+      consult('c2', 'v2', '2026-07-15T09:00:00Z', { diagnoses: [{ details: '  hypertension ', category: 'Cardiovascular' }] }),
+    ])
+    expect(list).toEqual([
+      { category: 'Cardiovascular', details: 'hypertension', visitCount: 2, lastRecorded: '2026-07-15T09:00:00Z' },
+    ])
+  })
+
+  it('keeps the same details in another category apart', () => {
+    const list = problemList([
+      consult('c1', 'v1', '2026-03-02T09:00:00Z', {
+        diagnoses: [{ details: 'Pain', category: 'Musculoskeletal' }, { details: 'Pain', category: null }],
+      }),
+    ])
+    expect(list).toHaveLength(2)
+  })
+
+  it('counts a visit once even with two consults recording it', () => {
+    const d = [{ details: 'Cough', category: 'Respiratory' }]
+    const list = problemList([
+      consult('c1', 'v1', '2026-03-02T09:00:00Z', { diagnoses: d }),
+      consult('c2', 'v1', '2026-03-02T11:00:00Z', { diagnoses: d }),
+    ])
+    expect(list[0]!.visitCount).toBe(1)
+  })
+
+  it('lists the most recently recorded first and skips blank details', () => {
+    const list = problemList([
+      consult('c1', 'v1', '2026-03-02T09:00:00Z', { diagnoses: [{ details: 'Old', category: null }, { details: '  ', category: null }] }),
+      consult('c2', 'v2', '2026-07-15T09:00:00Z', { diagnoses: [{ details: 'New', category: null }] }),
+    ])
+    expect(list.map(p => p.details)).toEqual(['New', 'Old'])
+  })
+
+  it('is empty without consults', () => {
+    expect(problemList([])).toEqual([])
+  })
+})
+
+describe('latestPastMedicalHistory', () => {
+  it('takes the most recent non-blank history with its date and doctor', () => {
+    const result = latestPastMedicalHistory([
+      consult('c1', 'v1', '2026-03-02T09:00:00Z', { pastMedicalHistory: 'Asthma', doctorNickname: 'Ann' }),
+      consult('c2', 'v2', '2026-07-15T09:00:00Z', { pastMedicalHistory: '  Asthma, TB 2019 ', doctorNickname: 'Bo' }),
+      consult('c3', 'v3', '2026-12-08T09:00:00Z', { pastMedicalHistory: '   ' }),
+    ])
+    expect(result).toEqual({ text: 'Asthma, TB 2019', date: '2026-07-15T09:00:00Z', doctorNickname: 'Bo' })
+  })
+
+  it('is null when none was written', () => {
+    expect(latestPastMedicalHistory([consult('c1', 'v1', '2026-03-02T09:00:00Z')])).toBeNull()
+    expect(latestPastMedicalHistory([])).toBeNull()
+  })
+})
+
+describe('encounters', () => {
+  it('has one entry per visit, newest first, with its consults newest first', () => {
+    const result = encounters(visits, [
+      consult('c1', 'v2', '2026-07-15T09:00:00Z', { treatmentPlan: ' Rest ', referredFor: 'X-ray' }),
+      consult('c2', 'v2', '2026-07-15T12:00:00Z'),
+      consult('c9', 'unknown', '2026-07-15T12:00:00Z'),
+    ])
+    expect(result.map(e => e.visit.id)).toEqual(['v3', 'v2', 'v1'])
+    expect(result[0]!.consults).toEqual([])
+    expect(result[1]!.consults.map(c => c.id)).toEqual(['c2', 'c1'])
+    expect(result[1]!.consults[1]).toMatchObject({ plan: 'Rest', referredFor: 'X-ray', doctorNickname: 'Sam' })
+  })
+})
+
+describe('medicationHistory', () => {
+  const order = (id: string, consultId: string, createdAt: string, status: ChartOrder['status'] = 'DISPENSED'): ChartOrder => ({
+    id,
+    consultId,
+    activeIngredientName: 'Paracetamol',
+    unitOfMeasurement: 'tablet',
+    quantity: 10,
+    status,
+    dosageInstructions: '1 tablet twice daily',
+    dispensedAt: null,
+    createdAt,
+  })
+  const consults = [consult('c1', 'v1', '2026-03-02T09:00:00Z'), consult('c2', 'v2', '2026-07-15T09:00:00Z')]
+
+  it('keeps only the patients own orders, newest first, with the visit date', () => {
+    const result = medicationHistory(
+      [order('o1', 'c1', '2026-03-02T10:00:00Z'), order('o2', 'c2', '2026-07-15T10:00:00Z'), order('o3', 'other', '2026-08-01T10:00:00Z')],
+      consults,
+      visits,
+    )
+    expect(result.map(o => o.id)).toEqual(['o2', 'o1'])
+    expect(result[0]).toMatchObject({ visitId: 'v2', visitDate: '2026-07-15T09:00:00Z' })
+  })
+
+  it('leaves cancelled orders out unless asked', () => {
+    const orders = [order('o1', 'c1', '2026-03-02T10:00:00Z', 'CANCELLED'), order('o2', 'c1', '2026-03-02T11:00:00Z', 'PENDING')]
+    expect(medicationHistory(orders, consults, visits).map(o => o.id)).toEqual(['o2'])
+    expect(medicationHistory(orders, consults, visits, { includeCancelled: true })).toHaveLength(2)
+  })
+})
+
+describe('patientReferrals', () => {
+  it('filters to the patient, newest first', () => {
+    const r = (id: string, patientId: string, createdAt: string) => ({
+      id, patientId, createdAt, referredFor: 'Eye', referralState: 'New', referralSummary: null,
+    })
+    const result = patientReferrals([r('a', 'p1', '2026-01-01T00:00:00Z'), r('b', 'p2', '2026-02-01T00:00:00Z'), r('c', 'p1', '2026-03-01T00:00:00Z')], 'p1')
+    expect(result.map(x => x.id)).toEqual(['c', 'a'])
   })
 })

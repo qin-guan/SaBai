@@ -85,9 +85,10 @@ export function useOfflineWrite<TInput, TVars, TResult>(def: OfflineMutationDef<
 /**
  * List of all clinic referrals, newest first.
  */
-export function useReferralsList() {
+export function useReferralsList(options: { enabled?: MaybeRefOrGetter<boolean> } = {}) {
   return useQuery({
     queryKey: queryKeys.referrals(),
+    enabled: () => toValue(options.enabled) ?? true,
     queryFn: ({ signal }) => fetchReferrals(signal),
   })
 }

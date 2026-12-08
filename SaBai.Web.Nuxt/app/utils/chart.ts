@@ -1,4 +1,5 @@
 import { classifyBloodPressure, computeBmi, formatBloodPressure, isFever } from "./vitals";
+import type { SaBaiAPIDomainDiagnosisCategoryKey as DiagnosisCategoryKey } from "@sabai/sdk/types";
 
 /*
  * Chart review helpers: pure derivations over a patient's visits, vitals and
@@ -110,7 +111,7 @@ const ROW_DEFS: {
   { key: "hba1c", label: "HbA1c", unit: "%", cell: (v) => num(v.hba1c) },
 ];
 
-/** The newest first, whatever order the API gave them in. */
+/** Newest first, whatever order the API gave them in. */
 const byDateDesc = (a: { date: string }, b: { date: string }) =>
   new Date(b.date).getTime() - new Date(a.date).getTime();
 
@@ -139,4 +140,176 @@ export function buildVitalsFlowsheet(
   })).filter((row) => row.cells.some((cell) => cell !== null));
 
   return { columns, rows };
+}
+
+// ── Chart snapshot ───────────────────────────────────────────────────────
+
+const time = (date: string) => new Date(date).getTime();
+
+/** The part of a consult the chart helpers read (the API's consult response is assignable to it). */
+export interface ChartConsult {
+  id: string;
+  visitId: string;
+  date: string;
+  pastMedicalHistory: string | null;
+  treatmentPlan: string | null;
+  referredFor: string | null;
+  doctorNickname: string;
+  diagnoses: readonly { details: string; category: DiagnosisCategoryKey | null }[];
+}
+
+export interface ProblemListEntry {
+  /** Null for a diagnosis recorded without a category. */
+  category: DiagnosisCategoryKey | null;
+  /** As last written, trimmed. */
+  details: string;
+  /** In how many different visits it was recorded. */
+  visitCount: number;
+  /** Date of the most recent consult that recorded it. */
+  lastRecorded: string;
+}
+
+/**
+ * The patient's distinct past diagnoses across all visits. The same diagnosis
+ * written with different case or spacing in the same category counts once.
+ * Newest first; blank details are skipped.
+ */
+export function problemList(consults: readonly ChartConsult[]): ProblemListEntry[] {
+  const entries = new Map<string, ProblemListEntry & { visits: Set<string> }>();
+  for (const consult of [...consults].sort((a, b) => time(a.date) - time(b.date))) {
+    for (const diagnosis of consult.diagnoses) {
+      const details = diagnosis.details.trim();
+      if (!details) continue;
+      const key = `${diagnosis.category ?? ""}\u0000${details.toLowerCase()}`;
+      const entry = entries.get(key) ?? {
+        category: diagnosis.category,
+        details,
+        visitCount: 0,
+        lastRecorded: consult.date,
+        visits: new Set<string>(),
+      };
+      entry.visits.add(consult.visitId);
+      // Oldest to newest, so the last write wins: the latest spelling and date.
+      entry.details = details;
+      entry.lastRecorded = consult.date;
+      entries.set(key, entry);
+    }
+  }
+  return [...entries.values()]
+    .map(({ visits, ...entry }) => ({ ...entry, visitCount: visits.size }))
+    .sort((a, b) => time(b.lastRecorded) - time(a.lastRecorded) || a.details.localeCompare(b.details));
+}
+
+export interface PastMedicalHistory {
+  text: string;
+  /** Date of the consult it was written in. */
+  date: string;
+  doctorNickname: string;
+}
+
+/** The most recent past medical history that is not blank, or null when none was ever written. */
+export function latestPastMedicalHistory(consults: readonly ChartConsult[]): PastMedicalHistory | null {
+  const latest = [...consults]
+    .filter((consult) => (consult.pastMedicalHistory ?? "").trim() !== "")
+    .sort((a, b) => time(b.date) - time(a.date))[0];
+  return latest
+    ? { text: latest.pastMedicalHistory!.trim(), date: latest.date, doctorNickname: latest.doctorNickname }
+    : null;
+}
+
+export interface EncounterConsult {
+  id: string;
+  visitId: string;
+  date: string;
+  doctorNickname: string;
+  diagnoses: { details: string; category: DiagnosisCategoryKey | null }[];
+  plan: string | null;
+  referredFor: string | null;
+}
+
+export interface Encounter<V extends FlowsheetVisit = FlowsheetVisit> {
+  visit: V;
+  /** Newest first; empty for a visit without a consult. */
+  consults: EncounterConsult[];
+}
+
+/** One entry per visit, newest first, with that visit's consults (newest first). Consults of unknown visits are left out. */
+export function encounters<V extends FlowsheetVisit>(
+  visits: readonly V[],
+  consults: readonly ChartConsult[],
+): Encounter<V>[] {
+  return [...visits].sort(byDateDesc).map((visit) => ({
+    visit,
+    consults: consults
+      .filter((consult) => consult.visitId === visit.id)
+      .sort(byDateDesc)
+      .map((consult) => ({
+        id: consult.id,
+        visitId: consult.visitId,
+        date: consult.date,
+        doctorNickname: consult.doctorNickname,
+        diagnoses: consult.diagnoses.map(({ details, category }) => ({ details, category })),
+        plan: consult.treatmentPlan?.trim() || null,
+        referredFor: consult.referredFor?.trim() || null,
+      })),
+  }));
+}
+
+/** The part of a medication order the chart reads. */
+export interface ChartOrder {
+  id: string;
+  consultId: string;
+  activeIngredientName: string;
+  unitOfMeasurement: string;
+  quantity: number;
+  status: "PENDING" | "DISPENSED" | "CANCELLED";
+  dosageInstructions: string;
+  dispensedAt: string | null;
+  createdAt: string;
+}
+
+export interface MedicationHistoryEntry extends ChartOrder {
+  visitId: string;
+  /** Date of the visit the order was made at. */
+  visitDate: string;
+}
+
+/**
+ * The patient's medication orders, newest first, each with the date of its
+ * visit (orders are listed clinic-wide; the join through the patient's consults
+ * keeps only theirs). Cancelled orders are left out unless `includeCancelled`.
+ */
+export function medicationHistory(
+  orders: readonly ChartOrder[],
+  consults: readonly Pick<ChartConsult, "id" | "visitId">[],
+  visits: readonly FlowsheetVisit[],
+  options: { includeCancelled?: boolean } = {},
+): MedicationHistoryEntry[] {
+  const visitIdByConsult = new Map(consults.map((consult) => [consult.id, consult.visitId]));
+  const dateByVisit = new Map(visits.map((visit) => [visit.id, visit.date]));
+  const entries: MedicationHistoryEntry[] = [];
+  for (const order of orders) {
+    const visitId = visitIdByConsult.get(order.consultId);
+    if (visitId === undefined) continue;
+    if (order.status === "CANCELLED" && !options.includeCancelled) continue;
+    // A consult whose visit is not loaded yet still shows the order, dated by when it was made.
+    entries.push({ ...order, visitId, visitDate: dateByVisit.get(visitId) ?? order.createdAt });
+  }
+  // By the visit date shown beside each order (a visit recorded late keeps its place), then by when it was ordered.
+  return entries.sort((a, b) => time(b.visitDate) - time(a.visitDate) || time(b.createdAt) - time(a.createdAt));
+}
+
+/** The part of a referral list item the chart reads. */
+export interface ChartReferral {
+  id: string;
+  patientId: string;
+  referredFor: string;
+  referralState: string;
+  createdAt: string;
+  referralSummary: string | null;
+}
+
+/** The patient's referrals out of the clinic-wide list, newest first. */
+export function patientReferrals<R extends ChartReferral>(referrals: readonly R[], patientId: string): R[] {
+  return referrals.filter((r) => r.patientId === patientId).sort((a, b) => time(b.createdAt) - time(a.createdAt));
 }

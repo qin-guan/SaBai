@@ -126,6 +126,8 @@ useHead({ title: () => `${patient.value?.name ?? 'Patient'} · Sa'Bai` })
             </template>
           </AppPanel>
 
+          <ChartSnapshot :patient-id="patient.id" />
+
           <VitalsFlowsheet :patient-id="patient.id" />
 
           <AppPanel

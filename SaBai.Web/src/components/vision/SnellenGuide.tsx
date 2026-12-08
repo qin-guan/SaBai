@@ -17,6 +17,7 @@ import {
   type GuideResults,
   type GuideState,
 } from "@/lib/utils/snellenGuide";
+import type { LowVisionAnswers } from "@/lib/utils/lowVision";
 
 // SVG E points right; positive CSS rotations turn it clockwise.
 const DIRECTION_ROTATION: Record<ChartDirection, number> = {
@@ -38,7 +39,7 @@ const LOW_VISION = {
     todo: "Hold up fingers 1 metre away from the patient and ask how many fingers are up.",
     say: "How many fingers am I holding up?",
     question: "Did the patient count the fingers correctly?",
-    yes: "Yes, record CF",
+    yes: "Yes, check hand movement",
     no: "No, check hand movement",
   },
   hand: {
@@ -46,7 +47,7 @@ const LOW_VISION = {
     todo: "Move your hand in front of the eye being tested and ask whether the patient can see movement.",
     say: "Is my hand moving or still?",
     question: "Can the patient tell when the hand is moving?",
-    yes: "Yes, record HM",
+    yes: "Yes, check light perception",
     no: "No, check light perception",
   },
   light: {
@@ -54,8 +55,8 @@ const LOW_VISION = {
     todo: "Use a pen torch to shine light into the eye being tested. Keep the other eye covered.",
     say: "Tell me when the light is on.",
     question: "Can the patient tell when the light is on?",
-    yes: "Yes, record LP",
-    no: "No, record NLP",
+    yes: "Yes, light perceived",
+    no: "No, light not perceived",
   },
 } as const;
 
@@ -89,8 +90,30 @@ function measuredValues(results: GuideResults): Partial<GuideResults> {
     if (!results[keys.acuity]) continue;
     values[keys.acuity] = results[keys.acuity];
     values[keys.pinhole] = results[keys.pinhole];
+    values.lowVision = {
+      ...values.lowVision,
+      [eye]: results.lowVision?.[eye] ?? null,
+    };
   }
   return values;
+}
+
+function LowVisionReview({ answers }: { answers?: LowVisionAnswers | null }) {
+  if (!answers) return null;
+  return (
+    <span className="block text-xs font-normal">
+      CF:{" "}
+      {answers.fingers === null
+        ? "Not recorded"
+        : answers.fingers
+          ? "Yes"
+          : "No"}{" "}
+      · HM:{" "}
+      {answers.hand === null ? "Not recorded" : answers.hand ? "Yes" : "No"} ·
+      LP:{" "}
+      {answers.light === null ? "Not recorded" : answers.light ? "Yes" : "No"}
+    </span>
+  );
 }
 
 /**
@@ -562,7 +585,10 @@ export function SnellenGuide({
                 {REVIEW_ROWS.map(({ eye: side, label }) => {
                   const keys = keysFor(side);
                   const measured = keys.acuity in toApply;
-                  const cell = (key: keyof GuideResults, blank: string) => {
+                  const cell = (
+                    key: Exclude<keyof GuideResults, "lowVision">,
+                    blank: string,
+                  ) => {
                     const value = measured
                       ? state.results[key]
                       : (current[key] ?? "");
@@ -600,6 +626,9 @@ export function SnellenGuide({
                     >
                       <th scope="row" className="px-3 py-2 font-semibold">
                         {label}
+                        <LowVisionReview
+                          answers={state.results.lowVision?.[side]}
+                        />
                         {measured ? null : (
                           <span className="block text-xs font-normal text-slate-500">
                             Skipped, form left as it is

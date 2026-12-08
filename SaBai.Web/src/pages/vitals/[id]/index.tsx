@@ -7,6 +7,7 @@ import {
 } from "react-hook-form";
 import withDefaultLayout from "@/components/layouts/withDefaultLayout";
 import Breadcrumbs from "@/components/Breadcrumbs";
+import { PatientPageHeading } from "@/components/patient/PatientPageHeading";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import {
   saBaiAPIEndpointsPatientsGetEndpointQueryOptions,
@@ -127,13 +128,13 @@ export default function PatientVitalsPage() {
           ]}
         />
 
-        <div className="flex items-start justify-between gap-4 mb-8">
-          <h1 className="text-3xl font-bold text-slate-900">
-            Patient Vitals —{" "}
-            {formatPatientNameWithId(patient.displayId, patient.name)}
-          </h1>
-          <EditPatientDetailsButton patient={patient} />
-        </div>
+        <PatientPageHeading
+          patientId={patient.id}
+          hasPhoto={patient.hasPhoto}
+          patientName={patient.name}
+          title={`Patient Vitals — ${formatPatientNameWithId(patient.displayId, patient.name)}`}
+          actions={<EditPatientDetailsButton patient={patient} />}
+        />
 
         <div className="bg-white rounded-xl shadow-sm border border-slate-200 overflow-clip">
           <FormProvider {...methods}>

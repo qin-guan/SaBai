@@ -26,14 +26,22 @@ export const YES_NO_UNKNOWN: Option<SaBaiAPIDomainYesNoUnknownKey>[] = [
   { label: "Unknown", value: "Unknown" },
 ];
 
-export const BRUSHING_FREQUENCY: Option<SaBaiAPIDomainBrushingFrequencyKey>[] =
-  [
-    { label: "Once", value: "Once" },
-    { label: "Twice", value: "Twice" },
-    { label: "3+ times", value: "ThreeOrMore" },
-    { label: "Occasionally", value: "Occasionally" },
-    { label: "Never", value: "Never" },
-  ];
+/**
+ * How often the patient brushes, per day. The API still accepts the legacy
+ * Once/Twice/ThreeOrMore/Occasionally values from old clients and stores them as
+ * these, so only the current values are offered.
+ */
+export type BrushingFrequencyValue = Exclude<
+  SaBaiAPIDomainBrushingFrequencyKey,
+  "Once" | "Twice" | "ThreeOrMore" | "Occasionally"
+>;
+
+export const BRUSHING_FREQUENCY: Option<BrushingFrequencyValue>[] = [
+  { label: "More than twice a day", value: "MoreThanTwiceADay" },
+  { label: "Once a day", value: "OnceADay" },
+  { label: "Less than once a day", value: "LessThanOnceADay" },
+  { label: "Never", value: "Never" },
+];
 
 export const SUGAR_CONSUMPTION: Option<SaBaiAPIDomainSugarConsumptionKey>[] = [
   { label: "Low", value: "Low" },

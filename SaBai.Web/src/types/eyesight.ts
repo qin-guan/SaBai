@@ -1,3 +1,5 @@
+import type { LowVisionResults } from "@/lib/utils/lowVision";
+
 export type EyesightFormValues = {
   rightEyeDegreeAfterGlasses?: string | null;
   leftEyeDegreeAfterGlasses?: string | null;
@@ -10,4 +12,6 @@ export type EyesightFormValues = {
   leftPrescribedGlassesDegree?: string | null;
   rightPrescribedGlassesDegree?: string | null;
   comments?: string | null;
+  /** Independent CF / HM / LP answers per acuity reading. */
+  lowVisionResults?: LowVisionResults | null;
 };

@@ -1,4 +1,4 @@
-import { RegisterOptions, useFormContext } from "react-hook-form";
+import { RegisterOptions, useFormContext, useWatch } from "react-hook-form";
 import { useEffect, useState } from "react";
 import { HiOutlineEye } from "react-icons/hi2";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -19,6 +19,16 @@ import toast from "react-hot-toast";
 import { EyesightFormValues } from "@/types/eyesight";
 import { SnellenGuide } from "@/components/vision/SnellenGuide";
 import type { GuideResults } from "@/lib/utils/snellenGuide";
+import {
+  ACUITY_FIELDS,
+  legacyLowVisionAnswers,
+  lowVisionAcuity,
+  lowVisionFromApi,
+  needsLowVisionChecks,
+  type AcuityField,
+  type LowVisionAnswers,
+  type LowVisionResults,
+} from "@/lib/utils/lowVision";
 
 const BLANK_EYESIGHT: EyesightFormValues = {
   rightEyeDegreeAfterGlasses: "",
@@ -32,6 +42,7 @@ const BLANK_EYESIGHT: EyesightFormValues = {
   leftPrescribedGlassesDegree: "",
   rightPrescribedGlassesDegree: "",
   comments: "",
+  lowVisionResults: null,
 };
 
 // Validate a Visual Acuity field against the shared Zod schema so the client
@@ -122,6 +133,100 @@ const EYE_SECTIONS: {
   },
 ];
 
+const LOW_VISION_CHECKS = [
+  ["fingers", "Counting fingers"],
+  ["hand", "Hand movement"],
+  ["light", "Light perception"],
+] as const;
+
+/**
+ * Independent counting fingers / hand movement / light perception answers for
+ * one acuity reading. Records saved before the checks were independent have no
+ * answers, so they are derived from the CF/HM/LP/NLP code.
+ */
+function LowVisionControls({
+  name,
+  label,
+}: {
+  name: AcuityField;
+  label: string;
+}) {
+  const { control, getValues, setValue } = useFormContext<EyesightFormValues>();
+  const value = useWatch({ control, name })?.trim().toUpperCase() ?? "";
+  const results = useWatch({ control, name: "lowVisionResults" });
+  const answers = results?.[name] ?? legacyLowVisionAnswers(value);
+  // Other Snellen readings do not use the low-vision checks.
+  const disabled = value.startsWith("6/") && !needsLowVisionChecks(value);
+
+  function record(check: keyof LowVisionAnswers, answer: boolean) {
+    const updated = { ...answers, [check]: answer };
+    setValue(
+      "lowVisionResults",
+      { ...getValues("lowVisionResults"), [name]: updated },
+      { shouldDirty: true },
+    );
+    setValue(
+      name,
+      needsLowVisionChecks(value) ? value : lowVisionAcuity(updated),
+      { shouldDirty: true, shouldValidate: true },
+    );
+  }
+
+  return (
+    <fieldset className="mt-3 space-y-2">
+      <legend className="text-sm font-medium text-slate-700">
+        {label}: low vision
+      </legend>
+      <p className="text-xs text-slate-600">
+        For 6/60, 6/120, or an unreadable top row, complete all three checks.
+      </p>
+      {LOW_VISION_CHECKS.map(([check, title]) => (
+        <div
+          key={check}
+          role="group"
+          aria-label={title}
+          className="flex flex-wrap items-center gap-2 text-sm text-slate-700"
+        >
+          <span className="w-36">{title}</span>
+          {[true, false].map((answer) => (
+            <button
+              key={String(answer)}
+              type="button"
+              disabled={disabled}
+              aria-pressed={!disabled && answers[check] === answer}
+              className="rounded border border-slate-300 bg-white px-3 py-1 transition aria-pressed:border-indigo-700 aria-pressed:bg-indigo-700 aria-pressed:font-semibold aria-pressed:text-white disabled:opacity-40"
+              onClick={() => record(check, answer)}
+            >
+              {answer ? "Yes" : "No"}
+            </button>
+          ))}
+        </div>
+      ))}
+    </fieldset>
+  );
+}
+
+const ACUITY_LABELS: Record<AcuityField, string> = {
+  leftEyeDegree: "Left Eye Visual Acuity",
+  rightEyeDegree: "Right Eye Visual Acuity",
+  leftEyeDegreeAfterGlasses: "Left Eye After Glasses",
+  rightEyeDegreeAfterGlasses: "Right Eye After Glasses",
+};
+
+const isAcuityField = (name: string): name is AcuityField =>
+  (ACUITY_FIELDS as readonly string[]).includes(name);
+
+/**
+ * The answers to send: one entry per reading, null where there are none. A
+ * reading sent without answers clears its stored answers, so every reading that
+ * still has answers must be sent with them.
+ */
+function lowVisionPayload(results: LowVisionResults | null | undefined) {
+  const out: Record<string, LowVisionAnswers | null> = {};
+  for (const field of ACUITY_FIELDS) out[field] = results?.[field] ?? null;
+  return out;
+}
+
 export function EyesightForm({
   visitId,
   visitSelect,
@@ -171,7 +276,12 @@ export function EyesightForm({
 
   useEffect(() => {
     if (eyesightLoading) return;
-    reset({ ...BLANK_EYESIGHT, ...eyesightData, visitSelect });
+    reset({
+      ...BLANK_EYESIGHT,
+      ...eyesightData,
+      lowVisionResults: lowVisionFromApi(eyesightData?.lowVisionResults),
+      visitSelect,
+    });
   }, [eyesightData, eyesightLoading, reset, visitId, visitSelect]); // eyesightData and visitSelect are redundant alongside visitId (both change when visitId changes), but included to satisfy the linter
 
   if (eyesightLoading) return <LoadingSpinner message="Loading vision data" />;
@@ -196,25 +306,28 @@ export function EyesightForm({
   }
 
   function applyGuide(values: Partial<GuideResults>) {
-    if (guideFrom?.afterGlasses) {
-      if (values.rightEyeDegree !== undefined)
-        setValue("rightEyeDegreeAfterGlasses", values.rightEyeDegree, {
+    for (const eye of ["right", "left"] as const) {
+      const acuity = values[`${eye}EyeDegree`];
+      if (acuity === undefined) continue;
+      const field: AcuityField = guideFrom?.afterGlasses
+        ? `${eye}EyeDegreeAfterGlasses`
+        : `${eye}EyeDegree`;
+      setValue(field, acuity, { shouldDirty: true, shouldValidate: true });
+      setValue(
+        "lowVisionResults",
+        {
+          ...getValues("lowVisionResults"),
+          [field]: values.lowVision?.[eye] ?? null,
+        },
+        { shouldDirty: true },
+      );
+      if (!guideFrom?.afterGlasses) {
+        const pinhole = `${eye}EyePinhole` as const;
+        setValue(pinhole, values[pinhole] ?? "", {
           shouldDirty: true,
           shouldValidate: true,
         });
-      if (values.leftEyeDegree !== undefined)
-        setValue("leftEyeDegreeAfterGlasses", values.leftEyeDegree, {
-          shouldDirty: true,
-          shouldValidate: true,
-        });
-      setGuideFrom(null);
-      return;
-    }
-    for (const [key, value] of Object.entries(values) as [
-      keyof GuideResults,
-      string,
-    ][]) {
-      setValue(key, value, { shouldDirty: true, shouldValidate: true });
+      }
     }
     setGuideFrom(null);
   }
@@ -225,8 +338,30 @@ export function EyesightForm({
       return;
     }
 
+    // Changed 6/60 and 6/120 readings need all three low-vision checks.
+    const previousAnswers = lowVisionFromApi(eyesightData?.lowVisionResults);
+    for (const field of ACUITY_FIELDS) {
+      if (!needsLowVisionChecks(data[field] ?? "")) continue;
+      const answers = data.lowVisionResults?.[field];
+      const previous = previousAnswers[field];
+      const checks = ["fingers", "hand", "light"] as const;
+      const changed =
+        (data[field] ?? "") !== (eyesightData?.[field] ?? "") ||
+        checks.some((check) => answers?.[check] !== previous?.[check]);
+      if (
+        changed &&
+        checks.some((check) => typeof answers?.[check] !== "boolean")
+      ) {
+        toast.error(
+          `Complete counting fingers, hand movement, and light perception for ${ACUITY_LABELS[field]} before saving.`,
+        );
+        return;
+      }
+    }
+
     const payload = {
       visitId,
+      lowVisionResults: lowVisionPayload(data.lowVisionResults),
       leftEyeDegree: data.leftEyeDegree || undefined,
       // After-glasses scores follow the pinhole rule: blank is sent as "" so
       // the API clears them on a reassessment.
@@ -246,7 +381,7 @@ export function EyesightForm({
       comments: data.comments || undefined,
     };
 
-    const onSuccess = () => {
+    const onSuccess = (saved?: unknown) => {
       queryClient.invalidateQueries({
         queryKey: saBaiAPIEndpointsEyesightGetByVisitGetEndpointQueryKey({
           path: { visitId },
@@ -254,7 +389,22 @@ export function EyesightForm({
       });
       toast.success("Vision record saved successfully!");
 
-      reset({ ...data, visitSelect });
+      // Prefer the saved record: the API turns answers into the acuity they
+      // stand for, which the form should now show.
+      const record =
+        saved && typeof saved === "object" && "visitId" in saved
+          ? (saved as NonNullable<typeof eyesightData>)
+          : null;
+      reset(
+        record
+          ? {
+              ...BLANK_EYESIGHT,
+              ...record,
+              lowVisionResults: lowVisionFromApi(record.lowVisionResults),
+              visitSelect,
+            }
+          : { ...data, visitSelect },
+      );
     };
     const onError = (error: unknown) =>
       toast.error(getApiErrorMessage(error, "Failed to save vision record."));
@@ -303,13 +453,32 @@ export function EyesightForm({
           )}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             {section.fields.map((field) => (
-              <RHFInput
-                key={field.name}
-                name={field.name}
-                label={field.label}
-                type="text"
-                registerOptions={field.registerOptions}
-              />
+              <div key={field.name}>
+                <RHFInput
+                  name={field.name}
+                  label={field.label}
+                  type="text"
+                  registerOptions={{
+                    ...field.registerOptions,
+                    onChange: () => {
+                      // Typing a reading by hand discards its recorded answers.
+                      if (isAcuityField(field.name)) {
+                        setValue(
+                          "lowVisionResults",
+                          {
+                            ...getValues("lowVisionResults"),
+                            [field.name]: null,
+                          },
+                          { shouldDirty: true },
+                        );
+                      }
+                    },
+                  }}
+                />
+                {isAcuityField(field.name) && (
+                  <LowVisionControls name={field.name} label={field.label} />
+                )}
+              </div>
             ))}
           </div>
         </section>

@@ -219,7 +219,7 @@ function ChipGroup({
       name={name}
       control={control}
       render={({ field: { value, onChange } }) => (
-        <div role="radiogroup" aria-label={label ?? name}>
+        <div role="radiogroup" aria-label={label ?? name} className="min-w-0">
           {label && <FieldLabel>{label}</FieldLabel>}
           <div className="flex flex-wrap gap-1.5">
             {options.map((option) => {
@@ -232,7 +232,7 @@ function ChipGroup({
                   aria-checked={selected}
                   onClick={() => onChange(selected ? "" : option.value)}
                   className={clsx(
-                    "rounded-full border px-3 py-1 text-xs transition",
+                    "max-w-full rounded-full border px-3 py-1 text-left text-xs transition",
                     selected
                       ? "border-indigo-700 bg-indigo-700 font-semibold text-white"
                       : "border-slate-300 bg-white text-slate-700 hover:border-slate-400",

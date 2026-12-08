@@ -292,6 +292,46 @@ describe("DentalForm referrals", () => {
     mocks.updateReferral.mockClear();
   });
 
+  it("asks how often the patient brushes per day, offering only the current options", async () => {
+    const user = userEvent.setup();
+    renderWithQueryClient(
+      <DentalForm visitId={VISIT_ID} patientId={PATIENT_ID} />,
+    );
+
+    const group = await screen.findByRole("radiogroup", {
+      name: "Brushing frequency",
+    });
+    expect(
+      within(group)
+        .getAllByRole("radio")
+        .map((radio) => radio.textContent),
+    ).toEqual([
+      "More than twice a day",
+      "Once a day",
+      "Less than once a day",
+      "Never",
+    ]);
+
+    await user.click(within(group).getByRole("radio", { name: "Once a day" }));
+    await user.click(screen.getByRole("button", { name: /save/i }));
+    await waitFor(() => expect(mocks.put).toHaveBeenCalled());
+    expect(mocks.put.mock.calls[0][0].body.brushingFrequency).toBe("OnceADay");
+  });
+
+  it("gives referral notes a full-width text area", async () => {
+    const user = userEvent.setup();
+    mocks.saved = saved;
+    renderWithQueryClient(
+      <DentalForm visitId={VISIT_ID} patientId={PATIENT_ID} />,
+    );
+    await user.click(
+      await screen.findByRole("button", { name: "Add Referral" }),
+    );
+    const notes = screen.getByLabelText("Referral notes");
+    expect(notes.tagName).toBe("TEXTAREA");
+    expect(notes).toHaveClass("w-full");
+  });
+
   it("asks for the consultation to be saved before a referral can be added", async () => {
     renderWithQueryClient(
       <DentalForm visitId={VISIT_ID} patientId={PATIENT_ID} />,

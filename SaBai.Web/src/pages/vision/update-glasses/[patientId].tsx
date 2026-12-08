@@ -11,6 +11,7 @@ import withDefaultLayout from "@/components/layouts/withDefaultLayout";
 import PatientTopMenuLayout from "@/components/layouts/PatientTopMenuLayout";
 import { paths } from "@/utils/paths";
 import Breadcrumbs from "@/components/Breadcrumbs";
+import { PatientPageHeading } from "@/components/patient/PatientPageHeading";
 import LoadingSpinner from "@/components/LoadingSpinner";
 import { RHFDropdown } from "@/components/interactive/RHF/RHFDropdown";
 import { EyesightForm } from "@/components/vision/EyesightForm";
@@ -93,14 +94,12 @@ function UpdateGlassesPage() {
           ]}
         />
 
-        <div className="flex justify-between items-center mb-8">
-          <div>
-            <h1 className="text-3xl font-bold text-slate-900">
-              Update Glasses —{" "}
-              {formatPatientNameWithId(patient.displayId, patient.name)}
-            </h1>
-          </div>
-        </div>
+        <PatientPageHeading
+          patientId={patient.id}
+          hasPhoto={patient.hasPhoto}
+          patientName={patient.name}
+          title={`Update Glasses — ${formatPatientNameWithId(patient.displayId, patient.name)}`}
+        />
 
         <div className="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
           <FormProvider {...methods}>

@@ -59,7 +59,15 @@ test("switching visits closes an unfinished after-glasses guide and clears its m
   await user.click(
     screen.getByRole("button", { name: "Cannot read the top line" }),
   );
-  await user.click(screen.getByRole("button", { name: "Yes, record CF" }));
+  await user.click(
+    screen.getByRole("button", { name: "Yes, check hand movement" }),
+  );
+  await user.click(
+    screen.getByRole("button", { name: "Yes, check light perception" }),
+  );
+  await user.click(
+    screen.getByRole("button", { name: "Yes, light perceived" }),
+  );
   await user.click(screen.getByRole("button", { name: "Skip this eye" }));
   await user.click(screen.getByRole("button", { name: "Fill in the form" }));
   expect(screen.getByLabelText("Right Eye After Glasses")).toHaveValue("CF");

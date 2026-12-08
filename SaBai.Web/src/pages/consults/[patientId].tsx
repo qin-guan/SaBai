@@ -10,6 +10,7 @@ import withDefaultLayout from "@/components/layouts/withDefaultLayout";
 import PatientTopMenuLayout from "@/components/layouts/PatientTopMenuLayout";
 import { paths } from "@/utils/paths";
 import Breadcrumbs from "@/components/Breadcrumbs";
+import { PatientPageHeading } from "@/components/patient/PatientPageHeading";
 import { apiConfig } from "@/lib/api/config";
 import LoadingSpinner from "@/components/LoadingSpinner";
 import { RHFDropdown } from "@/components/interactive/RHF/RHFDropdown";
@@ -101,18 +102,18 @@ function ConsultsPage() {
           ]}
         />
 
-        <div className="mb-8 flex flex-wrap items-center justify-between gap-4">
-          <div>
-            <h1 className="text-3xl font-bold text-slate-900">
-              Consult —{" "}
-              {formatPatientNameWithId(patient.displayId, patient.name)}
-            </h1>
+        <PatientPageHeading
+          patientId={patient.id}
+          hasPhoto={patient.hasPhoto}
+          patientName={patient.name}
+          title={`Consult — ${formatPatientNameWithId(patient.displayId, patient.name)}`}
+          subtitle={
             <p className="mt-2 text-slate-600">
               {`${calculateAge(patient.dateOfBirth)} yrs • ${patient.gender === "male" ? "Male" : "Female"}`}
             </p>
-          </div>
-          <PatientDocuments patientId={patient.id} />
-        </div>
+          }
+          actions={<PatientDocuments patientId={patient.id} />}
+        />
 
         <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
           <div className="border-b border-slate-100 bg-slate-50/50 p-6">

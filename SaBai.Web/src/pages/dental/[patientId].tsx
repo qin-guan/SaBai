@@ -11,6 +11,7 @@ import withDefaultLayout from "@/components/layouts/withDefaultLayout";
 import PatientTopMenuLayout from "@/components/layouts/PatientTopMenuLayout";
 import { paths } from "@/utils/paths";
 import Breadcrumbs from "@/components/Breadcrumbs";
+import { PatientPageHeading } from "@/components/patient/PatientPageHeading";
 import LoadingSpinner from "@/components/LoadingSpinner";
 import { RHFDropdown } from "@/components/interactive/RHF/RHFDropdown";
 import { DentalForm } from "@/components/dental/DentalForm";
@@ -87,14 +88,17 @@ function DentalConsultationPage() {
           ]}
         />
 
-        <div className="mb-6">
-          <h1 className="text-3xl font-bold text-indigo-950">
-            Dental Consultation
-          </h1>
-          <p className="mt-2 text-slate-600">
-            {formatPatientNameWithId(patient.displayId, patient.name)}
-          </p>
-        </div>
+        <PatientPageHeading
+          patientId={patient.id}
+          hasPhoto={patient.hasPhoto}
+          patientName={patient.name}
+          title="Dental Consultation"
+          subtitle={
+            <p className="mt-2 text-slate-600">
+              {formatPatientNameWithId(patient.displayId, patient.name)}
+            </p>
+          }
+        />
 
         <FormProvider {...visitMethods}>
           <div className="mb-6 rounded-xl border border-slate-200 bg-white p-5 shadow-sm">

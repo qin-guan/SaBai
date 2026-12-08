@@ -193,3 +193,93 @@ describe("VisitSummaryPanel", () => {
     );
   });
 });
+
+describe("VisitSummaryPanel low-vision answers", () => {
+  const alertText = async () =>
+    (await screen.findByRole("alert")).textContent ?? "";
+
+  beforeEach(() => {
+    mocks.vitals = undefined;
+    mocks.eyesight = undefined;
+    mocks.eyesightError = undefined;
+  });
+
+  it("flags independent No HM and NLP answers even when the acuity is CF", async () => {
+    mocks.eyesight = {
+      rightEyeDegree: "CF",
+      lowVisionResults: {
+        rightEyeDegree: { fingers: true, hand: false, light: false },
+      },
+    };
+    renderWithQueryClient(<VisitSummaryPanel visitId={VISIT_ID} />);
+    const text = await alertText();
+    expect(text).toContain("No light perception (NLP): Right eye.");
+    expect(text).toContain("No hand movement detected: Right eye.");
+    expect(text).not.toContain("Unable to count fingers");
+  });
+
+  it.each([
+    [
+      "6/60",
+      { fingers: false, hand: true, light: true },
+      "Unable to count fingers",
+      ["No hand movement", "No light perception", "Hand movement only"],
+    ],
+    [
+      "6/120",
+      { fingers: true, hand: false, light: true },
+      "No hand movement",
+      ["Unable to count fingers", "No light perception", "Hand movement only"],
+    ],
+    [
+      "6/60-1",
+      { fingers: true, hand: true, light: false },
+      "No light perception",
+      ["Unable to count fingers", "No hand movement", "Hand movement only"],
+    ],
+  ])(
+    "flags only the failed check for %s",
+    async (reading, answers, failed, passing) => {
+      mocks.eyesight = {
+        rightEyeDegree: reading,
+        lowVisionResults: { rightEyeDegree: answers },
+      };
+      renderWithQueryClient(<VisitSummaryPanel visitId={VISIT_ID} />);
+      const text = await alertText();
+      expect(text).toContain(failed);
+      for (const other of passing) expect(text).not.toContain(other);
+    },
+  );
+
+  it("flags after-glasses answers for the left eye", async () => {
+    mocks.eyesight = {
+      leftEyeDegreeAfterGlasses: "6/120",
+      lowVisionResults: {
+        leftEyeDegreeAfterGlasses: { fingers: false, hand: false, light: true },
+      },
+    };
+    renderWithQueryClient(<VisitSummaryPanel visitId={VISIT_ID} />);
+    const text = await alertText();
+    expect(text).toContain("Unable to count fingers: Left eye.");
+    expect(text).toContain("No hand movement detected: Left eye.");
+  });
+
+  it.each([
+    { fingers: true, hand: true, light: true },
+    { fingers: null, hand: null, light: null },
+  ])("does not flag passed or unperformed checks %j", async (answers) => {
+    mocks.eyesight = {
+      rightEyeDegree: "6/120",
+      lowVisionResults: { rightEyeDegree: answers },
+    };
+    renderWithQueryClient(<VisitSummaryPanel visitId={VISIT_ID} />);
+    expect(await screen.findByText("Right Eye")).toBeInTheDocument();
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  });
+
+  it("still flags a legacy HM record that has no answers", async () => {
+    mocks.eyesight = { rightEyeDegree: "HM", lowVisionResults: null };
+    renderWithQueryClient(<VisitSummaryPanel visitId={VISIT_ID} />);
+    expect(await alertText()).toContain("Hand movement only (HM): Right eye.");
+  });
+});

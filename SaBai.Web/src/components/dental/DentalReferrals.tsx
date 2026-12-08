@@ -103,7 +103,7 @@ function Chips<T extends string>({
               aria-checked={selected}
               onClick={() => onChange(selected ? "" : option.value)}
               className={clsx(
-                "rounded-full border px-3 py-1 text-xs transition",
+                "max-w-full rounded-full border px-3 py-1 text-left text-xs transition",
                 selected
                   ? "border-indigo-700 bg-indigo-700 font-semibold text-white"
                   : "border-slate-300 bg-white text-slate-700 hover:border-slate-400",
@@ -204,28 +204,27 @@ function ReferralEditor({
         value={draft.priority}
         onChange={(value) => set("priority", value)}
       />
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-        <Field id="dental-referral-notes" label="Referral notes">
-          <input
-            id="dental-referral-notes"
-            value={draft.notes}
-            maxLength={NOTES_MAX}
-            onChange={(e) => set("notes", e.target.value)}
-            placeholder="e.g. Deep caries, needs restorative treatment"
-            className={inputClass}
-          />
-        </Field>
-        <Field id="dental-referral-facility" label="Recommended facility">
-          <input
-            id="dental-referral-facility"
-            value={draft.facility}
-            maxLength={FACILITY_MAX}
-            onChange={(e) => set("facility", e.target.value)}
-            placeholder="e.g. Provincial Dental Clinic"
-            className={inputClass}
-          />
-        </Field>
-      </div>
+      <Field id="dental-referral-notes" label="Referral notes">
+        <textarea
+          id="dental-referral-notes"
+          value={draft.notes}
+          rows={4}
+          maxLength={NOTES_MAX}
+          onChange={(e) => set("notes", e.target.value)}
+          placeholder="e.g. Deep caries, needs restorative treatment"
+          className={clsx(inputClass, "block resize-y")}
+        />
+      </Field>
+      <Field id="dental-referral-facility" label="Recommended facility">
+        <input
+          id="dental-referral-facility"
+          value={draft.facility}
+          maxLength={FACILITY_MAX}
+          onChange={(e) => set("facility", e.target.value)}
+          placeholder="e.g. Provincial Dental Clinic"
+          className={inputClass}
+        />
+      </Field>
       <div className="flex flex-wrap gap-2">
         <Button
           colour="emerald"

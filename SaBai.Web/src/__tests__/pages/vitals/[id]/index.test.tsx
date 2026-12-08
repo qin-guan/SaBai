@@ -128,6 +128,18 @@ describe("VitalsForm", () => {
     mocks.updateVitals.mockResolvedValue(undefined);
   });
 
+  test("shows the patient photo with the Name (ID) heading", async () => {
+    mocks.patient.data = { ...MOCK_PATIENT, displayId: "0001" };
+    renderPage();
+
+    expect(
+      await screen.findByRole("heading", {
+        name: "Patient Vitals — John Doe (0001)",
+      }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("img", { name: "John Doe" })).toBeInTheDocument();
+  });
+
   test("renders loading spinner while vitals data is loading", async () => {
     mocks.vitals.loading = true;
     mocks.vitals.data = undefined;

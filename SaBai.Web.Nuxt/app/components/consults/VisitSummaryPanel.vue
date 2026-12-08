@@ -1,9 +1,21 @@
 <script setup lang="ts">
+import { PhWarning } from '@phosphor-icons/vue'
+import type { SaBaiAPIEndpointsPatientsGetResponse } from '@sabai/sdk/types'
+import type { FlagVitalsField } from '~/utils/clinicalFlags'
+import { clinicalFlags, flaggedVitalFields, flagContextFor } from '~/utils/clinicalFlags'
+
 /**
  * Read-only vitals and vision for the visit, shown beside the consult form,
- * with the remarks entered at registration / check-in.
+ * with the remarks entered at registration / check-in. Values flagged by the
+ * clinical alerts are marked in the grid too.
  */
-const props = defineProps<{ patientId: string, visitId: string, registrationRemarks?: string | null }>()
+const props = defineProps<{
+  patientId: string
+  visitId: string
+  registrationRemarks?: string | null
+  patient: Pick<SaBaiAPIEndpointsPatientsGetResponse, 'dateOfBirth' | 'gender'>
+  visitDate: string
+}>()
 
 // Visits cached before the field existed have none.
 const registrationRemarks = computed(() => registrationRemarksOf({ registrationRemarks: props.registrationRemarks }))
@@ -13,11 +25,22 @@ const eyesightQuery = useVisitEyesight(() => props.visitId)
 const vitals = computed(() => vitalsQuery.data.value ?? null)
 const eyesight = computed(() => eyesightQuery.data.value ?? null)
 
+// Marks come from the same flags as the alert bands, so the thresholds live in one place.
+const { data: child } = useVitalsChildVitals(() => vitals.value?.id)
+const flagged = computed(() => flaggedVitalFields(clinicalFlags(vitals.value, child.value, flagContextFor(props.patient, props.visitDate))))
+
 const show = (v: unknown) => (v === null || v === undefined || v === '' || v === '-' ? '-' : String(v))
 
-type SummaryRow = { label: string, value: unknown, alert?: boolean }
+type SummaryRow = { label: string, value: unknown, unit?: string, field?: FlagVitalsField }
 
-/** Vitals grouped as on the vitals form; a positive diabetes answer stands out. */
+/** Value with its unit, or the dash for a missing reading. */
+const display = (row: SummaryRow) => {
+  const text = show(row.value)
+  return row.unit && text !== '-' ? `${text} ${row.unit}` : text
+}
+const severityOf = (row: SummaryRow) => (row.field ? flagged.value[row.field] : undefined)
+
+/** Vitals grouped as on the vitals form; flagged readings are marked by severity. */
 const vitalGroups = computed<{ title: string, rows: SummaryRow[] }[]>(() => {
   const v = vitals.value
   if (!v)
@@ -26,27 +49,27 @@ const vitalGroups = computed<{ title: string, rows: SummaryRow[] }[]>(() => {
     {
       title: 'Anthropometric',
       rows: [
-        { label: 'Height', value: v.height },
-        { label: 'Weight', value: v.weight },
-        { label: 'BMI', value: computeBmi(v.height != null ? String(v.height) : null, v.weight != null ? String(v.weight) : null) },
+        { label: 'Height', value: v.height, unit: 'cm', field: 'height' },
+        { label: 'Weight', value: v.weight, unit: 'kg', field: 'weight' },
+        { label: 'BMI', value: computeBmi(v.height != null ? String(v.height) : null, v.weight != null ? String(v.weight) : null), unit: 'kg/m²' },
       ],
     },
     {
       title: 'Cardiovascular / general',
       rows: [
-        { label: 'Blood pressure (systolic / diastolic) / mmHg', value: formatBloodPressure(v.systolic, v.diastolic) },
-        { label: 'Heart rate', value: v.heartRate },
-        { label: 'Body temperature', value: v.temperature },
-        { label: 'Hemocue hemoglobin count', value: v.hemocueCount },
+        { label: 'Blood pressure', value: formatBloodPressure(v.systolic, v.diastolic), unit: 'mmHg', field: 'bloodPressure' },
+        { label: 'Heart rate', value: v.heartRate, unit: 'bpm' },
+        { label: 'Body temperature', value: v.temperature, unit: '°C', field: 'temperature' },
+        { label: 'Hemocue hemoglobin count', value: v.hemocueCount, unit: 'g/dL', field: 'hemocueCount' },
       ],
     },
     {
       title: 'Metabolic',
       rows: [
-        { label: 'Non-fasting blood glucose', value: v.bloodGlucoseNonFasting },
-        { label: 'Fasting blood glucose', value: v.bloodGlucoseFasting },
-        { label: 'HbA1c', value: v.hba1c },
-        { label: 'Diabetes mellitus?', value: formatDiabetes(v.diabetesMellitus ?? null), alert: v.diabetesMellitus === true },
+        { label: 'Non-fasting blood glucose', value: v.bloodGlucoseNonFasting, unit: 'mmol/L', field: 'bloodGlucoseNonFasting' },
+        { label: 'Fasting blood glucose', value: v.bloodGlucoseFasting, unit: 'mmol/L', field: 'bloodGlucoseFasting' },
+        { label: 'HbA1c', value: v.hba1c, unit: '%', field: 'hba1c' },
+        { label: 'Diabetes mellitus?', value: formatDiabetes(v.diabetesMellitus ?? null), field: 'diabetesMellitus' },
       ],
     },
   ]
@@ -110,8 +133,13 @@ const eyeRows = computed(() => {
               <dt class="text-xs touch:text-xs font-semibold text-muted-foreground">
                 {{ row.label }}
               </dt>
-              <dd class="font-semibold tabular-nums" :class="row.alert && 'font-bold text-destructive'">
-                {{ show(row.value) }}
+              <dd
+                class="font-semibold tabular-nums"
+                :class="{ 'font-bold text-destructive': severityOf(row) === 'critical', 'font-bold text-warning': severityOf(row) === 'warning' }"
+              >
+                <PhWarning v-if="severityOf(row)" class="mr-0.5 inline size-3.5 align-text-bottom" weight="bold" aria-hidden="true" />
+                <span v-if="severityOf(row)" class="sr-only">{{ severityOf(row) === 'critical' ? 'critical' : 'abnormal' }}: </span>
+                {{ display(row) }}
               </dd>
             </div>
           </dl>

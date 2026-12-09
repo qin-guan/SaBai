@@ -169,6 +169,8 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
           </Button>
         </header>
         <SyncWarningBanner />
+        <!-- The pinned patient strip (PatientStickyStrip) is teleported here: under the bar, over the page, out of flow. -->
+        <div id="patient-strip" class="pointer-events-none absolute inset-x-0 top-full" />
       </div>
       <PwaUpdateBanner />
       <BetaDesignBanner />

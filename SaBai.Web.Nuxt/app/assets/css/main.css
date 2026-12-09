@@ -206,8 +206,8 @@
     --app-header-h: 3rem;
   }
   html:not(.classic) {
-    /* Anchor jumps land below the sticky app bar and section tabs. */
-    scroll-padding-top: calc(var(--app-header-h) + 3rem);
+    /* Anchor jumps land below the sticky app bar, the pinned patient strip (when a banner is on the page) and section tabs. */
+    scroll-padding-top: calc(var(--app-header-h) + var(--patient-strip-h, 0px) + 3rem);
   }
   html:not(.classic) body {
     @apply bg-background text-foreground text-sm antialiased;

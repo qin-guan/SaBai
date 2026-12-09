@@ -12,8 +12,19 @@ import { PhCheck, PhQuestion, PhWarning } from '@phosphor-icons/vue'
  *   allergy as a plain comma-separated list. Nothing is hidden behind a click.
  *   No allergies is a quiet neutral line; never recorded is amber, because
  *   someone should ask.
+ *
+ * `status` (compact only) also shows the no-allergy and not-recorded states as
+ * small tags in the same wording, for places that must always say something
+ * (the pinned patient strip).
  */
-const props = withDefaults(defineProps<{ allergy: string | null | undefined, variant?: 'compact' | 'full' }>(), { variant: 'compact' })
+const props = withDefaults(defineProps<{
+  allergy: string | null | undefined
+  variant?: 'compact' | 'full'
+  status?: boolean
+}>(), { variant: 'compact' })
+
+const NONE = 'No known drug allergies'
+const NOT_RECORDED = 'Drug allergies not recorded'
 
 const items = computed(() => parseDrugAllergies(props.allergy))
 const recorded = computed(() => !!props.allergy?.trim())
@@ -31,6 +42,15 @@ const summary = computed(() => `${heading.value}: ${items.value.join(', ')}`)
     <span class="sr-only">{{ summary }}</span>
     <span class="truncate" aria-hidden="true">{{ items[0] }}</span>
     <span v-if="items.length > 1" class="shrink-0 font-normal text-white/80" aria-hidden="true">+{{ items.length - 1 }}</span>
+  </span>
+
+  <span
+    v-else-if="props.variant === 'compact' && props.status"
+    class="inline-flex max-w-full min-w-0 items-center gap-1 border px-1 text-xs leading-5"
+    :class="recorded ? 'border-band-border text-muted-foreground' : 'border-warning-border bg-warning-subtle font-semibold text-warning'"
+  >
+    <component :is="recorded ? PhCheck : PhQuestion" class="size-3.5 shrink-0" weight="bold" aria-hidden="true" />
+    <span class="truncate">{{ recorded ? NONE : NOT_RECORDED }}</span>
   </span>
 
   <div
@@ -55,6 +75,6 @@ const summary = computed(() => `${heading.value}: ${items.value.join(', ')}`)
     :class="recorded ? 'border-band-border text-muted-foreground' : 'border-warning-border bg-warning-subtle font-semibold text-warning'"
   >
     <component :is="recorded ? PhCheck : PhQuestion" class="size-3.5 shrink-0" weight="bold" aria-hidden="true" />
-    {{ recorded ? 'No known drug allergies' : 'Drug allergies not recorded. Ask the patient and add them to their details.' }}
+    {{ recorded ? NONE : `${NOT_RECORDED}. Ask the patient and add them to their details.` }}
   </p>
 </template>

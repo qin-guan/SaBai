@@ -62,7 +62,7 @@ const formState = ref<ConsultFormState>({ amendingId: null, dirty: false })
           :visit="visit"
           @state="formState = $event"
         />
-        <aside class="flex min-w-0 flex-col gap-4 lg:sticky lg:top-16 lg:order-first lg:max-h-[calc(100dvh-5rem)] lg:overflow-y-auto" aria-label="This visit's vitals, vision and saved consults">
+        <aside class="flex min-w-0 flex-col gap-4 lg:sticky lg:top-[calc(var(--app-header-h)+var(--patient-strip-h,0px)+1rem)] lg:order-first lg:max-h-[calc(100dvh-var(--app-header-h)-var(--patient-strip-h,0px)-2rem)] lg:overflow-y-auto" aria-label="This visit's vitals, vision and saved consults">
           <VisitSummaryPanel :patient-id="p.id" :visit-id="visit.id" :registration-remarks="visit.registrationRemarks" :patient="p" :visit-date="visit.date" />
           <VitalsFlowsheet :patient-id="p.id" :current-visit-id="visit.id" tone="reference" collapsible collapse-key="consult-vitals-flowsheet" :default-open="false" />
           <PreviousConsults

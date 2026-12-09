@@ -324,7 +324,7 @@ const CHART_ROWS = 5
     <!-- Growth chart: after the fields on narrow screens (so opening it never pushes a field away), pinned in a side column on wide screens. Reference, so it steps back from the fields. -->
     <div
       v-if="showChart"
-      class="self-start min-[1128px]:sticky min-[1128px]:top-16 min-[1128px]:col-start-2 min-[1128px]:row-span-(--chart-rows) min-[1128px]:row-start-1"
+      class="self-start min-[1128px]:sticky min-[1128px]:top-[calc(var(--app-header-h)+var(--patient-strip-h,0px)+1rem)] min-[1128px]:col-start-2 min-[1128px]:row-span-(--chart-rows) min-[1128px]:row-start-1"
       :style="{ '--chart-rows': CHART_ROWS }"
     >
       <AppPanel

@@ -349,9 +349,22 @@ actions are `ghost` or `link`. Destructive and rare row actions go in a menu.
 - neutral: ordinary
 
 The ordinary state of a row (Active, Open) is neutral or not shown, so the
-exceptions stand out. Abnormal clinical values are bold and in the destructive
-colour, on a tint, with an icon, and they look the same on entry and in
-summaries.
+exceptions stand out. Abnormal clinical values are bold and in the severity's
+colour (destructive for critical, warning otherwise), on a tint, and they look
+the same on entry and in summaries. Like Epic's result flags, a `FlagMark`
+after the value says which way it is off: `H` / `L` for high / low, doubled
+(`HH` / `LL`) when critical, and `!` / `!!` for a finding with no direction
+(diabetes history, low vision). Critical marks are filled red and warnings
+outlined amber, so neither severity nor direction depends on colour, and
+screen readers hear "high", "critically low"… (`utils/clinicalFlags.ts`).
+
+**Pinned patient strip.** When the patient banner scrolls under the app bar,
+a one-line strip (`PatientStickyStrip`, part of `PatientBanner`) pins under it
+with the name, ID, age/sex, visit and drug allergy tag, like Epic's Storyboard,
+so the patient never leaves the screen. It is out of flow and `aria-hidden`
+(the banner stays the accessible source), and publishes its height as
+`--patient-strip-h`: sticky bars under the app bar use
+`top: calc(var(--app-header-h) + var(--patient-strip-h, 0px))`.
 
 **Filters** sit in a `FilterBar`, a grey strip attached to the top of the list
 they filter. Never use a panel with a band header for filters. **Key figures**

@@ -51,6 +51,13 @@ const journeySummary = computed(() => {
     : { lead: 'All required stations done', rest: '' }
 })
 
+/** The chosen visit for the banner's pinned strip, numbered as in the visit picker. */
+const visitLabel = computed(() => {
+  const visit = props.selectedVisit
+  const index = visit && props.visits ? props.visits.findIndex(v => v.id === visit.id) : -1
+  return visit && props.visits && index >= 0 ? `Visit #${props.visits.length - index} · ${formatChartDate(visit.date)}` : undefined
+})
+
 // No patient name in the title: titles are kept in the browser's history.
 useHead({ title: () => `${props.title} · Sa'Bai` })
 </script>
@@ -68,7 +75,7 @@ useHead({ title: () => `${props.title} · Sa'Bai` })
       <PageHeader :title="props.title" :breadcrumbs="crumbs" />
       <!-- Banner and visit strip touch (no gap): who, and which visit, read as one block. -->
       <div class="flex min-w-0 flex-col">
-        <PatientBanner :patient="props.patient" :to="paths.patientDetail(props.patient.id)">
+        <PatientBanner :patient="props.patient" :to="paths.patientDetail(props.patient.id)" :visit="visitLabel">
           <template #actions>
             <!-- Secondary: quiet, so the visit actions and the form's save stand out. -->
             <Button v-if="props.allowEdit" variant="ghost" @click="isEditing = true">

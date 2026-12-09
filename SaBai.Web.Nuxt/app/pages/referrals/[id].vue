@@ -102,7 +102,7 @@ const unsavedLabel = computed(() => changedSteps.value.map(s => REFERRAL_PART_LA
         <!-- Summary first on phones (status is what people come to change); a side rail on laptops. -->
         <aside
           aria-label="Referral summary"
-          class="flex flex-col gap-3 lg:sticky lg:top-[calc(var(--app-header-h,3rem)+0.75rem)] lg:order-2"
+          class="flex flex-col gap-3 lg:sticky lg:top-[calc(var(--app-header-h,3rem)+var(--patient-strip-h,0px)+0.75rem)] lg:order-2"
         >
           <AppPanel title="Referral" flush>
             <dl class="divide-y divide-border text-xs touch:text-sm">

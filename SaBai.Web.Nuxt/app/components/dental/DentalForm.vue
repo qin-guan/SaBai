@@ -105,11 +105,11 @@ const guard = useUnsavedChangesGuard(isDirty, { save: submit, discard: () => { f
   <StateMessage v-if="isLoading" kind="loading" message="Loading dental consult…" />
   <form v-else ref="formEl" novalidate aria-label="Dental consult" @submit.prevent="submit"
     @keydown.enter="enterMovesToNextField">
-    <!-- Section jump bar: sticks under the app bar; scrolls sideways on phones. Only the steps of the consult are numbered. -->
+    <!-- Section jump bar: sticks under the app bar and the pinned patient strip; scrolls sideways on phones. Only the steps of the consult are numbered. -->
     <nav
       aria-label="Dental consult sections"
       class="sticky z-20 mb-4 flex gap-px overflow-x-auto border border-border bg-band"
-      :style="{ top: 'var(--app-header-h)' }"
+      :style="{ top: 'calc(var(--app-header-h) + var(--patient-strip-h, 0px))' }"
     >
       <a
         v-for="section in SECTIONS"

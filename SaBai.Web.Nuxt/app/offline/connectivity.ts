@@ -5,8 +5,9 @@
  * and every network failure) plus the browser's `online`/`offline` events.
  * An `offline` event is trusted; an `online` event only triggers a probe,
  * because `navigator.onLine` stays true on Wi-Fi without an uplink. While
- * offline, or while there are queued writes to send, a cheap probe of the
- * API's healthcheck runs on an interval.
+ * offline, while there are queued writes to send, or while the app is on
+ * screen, a cheap probe of the API's healthcheck runs on an interval, so the
+ * user is warned of a lost connection without having to make a request first.
  */
 
 export interface ConnectivityState {

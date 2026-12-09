@@ -20,13 +20,14 @@ import type { ProblemListEntry } from '@/utils/chart'
  * The doctor's consultation form for one visit. A new consult is appended on
  * save. When the visit already has one, the form starts as a one-line prompt
  * to write another: the saved consults are listed once, in PreviousConsults,
- * each with an Amend action the page passes here (`startAmend`, PATCH, text
- * and diagnoses only). The form reports its `state` so that list can mark the
- * consult being amended and hide Amend over unsaved input.
- * `patient` and `visit` let a referral made offline show in the referral list
- * before it reaches the server. A new consult starts from the patient's problem
- * list: the latest past medical history is carried into its field and earlier
- * diagnoses can be added with one tap.
+ * each with an Amend action the page passes here (`startAmend`, PATCH: text,
+ * diagnoses, and for a referred consult its referral summary and notes; orders,
+ * referral type and bus run are not changed by an amend). The form reports its
+ * `state` so that list can mark the consult being amended and hide Amend over
+ * unsaved input. `patient` and `visit` let a referral made offline show in the
+ * referral list before it reaches the server. A new consult starts from the
+ * patient's problem list: the latest past medical history is carried into its
+ * field and earlier diagnoses can be added with one tap.
  */
 const props = defineProps<{
   visitId: string
@@ -112,10 +113,19 @@ function amendValues(consult: VisitConsult): ReturnType<typeof blank> {
   values.consultation = consult.consultation ?? ''
   values.treatmentPlan = consult.treatmentPlan ?? ''
   values.remarks = consult.remarks ?? ''
+  // A referred consult keeps its type (read-only in the form) and loads its summary and notes for editing.
+  if (consult.referredFor) {
+    values.referredFor = consult.referredFor
+    values.referralSummary = consult.referralSummary ?? ''
+    values.referralNotes = consult.referralNotes ?? ''
+  }
   if (consult.diagnoses.length > 0)
     values.diagnoses = consult.diagnoses.map((d, i) => ({ key: i, id: d.id, details: d.details, category: d.category ?? '' }))
   return values
 }
+
+const amendingWasReferred = computed(() =>
+  Boolean(amending.value?.snapshot.referredFor && amending.value.snapshot.referredFor !== 'Not Referred'))
 /** What the form is compared against (and reset to): blank for a new consult, the loaded consult for an amend. */
 const baseline = () => amending.value ? amendValues(amending.value.snapshot) : blank()
 
@@ -241,6 +251,7 @@ function ingredientName(id: string) {
 }
 
 const { user } = useCurrentUser()
+const { remember: rememberConsult } = useDoneConsults()
 const consultMutation = useOfflineMutation(createConsult)
 const amendMutation = useOfflineMutation(updateConsult)
 const createReferral = useCreateReferral()
@@ -332,7 +343,8 @@ async function submit() {
   }
   // Before the form is cleared for the next consult.
   serviceTimer.saved()
-  notifySaved(outcome, 'Consult saved.')
+  notifySaved(outcome, 'Consult saved.', 'consult.save')
+  rememberConsult(user.value?.id, props.patient?.id, props.visitId)
 
   if (hasReferral) {
     try {
@@ -404,9 +416,10 @@ async function submit() {
   resetForm()
 }
 
-/** Saves the amended text and diagnoses; orders and the referral are not part of an amend. */
+/** Saves the amended text, diagnoses and (when already referred) referral summary and notes. */
 async function submitAmend(consultId: string, data: ConsultFormValues) {
   errors.value = {}
+  const referred = amendingWasReferred.value
   let outcome
   try {
     outcome = await amendMutation.mutateAsync({
@@ -418,6 +431,12 @@ async function submitAmend(consultId: string, data: ConsultFormValues) {
       consultation: data.consultation ?? '',
       treatmentPlan: data.treatmentPlan ?? '',
       remarks: data.remarks ?? '',
+      ...(referred
+        ? {
+            referralSummary: data.referralSummary ?? '',
+            referralNotes: data.referralNotes ?? '',
+          }
+        : {}),
       diagnoses: data.diagnoses.map(d => ({ id: d.id ?? uuidv7(), details: d.details, category: d.category as DiagnosisCategory })),
     })
   }
@@ -426,7 +445,7 @@ async function submitAmend(consultId: string, data: ConsultFormValues) {
     toast.error(getApiErrorMessage(error, "Couldn't save the changes."))
     return
   }
-  notifySaved(outcome, 'Consult changes saved.')
+  notifySaved(outcome, 'Consult changes saved.', 'consult.save')
   leaveAmend(false)
 }
 
@@ -682,7 +701,10 @@ watch(
         </FormField>
 
         <p v-if="isAmending" class="border border-border bg-stripe p-2 text-xs text-muted-foreground touch:text-sm">
-          To add, change or cancel medication for this consult, go to Consults for this visit. Amending doesn't change its referral.
+          To add, change or cancel medication for this consult, go to Consults for this visit.
+          {{ amendingWasReferred
+            ? 'You can still change its referral summary and notes. The referral type and bus run stay the same.'
+            : "Amending won't add a referral. If the patient needs one, start a new consult." }}
         </p>
 
         <fieldset v-if="!isAmending" class="flex flex-col gap-2">
@@ -771,12 +793,12 @@ watch(
           </Button>
         </fieldset>
 
-        <fieldset v-if="!isAmending" class="flex flex-col gap-2">
+        <fieldset v-if="!isAmending || amendingWasReferred" class="flex flex-col gap-2">
           <legend class="mb-1 text-xs font-semibold touch:text-sm">
             Referral
           </legend>
           <div class="grid grid-cols-1 gap-2 sm:grid-cols-[14rem_1fr]">
-            <FormField v-slot="{ id }" label="Referred for">
+            <FormField v-if="!isAmending" v-slot="{ id }" label="Referred for">
               <NativeSelect :id="id" v-model="form.referredFor">
                 <NativeSelectOption
                   v-for="option in REFERRAL_CATEGORY_OPTIONS"
@@ -787,6 +809,10 @@ watch(
                 </NativeSelectOption>
               </NativeSelect>
             </FormField>
+            <p v-else class="text-xs touch:text-sm sm:col-span-2">
+              <span class="font-semibold text-muted-foreground">Referred for:</span>
+              {{ form.referredFor }}
+            </p>
             <FormField
               v-if="form.referredFor && form.referredFor !== 'Not Referred'"
               v-slot="{ id }"
@@ -796,10 +822,11 @@ watch(
                 :id="id"
                 v-model="form.referralNotes"
                 :rows="2"
+                placeholder="Type any referral remarks here..."
               />
             </FormField>
           </div>
-          <div v-if="form.referredFor && form.referredFor !== 'Not Referred'" class="grid grid-cols-1 gap-2 sm:grid-cols-[1fr_16rem]">
+          <div v-if="form.referredFor && form.referredFor !== 'Not Referred'" class="grid grid-cols-1 gap-2" :class="isAmending ? '' : 'sm:grid-cols-[1fr_16rem]'">
             <FormField
               v-slot="{ id, describedby, invalid }"
               label="Referral summary"
@@ -816,6 +843,7 @@ watch(
               />
             </FormField>
             <FormField
+              v-if="!isAmending"
               v-slot="{ id, describedby, invalid }"
               label="Referral run"
               :error="errors.referralRunId"

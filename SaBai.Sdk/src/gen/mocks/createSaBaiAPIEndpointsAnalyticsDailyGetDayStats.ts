@@ -11,7 +11,6 @@ export function createSaBaiAPIEndpointsAnalyticsDailyGetDayStats<TData extends P
   const defaultFakeData = {
     date: createSystemDateOnly(),
     registrations: faker.number.int(),
-    visits: faker.number.int(),
     patientsSeen: faker.number.int(),
     vitals: faker.number.int(),
     eyesight: faker.number.int(),

@@ -14,7 +14,7 @@ import { PatientPageHeading } from "@/components/patient/PatientPageHeading";
 import { apiConfig } from "@/lib/api/config";
 import LoadingSpinner from "@/components/LoadingSpinner";
 import { RHFDropdown } from "@/components/interactive/RHF/RHFDropdown";
-import { formatVisitDate } from "@/lib/utils/visit";
+import { formatVisitDate, latestVisit } from "@/lib/utils/visit";
 import { calculateAge, formatPatientNameWithId } from "@/lib/utils/patient";
 import { ConsultForm } from "@/components/consults/ConsultForm";
 import { PreviousConsults } from "@/components/consults/PreviousConsults";
@@ -65,10 +65,11 @@ function ConsultsPage() {
     (visit) => visit.id.toString() === selectedVisitId,
   );
 
-  // Auto-select the visit when there is only one.
+  // Default to the most recent visit.
   useEffect(() => {
-    if (visits && visits.length === 1) {
-      visitForm.setValue("visitSelect", visits[0].id.toString());
+    const latest = latestVisit(visits);
+    if (latest && !visitForm.getValues("visitSelect")) {
+      visitForm.setValue("visitSelect", latest.id.toString());
     }
   }, [visits, visitForm]);
 

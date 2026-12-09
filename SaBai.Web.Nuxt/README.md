@@ -29,7 +29,7 @@ the dev server adds Vue dev-mode checks and the DevTools modules.
 | Path | What |
 | --- | --- |
 | `app/pages` | One page per SaBai.Web route (same URLs). |
-| `app/layouts/default.vue` | App shell: navy app bar, activity sidebar, global keyboard shortcuts. |
+| `app/layouts/default.vue` | App shell: navy app bar (Sa'Bai yellow while offline), activity sidebar, global keyboard shortcuts. |
 | `app/components/ui` | shadcn-vue components (Lyra). Imported explicitly. |
 | `app/components/app` | Building blocks: `AppPanel`, `PageHeader`, `FormField`, `ChoiceGroup`, `AppDialog`, `SaveBar`, `InfiniteListSentinel`… |
 | `app/components/patient` | Patient banner, journey tracker, visit selector, station page frame, inline details form and edit dialog. |
@@ -52,12 +52,32 @@ never contain patient names in either design. See `app/classic/README.md`.
 ## Long lists
 
 List pages (patients, referrals, bills and ledger, orders, stock, brands,
-ingredients, a batch's log, notification history) keep every row in memory, so
+ingredients, a batch's log) keep every row in memory, so
 counts, filters and offline search see all of them, but render a page at a time
 with `useIncrementalList`; `<InfiniteListSentinel>` at the end of the list adds
 the next page as it nears the viewport (or on its button). Back to a page shows
 as many rows as before. The audit log is paged by the server and loads older
 pages the same way.
+
+## Live updates
+
+Nobody has to reload a page to see what a colleague saved (an installed app has
+no reload button). `useLiveStream` (default layout) listens to the API's
+`/live/stream` server-sent events:
+
+- **`change`**: a request saved data. The event names the *areas* it touched
+  (`orders`, `medication`, `patients`…; `SaBai.API/Live/DataAreas.cs`), never a
+  record. `offline/liveRefresh.ts` maps each area to the query-key roots that
+  show it and refetches those that are on screen, gathering a burst of notices
+  into one refetch; the rest are marked stale and refetch when opened.
+- **`broadcast`**: a clinic broadcast (a chat message), shown as a toast unless
+  the chat is open on it.
+
+Missed events are not replayed, so everything on screen is refetched when the
+stream reconnects, when the app returns to the foreground after 10 seconds or
+more away, and once a minute while the stream cannot be opened. A new entity on
+the API needs an area (a test fails otherwise); a new query key that shows an
+area's data needs adding to `AREA_QUERY_ROOTS`. The old design does not listen.
 
 ## Offline
 
@@ -73,11 +93,14 @@ The REST API is the only read and write path; offline support is in the client
 - **Writes**: a write that cannot reach the server goes into the **outbox**
   (IndexedDB) and is replayed in order when the connection is back. The UI is
   updated at once by editing the query cache. Every write, sent at once or
-  replayed, carries `If-Unmodified-Since`: the server time at which the cached
-  data it was made from was fetched (the form's data, e.g. the patient record
-  for a patient edit). The server answers `412` when someone else changed that
-  record since. Sent at once, a `412` undoes the edit, reloads the record and
-  asks to check it and save again; replayed, it puts the item in *conflict*.
+  replayed, that changes an existing record carries `If-Unmodified-Since`: the
+  server time at which the cached data showing that record was fetched (its
+  `baseQueries`, e.g. the patient record for a patient edit; never the other
+  lists the edit touches). The server answers `412` when someone else changed
+  that record since. Sent at once, a `412` undoes the edit and reloads the
+  record: if it is still what the user saw, the write is made again without
+  a message; only if it differs is the user asked to check it and save again.
+  Replayed, a `412` puts the item in *conflict*.
   Another `4xx` *rejects* the item. A server error (`5xx`) stops the run and it
   is tried again later; after 5 such runs in a row the item is rejected. A
   later write for the same record, or one that needs a record a failed write
@@ -96,6 +119,19 @@ The REST API is the only read and write path; offline support is in the client
 - **Connection**: decided by real request outcomes (fetch failure, timeout,
   `502/503/504` from the proxy), not `navigator.onLine`, plus a probe of
   `/api/healthcheck` while offline or while writes are waiting.
+- **Warnings**: the user is told at once when a change of theirs is not on
+  the server. While offline, the app bar turns Sa'Bai yellow (brand primary)
+  so the whole bar — not only the sync badge — shows there is no connection.
+  `SyncWarningBanner` stays under the app bar while there is no connection
+  (amber when nothing is waiting: reading saved data is fine; red when writes
+  are waiting), while a write is in conflict or was refused, and when waiting
+  writes have not gone out for 8 seconds while online. A toast announces
+  losing and regaining the connection and each write that fails to sync (that
+  one stays until dismissed). A save that is queued shows a warning ("Not
+  sent yet"), never the success message. To notice a lost connection before a
+  save fails, the healthcheck is also probed every 15 seconds while the app is
+  on screen, and when it comes back on screen. The rules are in
+  `app/offline/syncWarning.ts`.
 - **Sign-out** warns about the user's unsent writes, then deletes them, the
   saved cache and cached patient photos (they hold patient data), in every
   open tab. Other users' parked writes stay.
@@ -341,15 +377,36 @@ that notifications can reach phones and desktops.
   permission, an unsupported browser, or a server without keys. Notifications
   are per device and belong to whoever is signed in: signing out turns them
   off on that device.
-- **Sending them** (Settings → Notifications, `pages/settings/notifications.vue`,
-  `useBroadcasts`): a screen to compose clinic announcements with title, severity
-  (info, warning, critical) and message, which publishes the broadcast and triggers
-  `PushNotifier.NotifyEveryoneAsync` to deliver Web Push notifications to all
-  registered staff devices, alongside a history table of past broadcasts.
+- **Chat window** (app bar button, `components/chat`, `useChatWindow`): a
+  panel floating at the bottom right (full screen on phones) over whatever page
+  is open. It is not a modal: the page and the keyboard shortcuts keep working,
+  and Esc inside it closes it. `?chat=general` or `?chat=inbox` on any URL
+  opens it (broadcast pushes link there; `/settings/notifications`, where
+  broadcasts used to be sent, now just opens it). The app bar button shows
+  how many messages and notifications are unread.
+  - **General**: clinic broadcasts as a group conversation (`useChatConversation`,
+    `utils/chat.ts`). Typing a message creates and publishes a broadcast (first
+    line = title, the rest = body; severity from the button beside the box), so
+    it reaches every staff member on screen and as a push. Your own messages
+    are on the right; one whose publish failed shows *Not sent* with a retry.
+    You can delete your own messages (admins any). Which messages you have
+    seen is kept per user in `localStorage`; a device that never opened the
+    chat starts with the history seen. A broadcast that arrives while the
+    conversation is on screen gets no toast; otherwise the toast has *Open chat*.
+  - **For you**: your notification history (`useNotificationInbox`): the
+    server keeps a copy of every role notification (new orders for
+    pharmacists, new referrals for PNs) per recipient, whether or not push is
+    set up or reached the device, with its read state. Opening the tab marks
+    what it shows as read (highlighted until you leave); tapping one opens its
+    page.
 - **API** (`SaBai.API/Endpoints/Push`, `SaBai.API/Endpoints/Broadcasts`, `SaBai.API/Push`):
   `GET /push/config` (public key, whether push is on), `PUT /push/subscriptions`,
   `POST /push/subscriptions/unsubscribe`, `POST /push/test`, `GET /broadcasts`,
-  `POST /broadcasts`, and `POST /broadcasts/{id}/publish`. Push subscriptions are
+  `POST /broadcasts`, `POST /broadcasts/{id}/publish`, and the inbox:
+  `GET /notifications` (yours, newest first, with the unread count) and
+  `POST /notifications/read`. `PushNotifier.NotifyRoleAsync` saves the inbox
+  rows (`StaffNotification`) before pushing; a save there announces the
+  `notifications` live area, so open apps reload their inbox. Push subscriptions are
   called through `app/utils/pushApi.ts`, while broadcasts use `@sabai/sdk`. Publishing
   a broadcast pushes it to all staff devices via `PushNotifier.NotifyEveryoneAsync`.
 

@@ -144,10 +144,10 @@ const eyeRows = computed(() => {
                 {{ row.label }}
               </dt>
               <dd
-                class="font-semibold tabular-nums"
+                class="text-base font-semibold tabular-nums touch:text-lg"
                 :class="{ 'font-bold text-destructive': severityOf(row) === 'critical', 'font-bold text-warning': severityOf(row) === 'warning' }"
               >
-                <PhWarning v-if="severityOf(row)" class="mr-0.5 inline size-3.5 align-text-bottom" weight="bold" aria-hidden="true" />
+                <PhWarning v-if="severityOf(row)" class="mr-0.5 inline size-4 align-text-bottom" weight="bold" aria-hidden="true" />
                 <span v-if="severityOf(row)" class="sr-only">{{ severityOf(row) === 'critical' ? 'critical' : 'abnormal' }}: </span>
                 {{ display(row) }}
               </dd>
@@ -204,7 +204,7 @@ const eyeRows = computed(() => {
           <dt class="text-xs touch:text-xs font-semibold text-muted-foreground">
             {{ row.label }}
           </dt>
-          <dd class="font-mono font-semibold">
+          <dd class="font-mono text-base font-semibold touch:text-lg">
             {{ show(row.value) }}
           </dd>
         </div>

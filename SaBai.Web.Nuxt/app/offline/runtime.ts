@@ -66,6 +66,10 @@ async function clearPatientMediaCache(): Promise<void> {
   }
 }
 
+function isAppVisible(): boolean {
+  return typeof document !== 'undefined' && document.visibilityState === 'visible'
+}
+
 function createExclusiveLock() {
   const locks = typeof navigator !== 'undefined' ? navigator.locks : undefined
   if (!locks) return undefined
@@ -108,7 +112,9 @@ export async function initOfflineRuntime(options: {
 
   const connectivity = createConnectivity({
     probe: () => probeApiHealth(),
-    shouldProbeWhileOnline: () => outbox.sendableCount() > 0,
+    // Also while the app is on screen, so a lost connection is noticed (and the
+    // user warned) before they save something, not when a save fails.
+    shouldProbeWhileOnline: () => outbox.sendableCount() > 0 || isAppVisible(),
     onReachable: () => {
       if (outbox.sendableCount() > 0) void replayOutbox()
     },
@@ -136,6 +142,12 @@ export async function initOfflineRuntime(options: {
   keepQueuedEditsVisible(queryClient, ownOutboxItems, getOfflineMutation)
 
   connectivity.start()
+  // Back on screen (the tablet was asleep, another app was in front): check at once.
+  if (typeof document !== 'undefined') {
+    document.addEventListener('visibilitychange', () => {
+      if (isAppVisible()) void connectivity.probeNow()
+    })
+  }
   runtime = { queryClient, outbox, connectivity }
   return runtime
 }

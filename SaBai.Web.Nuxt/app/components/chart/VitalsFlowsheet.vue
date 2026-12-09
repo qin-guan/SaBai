@@ -49,7 +49,7 @@ const sheet = computed(() => buildVitalsFlowsheet(visitsData.value?.visits ?? []
       aria-label="Vitals over time, scrolls sideways"
       tabindex="0"
     >
-      <table class="w-full border-collapse text-xs tabular-nums touch:text-sm">
+      <table class="w-full border-collapse text-sm tabular-nums touch:text-base">
         <caption class="sr-only">
           Vitals recorded at each visit, newest visit first. Readings outside the normal range are marked abnormal.
         </caption>
@@ -67,7 +67,7 @@ const sheet = computed(() => buildVitalsFlowsheet(visitsData.value?.visits ?? []
               :aria-current="column.visitId === props.currentVisitId ? 'true' : undefined"
             >
               {{ column.label }}
-              <span v-if="column.visitId === props.currentVisitId" class="block text-[0.8125rem] font-bold">This visit</span>
+              <span v-if="column.visitId === props.currentVisitId" class="block text-[0.875rem] font-bold">This visit</span>
             </th>
           </tr>
         </thead>
@@ -80,9 +80,9 @@ const sheet = computed(() => buildVitalsFlowsheet(visitsData.value?.visits ?? []
             <td
               v-for="(cell, index) in row.cells"
               :key="sheet.columns[index]!.visitId"
-              class="whitespace-nowrap px-3 py-1.5 text-right"
+              class="whitespace-nowrap px-3 py-1.5 text-right text-base font-semibold touch:text-lg"
               :class="[
-                cell?.abnormal && 'font-bold text-destructive',
+                cell?.abnormal && 'font-extrabold text-destructive',
                 sheet.columns[index]!.visitId === props.currentVisitId && 'bg-accent/40',
               ]"
             >

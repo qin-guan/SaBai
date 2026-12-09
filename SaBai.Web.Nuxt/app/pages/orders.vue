@@ -109,7 +109,7 @@ const cells = computed<{ key: View, label: string, count: number | null, detail:
       ? `for ${queueCounts.value.patients} ${queueCounts.value.patients === 1 ? 'patient' : 'patients'}`
       : 'pending orders',
   },
-  { key: 'dispensed', label: 'Dispensed', count: allOrders.value ? countByStatus('DISPENSED') : null, detail: 'handed out' },
+  { key: 'dispensed', label: 'Dispensed', count: allOrders.value ? countByStatus('DISPENSED') : null, detail: 'already dispensed' },
   { key: 'cancelled', label: 'Cancelled', count: allOrders.value ? countByStatus('CANCELLED') : null, detail: 'not dispensed' },
   { key: 'all', label: 'All orders', count: allOrders.value ? allOrders.value.length : null, detail: 'every status' },
 ])
@@ -196,7 +196,7 @@ async function dispense(orderId: string, before: OrderSnapshot, visitId?: string
       dispensedById: user.value?.id ?? null,
       dispensedAt: new Date().toISOString(),
     })
-    notifySaved(outcome, `Dispensed ${formatQuantity(before.quantity, before.unit)} of ${before.ingredientName}${patientName ? ` for ${patientName}` : ''}.`)
+    notifySaved(outcome, `Dispensed ${formatQuantity(before.quantity, before.unit)} of ${before.ingredientName}${patientName ? ` for ${patientName}` : ''}.`, 'order.dispense')
     return true
   }
   catch (err) {

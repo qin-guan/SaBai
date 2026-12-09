@@ -13,10 +13,9 @@ export interface PatientFormValues {
   tags: string[]
 }
 
-/** The required demographic fields. The identification number is optional (the API allows leaving it out). */
+/** The required demographic fields. The identification and contact numbers are optional (the API allows leaving them out). */
 const LABELS: Record<string, string> = {
   name: 'Name',
-  contactNo: 'Contact number',
   gender: 'Gender',
   drugAllergy: 'Drug allergy',
   dateOfBirth: 'Date of birth',
@@ -35,7 +34,7 @@ export const blankPatientForm = (): PatientFormValues => ({
   tags: [],
 })
 
-/** Every demographic field but the identification number is required ("<label> is required."). */
+/** Every demographic field but the identification and contact numbers is required ("<label> is required."). */
 export function validatePatientForm(values: PatientFormValues) {
   const errors: Partial<Record<keyof PatientFormValues, string>> = {}
   for (const key of Object.keys(LABELS) as (keyof PatientFormValues)[]) {

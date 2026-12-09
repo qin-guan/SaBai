@@ -5,6 +5,7 @@
 
 import type { SaBaiAPIEndpointsAnalyticsDailyGetEndpointQuery, SaBaiAPIEndpointsAnalyticsDailyGetEndpointResponse, SaBaiAPIEndpointsAnalyticsDailyGetEndpointStatus200, SaBaiAPIEndpointsAnalyticsDailyGetEndpointStatus400 } from '../types/SaBaiAPIEndpointsAnalyticsDailyGetEndpoint'
 import { createFastEndpointsProblemDetails } from './createFastEndpointsProblemDetails'
+import { createSaBaiAPIEndpointsAnalyticsAgeGroup } from './createSaBaiAPIEndpointsAnalyticsAgeGroup'
 import { createSaBaiAPIEndpointsAnalyticsDailyGetResponse } from './createSaBaiAPIEndpointsAnalyticsDailyGetResponse'
 import { fakerEN as faker } from '@faker-js/faker'
 
@@ -13,6 +14,7 @@ export function createSaBaiAPIEndpointsAnalyticsDailyGetEndpointQuery<TData exte
     from: faker.date.anytime().toISOString().substring(0, 10),
     to: faker.date.anytime().toISOString().substring(0, 10),
     utcOffsetMinutes: faker.number.int(),
+    age: createSaBaiAPIEndpointsAnalyticsAgeGroup(),
   }
   return {
     ...defaultFakeData,

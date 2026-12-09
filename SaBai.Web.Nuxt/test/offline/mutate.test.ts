@@ -1,4 +1,4 @@
-import type { QueryClient } from '@tanstack/vue-query'
+import { QueryObserver, type QueryClient } from '@tanstack/vue-query'
 import { describe, expect, it, vi } from 'vitest'
 import type { OfflineMutationDef } from '~/offline/defineOfflineMutation'
 import { LIVE_CONFLICT_MESSAGE, runOfflineMutation, type OfflineMutationRuntime } from '~/offline/mutate'
@@ -101,17 +101,90 @@ describe('runOfflineMutation', () => {
     expect(def.onSuccess).not.toHaveBeenCalled()
   })
 
-  it('on 412 rolls back, refetches what the form showed and throws a "changed meanwhile" error', async () => {
-    const def = { ...upsertDef(async () => { throw httpError(412, 'Changed.') }), baseQueries: (vars: Vars) => [detailKey(vars.id)] }
-    const { runtime, outbox, queryClient } = setup(def)
-    queryClient.setQueryData<Item>(detailKey('old'), { id: 'old', name: 'Existing' })
-    const invalidate = vi.spyOn(queryClient, 'invalidateQueries')
+  describe('on 412', () => {
+    const based = (send: (vars: Vars) => Promise<Item>) => ({ ...upsertDef(send), baseQueries: (vars: Vars) => [detailKey(vars.id)] })
+    const refusedTimes = (times: number) => {
+      let calls = 0
+      return vi.fn(async (vars: Vars) => {
+        if (++calls <= times) throw httpError(412, 'Changed.')
+        return vars
+      })
+    }
+    /** The detail query as loaded, with the server answering `server` when it is reloaded. */
+    function showing(queryClient: QueryClient, server: () => Item) {
+      queryClient.setQueryDefaults(detailKey('old'), { queryFn: async () => server() })
+      queryClient.setQueryData<Item>(detailKey('old'), { id: 'old', name: 'Existing' })
+    }
 
-    const error = await runOfflineMutation(def, { id: 'old', name: 'Mine' }, runtime).catch((e: unknown) => e)
-    expect(error).toMatchObject({ status: 412, message: LIVE_CONFLICT_MESSAGE, data: { detail: LIVE_CONFLICT_MESSAGE } })
-    expect(queryClient.getQueryData(detailKey('old'))).toEqual({ id: 'old', name: 'Existing' })
-    expect(invalidate).toHaveBeenCalledWith({ queryKey: detailKey('old') })
-    expect(outbox.getItems()).toEqual([])
+    it('shows the conflict when the reloaded record differs from what the user saw', async () => {
+      const send = refusedTimes(9)
+      const def = based(send)
+      const { runtime, outbox, queryClient } = setup(def)
+      showing(queryClient, () => ({ id: 'old', name: 'Theirs' }))
+
+      const error = await runOfflineMutation(def, { id: 'old', name: 'Mine' }, runtime).catch((e: unknown) => e)
+      expect(error).toMatchObject({ status: 412, message: LIVE_CONFLICT_MESSAGE, data: { detail: LIVE_CONFLICT_MESSAGE } })
+      expect(queryClient.getQueryData(detailKey('old'))).toEqual({ id: 'old', name: 'Theirs' })
+      expect(send).toHaveBeenCalledTimes(1)
+      expect(outbox.getItems()).toEqual([])
+    })
+
+    it('saves again without an error when the reloaded record is what the user saw', async () => {
+      const send = refusedTimes(1)
+      const def = based(send)
+      const { runtime, queryClient } = setup(def)
+      showing(queryClient, () => ({ id: 'old', name: 'Existing' }))
+
+      const outcome = await runOfflineMutation(def, { id: 'old', name: 'Mine' }, runtime)
+      expect(outcome).toEqual({ queued: false, result: { id: 'old', name: 'Mine' } })
+      expect(send).toHaveBeenCalledTimes(2)
+      expect(queryClient.getQueryData(detailKey('old'))).toEqual({ id: 'old', name: 'Mine' })
+    })
+
+    it('compares only the record the write is based on, not the rest of a list', async () => {
+      const send = refusedTimes(1)
+      const def = {
+        ...upsertDef(send),
+        baseQueries: () => [listKey],
+        basedOnRecord: (data: unknown, vars: Vars) => (data as Item[]).find(i => i.id === vars.id),
+      }
+      const { runtime, queryClient } = setup(def)
+      // Another row arrived meanwhile; the row being saved is unchanged.
+      queryClient.removeQueries({ queryKey: listKey })
+      queryClient.setQueryDefaults(listKey, { queryFn: async () => [{ id: 'new', name: 'Added' }, { id: 'old', name: 'Existing' }] })
+      queryClient.setQueryData<Item[]>(listKey, [{ id: 'old', name: 'Existing' }])
+
+      const outcome = await runOfflineMutation(def, { id: 'old', name: 'Mine' }, runtime)
+      expect(outcome.queued).toBe(false)
+      expect(send).toHaveBeenCalledTimes(2)
+    })
+
+    it('shows the conflict when the record cannot be reloaded', async () => {
+      const send = refusedTimes(9)
+      const def = based(send)
+      const { runtime, queryClient } = setup(def)
+      queryClient.setQueryData<Item>(detailKey('old'), { id: 'old', name: 'Existing' })
+
+      const error = await runOfflineMutation(def, { id: 'old', name: 'Mine' }, runtime).catch((e: unknown) => e)
+      expect(error).toMatchObject({ status: 412, message: LIVE_CONFLICT_MESSAGE })
+      expect(queryClient.getQueryData(detailKey('old'))).toEqual({ id: 'old', name: 'Existing' })
+      expect(send).toHaveBeenCalledTimes(1)
+    })
+
+    it('gives up after a few sends when the server keeps refusing an unchanged record', async () => {
+      const send = refusedTimes(99)
+      const def = based(send)
+      const { runtime, queryClient } = setup(def)
+      showing(queryClient, () => ({ id: 'old', name: 'Existing' }))
+      const wait = vi.fn(async () => {})
+
+      const error = await runOfflineMutation(def, { id: 'old', name: 'Mine' }, { ...runtime, wait }).catch((e: unknown) => e)
+      expect(error).toMatchObject({ status: 412, message: LIVE_CONFLICT_MESSAGE })
+      expect(send).toHaveBeenCalledTimes(4)
+      // Not before the first check; before each later one.
+      expect(wait).toHaveBeenCalledTimes(3)
+      expect(queryClient.getQueryData(detailKey('old'))).toEqual({ id: 'old', name: 'Existing' })
+    })
   })
 
   it('on 401 keeps the write in the outbox and reports the ended session', async () => {
@@ -212,12 +285,30 @@ describe('the base time of a write', () => {
     return { outbox, queryClient, runtime }
   }
 
-  it('a live send carries the server time of the oldest cached data the edit changed', async () => {
+  it('a write that names no baseQueries is sent unchecked, however old the lists its edit touches', async () => {
     const def = upsertDef(async vars => vars)
     const spy = vi.spyOn(def, 'send')
     const { runtime } = setupAged(def)
     await runOfflineMutation(def, { id: 'old', name: 'Renamed' }, runtime)
-    expect(spy.mock.calls[0]?.[1]).toMatchObject({ headers: { 'If-Unmodified-Since': 'Sat, 14 Nov 2026 08:00:00 GMT' }, replay: false })
+    expect(spy.mock.calls[0]?.[1]).toMatchObject({ headers: {}, replay: false })
+  })
+
+  it('is based on the oldest of the baseQueries', async () => {
+    const def = { ...upsertDef(async vars => vars), baseQueries: (vars: Vars) => [detailKey(vars.id), listKey] }
+    const spy = vi.spyOn(def, 'send')
+    const { runtime } = setupAged(def)
+    await runOfflineMutation(def, { id: 'old', name: 'Renamed' }, runtime)
+    expect(spy.mock.calls[0]?.[1].headers).toEqual({ 'If-Unmodified-Since': 'Sat, 14 Nov 2026 08:00:00 GMT' })
+  })
+
+  it('is based on the baseQueries on screen, not on an older copy nothing reads', async () => {
+    const def = { ...upsertDef(async vars => vars), baseQueries: (vars: Vars) => [detailKey(vars.id), listKey] }
+    const spy = vi.spyOn(def, 'send')
+    const { runtime, queryClient } = setupAged(def)
+    const unsubscribe = new QueryObserver(queryClient, { queryKey: detailKey('old'), enabled: false }).subscribe(() => {})
+    await runOfflineMutation(def, { id: 'old', name: 'Renamed' }, runtime)
+    unsubscribe()
+    expect(spy.mock.calls[0]?.[1].headers).toEqual({ 'If-Unmodified-Since': 'Sat, 14 Nov 2026 09:00:00 GMT' })
   })
 
   it('uses baseQueries (what the form showed) when the definition names them', async () => {
@@ -226,6 +317,22 @@ describe('the base time of a write', () => {
     const { runtime } = setupAged(def)
     await runOfflineMutation(def, { id: 'old', name: 'Renamed' }, runtime)
     expect(spy.mock.calls[0]?.[1].headers).toEqual({ 'If-Unmodified-Since': 'Sat, 14 Nov 2026 09:00:00 GMT' })
+  })
+
+  it('is sent unchecked when none of the baseQueries is cached', async () => {
+    const def = { ...upsertDef(async vars => vars), baseQueries: () => [] }
+    const spy = vi.spyOn(def, 'send')
+    const { runtime } = setupAged(def)
+    await runOfflineMutation(def, { id: 'old', name: 'Renamed' }, runtime)
+    expect(spy.mock.calls[0]?.[1].headers).toEqual({})
+  })
+
+  it('a create is sent unchecked: the lists it adds to say nothing about a record the user was shown', async () => {
+    const def = { ...upsertDef(async vars => vars), creates: true }
+    const spy = vi.spyOn(def, 'send')
+    const { runtime } = setupAged(def)
+    await runOfflineMutation(def, { id: 'n1', name: 'New' }, runtime)
+    expect(spy.mock.calls[0]?.[1].headers).toEqual({})
   })
 
   it('a write made from no cached data has no bound', async () => {
@@ -237,7 +344,7 @@ describe('the base time of a write', () => {
   })
 
   it('a queued write keeps the base time, and optimistic edits do not make cached data look newer', async () => {
-    const def = upsertDef(async vars => vars)
+    const def = { ...upsertDef(async vars => vars), baseQueries: () => [listKey] }
     const { runtime, outbox, queryClient } = setupAged(def, true)
     await runOfflineMutation(def, { id: 'old', name: 'First' }, runtime)
     await runOfflineMutation(def, { id: 'old', name: 'Second' }, runtime)

@@ -8,14 +8,17 @@ import { Button } from '@/components/ui/button'
  * opens automatically when there is no photo (unless `autoOpenCamera` is
  * false), closes once a photo is captured, and supports retake/cancel.
  * Capture stays disabled until the browser delivers a live stream.
+ * `fullFrame` is for photos of documents: it asks the camera for a sharper
+ * picture and previews the whole frame, since all of it is saved.
  */
 const image = defineModel<string | null>({ default: null })
-const props = withDefaults(defineProps<{ size?: number, autoOpenCamera?: boolean, headGuide?: boolean, label?: string, required?: boolean }>(), {
+const props = withDefaults(defineProps<{ size?: number, autoOpenCamera?: boolean, headGuide?: boolean, label?: string, required?: boolean, fullFrame?: boolean }>(), {
   label: 'Photo',
   required: true,
   size: 250,
   autoOpenCamera: true,
   headGuide: true,
+  fullFrame: false,
 })
 const root = ref<HTMLElement>()
 const emit = defineEmits<{ cameraOpen: [open: boolean] }>()
@@ -39,7 +42,9 @@ async function startStream() {
   try {
     stream = await navigator.mediaDevices.getUserMedia({
       audio: false,
-      video: { width: 720, height: 720, facingMode: facingMode.value },
+      video: props.fullFrame
+        ? { width: { ideal: 1920 }, height: { ideal: 1080 }, facingMode: facingMode.value }
+        : { width: 720, height: 720, facingMode: facingMode.value },
     })
     if (!cameraIsOpen.value) {
       stopStream()
@@ -93,9 +98,19 @@ function capture() {
   const canvas = document.createElement('canvas')
   canvas.width = el.videoWidth
   canvas.height = el.videoHeight
-  canvas.getContext('2d')?.drawImage(el, 0, 0)
+  const context = canvas.getContext('2d')
+  context?.drawImage(el, 0, 0)
   // Quality 1 makes a file several times larger for no visible gain.
-  image.value = canvas.toDataURL('image/jpeg', 0.85)
+  const dataUrl = context ? canvas.toDataURL('image/jpeg', 0.85) : ''
+  // Safari caps the memory of all canvases together and frees one only when it is collected.
+  // Past the cap a new canvas draws nothing and gives `data:,`, so release this one now.
+  canvas.width = 0
+  canvas.height = 0
+  if (!isImageDataUrl(dataUrl)) {
+    toast.error('Couldn\'t take the photo. Try again.')
+    return
+  }
+  image.value = dataUrl
 }
 
 // Keyboard: C captures, R / T opens the camera or retakes.
@@ -119,10 +134,11 @@ useKeyShortcut('t', openCamera, { enabled: () => !cameraIsOpen.value && !image.v
         autoplay
         playsinline
         muted
-        class="size-full object-cover"
+        class="size-full"
+        :class="props.fullFrame ? 'object-contain' : 'object-cover'"
         aria-label="Camera preview"
       />
-      <img v-else-if="image" :src="image" alt="Captured photo" class="size-full object-cover">
+      <img v-else-if="image" :src="image" alt="Captured photo" class="size-full" :class="props.fullFrame ? 'object-contain' : 'object-cover'">
       <PhCamera v-else class="size-10 text-muted-foreground" aria-hidden="true" />
       <!-- Head guide: line the face up inside the oval, shoulders below it. -->
       <svg

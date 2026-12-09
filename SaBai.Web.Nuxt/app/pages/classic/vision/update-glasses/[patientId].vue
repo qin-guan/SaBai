@@ -14,7 +14,7 @@ import LoadingSpinner from '~/classic/components/LoadingSpinner.vue'
 import RHFDropdown from '~/classic/components/interactive/RHF/RHFDropdown.vue'
 import EyesightForm from '~/classic/components/vision/EyesightForm.vue'
 import type { EyesightFormValues } from '~/classic/types/eyesight'
-import { formatVisitDate } from '~/classic/lib/utils/visit'
+import { formatVisitDate, latestVisit } from '~/classic/lib/utils/visit'
 import { formatPatientNameWithId } from '~/classic/lib/utils/patient'
 import PatientPageHeading from '~/classic/components/patient/PatientPageHeading.vue'
 
@@ -59,11 +59,11 @@ const selectedVisitValue = useWatch({
   name: 'visitSelect',
 })
 
-// Automatically select visit if only got one
+// Default to the most recent visit.
 const autoSelectVisit = () => {
-  const first = visits.value?.[0]
-  if (visits.value && visits.value.length === 1 && first) {
-    setValue('visitSelect', first.id.toString())
+  const latest = latestVisit(visits.value)
+  if (latest && !methods.getValues('visitSelect')) {
+    setValue('visitSelect', latest.id.toString())
   }
 }
 onMounted(autoSelectVisit)

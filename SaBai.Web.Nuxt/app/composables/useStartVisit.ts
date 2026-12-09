@@ -32,7 +32,7 @@ export function useStartVisit() {
         name: village.name,
         colorHex: village.colorHex,
       }, registrationRemarks)
-      notifySaved(await mutateAsync(vars), 'Visit started.')
+      notifySaved(await mutateAsync(vars), 'Visit started.', 'visit.start')
       duplicate.value = null
       // Open vitals for the visit we just created, not whichever visit was cached.
       await navigateTo(paths.vitalsDetail(patientId, vars.id))

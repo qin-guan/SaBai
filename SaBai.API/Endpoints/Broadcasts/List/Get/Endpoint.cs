@@ -37,7 +37,10 @@ public sealed class Endpoint(AppDbContext db) : Endpoint<Request, List<Response>
                 x.CreatedBy,
                 x.CreatedAt,
                 x.PublishedAt,
-                x.Attempts
+                x.Attempts,
+                db.Users.Where(u => u.Email == x.CreatedBy || u.UserName == x.CreatedBy)
+                    .Select(u => u.Nickname)
+                    .FirstOrDefault()
             ))
             .ToListAsync(ct);
 

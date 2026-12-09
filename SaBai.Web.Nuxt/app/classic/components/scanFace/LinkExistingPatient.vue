@@ -16,6 +16,7 @@ import PatientPhoto from '~/classic/components/PatientPhoto.vue'
 import Modal from '~/classic/components/interactive/Modal.vue'
 import { Mode } from '~/classic/types/scan'
 import { apiConfig } from '~/classic/lib/api/config'
+import { livePatientListOptions } from '~/classic/lib/context/PatientsContext'
 import { getApiErrorMessage } from '~/classic/lib/api/errors'
 import { replacePatientPhotoAndFace } from '~/classic/lib/api/patientEnrollment'
 import { patientPhotoQueryKey } from '~/classic/lib/api/patientPhoto'
@@ -58,9 +59,12 @@ const isCheckingDuplicate = ref(false)
 
 const { selectedVillageCodeId } = useVillageCode()
 const queryClient = useQueryClient()
-const { data, isLoading, isError } = useQuery(
-  saBaiAPIEndpointsPatientsWithLatestVisitGetEndpointQueryOptions(apiConfig),
-)
+// Kept up to date with other devices; a failed background refresh keeps the
+// rows already shown (isLoadingError is only the first load failing).
+const { data, isLoading, isLoadingError: isError } = useQuery({
+  ...saBaiAPIEndpointsPatientsWithLatestVisitGetEndpointQueryOptions(apiConfig),
+  ...livePatientListOptions,
+})
 const patients = computed(() => data.value?.patients)
 
 const { mutate: updateFaceMutate, isPending: updateFaceIsPending } = useMutation({

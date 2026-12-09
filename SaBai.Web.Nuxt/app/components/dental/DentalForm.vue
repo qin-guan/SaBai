@@ -42,6 +42,8 @@ function load(values: DentalFormValues) {
 watch([data, isLoading], () => {
   if (isLoading.value)
     return
+  // The record changing on another device reloads the form: what was just typed here is kept as the draft first.
+  draft.flush()
   const values = toDentalFormValues(data.value)
   load(values)
   const stored = draft.resume(values)
@@ -81,7 +83,7 @@ async function submit() {
     serviceTimer.saved()
     load(values)
     draft.clear(values)
-    notifySaved(outcome, 'Dental consult saved.')
+    notifySaved(outcome, 'Dental consult saved.', 'dental.save')
   }
   catch (error) {
     toast.error(getApiErrorMessage(error, "Couldn't save the dental consult."))

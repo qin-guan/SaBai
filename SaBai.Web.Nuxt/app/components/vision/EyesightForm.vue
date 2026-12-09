@@ -89,6 +89,8 @@ function load(values: EyesightFormValues) {
 watch([eyesight, isLoading], () => {
   if (isLoading.value)
     return
+  // The record changing on another device reloads the form: what was just typed here is kept as the draft first.
+  draft.flush()
   const data = (eyesight.value ?? {}) as Partial<Record<TextKey, string | null>> & { lowVisionResults?: unknown }
   const values = complete({})
   for (const key of Object.keys(values) as Key[]) {
@@ -139,19 +141,8 @@ const errors = computed(() => {
 })
 
 // ── Low-vision checks ──────────────────────────────────────────────────────
-const LOW_VISION_CODES = ['CF', 'HM', 'LP', 'NLP']
-const opened = ref(new Set<AcuityField>())
 const isAcuityField = (name: TextKey): name is AcuityField => (ACUITY_FIELDS as readonly string[]).includes(name)
 const answersOf = (field: AcuityField) => answersFor(form.value.lowVisionResults, field, form.value[field])
-
-/** Controls show for low-vision codes, 6/60 and 6/120, and a reading that has answers; a blank one offers them on request. */
-function checksVisible(field: AcuityField): boolean {
-  const reading = form.value[field].trim().toUpperCase()
-  return needsLowVisionChecks(reading)
-    || LOW_VISION_CODES.includes(reading)
-    || !!form.value.lowVisionResults[field]
-    || opened.value.has(field)
-}
 
 function setAnswers(field: AcuityField, answers: LowVisionAnswers | null) {
   const next = { ...form.value.lowVisionResults }
@@ -230,7 +221,7 @@ async function submit() {
     triedSave.value = false
     load(data)
     draft.clear(data)
-    notifySaved(outcome, 'Vision record saved.')
+    notifySaved(outcome, 'Vision record saved.', 'vision.save')
   }
   catch (error) {
     toast.error(getApiErrorMessage(error, 'Couldn\'t save the vision record. Try again.'))
@@ -334,24 +325,12 @@ function applyGuide(values: Partial<GuideResults>) {
                 @blur="touched.add(field.name)"
               />
             </FormField>
-            <template v-if="isAcuityField(field.name)">
-              <LowVisionChecks
-                v-if="checksVisible(field.name)"
-                :label="field.label"
-                :answers="answersOf(field.name)"
-                @change="(check, answer) => recordCheck(field.name as AcuityField, check, answer)"
-              />
-              <Button
-                v-else-if="!form[field.name].trim()"
-                type="button"
-                variant="ghost"
-                size="sm"
-                class="mt-1"
-                @click="opened.add(field.name as AcuityField)"
-              >
-                Low-vision checks
-              </Button>
-            </template>
+            <LowVisionChecks
+              v-if="isAcuityField(field.name)"
+              :label="field.label"
+              :answers="answersOf(field.name)"
+              @change="(check, answer) => recordCheck(field.name as AcuityField, check, answer)"
+            />
           </div>
         </div>
         <div class="pt-3">

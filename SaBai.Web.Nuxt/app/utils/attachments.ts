@@ -61,3 +61,30 @@ export function imageFileError(file: { name: string, size: number }): string | n
     return `${name} - Use a JPEG or PNG image.`
   return uploadFileError(file)
 }
+
+/**
+ * Copies a picked file's bytes into memory and returns a `File` backed by them.
+ *
+ * Safari hands out picked files (above all photos from the iOS library, which
+ * it converts first) as temporary files that it may delete once the
+ * `<input type="file">` is cleared or removed, after which sending the file
+ * fails with "Load failed". Call this before clearing the input and upload the
+ * copy. A file over the upload limit is returned as it is: it is refused
+ * before anything is sent, so there is no point in loading it.
+ *
+ * Rejects when the file can no longer be read.
+ */
+export async function readPickedFile(file: File): Promise<File> {
+  if (file.size > MAX_UPLOAD_BYTES)
+    return file
+  const bytes = await file.arrayBuffer()
+  return new File([bytes], file.name, { type: file.type, lastModified: file.lastModified })
+}
+
+/** A name for a photo taken with the camera, e.g. "photo-20261202-143005.jpg", so photos sort by when they were taken. */
+export function photoFileName(date = new Date()): string {
+  const pad = (n: number) => String(n).padStart(2, '0')
+  const day = `${date.getFullYear()}${pad(date.getMonth() + 1)}${pad(date.getDate())}`
+  const time = `${pad(date.getHours())}${pad(date.getMinutes())}${pad(date.getSeconds())}`
+  return `photo-${day}-${time}.jpg`
+}

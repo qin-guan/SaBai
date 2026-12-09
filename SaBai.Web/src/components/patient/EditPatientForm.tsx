@@ -171,7 +171,6 @@ export default function EditPatientForm({
             name="contactNo"
             label="Contact Number"
             type="text"
-            isRequired
           />
           <RHFDropdown
             name="gender"

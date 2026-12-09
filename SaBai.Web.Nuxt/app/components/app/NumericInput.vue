@@ -19,7 +19,12 @@ import { cn } from 'cn'
  */
 defineOptions({ inheritAttrs: false })
 const model = defineModel<string>({ default: '' })
-const props = defineProps<{ unit?: string, step?: string }>()
+const props = defineProps<{
+  unit?: string
+  step?: string
+  /** `lg`: a taller field with larger, bolder digits, for readings read back at a glance (vitals). */
+  size?: 'default' | 'lg'
+}>()
 
 // `class` is merged into the field's own classes (so e.g. `h-11` replaces `h-8`); everything else goes on the <input>.
 const attrs = useAttrs()
@@ -27,6 +32,14 @@ const inputAttrs = computed(() => {
   const { class: _class, ...rest } = attrs
   return rest
 })
+
+/**
+ * Large fields leave only as much room as their unit takes ("cm" needs far
+ * less than "mmol/L"), so a long reading is never cut off in a narrow field.
+ */
+const unitPadding = computed(() =>
+  props.unit && props.size === 'lg' ? { paddingRight: `calc(${props.unit.length}ch + 1rem)` } : undefined,
+)
 
 function onInput(event: Event) {
   model.value = (event.target as HTMLInputElement).value
@@ -75,8 +88,10 @@ function onPaste(event: ClipboardEvent) {
       inputmode="decimal"
       :step="props.step ?? 'any'"
       data-slot="input"
+      :style="unitPadding"
       :class="cn(
         'dark:bg-input/30 border-input focus-visible:border-ring focus-visible:ring-ring/50 aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive dark:aria-invalid:border-destructive/50 disabled:bg-input/50 dark:disabled:bg-input/80 h-8 rounded-none border bg-transparent px-2.5 py-1 text-xs transition-colors focus-visible:ring-1 aria-invalid:ring-1 md:text-xs w-full min-w-0 outline-none placeholder:text-muted-foreground disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-50 tabular-nums [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-inner-spin-button]:m-0 [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-outer-spin-button]:m-0',
+        props.size === 'lg' && 'h-10 text-base font-semibold md:text-base touch:h-12',
         props.unit && 'pr-14',
         attrs.class as string,
       )"

@@ -73,7 +73,11 @@ public class AppDbContext(DbContextOptions<AppDbContext> options)
 
     public DbSet<Broadcast> Broadcasts => Set<Broadcast>();
 
+    public DbSet<Feedback> FeedbackEntries => Set<Feedback>();
+
     public DbSet<StaffPushSubscription> PushSubscriptions => Set<StaffPushSubscription>();
+
+    public DbSet<StaffNotification> StaffNotifications => Set<StaffNotification>();
 
     public DbSet<AuditLogEntry> AuditLogs => Set<AuditLogEntry>();
 
@@ -267,7 +271,8 @@ public class AppDbContext(DbContextOptions<AppDbContext> options)
     /// When the request carries <c>If-Unmodified-Since</c> (a queued offline write being
     /// replayed), refuses to change or delete any tracked record that a different user changed
     /// after that time. Inserts are never checked, and neither are records whose last change
-    /// was made by the same user or by no signed-in user.
+    /// was made by the same user or by no signed-in user, nor stock batches an order only moves
+    /// units of (<see cref="IsOrderStockMovement"/>).
     /// </summary>
     private static void CheckUnmodifiedSince(
         HttpContext? http,
@@ -288,6 +293,11 @@ public class AppDbContext(DbContextOptions<AppDbContext> options)
                 continue;
             }
 
+            if (IsOrderStockMovement(entry))
+            {
+                continue;
+            }
+
             var changedAt = entry.Property(x => x.UpdatedAt).OriginalValue;
             var changedBy = entry.Property(x => x.UpdatedByUserId).OriginalValue;
             // HTTP dates have whole-second precision; compare at that precision.
@@ -304,6 +314,25 @@ public class AppDbContext(DbContextOptions<AppDbContext> options)
             }
         }
     }
+
+    /// <summary>
+    /// Whether the entry is a stock batch that an order only reserved, released or dispensed units
+    /// of (<see cref="MedicationStock.ReservedQuantity"/> changes in no other way). Those moves are
+    /// relative to the batch's current numbers, checked against them and guarded by its row
+    /// version, so they overwrite nobody's change: another user ordering or dispensing the same
+    /// medication in the meantime is not a conflict.
+    /// </summary>
+    private static bool IsOrderStockMovement(EntityEntry<ITrackedEntity> entry) =>
+        entry is { Entity: MedicationStock, State: EntityState.Modified }
+        && entry.Property(nameof(MedicationStock.ReservedQuantity)).IsModified
+        && entry.Properties.All(p =>
+            !p.IsModified
+            || p.Metadata.Name
+                is nameof(MedicationStock.ReservedQuantity)
+                    or nameof(MedicationStock.Quantity)
+                    or nameof(ITrackedEntity.UpdatedAt)
+                    or nameof(ITrackedEntity.UpdatedByUserId)
+        );
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -753,6 +782,16 @@ public class AppDbContext(DbContextOptions<AppDbContext> options)
             entity.Property(x => x.Severity).HasConversion<string>().HasMaxLength(16);
         });
 
+        modelBuilder.Entity<Feedback>(entity =>
+        {
+            entity.ToTable("Feedback");
+            entity.Property(x => x.Id).ValueGeneratedNever();
+            entity.Property(x => x.Action).HasMaxLength(Feedback.MaxActionLength);
+            entity.Property(x => x.Comment).HasMaxLength(Feedback.MaxCommentLength);
+            entity.Property(x => x.CreatedBy).HasMaxLength(255);
+            entity.HasIndex(x => x.CreatedAt);
+        });
+
         modelBuilder.Entity<StaffPushSubscription>(entity =>
         {
             entity.ToTable("PushSubscriptions");
@@ -761,6 +800,21 @@ public class AppDbContext(DbContextOptions<AppDbContext> options)
             entity.Property(x => x.AuthSecret).HasMaxLength(64);
             // A device has one subscription; whoever subscribed last owns it.
             entity.HasIndex(x => x.Endpoint).IsUnique();
+            entity
+                .HasOne(x => x.StaffUser)
+                .WithMany()
+                .HasForeignKey(x => x.StaffUserId)
+                .OnDelete(DeleteBehavior.Cascade);
+        });
+
+        modelBuilder.Entity<StaffNotification>(entity =>
+        {
+            entity.Property(x => x.Title).HasMaxLength(StaffNotification.MaxTitleLength);
+            entity.Property(x => x.Body).HasMaxLength(StaffNotification.MaxBodyLength);
+            entity.Property(x => x.Url).HasMaxLength(StaffNotification.MaxUrlLength);
+            entity.Property(x => x.Kind).HasConversion<string>().HasMaxLength(16);
+            // An inbox is read newest first, one user at a time.
+            entity.HasIndex(x => new { x.StaffUserId, x.Id });
             entity
                 .HasOne(x => x.StaffUser)
                 .WithMany()

@@ -120,7 +120,7 @@ async function save(dispense: boolean) {
         dispensedById: user.value?.id ?? null,
         dispensedAt: new Date().toISOString(),
       })
-      notifySaved(outcome, `Dispensed ${formatQuantity(quantity.value, unit.value)} of ${props.order.medicationName}${forPatient.value}.`)
+      notifySaved(outcome, `Dispensed ${formatQuantity(quantity.value, unit.value)} of ${props.order.medicationName}${forPatient.value}.`, 'order.dispense')
     }
     else if (!isUnchanged.value) {
       const outcome = await saveChoice.mutateAsync({
@@ -204,7 +204,7 @@ useSaveShortcut(() => save(false))
               <span class="text-muted-foreground">{{ batch.location }}</span>
               <span
                 v-if="(systemDefault[batch.stockId] ?? 0) > 0"
-                class="border border-border bg-muted px-1.5 text-[0.8125rem] font-semibold text-muted-foreground"
+                class="border border-border bg-muted px-1.5 text-[0.875rem] font-semibold text-muted-foreground"
               >Default</span>
               <span
                 v-if="!batchUnavailableReason(batch)"
@@ -245,7 +245,7 @@ useSaveShortcut(() => save(false))
               data-take-quantity
               />
             </div>
-            <span :id="`take-${batch.stockId}-max`" class="text-[0.8125rem] tabular-nums touch:text-xs" :class="overLimit(batch) ? 'font-semibold text-destructive' : 'text-muted-foreground max-sm:sr-only'">
+            <span :id="`take-${batch.stockId}-max`" class="text-[0.875rem] tabular-nums touch:text-xs" :class="overLimit(batch) ? 'font-semibold text-destructive' : 'text-muted-foreground max-sm:sr-only'">
               {{ batchUnavailableReason(batch) ? 'Not available' : `Up to ${formatQuantity(batch.maxQuantity, unit)}` }}
             </span>
           </div>

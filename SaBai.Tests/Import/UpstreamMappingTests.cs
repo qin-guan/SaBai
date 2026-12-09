@@ -278,7 +278,12 @@ public sealed class UpstreamMappingTests
         await Assert.That(dental.BrushingFrequency).IsEqualTo(BrushingFrequency.MoreThanTwiceADay);
         var twice = new DentalConsult();
         UpstreamMapper.Apply(up with { BrushingFrequency = "twice" }, twice, null);
-        await Assert.That(twice.BrushingFrequency).IsEqualTo(BrushingFrequency.OnceADay);
+        await Assert.That(twice.BrushingFrequency).IsEqualTo(BrushingFrequency.TwiceADay);
+        // SaBai writes its twice a day upstream as "once a day"; importing that back keeps twice a day.
+        UpstreamMapper.Apply(up with { BrushingFrequency = "once a day" }, twice, null);
+        await Assert.That(twice.BrushingFrequency).IsEqualTo(BrushingFrequency.TwiceADay);
+        UpstreamMapper.Apply(up with { BrushingFrequency = "never" }, twice, null);
+        await Assert.That(twice.BrushingFrequency).IsEqualTo(BrushingFrequency.Never);
         await Assert.That(dental.FluorideDone).IsEqualTo(true);
         await Assert.That(dental.FluorideOperator).IsEqualTo("Dr Alice");
         await Assert.That(dental.SdfDone).IsEqualTo(false);

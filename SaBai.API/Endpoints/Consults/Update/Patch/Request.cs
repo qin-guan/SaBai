@@ -6,7 +6,8 @@ namespace SaBai.API.Endpoints.Consults.Update.Patch;
 /// Partial update. Omitted fields are left unchanged. When <see cref="Diagnoses"/> is sent it is the
 /// consult's full list of diagnoses: entries with an id of an existing diagnosis are updated, other
 /// entries are added, and existing diagnoses that are missing from the list are removed. Orders are
-/// not edited.
+/// not edited. Changing <see cref="ReferralSummary"/> or <see cref="ReferralNotes"/> also updates
+/// every referral of this consult so the two copies never differ.
 /// </summary>
 public sealed record Request
 {
@@ -23,6 +24,7 @@ public sealed record Request
     /// <summary>Short one-line summary (max 255 characters); trimmed. Blank clears it; omit to leave it unchanged.</summary>
     public string? ReferralSummary { get; init; }
 
+    /// <summary>Referral remarks/notes; trimmed. Blank clears them; omit to leave them unchanged.</summary>
     public string? ReferralNotes { get; init; }
 
     public string? Remarks { get; init; }

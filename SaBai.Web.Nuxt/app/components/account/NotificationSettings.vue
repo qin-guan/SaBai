@@ -11,6 +11,7 @@ import { Button } from '@/components/ui/button'
  * or explains why notifications cannot work here.
  */
 const { config, status, isChecked, turnOn, turnOff, sendTest } = usePushNotifications()
+const { open: openChat } = useChatWindow()
 
 const enable = useMutation({
   mutationFn: turnOn,
@@ -105,10 +106,8 @@ const otherDevices = computed(() => {
           <p class="text-xs text-muted-foreground touch:text-sm">
             Need to send a message to all staff?
           </p>
-          <Button variant="outline" size="sm" as-child>
-            <NuxtLink :to="paths.settingsNotifications()">
-              <PhPaperPlaneTilt aria-hidden="true" /> Send notification
-            </NuxtLink>
+          <Button variant="outline" size="sm" @click="openChat('general')">
+            <PhPaperPlaneTilt aria-hidden="true" /> Open chat
           </Button>
         </div>
       </div>

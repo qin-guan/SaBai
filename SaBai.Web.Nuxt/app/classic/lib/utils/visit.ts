@@ -17,3 +17,20 @@ export function formatVisitDate(date: Date | string): string {
     minute: "2-digit",
   });
 }
+
+/**
+ * The patient's most recent visit, or `undefined` when there are none. Station
+ * pages open on it by default, whichever order the list arrives in.
+ */
+export function latestVisit<T extends { date: Date | string }>(
+  visits: readonly T[] | null | undefined,
+): T | undefined {
+  return visits?.reduce<T | undefined>(
+    (latest, visit) =>
+      !latest ||
+      new Date(visit.date).getTime() > new Date(latest.date).getTime()
+        ? visit
+        : latest,
+    undefined,
+  );
+}

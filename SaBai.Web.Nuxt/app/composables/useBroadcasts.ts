@@ -14,12 +14,16 @@ export type BroadcastItem = SaBaiAPIEndpointsBroadcastsListGetResponse
 
 export interface SendBroadcastInput {
   title: string
+  /** May be empty: a one-line chat message is all title. */
   body: string
   severity?: SaBaiAPIDomainBroadcastSeverityKey
 }
 
+/** The most a list request returns: the chat shows this many of the latest messages. */
+const BROADCAST_HISTORY_LIMIT = 200
+
 /**
- * Past broadcasts and clinic notifications, newest first.
+ * Past broadcasts (the clinic chat's messages), newest first.
  */
 export function useBroadcastsList() {
   return useQuery({
@@ -28,6 +32,7 @@ export function useBroadcastsList() {
       saBaiAPIEndpointsBroadcastsListGetEndpoint({
         ...apiConfig,
         signal,
+        query: { limit: BROADCAST_HISTORY_LIMIT },
       }).unwrap(),
   })
 }

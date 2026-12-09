@@ -34,4 +34,5 @@ export type SaBaiAPIEndpointsBroadcastsListGetResponse = {
    * @type integer
    */
   attempts: number;
+  createdByNickname?: string | null;
 };

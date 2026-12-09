@@ -25,7 +25,7 @@ The registration form contains some fields, some of which are compulsory (with '
 Fields:
 - Name*
 - Identification Number*
-- Contact Number*
+- Contact Number
 - Gender* (M/F Dropdown)
 - Drug Allergy*
 - Date of Birth*

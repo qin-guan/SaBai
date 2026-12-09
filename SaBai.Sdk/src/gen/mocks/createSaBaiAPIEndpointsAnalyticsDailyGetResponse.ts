@@ -4,6 +4,7 @@
 */
 
 import type { SaBaiAPIEndpointsAnalyticsDailyGetResponse } from '../types/SaBaiAPIEndpointsAnalyticsDailyGetResponse'
+import { createSaBaiAPIEndpointsAnalyticsAgeGroup } from './createSaBaiAPIEndpointsAnalyticsAgeGroup'
 import { createSaBaiAPIEndpointsAnalyticsDailyGetDayStats } from './createSaBaiAPIEndpointsAnalyticsDailyGetDayStats'
 import { createSystemCollectionsGenericListOfSaBaiAPIEndpointsAnalyticsDailyGetDayStats } from './createSystemCollectionsGenericListOfSaBaiAPIEndpointsAnalyticsDailyGetDayStats'
 import { createSystemCollectionsGenericListOfSaBaiAPIEndpointsAnalyticsDailyGetDiagnosisCategoryStats } from './createSystemCollectionsGenericListOfSaBaiAPIEndpointsAnalyticsDailyGetDiagnosisCategoryStats'
@@ -15,6 +16,7 @@ export function createSaBaiAPIEndpointsAnalyticsDailyGetResponse<TData extends P
     from: createSystemDateOnly(),
     to: createSystemDateOnly(),
     utcOffsetMinutes: faker.number.int(),
+    age: createSaBaiAPIEndpointsAnalyticsAgeGroup(),
     days: createSystemCollectionsGenericListOfSaBaiAPIEndpointsAnalyticsDailyGetDayStats(),
     totals: createSaBaiAPIEndpointsAnalyticsDailyGetDayStats(),
     diagnosisCategories: createSystemCollectionsGenericListOfSaBaiAPIEndpointsAnalyticsDailyGetDiagnosisCategoryStats(),

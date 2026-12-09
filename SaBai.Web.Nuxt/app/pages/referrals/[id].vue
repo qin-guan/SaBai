@@ -227,6 +227,9 @@ const unsavedLabel = computed(() => changedSteps.value.map(s => REFERRAL_PART_LA
               </li>
             </ol>
           </nav>
+
+          <!-- Letters and results from the partner clinic go into the patient's files. -->
+          <PatientFilesPanel :patient-id="referral.patientId" />
         </aside>
 
         <form

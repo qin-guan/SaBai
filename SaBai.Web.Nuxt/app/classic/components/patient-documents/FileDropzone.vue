@@ -1,11 +1,13 @@
 <script setup lang="ts">
 import { onMounted, onUnmounted, ref } from 'vue'
+import toast from '~/classic/lib/toast'
 import { ALLOWED_FILE_TYPES } from '~/classic/lib/constants/files'
+import { readPickedFile } from '~/utils/attachments'
 
 /** A drop zone that also opens the file picker when clicked. */
 const props = withDefaults(
   defineProps<{
-    onFiles: (files: FileList) => void
+    onFiles: (files: File[]) => void
     disabled: boolean
     accept?: string
     multiple?: boolean
@@ -39,16 +41,30 @@ function onDragOver(e: DragEvent) {
   if (!props.disabled) isDragging.value = true
 }
 
+// Hands over in-memory copies: the files wait in the modal until "Upload" is pressed, and
+// Safari may drop a picked file by then (see `readPickedFile`).
+async function handOver(picked: File[]) {
+  const files: File[] = []
+  for (const file of picked) {
+    try {
+      files.push(await readPickedFile(file))
+    } catch {
+      toast.error(`${file.name} - Could not read file. Choose it again.`, { toasterId: 'modal' })
+    }
+  }
+  if (files.length > 0) props.onFiles(files)
+}
+
 function onDrop(e: DragEvent) {
   e.preventDefault()
   isDragging.value = false
-  if (!props.disabled && e.dataTransfer) props.onFiles(e.dataTransfer.files)
+  if (!props.disabled && e.dataTransfer) void handOver(Array.from(e.dataTransfer.files))
 }
 
-function onChange(e: Event) {
+async function onChange(e: Event) {
   const target = e.target as HTMLInputElement
-  if (target.files) props.onFiles(target.files)
-  // Lets the same file be picked again after it's removed.
+  await handOver(Array.from(target.files ?? []))
+  // Lets the same file be picked again after it's removed. Only once the copies are made.
   target.value = ''
 }
 </script>

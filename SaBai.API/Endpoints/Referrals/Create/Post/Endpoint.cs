@@ -89,6 +89,7 @@ public sealed class Endpoint(AppDbContext db, PushNotifier notifier) : Endpoint<
             // No patient details: they would show on a lock screen.
             await notifier.NotifyRoleAsync(
                 StaffRoles.Pn,
+                StaffNotificationKind.Referral,
                 new PushNotification(
                     "New referral",
                     $"Referred for: {referral.ReferredFor}",

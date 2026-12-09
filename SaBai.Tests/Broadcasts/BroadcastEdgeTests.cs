@@ -180,5 +180,40 @@ public sealed class BroadcastEdgeTests(AppFixture fixture)
         await Assert.That(response.StatusCode).IsEqualTo(HttpStatusCode.Unauthorized);
     }
 
+    [Test]
+    public async Task Create_WithoutBody_IsAllTitle_AndListNamesTheSender()
+    {
+        // Arrange
+        var client = fixture.CreateApiClient();
+        await client.LoginAsync();
+        var title = $"One line {ClinicSetup.Suffix()}";
+
+        // Act
+        var created = await client.PostAsJsonAsync(
+            "/broadcasts",
+            new { title, severity = "info" },
+            ApiJson.Options
+        );
+        var broadcast = await created.Content.ReadFromJsonAsync<BroadcastCreated>(ApiJson.Options);
+        var listed = await client.GetFromJsonAsync<List<BroadcastListed>>(
+            "/broadcasts?limit=200",
+            ApiJson.Options
+        );
+        var tooLong = await client.PostAsJsonAsync(
+            "/broadcasts",
+            new { title, body = new string('x', 5001) },
+            ApiJson.Options
+        );
+
+        // Assert
+        await Assert.That(created.StatusCode).IsEqualTo(HttpStatusCode.Created);
+        var row = listed!.Single(x => x.Id == broadcast!.Id);
+        await Assert.That(row.Body).IsEqualTo("");
+        await Assert.That(row.CreatedByNickname).IsNotNull();
+        await Assert.That(tooLong.StatusCode).IsEqualTo(HttpStatusCode.BadRequest);
+    }
+
     private sealed record BroadcastCreated(Guid Id, string? CreatedBy);
+
+    private sealed record BroadcastListed(Guid Id, string Body, string? CreatedByNickname);
 }

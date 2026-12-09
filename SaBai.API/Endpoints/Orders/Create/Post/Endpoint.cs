@@ -66,6 +66,7 @@ public sealed class Endpoint(AppDbContext db, PushNotifier notifier) : Endpoint<
             // No patient details: they would show on a lock screen.
             await notifier.NotifyRoleAsync(
                 StaffRoles.Pharmacist,
+                StaffNotificationKind.Order,
                 new PushNotification(
                     "New medication order",
                     "An order is waiting to be dispensed.",

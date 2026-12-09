@@ -16,10 +16,14 @@ describe('validatePatientForm', () => {
     expect(validatePatientForm({ ...filled(), identificationNumber: '   ' })).toEqual({})
   })
 
+  it('accepts a patient without a contact number', () => {
+    expect(validatePatientForm({ ...filled(), contactNo: '' })).toEqual({})
+    expect(validatePatientForm({ ...filled(), contactNo: '   ' })).toEqual({})
+  })
+
   it('still requires the other demographic fields', () => {
     expect(validatePatientForm(blankPatientForm())).toEqual({
       name: 'Name is required.',
-      contactNo: 'Contact number is required.',
       gender: 'Gender is required.',
       drugAllergy: 'Drug allergy is required.',
       dateOfBirth: 'Date of birth is required.',

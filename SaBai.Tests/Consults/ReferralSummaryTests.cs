@@ -157,6 +157,52 @@ public sealed class ReferralSummaryTests(AppFixture fixture)
     }
 
     [Test]
+    public async Task UpdateConsultNotes_AlsoUpdatesItsReferrals()
+    {
+        var client = fixture.CreateApiClient();
+        await client.LoginAsync();
+        var consultId = await NewConsultAsync(client);
+        var created = await client.PostAsJsonAsync(
+            "/referrals",
+            new { consultId, referredFor = "Diagnostic", referralNotes = "Needs ECG" },
+            ApiJson.Options
+        );
+        var id = ClinicSetup.ReadGuid(await created.Content.ReadFromJsonAsync<JsonElement>(ApiJson.Options), "id");
+
+        var changed = await client.PatchAsJsonAsync(
+            $"/consults/{consultId}",
+            new { referralNotes = "  Fasting bloods tomorrow " },
+            ApiJson.Options
+        );
+        var afterChange = await (await client.GetAsync($"/referrals/{id}")).Content.ReadFromJsonAsync<JsonElement>(
+            ApiJson.Options
+        );
+        var consultAfter = await (await client.GetAsync($"/consults/{consultId}")).Content.ReadFromJsonAsync<JsonElement>(
+            ApiJson.Options
+        );
+        var untouched = await client.PatchAsJsonAsync(
+            $"/consults/{consultId}",
+            new { consultation = "other text" },
+            ApiJson.Options
+        );
+        var afterUntouched = await (await client.GetAsync($"/referrals/{id}")).Content.ReadFromJsonAsync<JsonElement>(
+            ApiJson.Options
+        );
+        var cleared = await client.PatchAsJsonAsync($"/consults/{consultId}", new { referralNotes = "   " }, ApiJson.Options);
+        var afterClear = await (await client.GetAsync($"/referrals/{id}")).Content.ReadFromJsonAsync<JsonElement>(
+            ApiJson.Options
+        );
+
+        await Assert.That(changed.StatusCode).IsEqualTo(HttpStatusCode.OK);
+        await Assert.That(afterChange.GetProperty("referralNotes").GetString()).IsEqualTo("Fasting bloods tomorrow");
+        await Assert.That(consultAfter.GetProperty("referralNotes").GetString()).IsEqualTo("Fasting bloods tomorrow");
+        await Assert.That(untouched.StatusCode).IsEqualTo(HttpStatusCode.OK);
+        await Assert.That(afterUntouched.GetProperty("referralNotes").GetString()).IsEqualTo("Fasting bloods tomorrow");
+        await Assert.That(cleared.StatusCode).IsEqualTo(HttpStatusCode.OK);
+        await Assert.That(afterClear.GetProperty("referralNotes").ValueKind).IsEqualTo(JsonValueKind.Null);
+    }
+
+    [Test]
     public async Task ConsultReads_IncludeIsEditLocked()
     {
         var client = fixture.CreateApiClient();

@@ -30,10 +30,10 @@ const { open: showDetails, toggle: toggleDetails } = usePersistedToggle('patient
   <section aria-label="Patient" class="mb-3 border border-band-border bg-banner">
     <div class="flex flex-col gap-2 px-3 py-2.5 sm:flex-row sm:flex-wrap sm:items-center sm:gap-x-4">
       <div class="flex min-w-0 items-center gap-3 sm:flex-1">
-        <PatientPhoto :patient-id="props.patient.id" :has-photo="props.patient.hasPhoto" :size="48" alt="" zoomable :name="props.patient.name" />
+        <PatientPhoto :patient-id="props.patient.id" :has-photo="props.patient.hasPhoto" :size="56" alt="" zoomable :name="props.patient.name" />
         <div class="min-w-0 flex-1">
           <div class="flex flex-wrap items-center gap-2">
-            <p class="text-lg font-bold leading-snug break-words sm:text-xl">
+            <p class="text-xl font-bold leading-snug break-words sm:text-2xl">
               <NuxtLink v-if="props.to" :to="props.to" class="hover:text-primary hover:underline" :title="`Open ${props.patient.name}'s record`">
                 {{ props.patient.name }}
               </NuxtLink>
@@ -46,12 +46,12 @@ const { open: showDetails, toggle: toggleDetails } = usePersistedToggle('patient
             </Badge>
           </div>
           <div class="mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-0.5">
-            <dl class="flex flex-wrap gap-x-3 gap-y-0.5">
+            <dl class="flex flex-wrap items-baseline gap-x-3 gap-y-0.5 text-base">
               <div class="flex gap-1">
                 <dt class="sr-only">
                   ID
                 </dt>
-                <dd class="font-mono font-semibold">
+                <dd class="font-mono text-lg font-bold">
                   {{ props.patient.displayId }}
                 </dd>
               </div>

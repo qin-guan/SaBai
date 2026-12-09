@@ -88,6 +88,7 @@ public sealed class DoctorReadAccessTests(AppFixture fixture)
             "/village-codes",
             "/files",
             "/analytics/daily",
+            "/analytics/medications",
             "/patients",
             $"/patients/{patientId}",
             $"/patients/{patientId}/visits",

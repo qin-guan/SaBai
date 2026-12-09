@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import type { DentalAttachment } from '@/composables/useDentalAttachments'
 import { fileContentUrl } from '@/composables/useDentalAttachments'
-import { formatFileSize, UPLOAD_ACCEPT, UPLOAD_TYPES_HINT, uploadFileError } from '@/utils/attachments'
+import { formatFileSize, readPickedFile, UPLOAD_ACCEPT, UPLOAD_TYPES_HINT, uploadFileError } from '@/utils/attachments'
 
 /**
  * Files (X-rays, photos, reports) attached to the visit's dental consultation.
@@ -41,19 +41,27 @@ const blockedReason = computed(() => {
 
 async function onPick(event: Event) {
   const input = event.target as HTMLInputElement
-  const files = [...(input.files ?? [])]
-  input.value = ''
-  if (files.length === 0 || uploading.value)
-    return
-  if (blockedReason.value) {
-    toast.warning(blockedReason.value)
+  const picked = [...(input.files ?? [])]
+  if (picked.length === 0 || uploading.value || blockedReason.value) {
+    input.value = ''
+    if (picked.length > 0 && !uploading.value && blockedReason.value)
+      toast.warning(blockedReason.value)
     return
   }
   // One request per file: the API refuses a whole batch for one bad file.
   uploading.value = true
   let added = 0
   try {
-    for (const file of files) {
+    // Safari may drop the picked files once the input is cleared, so copy them first.
+    const files = await Promise.all(picked.map(file =>
+      uploadFileError(file) ? file : readPickedFile(file).catch(() => null),
+    ))
+    input.value = ''
+    for (const [index, file] of files.entries()) {
+      if (!file) {
+        toast.error(`${picked[index]!.name} - Couldn't read the file. Choose it again.`)
+        continue
+      }
       const problem = uploadFileError(file)
       if (problem) {
         toast.error(problem)

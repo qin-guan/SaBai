@@ -70,10 +70,11 @@ describe("classifyBloodPressure", () => {
   it("returns Pre-HTN when either reading reaches its threshold", () => {
     expect(classifyBloodPressure(130, 70)).toBe("Pre-HTN");
     expect(classifyBloodPressure(120, 80)).toBe("Pre-HTN");
+    expect(classifyBloodPressure(140, 70)).toBe("Pre-HTN");
   });
 
   it("returns HTN when either reading reaches its threshold", () => {
-    expect(classifyBloodPressure(140, 70)).toBe("HTN");
+    expect(classifyBloodPressure(160, 70)).toBe("HTN");
     expect(classifyBloodPressure(120, 90)).toBe("HTN");
   });
 });
@@ -89,6 +90,7 @@ describe("hypotension and fever", () => {
   it("lets high readings win over low ones", () => {
     expect(classifyBloodPressure(85, 95)).toBe("HTN");
     expect(classifyBloodPressure(85, 80)).toBe("Pre-HTN");
+    expect(classifyBloodPressure(150, 50)).toBe("Pre-HTN");
   });
 
   it("explains the hypotension threshold", () => {

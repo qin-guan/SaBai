@@ -22,7 +22,7 @@ The list is responsive — it renders as a full table on tablet and desktop, and
 
 Clicking 'Update Glasses' navigates to the patient's glasses form. Before any eyesight data can be entered, a visit must be selected:
 
-- **Choose visit**: A dropdown listing the patient's visits by date. If the patient has only one visit, it is selected automatically. If the patient has no visits, a message is shown prompting the user to create a visit first.
+- **Choose visit**: A dropdown listing the patient's visits by date. The most recent visit is selected automatically. If the patient has no visits, a message is shown prompting the user to create a visit first.
 
 Eyesight is stored per visit — each visit can have one eyesight record. Selecting a visit that already has data loads the existing values for editing; otherwise a blank form is shown.
 

@@ -20,4 +20,19 @@ describe('offline mutation registry', () => {
     expect(defs.map(d => d.key).filter(key => !registeredAtStartup.has(key))).toEqual([])
     expect(new Set(defs.map(d => d.key)).size).toBe(defs.length)
   })
+
+  // Without them the write is checked against every list its optimistic edit touches, however
+  // old, and is refused with "someone else changed this record" over changes the user has seen.
+  it('every write that changes or deletes an existing record names the queries it is based on', async () => {
+    const unnamed: string[] = []
+    for (const load of Object.values(modules)) {
+      const exports = (await load()) as Record<string, unknown>
+      for (const value of Object.values(exports)) {
+        if (!value || typeof value !== 'object' || !('key' in value) || !('send' in value)) continue
+        const def = value as { key: string, creates?: boolean, baseQueries?: unknown }
+        if (!def.creates && typeof def.baseQueries !== 'function') unnamed.push(def.key)
+      }
+    }
+    expect(unnamed).toEqual([])
+  })
 })

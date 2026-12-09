@@ -118,7 +118,7 @@ function onKeydown(event: KeyboardEvent) {
 
 <template>
   <TableRow :data-brand-id="brand.id" @keydown="onKeydown">
-    <TableCell data-stack="title" class="min-w-36 font-semibold">
+    <TableCell data-stack="title" class="min-w-36 font-semibold break-words whitespace-normal">
       <template v-if="isEditing">
         <Input ref="firstInput" v-model="form.name" aria-label="Brand name" :aria-invalid="!!nameError || undefined" />
         <p v-if="nameError" class="mt-0.5 text-xs font-normal text-destructive touch:text-sm" role="alert">
@@ -129,7 +129,7 @@ function onKeydown(event: KeyboardEvent) {
         {{ brand.name }}
       </template>
     </TableCell>
-    <TableCell data-label="Active ingredient" class="min-w-44">
+    <TableCell data-label="Active ingredient" class="min-w-36 break-words whitespace-normal">
       <NativeSelect v-if="isEditing" v-model="form.activeIngredientId" aria-label="Active ingredient">
         <NativeSelectOption v-for="i in ingredients" :key="i.id" :value="i.id">
           {{ i.name }} ({{ i.unitOfMeasurement }})
@@ -146,7 +146,7 @@ function onKeydown(event: KeyboardEvent) {
       </template>
       <span v-else class="text-muted-foreground">No active batch</span>
     </TableCell>
-    <TableCell data-label="Remarks" class="max-w-72 min-w-36 whitespace-normal [overflow-wrap:anywhere]" :class="!isEditing && !brand.remarks && 'max-md:hidden!'">
+    <TableCell data-label="Remarks" class="max-w-72 min-w-24 whitespace-normal [overflow-wrap:anywhere]" :class="!isEditing && !brand.remarks && 'max-md:hidden!'">
       <Textarea v-if="isEditing" v-model="form.remarks" rows="2" class="min-h-0" aria-label="Remarks" />
       <template v-else>
         {{ brand.remarks }}

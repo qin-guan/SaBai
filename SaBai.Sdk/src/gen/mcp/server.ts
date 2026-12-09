@@ -4,6 +4,7 @@
 */
 
 import { saBaiAPIEndpointsAnalyticsDailyGetEndpointHandler } from './saBaiAPIEndpointsAnalyticsDailyGetEndpoint'
+import { saBaiAPIEndpointsAnalyticsMedicationsGetEndpointHandler } from './saBaiAPIEndpointsAnalyticsMedicationsGetEndpoint'
 import { saBaiAPIEndpointsAuditLogsListGetEndpointHandler } from './saBaiAPIEndpointsAuditLogsListGetEndpoint'
 import { saBaiAPIEndpointsAuthAccountAuthenticatorPostEndpointHandler } from './saBaiAPIEndpointsAuthAccountAuthenticatorPostEndpoint'
 import { saBaiAPIEndpointsAuthAccountPasswordPostEndpointHandler } from './saBaiAPIEndpointsAuthAccountPasswordPostEndpoint'
@@ -68,6 +69,8 @@ import { saBaiAPIEndpointsFacesIdentifyPostEndpointHandler } from './saBaiAPIEnd
 import { saBaiAPIEndpointsFacesReindexGetEndpointHandler } from './saBaiAPIEndpointsFacesReindexGetEndpoint'
 import { saBaiAPIEndpointsFacesReindexPostEndpointHandler } from './saBaiAPIEndpointsFacesReindexPostEndpoint'
 import { saBaiAPIEndpointsFacesVerifyPostEndpointHandler } from './saBaiAPIEndpointsFacesVerifyPostEndpoint'
+import { saBaiAPIEndpointsFeedbackListGetEndpointHandler } from './saBaiAPIEndpointsFeedbackListGetEndpoint'
+import { saBaiAPIEndpointsFeedbackSavePutEndpointHandler } from './saBaiAPIEndpointsFeedbackSavePutEndpoint'
 import { saBaiAPIEndpointsFhirMetadataGetEndpointHandler } from './saBaiAPIEndpointsFhirMetadataGetEndpoint'
 import { saBaiAPIEndpointsFhirPatientsEverythingEndpointHandler } from './saBaiAPIEndpointsFhirPatientsEverythingEndpoint'
 import { saBaiAPIEndpointsFhirPatientsGetEndpointHandler } from './saBaiAPIEndpointsFhirPatientsGetEndpoint'
@@ -84,6 +87,7 @@ import { saBaiAPIEndpointsGlassesGetByVisitGetEndpointHandler } from './saBaiAPI
 import { saBaiAPIEndpointsGlassesGetEndpointHandler } from './saBaiAPIEndpointsGlassesGetEndpoint'
 import { saBaiAPIEndpointsGlassesUpdatePatchEndpointHandler } from './saBaiAPIEndpointsGlassesUpdatePatchEndpoint'
 import { saBaiAPIEndpointsHealthcheckGetEndpointHandler } from './saBaiAPIEndpointsHealthcheckGetEndpoint'
+import { saBaiAPIEndpointsLiveStreamGetEndpointHandler } from './saBaiAPIEndpointsLiveStreamGetEndpoint'
 import { saBaiAPIEndpointsMedicationBrandsCreatePostEndpointHandler } from './saBaiAPIEndpointsMedicationBrandsCreatePostEndpoint'
 import { saBaiAPIEndpointsMedicationBrandsDeleteDeleteEndpointHandler } from './saBaiAPIEndpointsMedicationBrandsDeleteDeleteEndpoint'
 import { saBaiAPIEndpointsMedicationBrandsListGetEndpointHandler } from './saBaiAPIEndpointsMedicationBrandsListGetEndpoint'
@@ -103,6 +107,8 @@ import { saBaiAPIEndpointsMedicationStockListGetEndpointHandler } from './saBaiA
 import { saBaiAPIEndpointsMedicationStockSplitsPostEndpointHandler } from './saBaiAPIEndpointsMedicationStockSplitsPostEndpoint'
 import { saBaiAPIEndpointsMedicationStockUpdatePatchEndpointHandler } from './saBaiAPIEndpointsMedicationStockUpdatePatchEndpoint'
 import { saBaiAPIEndpointsMedicationStockWithBrandGetEndpointHandler } from './saBaiAPIEndpointsMedicationStockWithBrandGetEndpoint'
+import { saBaiAPIEndpointsNotificationsListGetEndpointHandler } from './saBaiAPIEndpointsNotificationsListGetEndpoint'
+import { saBaiAPIEndpointsNotificationsReadPostEndpointHandler } from './saBaiAPIEndpointsNotificationsReadPostEndpoint'
 import { saBaiAPIEndpointsOrdersAllocationOptionsGetEndpointHandler } from './saBaiAPIEndpointsOrdersAllocationOptionsGetEndpoint'
 import { saBaiAPIEndpointsOrdersAllocationsPutEndpointHandler } from './saBaiAPIEndpointsOrdersAllocationsPutEndpoint'
 import { saBaiAPIEndpointsOrdersCreatePostEndpointHandler } from './saBaiAPIEndpointsOrdersCreatePostEndpoint'
@@ -191,7 +197,8 @@ import { saBaiAPIEndpointsVitalsGetEndpointHandler } from './saBaiAPIEndpointsVi
 import { saBaiAPIEndpointsVitalsListByPatientGetEndpointHandler } from './saBaiAPIEndpointsVitalsListByPatientGetEndpoint'
 import { saBaiAPIEndpointsVitalsUpdateByVisitPatchEndpointHandler } from './saBaiAPIEndpointsVitalsUpdateByVisitPatchEndpoint'
 import { saBaiAPIEndpointsVitalsUpdatePatchEndpointHandler } from './saBaiAPIEndpointsVitalsUpdatePatchEndpoint'
-import { saBaiAPIEndpointsAnalyticsDailyGetEndpointQueryFromSchema, saBaiAPIEndpointsAnalyticsDailyGetEndpointQueryToSchema, saBaiAPIEndpointsAnalyticsDailyGetEndpointQueryUtcOffsetMinutesSchema, saBaiAPIEndpointsAnalyticsDailyGetEndpointStatus200Schema } from '../zod/saBaiAPIEndpointsAnalyticsDailyGetEndpointSchema'
+import { saBaiAPIEndpointsAnalyticsDailyGetEndpointQueryAgeSchema, saBaiAPIEndpointsAnalyticsDailyGetEndpointQueryFromSchema, saBaiAPIEndpointsAnalyticsDailyGetEndpointQueryToSchema, saBaiAPIEndpointsAnalyticsDailyGetEndpointQueryUtcOffsetMinutesSchema, saBaiAPIEndpointsAnalyticsDailyGetEndpointStatus200Schema } from '../zod/saBaiAPIEndpointsAnalyticsDailyGetEndpointSchema'
+import { saBaiAPIEndpointsAnalyticsMedicationsGetEndpointQueryAgeSchema, saBaiAPIEndpointsAnalyticsMedicationsGetEndpointQueryFromSchema, saBaiAPIEndpointsAnalyticsMedicationsGetEndpointQueryToSchema, saBaiAPIEndpointsAnalyticsMedicationsGetEndpointQueryUtcOffsetMinutesSchema, saBaiAPIEndpointsAnalyticsMedicationsGetEndpointStatus200Schema } from '../zod/saBaiAPIEndpointsAnalyticsMedicationsGetEndpointSchema'
 import { saBaiAPIEndpointsAuditLogsListGetEndpointQueryActionSchema, saBaiAPIEndpointsAuditLogsListGetEndpointQueryBeforeSchema, saBaiAPIEndpointsAuditLogsListGetEndpointQueryEntityIdSchema, saBaiAPIEndpointsAuditLogsListGetEndpointQueryEntityTypeSchema, saBaiAPIEndpointsAuditLogsListGetEndpointQueryFromSchema, saBaiAPIEndpointsAuditLogsListGetEndpointQueryTakeSchema, saBaiAPIEndpointsAuditLogsListGetEndpointQueryToSchema, saBaiAPIEndpointsAuditLogsListGetEndpointQueryUserIdSchema, saBaiAPIEndpointsAuditLogsListGetEndpointStatus200Schema } from '../zod/saBaiAPIEndpointsAuditLogsListGetEndpointSchema'
 import { saBaiAPIEndpointsAuthAccountAuthenticatorPostEndpointStatus200Schema } from '../zod/saBaiAPIEndpointsAuthAccountAuthenticatorPostEndpointSchema'
 import { saBaiAPIEndpointsAuthAccountPasswordPostEndpointBodySchema, saBaiAPIEndpointsAuthAccountPasswordPostEndpointStatus204Schema } from '../zod/saBaiAPIEndpointsAuthAccountPasswordPostEndpointSchema'
@@ -256,6 +263,8 @@ import { saBaiAPIEndpointsFacesIdentifyPostEndpointBodySchema, saBaiAPIEndpoints
 import { saBaiAPIEndpointsFacesReindexGetEndpointStatus200Schema } from '../zod/saBaiAPIEndpointsFacesReindexGetEndpointSchema'
 import { saBaiAPIEndpointsFacesReindexPostEndpointStatus200Schema } from '../zod/saBaiAPIEndpointsFacesReindexPostEndpointSchema'
 import { saBaiAPIEndpointsFacesVerifyPostEndpointBodySchema, saBaiAPIEndpointsFacesVerifyPostEndpointStatus200Schema } from '../zod/saBaiAPIEndpointsFacesVerifyPostEndpointSchema'
+import { saBaiAPIEndpointsFeedbackListGetEndpointQueryFromSchema, saBaiAPIEndpointsFeedbackListGetEndpointQueryLimitSchema, saBaiAPIEndpointsFeedbackListGetEndpointStatus200Schema } from '../zod/saBaiAPIEndpointsFeedbackListGetEndpointSchema'
+import { saBaiAPIEndpointsFeedbackSavePutEndpointBodySchema, saBaiAPIEndpointsFeedbackSavePutEndpointPathIdSchema, saBaiAPIEndpointsFeedbackSavePutEndpointStatus204Schema } from '../zod/saBaiAPIEndpointsFeedbackSavePutEndpointSchema'
 import { saBaiAPIEndpointsFhirMetadataGetEndpointStatus204Schema } from '../zod/saBaiAPIEndpointsFhirMetadataGetEndpointSchema'
 import { saBaiAPIEndpointsFhirPatientsEverythingEndpointPathIdSchema, saBaiAPIEndpointsFhirPatientsEverythingEndpointStatus204Schema } from '../zod/saBaiAPIEndpointsFhirPatientsEverythingEndpointSchema'
 import { saBaiAPIEndpointsFhirPatientsGetEndpointPathIdSchema, saBaiAPIEndpointsFhirPatientsGetEndpointStatus204Schema } from '../zod/saBaiAPIEndpointsFhirPatientsGetEndpointSchema'
@@ -272,6 +281,7 @@ import { saBaiAPIEndpointsGlassesGetByVisitGetEndpointQueryVisitIdSchema, saBaiA
 import { saBaiAPIEndpointsGlassesGetEndpointPathIdSchema, saBaiAPIEndpointsGlassesGetEndpointStatus200Schema } from '../zod/saBaiAPIEndpointsGlassesGetEndpointSchema'
 import { saBaiAPIEndpointsGlassesUpdatePatchEndpointBodySchema, saBaiAPIEndpointsGlassesUpdatePatchEndpointPathIdSchema, saBaiAPIEndpointsGlassesUpdatePatchEndpointStatus200Schema } from '../zod/saBaiAPIEndpointsGlassesUpdatePatchEndpointSchema'
 import { saBaiAPIEndpointsHealthcheckGetEndpointStatus200Schema } from '../zod/saBaiAPIEndpointsHealthcheckGetEndpointSchema'
+import { saBaiAPIEndpointsLiveStreamGetEndpointStatus204Schema } from '../zod/saBaiAPIEndpointsLiveStreamGetEndpointSchema'
 import { saBaiAPIEndpointsMedicationBrandsCreatePostEndpointBodySchema, saBaiAPIEndpointsMedicationBrandsCreatePostEndpointStatus200Schema } from '../zod/saBaiAPIEndpointsMedicationBrandsCreatePostEndpointSchema'
 import { saBaiAPIEndpointsMedicationBrandsDeleteDeleteEndpointPathIdSchema, saBaiAPIEndpointsMedicationBrandsDeleteDeleteEndpointStatus204Schema } from '../zod/saBaiAPIEndpointsMedicationBrandsDeleteDeleteEndpointSchema'
 import { saBaiAPIEndpointsMedicationBrandsListGetEndpointStatus200Schema } from '../zod/saBaiAPIEndpointsMedicationBrandsListGetEndpointSchema'
@@ -291,6 +301,8 @@ import { saBaiAPIEndpointsMedicationStockListGetEndpointStatus200Schema } from '
 import { saBaiAPIEndpointsMedicationStockSplitsPostEndpointBodySchema, saBaiAPIEndpointsMedicationStockSplitsPostEndpointPathIdSchema, saBaiAPIEndpointsMedicationStockSplitsPostEndpointStatus200Schema } from '../zod/saBaiAPIEndpointsMedicationStockSplitsPostEndpointSchema'
 import { saBaiAPIEndpointsMedicationStockUpdatePatchEndpointBodySchema, saBaiAPIEndpointsMedicationStockUpdatePatchEndpointPathIdSchema, saBaiAPIEndpointsMedicationStockUpdatePatchEndpointStatus200Schema } from '../zod/saBaiAPIEndpointsMedicationStockUpdatePatchEndpointSchema'
 import { saBaiAPIEndpointsMedicationStockWithBrandGetEndpointStatus200Schema } from '../zod/saBaiAPIEndpointsMedicationStockWithBrandGetEndpointSchema'
+import { saBaiAPIEndpointsNotificationsListGetEndpointQueryBeforeSchema, saBaiAPIEndpointsNotificationsListGetEndpointQueryLimitSchema, saBaiAPIEndpointsNotificationsListGetEndpointStatus200Schema } from '../zod/saBaiAPIEndpointsNotificationsListGetEndpointSchema'
+import { saBaiAPIEndpointsNotificationsReadPostEndpointBodySchema, saBaiAPIEndpointsNotificationsReadPostEndpointStatus204Schema } from '../zod/saBaiAPIEndpointsNotificationsReadPostEndpointSchema'
 import { saBaiAPIEndpointsOrdersAllocationOptionsGetEndpointPathIdSchema, saBaiAPIEndpointsOrdersAllocationOptionsGetEndpointStatus200Schema } from '../zod/saBaiAPIEndpointsOrdersAllocationOptionsGetEndpointSchema'
 import { saBaiAPIEndpointsOrdersAllocationsPutEndpointBodySchema, saBaiAPIEndpointsOrdersAllocationsPutEndpointPathIdSchema, saBaiAPIEndpointsOrdersAllocationsPutEndpointStatus200Schema } from '../zod/saBaiAPIEndpointsOrdersAllocationsPutEndpointSchema'
 import { saBaiAPIEndpointsOrdersCreatePostEndpointBodySchema, saBaiAPIEndpointsOrdersCreatePostEndpointStatus200Schema } from '../zod/saBaiAPIEndpointsOrdersCreatePostEndpointSchema'
@@ -391,11 +403,21 @@ export function getServer() {
 
   server.registerTool("SaBaiAPIEndpointsAnalyticsDailyGetEndpoint", {
     title: "Per-day clinic activity",
-    description: "How many patients were registered, checked in, and handled at each station (vitals, vision, dental, consult, pharmacy, referrals) on each day, plus diagnoses by category. Counts only, no patient data. Days start and end at `utcOffsetMinutes` east of UTC.",
+    description: "How many patients were registered, checked in, and handled at each station (vitals, vision, dental, consult, pharmacy, referrals) on each day, plus diagnoses by category. Counts only, no patient data. Days start and end at `utcOffsetMinutes` east of UTC. `age` narrows every count to patients under 18 or aged 18 and over on the day of the record.",
     outputSchema: z.object({ data: saBaiAPIEndpointsAnalyticsDailyGetEndpointStatus200Schema }),
-    inputSchema: z.object({ query: z.object({ "from": saBaiAPIEndpointsAnalyticsDailyGetEndpointQueryFromSchema, "to": saBaiAPIEndpointsAnalyticsDailyGetEndpointQueryToSchema, "utcOffsetMinutes": saBaiAPIEndpointsAnalyticsDailyGetEndpointQueryUtcOffsetMinutesSchema }) }),
+    inputSchema: z.object({ query: z.object({ "from": saBaiAPIEndpointsAnalyticsDailyGetEndpointQueryFromSchema, "to": saBaiAPIEndpointsAnalyticsDailyGetEndpointQueryToSchema, "utcOffsetMinutes": saBaiAPIEndpointsAnalyticsDailyGetEndpointQueryUtcOffsetMinutesSchema, "age": saBaiAPIEndpointsAnalyticsDailyGetEndpointQueryAgeSchema }) }),
   }, async ({ query }, ctx) => {
     return saBaiAPIEndpointsAnalyticsDailyGetEndpointHandler({ query }, ctx)
+  })
+
+
+  server.registerTool("SaBaiAPIEndpointsAnalyticsMedicationsGetEndpoint", {
+    title: "Orders and units dispensed per active ingredient",
+    description: "For every active ingredient: orders placed, cancelled and dispensed in the range, units handed out (in total, per day and per brand), how many patients received it, and what can be ordered now against its low-stock level. Counts only, no patient data. Days start and end at `utcOffsetMinutes` east of UTC. `age` narrows the orders to patients under 18 or aged 18 and over when the order was placed.",
+    outputSchema: z.object({ data: saBaiAPIEndpointsAnalyticsMedicationsGetEndpointStatus200Schema }),
+    inputSchema: z.object({ query: z.object({ "from": saBaiAPIEndpointsAnalyticsMedicationsGetEndpointQueryFromSchema, "to": saBaiAPIEndpointsAnalyticsMedicationsGetEndpointQueryToSchema, "utcOffsetMinutes": saBaiAPIEndpointsAnalyticsMedicationsGetEndpointQueryUtcOffsetMinutesSchema, "age": saBaiAPIEndpointsAnalyticsMedicationsGetEndpointQueryAgeSchema }) }),
+  }, async ({ query }, ctx) => {
+    return saBaiAPIEndpointsAnalyticsMedicationsGetEndpointHandler({ query }, ctx)
   })
 
 
@@ -920,6 +942,26 @@ export function getServer() {
   })
 
 
+  server.registerTool("SaBaiAPIEndpointsFeedbackListGetEndpoint", {
+    title: "Ratings staff gave the app",
+    description: "A summary per action (how many ratings, the average, how many of each) and the newest ratings with their comments.",
+    outputSchema: z.object({ data: saBaiAPIEndpointsFeedbackListGetEndpointStatus200Schema }),
+    inputSchema: z.object({ query: z.object({ "from": saBaiAPIEndpointsFeedbackListGetEndpointQueryFromSchema, "limit": saBaiAPIEndpointsFeedbackListGetEndpointQueryLimitSchema }) }),
+  }, async ({ query }, ctx) => {
+    return saBaiAPIEndpointsFeedbackListGetEndpointHandler({ query }, ctx)
+  })
+
+
+  server.registerTool("SaBaiAPIEndpointsFeedbackSavePutEndpoint", {
+    title: "Rate something just done in the app",
+    description: "Stores a 1 to 5 rating of an action (saving vitals, dispensing an order…) with an optional comment. The id is chosen by the device: sending it again updates the same rating, which is how a comment is added after the rating. Only the person who gave a rating can change it.",
+    outputSchema: z.object({ data: saBaiAPIEndpointsFeedbackSavePutEndpointStatus204Schema }),
+    inputSchema: z.object({ path: z.object({ "id": saBaiAPIEndpointsFeedbackSavePutEndpointPathIdSchema }), body: saBaiAPIEndpointsFeedbackSavePutEndpointBodySchema }),
+  }, async ({ path, body }, ctx) => {
+    return saBaiAPIEndpointsFeedbackSavePutEndpointHandler({ path, body }, ctx)
+  })
+
+
   server.registerTool("SaBaiAPIEndpointsFhirPatientsSearchEndpoint", {
     title: "Search Patient resources in HL7 FHIR R4 format",
     description: "Make a GET request to /fhir/r4/Patient",
@@ -1075,6 +1117,15 @@ export function getServer() {
     outputSchema: z.object({ data: saBaiAPIEndpointsHealthcheckGetEndpointStatus200Schema }),
   }, async (ctx) => {
     return saBaiAPIEndpointsHealthcheckGetEndpointHandler(ctx)
+  })
+
+
+  server.registerTool("SaBaiAPIEndpointsLiveStreamGetEndpoint", {
+    title: "Server-sent events: what changed, and clinic broadcasts, while connected",
+    description: "A `change` event (`{ \"areas\": [...] }`) each time a request saves data, naming the areas of data it touched (for example `orders`, `medication`, `patients`) and nothing else, so a client can reload the lists it is showing. A `broadcast` event per broadcast published, as on `/broadcasts/stream`. One connection carries both. Events sent while a client was disconnected are not replayed: reload on reconnect.",
+    outputSchema: z.object({ data: saBaiAPIEndpointsLiveStreamGetEndpointStatus204Schema }),
+  }, async (ctx) => {
+    return saBaiAPIEndpointsLiveStreamGetEndpointHandler(ctx)
   })
 
 
@@ -1259,6 +1310,26 @@ export function getServer() {
     inputSchema: z.object({ path: z.object({ "id": saBaiAPIEndpointsMedicationStockSplitsPostEndpointPathIdSchema }), body: saBaiAPIEndpointsMedicationStockSplitsPostEndpointBodySchema }),
   }, async ({ path, body }, ctx) => {
     return saBaiAPIEndpointsMedicationStockSplitsPostEndpointHandler({ path, body }, ctx)
+  })
+
+
+  server.registerTool("SaBaiAPIEndpointsNotificationsListGetEndpoint", {
+    title: "List your notifications, newest first",
+    description: "Make a GET request to /notifications",
+    outputSchema: z.object({ data: saBaiAPIEndpointsNotificationsListGetEndpointStatus200Schema }),
+    inputSchema: z.object({ query: z.object({ "limit": saBaiAPIEndpointsNotificationsListGetEndpointQueryLimitSchema, "before": saBaiAPIEndpointsNotificationsListGetEndpointQueryBeforeSchema }) }),
+  }, async ({ query }, ctx) => {
+    return saBaiAPIEndpointsNotificationsListGetEndpointHandler({ query }, ctx)
+  })
+
+
+  server.registerTool("SaBaiAPIEndpointsNotificationsReadPostEndpoint", {
+    title: "Mark your notifications read",
+    description: "Make a POST request to /notifications/read",
+    outputSchema: z.object({ data: saBaiAPIEndpointsNotificationsReadPostEndpointStatus204Schema }),
+    inputSchema: z.object({ body: saBaiAPIEndpointsNotificationsReadPostEndpointBodySchema }),
+  }, async ({ body }, ctx) => {
+    return saBaiAPIEndpointsNotificationsReadPostEndpointHandler({ body }, ctx)
   })
 
 

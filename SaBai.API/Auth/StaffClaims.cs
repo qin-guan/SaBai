@@ -58,6 +58,7 @@ public static class StaffRoles
     public static readonly string[] DisclosureRead = [Admin, Member, Doctor, Auditor];
     public static readonly string[] DisclosureWrite = [Admin, Member, Doctor];
     public static readonly string[] AnalyticsRead = [Admin, Member, Doctor, Auditor];
+    public static readonly string[] FeedbackRead = [Admin, Auditor];
     public static readonly string[] FhirSearch = [Admin, Member, Doctor, Nurse, Registration];
 
     public static bool IsKnown(string role) => All.Contains(role, StringComparer.Ordinal);

@@ -103,13 +103,14 @@ describe("dental form mapping", () => {
 
 describe("brushing frequency", () => {
   it("offers only the per-day options", () => {
-    expect(BRUSHING_FREQUENCY.map((o) => o.value)).toEqual(["MoreThanTwiceADay", "OnceADay", "LessThanOnceADay", "Never"]);
-    expect(BRUSHING_FREQUENCY.map((o) => o.label)).toEqual(["More than twice a day", "Once a day", "Less than once a day", "Never"]);
+    expect(BRUSHING_FREQUENCY.map((o) => o.value)).toEqual(["MoreThanTwiceADay", "TwiceADay", "OnceADay", "LessThanOnceADay", "Never"]);
+    expect(BRUSHING_FREQUENCY.map((o) => o.label)).toEqual(["More than twice a day", "Twice a day", "Once a day", "Less than once a day", "Never"]);
   });
 
   it.each([
     ["ThreeOrMore", "MoreThanTwiceADay"],
-    ["Twice", "OnceADay"],
+    ["Twice", "TwiceADay"],
+    ["TwiceADay", "TwiceADay"],
     ["Once", "OnceADay"],
     ["Occasionally", "LessThanOnceADay"],
     ["Never", "Never"],

@@ -61,6 +61,8 @@ builder
     .RemoveAllLoggers();
 builder.Services.AddScoped<PushNotifier>();
 builder.Services.AddSingleton<BroadcastHub>();
+// Tells open clients which areas of data changed, so their screens reload by themselves.
+builder.Services.AddSingleton<SaBai.API.Live.ChangeHub>();
 
 builder.Services.AddSingleton(sp => RustFsS3.Read(sp.GetRequiredService<IConfiguration>()));
 builder.Services.AddSingleton<Amazon.S3.IAmazonS3>(sp =>
@@ -152,6 +154,7 @@ builder.Services.AddHttpContextAccessor();
 builder.Services.TryAddSingleton(TimeProvider.System);
 builder.Services.AddScoped<AuditTrail>();
 var auditInterceptor = new AuditInterceptor(new HttpContextAccessor(), TimeProvider.System);
+var changeNoticeInterceptor = new SaBai.API.Live.ChangeNoticeInterceptor(new HttpContextAccessor());
 
 // Temporary backwards compatibility: every change is also written to the legacy Supabase
 // database (see SaBai.API/Sync). Off unless UpstreamSync:Enabled and a connection string are set.
@@ -167,7 +170,8 @@ builder.Services.AddHostedService<SaBai.API.Sync.UpstreamSyncWorker>();
 var syncInterceptor = new SaBai.API.Sync.SyncOutboxInterceptor(syncSignal, TimeProvider.System, upstreamSync.IsActive);
 builder.AddNpgsqlDbContext<AppDbContext>(
     connectionName: "sabai",
-    configureDbContextOptions: options => options.AddInterceptors(auditInterceptor, syncInterceptor)
+    configureDbContextOptions: options =>
+        options.AddInterceptors(auditInterceptor, syncInterceptor, changeNoticeInterceptor)
 );
 builder.AddQdrantClient("qdrant");
 builder.AddFaceRecognition();
@@ -235,6 +239,7 @@ else
 app.UseCors(webCorsPolicy);
 app.UseAuthentication();
 app.UseAuthorization();
+app.UseMiddleware<SaBai.API.Live.ChangeNoticeMiddleware>();
 app.UseMiddleware<PhiAccessAuditMiddleware>();
 app.UseMiddleware<ClientIdRetryMiddleware>();
 app.UseFastEndpoints(config =>

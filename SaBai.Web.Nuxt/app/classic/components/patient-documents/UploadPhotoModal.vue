@@ -32,7 +32,7 @@ const description = ref(props.defaultDescription)
 const upload = useUploadPatientFiles(props.patientId)
 const isUploading = upload.isPending
 
-const pickFile = async (files: FileList) => {
+const pickFile = async (files: File[]) => {
   const file = files[0]
   if (!file) return
   const error = getImageFileError(file.size, file.type)

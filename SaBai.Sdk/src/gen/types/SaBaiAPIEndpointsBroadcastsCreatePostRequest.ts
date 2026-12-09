@@ -13,9 +13,10 @@ export type SaBaiAPIEndpointsBroadcastsCreatePostRequest = {
    */
   title: string;
   /**
-   * @minLength 1
-   * @type string
+   * @minLength 0
+   * @maxLength 5000
+   * @type string | undefined
    */
-  body: string;
+  body?: string | null;
   severity?: SaBaiAPIDomainBroadcastSeverityKey;
 };

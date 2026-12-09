@@ -22,7 +22,7 @@ If no patients exist, a "No patients found. Add patients to record consults." me
 
 Clicking 'Start Consult' navigates to the patient's consult page. Before a consult can be recorded, a visit must be selected:
 
-- **Choose visit**: A dropdown listing the patient's visits by date. If the patient has only one visit, it is selected automatically. If the patient has no visits, a message is shown prompting the user to create a visit first.
+- **Choose visit**: A dropdown listing the patient's visits by date. The most recent visit is selected automatically. If the patient has no visits, a message is shown prompting the user to create a visit first.
 
 Once a visit is chosen, the page splits into two halves: a read-only reference panel on the left, and the consult form on the right.
 

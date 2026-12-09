@@ -272,6 +272,11 @@ describe('consult amend', () => {
       { id: 'dx-new', details: 'asthma', category: 'Other' as never },
     ],
   }
+  const amendWithReferral: UpdateConsultVars = {
+    ...amend,
+    referralSummary: '  ECG needed ',
+    referralNotes: ' Fasting ',
+  }
   const saved = {
     id: 'c-1',
     visitId: 'visit-1',
@@ -289,7 +294,7 @@ describe('consult amend', () => {
     isEditLocked: false,
   }
 
-  it('PATCHes the text fields and diagnoses, sending cleared fields as empty strings and no referral fields', async () => {
+  it('PATCHes the text fields and diagnoses, sending cleared fields as empty strings and no referral fields when none were set', async () => {
     const request = vi.fn((opts: unknown) => ({ unwrap: async () => opts }))
     vi.resetModules()
     vi.doMock('@sabai/sdk/clients', async importOriginal => ({
@@ -318,7 +323,27 @@ describe('consult amend', () => {
     expect(opts.body).not.toHaveProperty('referralNotes')
   })
 
-  it('edits the consult in the visit list and its own query, once, without touching the referral or the old cache objects', () => {
+  it('PATCHes referral summary and notes when the amend includes them', async () => {
+    const request = vi.fn((opts: unknown) => ({ unwrap: async () => opts }))
+    vi.resetModules()
+    vi.doMock('@sabai/sdk/clients', async importOriginal => ({
+      ...(await importOriginal<object>()),
+      saBaiAPIEndpointsConsultsUpdatePatchEndpoint: (opts: unknown) => request(opts),
+    }))
+    const { updateConsult: fresh } = await import('~/offline/mutations/visitRecords')
+    await fresh.send(amendWithReferral, { queryClient: newQueryClient(), headers: {}, replay: false })
+    vi.doUnmock('@sabai/sdk/clients')
+    vi.resetModules()
+
+    const opts = request.mock.calls[0]![0] as { path: unknown, body: Record<string, unknown> }
+    expect(opts.body).toMatchObject({
+      referralSummary: '  ECG needed ',
+      referralNotes: ' Fasting ',
+    })
+    expect(opts.body).not.toHaveProperty('referredFor')
+  })
+
+  it('edits the consult in the visit list and its own query, once, without touching the referral type or the old cache objects', () => {
     const queryClient = newQueryClient()
     const other = { ...saved, id: 'c-0' }
     const list = [saved, other]
@@ -329,12 +354,38 @@ describe('consult amend', () => {
     updateConsult.optimistic!(amend, queryClient)
 
     const after = queryClient.getQueryData<typeof saved[]>(queryKeys.consults('visit-1'))!
-    expect(after[0]).toMatchObject({ consultation: 'cough, better', pastMedicalHistory: '', remarks: '', referredFor: 'Acute', doctorNickname: 'A', isEditLocked: false })
+    expect(after[0]).toMatchObject({ consultation: 'cough, better', pastMedicalHistory: '', remarks: '', referredFor: 'Acute', referralSummary: 'Chest pain', doctorNickname: 'A', isEditLocked: false })
     expect(after[0]!.diagnoses.map(d => d.id)).toEqual(['dx-1', 'dx-new'])
     expect(after[1]).toBe(other)
     expect(queryClient.getQueryData(queryKeys.consult('c-1'))).toMatchObject({ treatmentPlan: 'rest', diagnoses: [expect.objectContaining({ id: 'dx-1', consultId: 'c-1' }), expect.objectContaining({ id: 'dx-new' })] })
     expect(saved.consultation).toBe('cough')
     expect(list[0]).toBe(saved)
+  })
+
+  it('updates referral summary and notes on the consult and its cached referral copies', () => {
+    const queryClient = newQueryClient()
+    queryClient.setQueryData(queryKeys.consults('visit-1'), [saved])
+    queryClient.setQueryData(queryKeys.consult('c-1'), saved)
+    queryClient.setQueryData(queryKeys.referralsByConsult('c-1'), [
+      { id: 'r-1', consultId: 'c-1', referralSummary: 'Chest pain', referralNotes: 'old' },
+    ])
+    queryClient.setQueryData(queryKeys.referrals(), [
+      { id: 'r-1', consultId: 'c-1', referralSummary: 'Chest pain', referralNotes: 'old' },
+      { id: 'r-other', consultId: 'c-9', referralSummary: 'Keep', referralNotes: 'Keep' },
+    ])
+
+    updateConsult.optimistic!(amendWithReferral, queryClient)
+
+    expect(queryClient.getQueryData<typeof saved>(queryKeys.consult('c-1'))).toMatchObject({
+      referralSummary: 'ECG needed',
+      referralNotes: 'Fasting',
+      referredFor: 'Acute',
+    })
+    expect(queryClient.getQueryData<Array<{ id: string, referralNotes: string | null }>>(queryKeys.referralsByConsult('c-1'))![0])
+      .toMatchObject({ referralSummary: 'ECG needed', referralNotes: 'Fasting' })
+    const referrals = queryClient.getQueryData<Array<{ id: string, referralNotes?: string | null }>>(queryKeys.referrals())!
+    expect(referrals[0]).toMatchObject({ id: 'r-1', referralNotes: 'Fasting' })
+    expect(referrals[1]).toMatchObject({ id: 'r-other', referralNotes: 'Keep' })
   })
 
   it('leaves the caches absent when they are not loaded, and other consults alone', () => {

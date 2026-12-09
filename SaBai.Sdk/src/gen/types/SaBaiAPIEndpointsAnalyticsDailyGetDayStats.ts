@@ -23,12 +23,6 @@ export type SaBaiAPIEndpointsAnalyticsDailyGetDayStats = {
    * Format: `int32`
    * @type integer
    */
-  visits: number;
-  /**
-   * @description
-   * Format: `int32`
-   * @type integer
-   */
   patientsSeen: number;
   /**
    * @description

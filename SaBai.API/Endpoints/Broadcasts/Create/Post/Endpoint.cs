@@ -19,7 +19,7 @@ public sealed class Endpoint(AppDbContext db) : Endpoint<Request, Response>
         var broadcast = new Broadcast
         {
             Title = req.Title.Trim(),
-            Body = req.Body.Trim(),
+            Body = req.Body?.Trim() ?? "",
             Severity = req.Severity,
             CreatedBy = User.Email(),
             CreatedAt = DateTimeOffset.UtcNow,

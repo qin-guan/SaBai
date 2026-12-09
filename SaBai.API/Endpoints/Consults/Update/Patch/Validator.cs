@@ -8,5 +8,6 @@ public sealed class Validator : Validator<Request>
     public Validator()
     {
         RuleFor(x => x.ReferralSummary).MaximumLength(255);
+        RuleFor(x => x.ReferralNotes).MaximumLength(2000);
     }
 }

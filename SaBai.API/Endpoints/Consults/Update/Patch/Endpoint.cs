@@ -62,7 +62,15 @@ public sealed class Endpoint(AppDbContext db) : Endpoint<Request, Response>
 
         if (req.ReferralNotes is not null)
         {
-            consult.ReferralNotes = req.ReferralNotes;
+            // Blank clears the notes; trim so the consult and its referrals stay aligned.
+            consult.ReferralNotes = string.IsNullOrWhiteSpace(req.ReferralNotes)
+                ? null
+                : req.ReferralNotes.Trim();
+            // The previous-consults card and referral pages read the referral's own copy.
+            foreach (var referral in consult.Referrals)
+            {
+                referral.ReferralNotes = consult.ReferralNotes;
+            }
         }
 
         if (req.Remarks is not null)

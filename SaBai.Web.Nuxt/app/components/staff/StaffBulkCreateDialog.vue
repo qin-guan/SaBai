@@ -72,7 +72,6 @@ function toggleDefaultRole(role: string, on: boolean) {
 async function readFile(event: Event) {
   const input = event.target as HTMLInputElement
   const file = input.files?.[0]
-  input.value = ''
   if (!file)
     return
   try {
@@ -80,6 +79,10 @@ async function readFile(event: Event) {
   }
   catch {
     toast.error('Couldn\'t read that file.')
+  }
+  finally {
+    // Only now: Safari may drop the picked file once the input is cleared.
+    input.value = ''
   }
 }
 

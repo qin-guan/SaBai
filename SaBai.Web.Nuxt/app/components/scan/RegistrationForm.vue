@@ -2,7 +2,7 @@
 import { PhCircleNotch, PhMagnifyingGlass, PhUserPlus } from '@phosphor-icons/vue'
 import { useQueryClient } from '@tanstack/vue-query'
 import { toast } from 'vue-sonner'
-import { newRegisterPatientVars, pendingDisplayId, registerPatient } from '~/offline/mutations/patients'
+import { newRegisterPatientVars, registerPatient } from '~/offline/mutations/patients'
 import { createChildVitals, createPuberty } from '~/offline/mutations/visitRecords'
 import {
   blankChildVitals,
@@ -75,16 +75,6 @@ const { remember } = useRecentPatients()
 const consentTypes = Object.keys(CONSENT_LABELS) as ConsentType[]
 const consentPatientId = ref<string | null>(null)
 const recordConsent = useRecordConsent(consentPatientId)
-const lastCreated = ref<{ id: string, name: string, displayId: string, visitId: string, pendingCardNumber: boolean } | null>(null)
-const blankJourney: Journey = {
-  vitals: false,
-  vision: false,
-  consult: false,
-  dental: false,
-  dentalReferred: false,
-  pharmacyOrders: 0,
-  pharmacyPending: 0,
-}
 
 async function submit() {
   if (isSaving.value)
@@ -202,22 +192,18 @@ async function submit() {
       }
       catch (error) {
         console.error('Error saving patient photo/face:', error)
-        toast.error('Patient created, but the photo wasn\'t saved. Add it again from the patient page.')
+        // With the reason: "the photo wasn't saved" alone leaves nothing to act on or report.
+        toast.error('Patient created, but the photo or face wasn\'t saved. Add it again from the patient page.', { description: describeLoadError(error, '') || undefined })
       }
     }
 
-    notifySaved(outcome, 'Patient created.')
-    lastCreated.value = {
-      id: vars.id,
-      name: vars.name.trim(),
-      displayId: outcome.queued ? pendingDisplayId(village.code) : outcome.result.displayId,
-      visitId: vars.visitId,
-      pendingCardNumber: outcome.queued,
-    }
+    notifySaved(outcome, 'Patient created.', 'patient.register')
     image.value = null
     form.value = blankRegistration()
     draft.clear(form.value)
     errors.value = {}
+    // Straight to the new patient's record: the visit is open, so the stations are one click away.
+    await navigateTo(paths.patientDetail(vars.id))
   }
   finally {
     isSubmitting.value = false
@@ -236,39 +222,6 @@ useKeyShortcut('Escape', () => emit('match'), { enabled: () => !isSaving.value }
         <PhMagnifyingGlass aria-hidden="true" /> Match instead <ShortcutHint class="hidden kb:inline-flex" keys="M" />
       </Button>
     </template>
-    <div
-      v-if="lastCreated"
-      role="status"
-      class="mb-3 flex flex-col gap-1.5 border border-success/40 bg-success-subtle px-3 py-2 text-xs touch:text-sm"
-    >
-      <div class="flex flex-wrap items-center justify-between gap-2">
-        <p>
-          Registered
-          <NuxtLink
-            :to="paths.patientDetail(lastCreated.id)"
-            class="font-semibold text-primary underline-offset-2 hover:underline"
-            :title="`Open ${lastCreated.name}'s record`"
-          >
-            {{ lastCreated.name }} ({{ lastCreated.displayId }})
-          </NuxtLink>
-          and opened a visit.<template v-if="lastCreated.pendingCardNumber">
-            The card number appears once the registration is sent.
-          </template>
-        </p>
-        <NuxtLink
-          :to="paths.patientDetail(lastCreated.id)"
-          class="font-semibold text-primary hover:underline"
-        >
-          Open record →
-        </NuxtLink>
-      </div>
-      <JourneyTracker
-        :journey="blankJourney"
-        :patient-id="lastCreated.id"
-        :visit-id="lastCreated.visitId"
-        size="compact"
-      />
-    </div>
     <DraftNotice :restored-at="draft.restoredAt.value" @discard="form = draft.discard()" />
     <form ref="formEl" novalidate @submit.prevent="submit"
     @keydown.enter="enterMovesToNextField">

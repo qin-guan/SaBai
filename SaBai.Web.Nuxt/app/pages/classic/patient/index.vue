@@ -19,7 +19,9 @@ import { formatPatientNameWithId } from '~/classic/lib/utils/patient'
 definePageMeta({ layout: 'classic' })
 
 // 1. Fetch data
-const { data, isLoading, isError } = useQuery(
+// The layout's query (PatientsContext) keeps this list up to date; a failed
+// background refresh keeps the rows already shown.
+const { data, isLoading, isLoadingError: isError } = useQuery(
   saBaiAPIEndpointsPatientsListGetEndpointQueryOptions({}, apiConfig),
 )
 const patients = computed(() => data.value?.patients ?? [])

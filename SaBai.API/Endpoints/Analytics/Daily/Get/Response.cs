@@ -5,8 +5,10 @@ namespace SaBai.API.Endpoints.Analytics.Daily.Get;
 /// <summary>Counts for one day. Every day in the range is present, with zeros when nothing happened.</summary>
 /// <param name="Date">The local day, as set by <c>utcOffsetMinutes</c>.</param>
 /// <param name="Registrations">New patients registered.</param>
-/// <param name="Visits">Check-ins: visits started.</param>
-/// <param name="PatientsSeen">Distinct patients with a visit that day.</param>
+/// <param name="PatientsSeen">
+/// Patients checked in that day: distinct patients with a visit dated that day, so a patient
+/// checked in twice on one day counts once.
+/// </param>
 /// <param name="Vitals">Vitals station records first saved.</param>
 /// <param name="Eyesight">Vision station records first saved.</param>
 /// <param name="Dental">Dental station records first saved.</param>
@@ -20,7 +22,6 @@ namespace SaBai.API.Endpoints.Analytics.Daily.Get;
 public sealed record DayStats(
     DateOnly Date,
     int Registrations,
-    int Visits,
     int PatientsSeen,
     int Vitals,
     int Eyesight,
@@ -39,6 +40,7 @@ public sealed record DayStats(
 /// <param name="ByDay">One count per entry of <c>days</c>, in the same order.</param>
 public sealed record DiagnosisCategoryStats(DiagnosisCategory? Category, int Total, List<int> ByDay);
 
+/// <param name="Age">The age group counted.</param>
 /// <param name="Days">One entry per day from <c>from</c> to <c>to</c>, oldest first.</param>
 /// <param name="Totals">
 /// Sums over the range. <c>patientsSeen</c> counts each patient once however many days they came,
@@ -49,6 +51,7 @@ public sealed record Response(
     DateOnly From,
     DateOnly To,
     int UtcOffsetMinutes,
+    AgeGroup Age,
     List<DayStats> Days,
     DayStats Totals,
     List<DiagnosisCategoryStats> DiagnosisCategories

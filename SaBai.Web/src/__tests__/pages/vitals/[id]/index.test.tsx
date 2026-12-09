@@ -5,6 +5,7 @@ import userEvent from "@testing-library/user-event";
 import { assertLoadingSpinner } from "@/__tests__/utils/helper-functions";
 import { useRouter } from "next/router";
 import { renderWithQueryClient } from "@/__tests__/utils/renderWithQueryClient";
+import { formatVisitDate } from "@/lib/utils/visit";
 
 vi.mock("next/router", () => ({
   useRouter: vi.fn(),
@@ -138,6 +139,29 @@ describe("VitalsForm", () => {
       }),
     ).toBeInTheDocument();
     expect(screen.getByRole("img", { name: "John Doe" })).toBeInTheDocument();
+  });
+
+  test("opens on the most recent visit when the patient has several", async () => {
+    mocks.visits.data = {
+      visits: [
+        { id: 9, date: new Date("2023-01-10T09:00:00"), patientId: 1 },
+        { id: 11, date: new Date("2025-02-20T14:45:00"), patientId: 1 },
+        ...MOCK_VISITS,
+      ],
+    };
+    renderPage();
+
+    expect(
+      await screen.findByText(
+        formatVisitDate(new Date("2025-02-20T14:45:00")),
+        {
+          selector: "span",
+        },
+      ),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Save Records" }),
+    ).toBeInTheDocument();
   });
 
   test("renders loading spinner while vitals data is loading", async () => {
@@ -304,6 +328,7 @@ describe("VitalsForm", () => {
     ["130", "80"],
     ["120", "85"],
     ["135", "75"],
+    ["150", "80"],
   ])("shows Pre-HTN warning symbol", async (systolic, diastolic) => {
     renderPage();
     await typeBloodPressure(systolic, diastolic);
@@ -312,8 +337,8 @@ describe("VitalsForm", () => {
   });
 
   test.each([
+    ["160", "80"],
     ["140", "90"],
-    ["150", "80"],
     ["135", "100"],
   ])("shows HTN warning symbol", async (systolic, diastolic) => {
     renderPage();

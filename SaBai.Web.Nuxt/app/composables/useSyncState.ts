@@ -1,5 +1,6 @@
 import type { OutboxItem } from '~/offline/outbox'
 import { getPrefetchState, subscribePrefetch, type PrefetchState } from '~/offline/prefetch'
+import { describeSyncWarning, STALLED_AFTER_MS } from '~/offline/syncWarning'
 import {
   clearOfflineData,
   discardOutboxItem,
@@ -27,7 +28,34 @@ const replaying = ref(false)
 const isOffline = ref(false)
 const lastSyncedAt = ref<Date | null>(null)
 const prefetch = shallowRef<PrefetchState>(getPrefetchState())
+/** Online, yet the user's waiting writes have not gone out for {@link STALLED_AFTER_MS}. */
+const stalled = ref(false)
+let stalledTimer: ReturnType<typeof setTimeout> | undefined
 let bound = false
+
+let lastSendable = 0
+
+/**
+ * Writes that could go out now (not held behind a failed one) but have not.
+ * Each write that does go out restarts the clock, so a long but moving queue
+ * is not called stuck.
+ */
+function refreshStalled() {
+  const sendable = isOffline.value ? 0 : getOfflineRuntime().outbox.sendableCount()
+  const progressed = sendable < lastSendable
+  lastSendable = sendable
+  if (sendable === 0 || progressed) {
+    clearTimeout(stalledTimer)
+    stalledTimer = undefined
+    stalled.value = false
+  }
+  if (sendable > 0 && stalledTimer === undefined && !stalled.value) {
+    stalledTimer = setTimeout(() => {
+      stalledTimer = undefined
+      stalled.value = true
+    }, STALLED_AFTER_MS)
+  }
+}
 
 function isOwnItem(item: OutboxItem): boolean {
   void userId.value // reactive dependency
@@ -50,17 +78,20 @@ function bind() {
     items.value = outbox.getItems()
     replaying.value = outbox.isReplaying()
     refreshLastSynced()
+    refreshStalled()
   }
   syncOutbox()
   outbox.subscribe(syncOutbox)
   userId.value = getOfflineUser()?.id
   subscribeOfflineUser((user) => {
     userId.value = user?.id
+    refreshStalled()
   })
   isOffline.value = connectivity.getState().offline
   connectivity.subscribe((state) => {
     isOffline.value = state.offline
     refreshLastSynced()
+    refreshStalled()
   })
   subscribePrefetch((state) => {
     prefetch.value = state
@@ -76,6 +107,15 @@ export function useSyncState() {
   const ownItems = computed(() => items.value.filter(isOwnItem))
   const parkedItems = computed(() => items.value.filter(item => !isOwnItem(item)))
   const pendingCount = computed(() => ownItems.value.filter(item => item.status === 'queued').length)
+  /** The user's writes the server refused or that conflict: they are not on the server. */
+  const failedCount = computed(() => ownItems.value.filter(item => item.status !== 'queued').length)
+  /** What to warn the user about right now, or null (see `offline/syncWarning.ts`). */
+  const warning = computed(() => describeSyncWarning({
+    offline: isOffline.value,
+    pending: pendingCount.value,
+    failed: failedCount.value,
+    stalled: stalled.value,
+  }))
   const attentionCount = computed(() =>
     ownItems.value.filter(item => item.status !== 'queued').length + parkedItems.value.length)
 
@@ -95,6 +135,8 @@ export function useSyncState() {
     pendingCount,
     /** The user's conflict + rejected writes, plus other users' parked writes: someone has to act. */
     attentionCount,
+    failedCount,
+    warning,
     replaying: readonly(replaying),
     /** When the server was last reached with none of the user's writes left to send. */
     lastSyncedAt: readonly(lastSyncedAt),

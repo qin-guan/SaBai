@@ -629,11 +629,17 @@ export interface UpdateConsultVars {
   consultation: string
   treatmentPlan: string
   remarks: string
+  /**
+   * Set when the consult was already referred: the amend can change the summary and notes
+   * (type and bus run stay as they were). Omit when there is no referral.
+   */
+  referralSummary?: string
+  referralNotes?: string
   /** The consult's complete diagnoses after the edit: existing ids kept, new ones with a client `uuidv7()`. */
   diagnoses: ConsultDiagnosisVars[]
 }
 
-/** `old` with the amended fields applied; the referral, doctor, date and lock flag stay as they were. */
+/** `old` with the amended fields applied; referral type, doctor, date and lock flag stay as they were. */
 function amendedConsult<T extends VisitConsult>(old: T, vars: UpdateConsultVars): T {
   return {
     ...old,
@@ -641,8 +647,37 @@ function amendedConsult<T extends VisitConsult>(old: T, vars: UpdateConsultVars)
     consultation: vars.consultation,
     treatmentPlan: vars.treatmentPlan,
     remarks: vars.remarks,
+    ...(vars.referralSummary !== undefined
+      ? { referralSummary: vars.referralSummary.trim() || null }
+      : {}),
+    ...(vars.referralNotes !== undefined
+      ? { referralNotes: vars.referralNotes.trim() || null }
+      : {}),
     diagnoses: vars.diagnoses.map(d => ({ id: d.id, consultId: vars.id, details: d.details, category: d.category })),
   }
+}
+
+/** Keeps the referral rows shown under Previous consults in step with an amend of the notes/summary. */
+function patchConsultReferralCopies(
+  queryClient: QueryClient,
+  consultId: string,
+  vars: UpdateConsultVars,
+) {
+  if (vars.referralSummary === undefined && vars.referralNotes === undefined)
+    return
+  const patch: { referralSummary?: string | null, referralNotes?: string | null } = {}
+  if (vars.referralSummary !== undefined)
+    patch.referralSummary = vars.referralSummary.trim() || null
+  if (vars.referralNotes !== undefined)
+    patch.referralNotes = vars.referralNotes.trim() || null
+  queryClient.setQueryData<Array<{ id: string, referralSummary: string | null, referralNotes: string | null }>>(
+    queryKeys.referralsByConsult(consultId),
+    old => old?.map(r => ({ ...r, ...patch })),
+  )
+  queryClient.setQueryData<Array<{ id: string, consultId?: string | null, referralSummary?: string | null, referralNotes?: string | null }>>(
+    queryKeys.referrals(),
+    old => old?.map(r => (r.consultId === consultId ? { ...r, ...patch } : r)),
+  )
 }
 
 export const updateConsult = defineOfflineMutation({
@@ -659,12 +694,14 @@ export const updateConsult = defineOfflineMutation({
       ...requestOptions(ctx),
       path: { id: vars.id },
       // The API leaves omitted or null fields unchanged, so a cleared field goes as ''.
-      // The referral fields are not sent: the amend form does not edit them.
+      // Referral type and bus run are never sent: an amend does not change them.
       body: {
         pastMedicalHistory: vars.pastMedicalHistory,
         consultation: vars.consultation,
         treatmentPlan: vars.treatmentPlan,
         remarks: vars.remarks,
+        ...(vars.referralSummary !== undefined ? { referralSummary: vars.referralSummary } : {}),
+        ...(vars.referralNotes !== undefined ? { referralNotes: vars.referralNotes } : {}),
         diagnoses: vars.diagnoses.map(d => ({ id: d.id, details: d.details, category: d.category })),
       },
     }).unwrap(),
@@ -673,6 +710,7 @@ export const updateConsult = defineOfflineMutation({
       old?.map(c => (c.id === vars.id ? amendedConsult(c, vars) : c)))
     queryClient.setQueryData<SaBaiAPIEndpointsConsultsGetResponse>(queryKeys.consult(vars.id), old =>
       old && amendedConsult(old, vars))
+    patchConsultReferralCopies(queryClient, vars.id, vars)
   },
   onSuccess: async (saved, vars, queryClient) => {
     // The response has no edit-lock flag; an amend only succeeds while the consult is open.
@@ -682,5 +720,9 @@ export const updateConsult = defineOfflineMutation({
       old?.map(c => (c.id === vars.id ? merge(c) : c)))
     queryClient.setQueryData<SaBaiAPIEndpointsConsultsGetResponse>(queryKeys.consult(vars.id), old => merge(old))
     await refreshAfterSave(queryClient, queryKeys.consults(vars.visitId))
+    if (vars.referralSummary !== undefined || vars.referralNotes !== undefined) {
+      await queryClient.invalidateQueries({ queryKey: queryKeys.referralsByConsult(vars.id) })
+      await queryClient.invalidateQueries({ queryKey: queryKeys.referrals() })
+    }
   },
 })

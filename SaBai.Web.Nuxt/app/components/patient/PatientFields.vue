@@ -13,7 +13,7 @@ const props = defineProps<{ errors: Partial<Record<keyof PatientFormValues, stri
 const textFields = [
   { key: 'name', label: 'Name', type: 'text', autocomplete: 'off', required: true },
   { key: 'identificationNumber', label: 'Identification number', type: 'text', autocomplete: 'off', required: false },
-  { key: 'contactNo', label: 'Contact number', type: 'tel', autocomplete: 'off', required: true },
+  { key: 'contactNo', label: 'Contact number', type: 'tel', autocomplete: 'off', required: false },
 ] as const
 
 // Drug allergy is answered explicitly: "none known" is a recorded answer, never a blank or a typed "no".

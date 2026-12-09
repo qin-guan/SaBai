@@ -167,7 +167,6 @@ export default function RegistrationPage({
             name="contactNo"
             label="Contact Number"
             type="text"
-            isRequired
           />
           <RHFDropdown
             name="gender"

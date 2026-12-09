@@ -18,12 +18,11 @@ import type { ProblemListEntry } from '@/utils/chart'
 
 /**
  * The doctor's consultation form for one visit. A new consult is appended on
- * save. When the visit already has one, the form starts as a short prompt
- * instead: the saved consults are listed (once) in PreviousConsults beside it,
- * each with its Amend action, which the page passes here (`startAmend`, PATCH,
- * text and diagnoses only); the prompt only offers to write another one.
- * The form reports what it is doing (`state`) so that list can mark the
- * consult being amended and hold off amends over unsaved input.
+ * save. When the visit already has one, the form starts as a one-line prompt
+ * to write another: the saved consults are listed once, in PreviousConsults,
+ * each with an Amend action the page passes here (`startAmend`, PATCH, text
+ * and diagnoses only). The form reports its `state` so that list can mark the
+ * consult being amended and hide Amend over unsaved input.
  * `patient` and `visit` let a referral made offline show in the referral list
  * before it reaches the server. A new consult starts from the patient's problem
  * list: the latest past medical history is carried into its field and earlier
@@ -40,8 +39,6 @@ export interface ConsultFormState {
   amendingId: string | null
   /** Unsaved input that an amend would replace. */
   dirty: boolean
-  /** The prompt is showing instead of the form. */
-  choosing: boolean
 }
 const emit = defineEmits<{ state: [state: ConsultFormState] }>()
 
@@ -539,58 +536,24 @@ function requestAmend(consult: VisitConsult) {
 defineExpose({ startAmend: requestAmend })
 
 watch(
-  () => ({ amendingId: amending.value?.id ?? null, dirty: isDirty.value, choosing: showChoice.value }),
+  () => ({ amendingId: amending.value?.id ?? null, dirty: isDirty.value }),
   state => emit('state', state),
   { immediate: true, deep: true },
 )
 
-/** The prompt's one-line account of what is already saved. */
-const savedSummary = computed(() => {
-  const list = savedConsults.value
-  if (list.length !== 1)
-    return `${list.length} consults are already saved for this visit.`
-  const [only] = list
-  const by = only!.doctorNickname ? `Dr. ${only!.doctorNickname} saved` : 'A consult was saved'
-  return `${by} a consult for this visit on ${formatVisitDate(only!.date)}.`
-})
-const allLocked = computed(() => savedConsults.value.every(c => c.isEditLocked))
-
-function showSavedConsults() {
-  const panel = document.getElementById('visit-consults')
-  panel?.scrollIntoView({ behavior: 'smooth', block: 'start' })
-  const heading = panel?.querySelector<HTMLElement>('h2 button') ?? panel?.querySelector<HTMLElement>('h2')
-  if (heading && heading.tagName === 'H2')
-    heading.setAttribute('tabindex', '-1')
-  heading?.focus({ preventScroll: true })
-}
 </script>
 
 <template>
   <form ref="formEl" novalidate aria-label="Doctor's consult form" class="min-w-0" @submit.prevent="submit"
     @keydown.enter="enterMovesToNextField">
-    <AppPanel v-if="showChoice" id="consult-choice" ref="choiceEl" :title="savedConsults.length === 1 ? 'Consult already saved' : 'Consults already saved'">
-      <div class="flex flex-col gap-3 text-sm">
-        <p class="font-semibold">
-          {{ savedSummary }}
+    <AppPanel v-if="showChoice" id="consult-choice" ref="choiceEl" title="Doctor's consult form">
+      <div class="flex flex-col items-start gap-3 text-sm">
+        <p class="text-muted-foreground">
+          This visit already has a consult. To correct it, use Amend on it.
         </p>
-        <p v-if="!allLocked" class="text-muted-foreground">
-          To correct {{ savedConsults.length === 1 ? 'it' : 'one' }}, choose <span class="font-semibold text-foreground">Amend</span> on
-          {{ savedConsults.length === 1 ? 'it' : 'that consult' }} under
-          <a href="#visit-consults" class="font-medium text-primary underline hover:text-primary/80" @click.prevent="showSavedConsults">This visit's consults</a>.
-          Medication orders can be added there too.
-        </p>
-        <p v-else class="text-muted-foreground">
-          {{ savedConsults.length === 1 ? 'It was' : 'They were' }} saved over 24 hours ago, so {{ savedConsults.length === 1 ? 'it' : 'they' }} can no longer be amended. See
-          <a href="#visit-consults" class="font-medium text-primary underline hover:text-primary/80" @click.prevent="showSavedConsults">This visit's consults</a>.
-        </p>
-        <div class="flex flex-col gap-1.5 border-t border-border pt-3">
-          <Button class="w-full sm:w-auto sm:self-start" @click="startNew">
-            <PhPlus aria-hidden="true" /> Write another consult
-          </Button>
-          <p class="text-xs text-muted-foreground touch:text-sm">
-            Only for a separate consultation, such as a second doctor seeing the patient.
-          </p>
-        </div>
+        <Button variant="outline" class="max-sm:w-full" @click="startNew">
+          <PhPlus aria-hidden="true" /> Write another consult
+        </Button>
       </div>
     </AppPanel>
     <DraftNotice v-if="!showChoice" :restored-at="draft.restoredAt.value" @discard="form = draft.discard()" />

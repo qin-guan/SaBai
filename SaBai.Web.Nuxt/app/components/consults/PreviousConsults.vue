@@ -23,8 +23,6 @@ const props = defineProps<{
   amendingId?: string | null
   /** False while the form holds unsaved input, so an amend cannot replace it. */
   canAmend?: boolean
-  /** Opens the panel even when it was collapsed (the form is pointing to it). */
-  forceOpen?: boolean
 }>()
 const emit = defineEmits<{ amend: [consult: VisitConsult] }>()
 const { data, isLoading } = useVisitConsults(() => props.visitId)
@@ -89,8 +87,6 @@ watch(
   { immediate: true },
 )
 
-const anyAmendable = computed(() => consults.value.some(c => !c.isEditLocked && c.id !== props.amendingId))
-const amendBlockedId = useId()
 
 const fields = [
   { key: 'pastMedicalHistory', label: 'Past medical history' },
@@ -110,17 +106,10 @@ const trailing = [
     :title="`This visit's consults (${consults.length})`"
     collapsible
     default-open
-    :force-open="hasHighlightedConsult || props.forceOpen"
+    :force-open="hasHighlightedConsult || !!props.amendingId"
     collapse-key="previous-consults"
     flush
   >
-    <p
-      v-if="props.canAmend === false && anyAmendable"
-      :id="amendBlockedId"
-      class="border-b border-border bg-stripe px-3 py-1.5 text-xs text-muted-foreground touch:text-sm"
-    >
-      Save or discard what you are writing in the form before amending a consult.
-    </p>
     <article
       v-for="consult in consults"
       :id="`consult-${consult.id}`"
@@ -149,7 +138,7 @@ const trailing = [
               v-if="consult.id === props.amendingId"
               class="border border-warning-border bg-warning-subtle px-1.5 py-0.5 text-[0.8125rem] font-semibold text-warning"
             >
-              Being amended in the form
+              Amending
             </span>
             <span
               v-if="consult.id === props.highlightConsultId"
@@ -159,23 +148,20 @@ const trailing = [
             </span>
             <span
               v-if="consult.isEditLocked"
-              :id="`consult-locked-${consult.id}`"
               class="inline-flex items-center gap-1 text-xs text-muted-foreground touch:text-sm"
             >
-              <PhLockSimple aria-hidden="true" /> Saved over 24 hours ago, so it can no longer be amended
+              <PhLockSimple aria-hidden="true" /> Locked after 24 hours
             </span>
           </div>
         </div>
         <div class="flex shrink-0 items-center gap-2">
           <Button
-            v-if="!consult.isEditLocked && consult.id !== props.amendingId"
+            v-if="props.canAmend !== false && !consult.isEditLocked && consult.id !== props.amendingId"
             size="sm"
             variant="outline"
             type="button"
             class="touch:h-9"
-            :disabled="props.canAmend === false"
             :aria-label="`Amend the consult from ${formatVisitDate(consult.date)}`"
-            :aria-describedby="props.canAmend === false ? amendBlockedId : undefined"
             @click="emit('amend', consult)"
           >
             <PhPencilSimple aria-hidden="true" /> Amend

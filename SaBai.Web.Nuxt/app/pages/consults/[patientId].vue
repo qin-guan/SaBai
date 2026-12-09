@@ -29,7 +29,7 @@ watch(
 
 // The saved consults are listed once, beside the form; their Amend action loads one into the form.
 const consultForm = ref<{ startAmend: (consult: VisitConsult) => void } | null>(null)
-const formState = ref<ConsultFormState>({ amendingId: null, dirty: false, choosing: false })
+const formState = ref<ConsultFormState>({ amendingId: null, dirty: false })
 </script>
 
 <template>
@@ -57,7 +57,6 @@ const formState = ref<ConsultFormState>({ amendingId: null, dirty: false, choosi
             :visit="visit"
             :amending-id="formState.amendingId"
             :can-amend="!formState.dirty"
-            :force-open="formState.choosing || formState.amendingId !== null"
             @amend="consultForm?.startAmend($event)"
           />
         </aside>

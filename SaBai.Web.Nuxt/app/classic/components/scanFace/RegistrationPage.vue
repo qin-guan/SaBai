@@ -175,7 +175,7 @@ const genderOptions = [
     <form class="space-y-4" @submit="onSubmit">
       <RHFInput name="name" label="Name" type="text" is-required />
       <RHFInput name="identificationNumber" label="Identification Number" type="text" />
-      <RHFInput name="contactNo" label="Contact Number" type="text" is-required />
+      <RHFInput name="contactNo" label="Contact Number" type="text" />
       <RHFDropdown name="gender" label="Gender" :dropdown-options="genderOptions" is-required />
       <RHFInput name="drugAllergy" label="Drug Allergy" type="text" is-required />
       <RHFInput

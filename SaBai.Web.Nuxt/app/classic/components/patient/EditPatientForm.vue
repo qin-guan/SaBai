@@ -173,7 +173,6 @@ function onSubmit(e: Event) {
           name="contactNo"
           label="Contact Number"
           type="text"
-          isRequired
         />
         <RHFDropdown
           name="gender"

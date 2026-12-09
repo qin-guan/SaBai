@@ -16,6 +16,8 @@ import {
   REFERRAL_STATE_OPTIONS,
   REFERRAL_STATES,
   referralStateBadgeClass,
+  referralStatusGroupOf,
+  REFERRAL_PIPELINE_GROUPS,
   REFERRAL_SUMMARY_MAX_LENGTH,
   UNASSIGNED_PN_ON_RUN_KEY,
   UNSCHEDULED_RUN_KEY,
@@ -200,6 +202,20 @@ describe('referrals overhaul helpers', () => {
     expect(REFERRAL_SERVICE_CLASS_LABELS.ImagingDiagnostics).toBe('Imaging/diagnostics')
     expect(GUARDIANS_CONTACTED_LABELS.NotApplicable).toBe('Not applicable')
     expect(MAX_RIELS).toBe(2_147_483_647)
+  })
+})
+
+describe('referral board lanes', () => {
+  it('runs New → Seen → Outgoing → Completed, with None outside the flow', () => {
+    expect(REFERRAL_PIPELINE_GROUPS.map(g => g.key)).toEqual(['New', 'Seen', 'Outgoing', 'Completed'])
+  })
+
+  it('puts every state in exactly one lane', () => {
+    for (const state of REFERRAL_STATES)
+      expect(inReferralStatusGroup(state, referralStatusGroupOf(state))).toBe(true)
+    expect(referralStatusGroupOf('CompletedSuccess')).toBe('Completed')
+    expect(referralStatusGroupOf('CompletedFailure')).toBe('Completed')
+    expect(referralStatusGroupOf('None')).toBe('None')
   })
 })
 

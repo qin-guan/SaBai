@@ -109,7 +109,7 @@ export function useReferralForm(referral: Ref<ReferralDetail | undefined>, formE
 
     if (failed.length === 0) {
       if (queued) {
-        toast.info(SAVED_ON_DEVICE_MESSAGE)
+        notifyQueued()
         return
       }
       toast.success(steps.length === 1 ? `${REFERRAL_PART_LABELS[steps[0]!]} saved` : 'Referral saved')

@@ -77,12 +77,27 @@ export interface OfflineMutationDef<TVars, TResult> {
    */
   dependsOn?: (vars: TVars) => string[]
   /**
-   * The cached queries the write is made from — what the form showed (e.g. the
-   * patient detail for a patient edit). The write is checked against changes
-   * made after the oldest of them was fetched. Default: every cached query the
-   * optimistic edit changes.
+   * The cached queries that show the record the write changes — what the form
+   * or list showed (e.g. the patient detail for a patient edit). The write is
+   * checked against changes made after the oldest of them was fetched; those
+   * on screen count, a copy nothing reads only when none is. Every write that
+   * changes or deletes an existing record must name them (a test checks
+   * this). Never the other lists the optimistic edit touches (stock, patient
+   * lists): those can be days old, and a write based on them is refused over
+   * any later change by someone else, such as the record having been created.
+   * Without them, or when none is cached, the write is sent unchecked.
    */
-  baseQueries?: (vars: TVars) => QueryKey[]
+  baseQueries?: (vars: TVars, queryClient: QueryClient) => QueryKey[]
+  /**
+   * The part of a base query's data the write is based on: the one record in
+   * a list. When the server refuses the write (412), the queries are reloaded
+   * and this part compared with what the user saw; only a real difference is
+   * shown as a conflict. Default: the query's whole data, which is right for
+   * a query of one record and wrong for a list (any other row changing would
+   * count). Leave out values that change without anyone editing the record
+   * (a low-stock flag).
+   */
+  basedOnRecord?: (data: unknown, vars: TVars, queryKey: QueryKey) => unknown
   /**
    * Takes this write's optimistic edit off the cache by id (e.g. removes a
    * created record from the lists), for discarding a queued write while
@@ -138,4 +153,15 @@ export function requestOptions(ctx: Pick<OfflineMutationContext, 'headers' | 'si
   options: { headers: Record<string, string> }
 } {
   return { signal: ctx.signal, options: { headers: { ...ctx.headers } } }
+}
+
+/**
+ * For `basedOnRecord`: the row with this id in a cached list, without the
+ * fields in `omit` (values that change without anyone editing the record).
+ */
+export function recordById(data: unknown, id: string, omit: readonly string[] = []): unknown {
+  if (!Array.isArray(data)) return undefined
+  const found = data.find((row): row is Record<string, unknown> => !!row && typeof row === 'object' && (row as { id?: unknown }).id === id)
+  if (!found || omit.length === 0) return found
+  return Object.fromEntries(Object.entries(found).filter(([field]) => !omit.includes(field)))
 }

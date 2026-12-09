@@ -73,11 +73,14 @@ The REST API is the only read and write path; offline support is in the client
 - **Writes**: a write that cannot reach the server goes into the **outbox**
   (IndexedDB) and is replayed in order when the connection is back. The UI is
   updated at once by editing the query cache. Every write, sent at once or
-  replayed, carries `If-Unmodified-Since`: the server time at which the cached
-  data it was made from was fetched (the form's data, e.g. the patient record
-  for a patient edit). The server answers `412` when someone else changed that
-  record since. Sent at once, a `412` undoes the edit, reloads the record and
-  asks to check it and save again; replayed, it puts the item in *conflict*.
+  replayed, that changes an existing record carries `If-Unmodified-Since`: the
+  server time at which the cached data showing that record was fetched (its
+  `baseQueries`, e.g. the patient record for a patient edit; never the other
+  lists the edit touches). The server answers `412` when someone else changed
+  that record since. Sent at once, a `412` undoes the edit and reloads the
+  record: if it is still what the user saw, the write is made again without
+  a message; only if it differs is the user asked to check it and save again.
+  Replayed, a `412` puts the item in *conflict*.
   Another `4xx` *rejects* the item. A server error (`5xx`) stops the run and it
   is tried again later; after 5 such runs in a row the item is rejected. A
   later write for the same record, or one that needs a record a failed write
@@ -96,6 +99,17 @@ The REST API is the only read and write path; offline support is in the client
 - **Connection**: decided by real request outcomes (fetch failure, timeout,
   `502/503/504` from the proxy), not `navigator.onLine`, plus a probe of
   `/api/healthcheck` while offline or while writes are waiting.
+- **Warnings**: the user is told at once when a change of theirs is not on
+  the server. `SyncWarningBanner` stays under the app bar while there is no
+  connection (amber when nothing is waiting: reading saved data is fine; red
+  when writes are waiting), while a write is in conflict or was refused, and
+  when waiting writes have not gone out for 8 seconds while online. A toast
+  announces losing and regaining the connection and each write that fails to
+  sync (that one stays until dismissed). A save that is queued shows a
+  warning ("Not sent yet"), never the success message. To notice a lost
+  connection before a save fails, the healthcheck is also probed every 15
+  seconds while the app is on screen, and when it comes back on screen. The
+  rules are in `app/offline/syncWarning.ts`.
 - **Sign-out** warns about the user's unsent writes, then deletes them, the
   saved cache and cached patient photos (they hold patient data), in every
   open tab. Other users' parked writes stay.

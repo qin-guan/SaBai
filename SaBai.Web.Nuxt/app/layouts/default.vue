@@ -5,8 +5,8 @@ import { Button } from '@/components/ui/button'
 import { SidebarInset, SidebarProvider, SidebarTrigger } from '@/components/ui/sidebar'
 
 /**
- * Application shell: navy app bar (sidebar toggle, patient search, village),
- * activity sidebar (a drawer on phones) and the main work area.
+ * Application shell: navy app bar (sidebar toggle, patient search, village)
+ * with the connection warning beneath it, activity sidebar (a drawer on phones) and the main work area.
  */
 const header = ref<HTMLElement>()
 
@@ -20,6 +20,7 @@ const showSearch = ref(false)
 const showFaceSearch = ref(false)
 const route = useRoute()
 useBroadcastStream()
+useSyncAlerts()
 
 /** The section you are in, named in the app bar on phones (where the search box shrinks to an icon). */
 const sectionName = computed(() =>
@@ -89,60 +90,63 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
     >Skip to main content</a>
     <AppSidebar />
     <SidebarInset class="min-w-0 bg-background">
-      <header
-        ref="header"
-        class="sticky top-0 z-30 flex items-center gap-2 bg-chrome px-2 py-1.5 pt-[max(0.375rem,env(safe-area-inset-top))] text-chrome-foreground shadow-sm"
-      >
-        <SidebarTrigger
-          class="size-8 text-chrome-foreground hover:bg-chrome-hover hover:text-white touch:size-11"
-          aria-keyshortcuts="Control+B"
-        />
-        <div class="min-w-0 flex-1">
-          <SearchTrigger class="max-sm:hidden" @open="showSearch = true" />
-          <p class="truncate text-base font-semibold text-white sm:hidden" aria-hidden="true">
-            {{ sectionName }}
-          </p>
-        </div>
-        <div class="md:hidden">
-          <VillageSelector tone="chrome" compact />
-        </div>
-        <Button
-          variant="ghost"
-          size="icon"
-          class="text-chrome-foreground hover:bg-chrome-hover hover:text-white touch:size-11 sm:hidden"
-          aria-label="Search patients and sections"
-          aria-haspopup="dialog"
-          @click="showSearch = true"
+      <!-- The app bar and the connection warning stay on screen together while the page scrolls. -->
+      <div ref="header" class="sticky top-0 z-30">
+        <header
+          class="flex items-center gap-2 bg-chrome px-2 py-1.5 pt-[max(0.375rem,env(safe-area-inset-top))] text-chrome-foreground shadow-sm"
         >
-          <PhMagnifyingGlass aria-hidden="true" />
-        </Button>
-        <Button
-          v-if="route.path !== paths.scanFace()"
-          variant="ghost"
-          size="icon"
-          class="text-chrome-foreground hover:bg-chrome-hover hover:text-white touch:size-11"
-          aria-label="Find patient by face"
-          aria-keyshortcuts="F"
-          title="Find patient by face (F)"
-          @click="showFaceSearch = true"
-        >
-          <PhUserFocus aria-hidden="true" />
-        </Button>
-        <div class="hidden md:block">
-          <VillageSelector tone="chrome" />
-        </div>
-        <SyncStatusBadge />
-        <Button
-          variant="ghost"
-          size="icon"
-          class="text-chrome-foreground hover:bg-chrome-hover hover:text-white touch:hidden"
-          aria-label="Keyboard shortcuts"
-          aria-keyshortcuts="?"
-          @click="showShortcuts = true"
-        >
-          <PhKeyboard aria-hidden="true" />
-        </Button>
-      </header>
+          <SidebarTrigger
+            class="size-8 text-chrome-foreground hover:bg-chrome-hover hover:text-white touch:size-11"
+            aria-keyshortcuts="Control+B"
+          />
+          <div class="min-w-0 flex-1">
+            <SearchTrigger class="max-sm:hidden" @open="showSearch = true" />
+            <p class="truncate text-base font-semibold text-white sm:hidden" aria-hidden="true">
+              {{ sectionName }}
+            </p>
+          </div>
+          <div class="md:hidden">
+            <VillageSelector tone="chrome" compact />
+          </div>
+          <Button
+            variant="ghost"
+            size="icon"
+            class="text-chrome-foreground hover:bg-chrome-hover hover:text-white touch:size-11 sm:hidden"
+            aria-label="Search patients and sections"
+            aria-haspopup="dialog"
+            @click="showSearch = true"
+          >
+            <PhMagnifyingGlass aria-hidden="true" />
+          </Button>
+          <Button
+            v-if="route.path !== paths.scanFace()"
+            variant="ghost"
+            size="icon"
+            class="text-chrome-foreground hover:bg-chrome-hover hover:text-white touch:size-11"
+            aria-label="Find patient by face"
+            aria-keyshortcuts="F"
+            title="Find patient by face (F)"
+            @click="showFaceSearch = true"
+          >
+            <PhUserFocus aria-hidden="true" />
+          </Button>
+          <div class="hidden md:block">
+            <VillageSelector tone="chrome" />
+          </div>
+          <SyncStatusBadge />
+          <Button
+            variant="ghost"
+            size="icon"
+            class="text-chrome-foreground hover:bg-chrome-hover hover:text-white touch:hidden"
+            aria-label="Keyboard shortcuts"
+            aria-keyshortcuts="?"
+            @click="showShortcuts = true"
+          >
+            <PhKeyboard aria-hidden="true" />
+          </Button>
+        </header>
+        <SyncWarningBanner />
+      </div>
       <PwaUpdateBanner />
       <BetaDesignBanner />
       <main id="main" tabindex="-1" class="min-w-0 flex-1 px-3 py-3 outline-none sm:px-4">

@@ -13,7 +13,7 @@ import { TextNodes } from '~/classic/components/scanFace/textNodes'
 import { apiConfig } from '~/classic/lib/api/config'
 import LoadingSpinner from '~/classic/components/LoadingSpinner.vue'
 import RHFDropdown from '~/classic/components/interactive/RHF/RHFDropdown.vue'
-import { formatVisitDate } from '~/classic/lib/utils/visit'
+import { formatVisitDate, latestVisit } from '~/classic/lib/utils/visit'
 import { calculateAge, formatPatientNameWithId } from '~/classic/lib/utils/patient'
 import ConsultForm from '~/classic/components/consults/ConsultForm.vue'
 import PreviousConsults from '~/classic/components/consults/PreviousConsults.vue'
@@ -73,13 +73,13 @@ const selectedVisit = computed(() =>
   visits.value?.find((visit) => visit.id.toString() === selectedVisitId.value),
 )
 
-// Auto-select the visit when there is only one.
+// Default to the most recent visit.
 watch(
   visits,
   (list) => {
-    const only = list && list.length === 1 ? list[0] : undefined
-    if (only) {
-      visitForm.setValue('visitSelect', only.id.toString())
+    const latest = latestVisit(list)
+    if (latest && !visitForm.getValues('visitSelect')) {
+      visitForm.setValue('visitSelect', latest.id.toString())
     }
   },
   { immediate: true, flush: 'post' },

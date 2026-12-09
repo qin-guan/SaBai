@@ -15,14 +15,18 @@ import TableHeader from '~/classic/components/TableHeader.vue'
 import TableRow from '~/classic/components/TableRow.vue'
 import TableCell from '~/classic/components/TableCell.vue'
 import { apiConfig } from '~/classic/lib/api/config'
+import { livePatientListOptions } from '~/classic/lib/context/PatientsContext'
 import { formatPatientNameWithId } from '~/classic/lib/utils/patient'
 
 definePageMeta({ layout: 'classic' })
 
 const router = useRouter()
-const { data, isLoading, isError } = useQuery(
-  saBaiAPIEndpointsPatientsWithLatestVisitGetEndpointQueryOptions(apiConfig),
-)
+// Kept up to date with other devices; a failed background refresh keeps the
+// rows already shown (isLoadingError is only the first load failing).
+const { data, isLoading, isLoadingError: isError } = useQuery({
+  ...saBaiAPIEndpointsPatientsWithLatestVisitGetEndpointQueryOptions(apiConfig),
+  ...livePatientListOptions,
+})
 const patients = computed(() => data.value?.patients)
 
 const startConsult = (patientId: string) =>

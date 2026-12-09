@@ -231,6 +231,7 @@ function ingredientName(id: string) {
 }
 
 const { user } = useCurrentUser()
+const { remember: rememberConsult } = useDoneConsults()
 const consultMutation = useOfflineMutation(createConsult)
 const amendMutation = useOfflineMutation(updateConsult)
 const createReferral = useCreateReferral()
@@ -323,6 +324,7 @@ async function submit() {
   // Before the form is cleared for the next consult.
   serviceTimer.saved()
   notifySaved(outcome, 'Consult saved.')
+  rememberConsult(user.value?.id, props.patient?.id, props.visitId)
 
   if (hasReferral) {
     try {

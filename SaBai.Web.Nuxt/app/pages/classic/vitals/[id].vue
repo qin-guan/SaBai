@@ -11,7 +11,7 @@ import { apiConfig } from '~/classic/lib/api/config'
 import PatientTopMenuLayout from '~/classic/components/layouts/PatientTopMenuLayout.vue'
 import LoadingSpinner from '~/classic/components/LoadingSpinner.vue'
 import RHFDropdown from '~/classic/components/interactive/RHF/RHFDropdown.vue'
-import { formatVisitDate } from '~/classic/lib/utils/visit'
+import { formatVisitDate, latestVisit } from '~/classic/lib/utils/visit'
 import EditPatientDetailsButton from '~/classic/components/patient/EditPatientDetailsButton.vue'
 import PatientPageHeading from '~/classic/components/patient/PatientPageHeading.vue'
 import VitalsForm from '~/classic/components/vitals/VitalsForm.vue'
@@ -64,11 +64,11 @@ const selectedVisitValue = useWatch({
   name: 'visitSelect',
 })
 
-// Automatically select visit if only got one
+// Default to the most recent visit.
 const autoSelectVisit = () => {
-  const list = visits.value
-  if (list && list.length == 1 && list[0]) {
-    setValue('visitSelect', list[0].id.toString())
+  const latest = latestVisit(visits.value)
+  if (latest && !methods.getValues('visitSelect')) {
+    setValue('visitSelect', latest.id.toString())
   }
 }
 onMounted(autoSelectVisit)

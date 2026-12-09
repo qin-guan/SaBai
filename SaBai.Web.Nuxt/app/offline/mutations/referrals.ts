@@ -39,7 +39,7 @@ import type {
   SaBaiAPIEndpointsReferralsListByConsultGetResponse,
   SaBaiAPIEndpointsReferralsListGetResponse,
 } from '@sabai/sdk/types'
-import { defineOfflineMutation, requestOptions } from '~/offline/defineOfflineMutation'
+import { recordById, defineOfflineMutation, requestOptions } from '~/offline/defineOfflineMutation'
 import { registerOfflinePrefetch } from '~/offline/prefetch'
 import { apiConfig, queryKeys } from '~/utils/api'
 import { getApiErrorStatus } from '~/utils/apiErrors'
@@ -709,6 +709,7 @@ export const recordPnRepayment = defineOfflineMutation({
   describe: (vars: RecordPnRepaymentVars) =>
     `Repay ${vars.memberName ?? 'PN'}`,
   recordIds: vars => [vars.memberId],
+  baseQueries: () => [queryKeys.pnLedger()],
   send: (vars, ctx) =>
     saBaiAPIEndpointsPnLedgerRepayPostEndpoint({
       ...apiConfig,
@@ -758,6 +759,7 @@ export const reversePnLedgerEntry = defineOfflineMutation({
   key: 'pnLedger.reverse',
   describe: (_vars: ReversePnLedgerEntryVars) => 'Reverse PN ledger entry',
   recordIds: vars => [vars.id],
+  baseQueries: () => [queryKeys.pnLedger()],
   send: (vars, ctx) =>
     saBaiAPIEndpointsPnLedgerReversePostEndpoint({
       ...apiConfig,
@@ -851,6 +853,8 @@ export const updateReferralPartner = defineOfflineMutation({
   key: 'referralPartners.update',
   describe: (vars: SaveReferralPartnerVars) => `Edit referral partner ${vars.name}`,
   recordIds: vars => [vars.id],
+  baseQueries: () => [queryKeys.referralPartners()],
+  basedOnRecord: (data, vars) => recordById(data, vars.id),
   send: (vars, ctx) =>
     saBaiAPIEndpointsReferralPartnersUpdatePutEndpoint({
       ...apiConfig,
@@ -866,6 +870,8 @@ export const deleteReferralPartner = defineOfflineMutation({
   key: 'referralPartners.delete',
   describe: (vars: DeleteReferralPartnerVars) => `Delete referral partner ${vars.name}`,
   recordIds: vars => [vars.id],
+  baseQueries: () => [queryKeys.referralPartners()],
+  basedOnRecord: (data, vars) => recordById(data, vars.id),
   send: async (vars, ctx) => {
     try {
       await saBaiAPIEndpointsReferralPartnersDeleteDeleteEndpoint({ ...apiConfig, ...requestOptions(ctx), path: { id: vars.id } }).unwrap()
@@ -947,6 +953,8 @@ export const updateReferralRunDetails = defineOfflineMutation({
   recordIds: vars => [vars.id],
   // The management page shows the runs list.
   baseQueries: () => [queryKeys.referralRuns()],
+  // The count follows the referrals scheduled on the run.
+  basedOnRecord: (data, vars) => recordById(data, vars.id, ['referralCount']),
   send: (vars, ctx) =>
     saBaiAPIEndpointsReferralRunsUpdatePutEndpoint({
       ...apiConfig,
@@ -971,6 +979,9 @@ export const deleteReferralRun = defineOfflineMutation({
   key: 'referralRuns.delete',
   describe: (vars: DeleteReferralRunVars) => `Delete referral run ${vars.label}`,
   recordIds: vars => [vars.id],
+  baseQueries: () => [queryKeys.referralRuns()],
+  // The count follows the referrals scheduled on the run.
+  basedOnRecord: (data, vars) => recordById(data, vars.id, ['referralCount']),
   send: async (vars, ctx) => {
     try {
       await saBaiAPIEndpointsReferralRunsDeleteDeleteEndpoint({ ...apiConfig, ...requestOptions(ctx), path: { id: vars.id } }).unwrap()

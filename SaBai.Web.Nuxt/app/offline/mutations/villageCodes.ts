@@ -10,7 +10,7 @@ import type {
   SaBaiAPIEndpointsVillageCodesListGetItem,
   SaBaiAPIEndpointsVillageCodesListGetResponse,
 } from '@sabai/sdk/types'
-import { defineOfflineMutation, requestOptions } from '~/offline/defineOfflineMutation'
+import { recordById, defineOfflineMutation, requestOptions } from '~/offline/defineOfflineMutation'
 import { CLINIC_STAFF_ROLES, registerOfflinePrefetch } from '~/offline/prefetch'
 import { apiConfig, queryKeys } from '~/utils/api'
 import { getApiErrorStatus } from '~/utils/apiErrors'
@@ -117,6 +117,17 @@ function optimisticRecord(queryClient: QueryClient, vars: SaveVillageCodeVars): 
   }
 }
 
+/**
+ * The cached lists that show this village code (all codes and/or visible
+ * ones): what a change to it is checked against. A list it is not in says
+ * nothing about it, however old.
+ */
+function villageBaseQueries(queryClient: QueryClient, id: string) {
+  return [true, false]
+    .map(includeHidden => queryKeys.villageCodesList(includeHidden))
+    .filter(key => queryClient.getQueryData<VillageCodesList>(key)?.villageCodes.some(v => v.id === id))
+}
+
 const afterSave = async (saved: VillageCode, _vars: unknown, queryClient: QueryClient) => {
   upsertVillageCode(queryClient, saved)
   await queryClient.invalidateQueries({ queryKey: queryKeys.villageCodes() })
@@ -150,6 +161,8 @@ export const updateVillageCode = defineOfflineMutation({
   key: 'villageCodes.update',
   describe: (vars: SaveVillageCodeVars) => `Edit village code ${vars.code} (${vars.name})`,
   recordIds: vars => [vars.id],
+  baseQueries: (vars, queryClient) => villageBaseQueries(queryClient, vars.id),
+  basedOnRecord: (data, vars) => recordById((data as VillageCodesList | undefined)?.villageCodes, vars.id),
   send: (vars, ctx) =>
     saBaiAPIEndpointsVillageCodesUpdatePatchEndpoint({
       ...apiConfig,
@@ -165,6 +178,8 @@ export const deleteVillageCode = defineOfflineMutation({
   key: 'villageCodes.delete',
   describe: (vars: DeleteVillageCodeVars) => `Delete village code ${vars.code} (${vars.name})`,
   recordIds: vars => [vars.id],
+  baseQueries: (vars, queryClient) => villageBaseQueries(queryClient, vars.id),
+  basedOnRecord: (data, vars) => recordById((data as VillageCodesList | undefined)?.villageCodes, vars.id),
   send: async (vars, ctx) => {
     try {
       await saBaiAPIEndpointsVillageCodesDeleteDeleteEndpoint({ ...apiConfig, ...requestOptions(ctx), path: { id: vars.id } }).unwrap()

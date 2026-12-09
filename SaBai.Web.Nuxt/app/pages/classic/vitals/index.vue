@@ -6,6 +6,7 @@ import PatientTopMenuLayout from '~/classic/components/layouts/PatientTopMenuLay
 import PatientPhoto from '~/classic/components/PatientPhoto.vue'
 import Breadcrumbs from '~/classic/components/Breadcrumbs.vue'
 import { apiConfig } from '~/classic/lib/api/config'
+import { livePatientListOptions } from '~/classic/lib/context/PatientsContext'
 import LoadingSpinner from '~/classic/components/LoadingSpinner.vue'
 import TableHeader from '~/classic/components/TableHeader.vue'
 import TableRow from '~/classic/components/TableRow.vue'
@@ -31,9 +32,12 @@ const handlePatientVitals = (id: string) => {
 }
 
 // Fetch list of patients
-const { data, isLoading, isError } = useQuery(
-  saBaiAPIEndpointsPatientsWithLatestVisitGetEndpointQueryOptions(apiConfig),
-)
+// Kept up to date with other devices; a failed background refresh keeps the
+// rows already shown (isLoadingError is only the first load failing).
+const { data, isLoading, isLoadingError: isError } = useQuery({
+  ...saBaiAPIEndpointsPatientsWithLatestVisitGetEndpointQueryOptions(apiConfig),
+  ...livePatientListOptions,
+})
 const patients = computed(() => data.value?.patients)
 </script>
 

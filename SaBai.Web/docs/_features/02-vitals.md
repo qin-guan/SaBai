@@ -22,7 +22,7 @@ If no patients exist, a "No patients found" message is shown prompting the user 
 
 Clicking the 'Vitals' button navigates to individual patient's vitals form. Before any readings can be entered, a visit must be selected:
 
-- **Choose visit**: A dropdown listing the patient's visits by date. If the patient has only one visit, it is selected automatically. 
+- **Choose visit**: A dropdown listing the patient's visits by date. The most recent visit is selected automatically. 
 Vitals are stored per visit — each visit can have at most one vitals record. Selecting a visit that already has vitals loads the existing values for editing; otherwise a blank form is shown.
 
 ### Form Fields

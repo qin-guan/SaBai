@@ -13,7 +13,7 @@ import Breadcrumbs from '~/classic/components/Breadcrumbs.vue'
 import LoadingSpinner from '~/classic/components/LoadingSpinner.vue'
 import RHFDropdown from '~/classic/components/interactive/RHF/RHFDropdown.vue'
 import DentalForm from '~/classic/components/dental/DentalForm.vue'
-import { formatVisitDate } from '~/classic/lib/utils/visit'
+import { formatVisitDate, latestVisit } from '~/classic/lib/utils/visit'
 import { formatPatientNameWithId } from '~/classic/lib/utils/patient'
 import PatientPageHeading from '~/classic/components/patient/PatientPageHeading.vue'
 
@@ -56,11 +56,8 @@ const selectedVisitValue = useWatch({
 watch(
   visits,
   () => {
-    const list = visits.value
-    if (list && list.length > 0 && !visitMethods.getValues('visitSelect')) {
-      const latest = [...list].sort(
-        (a, b) => new Date(b.date).getTime() - new Date(a.date).getTime(),
-      )[0]!
+    const latest = latestVisit(visits.value)
+    if (latest && !visitMethods.getValues('visitSelect')) {
       setValue('visitSelect', latest.id.toString())
     }
   },

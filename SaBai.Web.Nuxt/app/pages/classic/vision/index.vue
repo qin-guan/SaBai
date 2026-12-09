@@ -6,6 +6,7 @@ import { paths } from '~/classic/utils/paths'
 import PatientTopMenuLayout from '~/classic/components/layouts/PatientTopMenuLayout.vue'
 import Breadcrumbs from '~/classic/components/Breadcrumbs.vue'
 import { apiConfig } from '~/classic/lib/api/config'
+import { livePatientListOptions } from '~/classic/lib/context/PatientsContext'
 import PatientPhoto from '~/classic/components/PatientPhoto.vue'
 import { HiOutlinePencilSquare } from '~/classic/icons'
 import LoadingSpinner from '~/classic/components/LoadingSpinner.vue'
@@ -19,9 +20,12 @@ import { formatPatientNameWithId } from '~/classic/lib/utils/patient'
 
 definePageMeta({ layout: 'classic' })
 
-const { data, isLoading, isError } = useQuery(
-  saBaiAPIEndpointsPatientsWithLatestVisitGetEndpointQueryOptions(apiConfig),
-)
+// Kept up to date with other devices; a failed background refresh keeps the
+// rows already shown (isLoadingError is only the first load failing).
+const { data, isLoading, isLoadingError: isError } = useQuery({
+  ...saBaiAPIEndpointsPatientsWithLatestVisitGetEndpointQueryOptions(apiConfig),
+  ...livePatientListOptions,
+})
 const patients = computed(() => data.value?.patients)
 
 /**

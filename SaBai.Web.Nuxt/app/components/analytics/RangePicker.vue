@@ -16,7 +16,7 @@ const activeDays = computed(() =>
 
 <template>
   <div class="flex flex-wrap items-end gap-3">
-    <div role="group" aria-label="Quick ranges" class="flex border border-band-border bg-card">
+    <div role="group" aria-label="Quick ranges" class="flex max-w-full flex-wrap border border-band-border bg-card">
       <button
         v-for="preset in RANGE_PRESETS"
         :key="preset.days"

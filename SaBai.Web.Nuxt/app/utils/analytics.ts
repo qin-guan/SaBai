@@ -172,6 +172,7 @@ export function dailyStatsCsv(
     .join("\r\n");
 }
 
-function csvCell(value: string): string {
+/** A CSV cell, quoted when it holds a comma, quote or line break. */
+export function csvCell(value: string): string {
   return /[",\r\n]/.test(value) ? `"${value.replaceAll('"', '""')}"` : value;
 }

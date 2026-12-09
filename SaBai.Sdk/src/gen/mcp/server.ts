@@ -4,6 +4,7 @@
 */
 
 import { saBaiAPIEndpointsAnalyticsDailyGetEndpointHandler } from './saBaiAPIEndpointsAnalyticsDailyGetEndpoint'
+import { saBaiAPIEndpointsAnalyticsMedicationsGetEndpointHandler } from './saBaiAPIEndpointsAnalyticsMedicationsGetEndpoint'
 import { saBaiAPIEndpointsAuditLogsListGetEndpointHandler } from './saBaiAPIEndpointsAuditLogsListGetEndpoint'
 import { saBaiAPIEndpointsAuthAccountAuthenticatorPostEndpointHandler } from './saBaiAPIEndpointsAuthAccountAuthenticatorPostEndpoint'
 import { saBaiAPIEndpointsAuthAccountPasswordPostEndpointHandler } from './saBaiAPIEndpointsAuthAccountPasswordPostEndpoint'
@@ -192,6 +193,7 @@ import { saBaiAPIEndpointsVitalsListByPatientGetEndpointHandler } from './saBaiA
 import { saBaiAPIEndpointsVitalsUpdateByVisitPatchEndpointHandler } from './saBaiAPIEndpointsVitalsUpdateByVisitPatchEndpoint'
 import { saBaiAPIEndpointsVitalsUpdatePatchEndpointHandler } from './saBaiAPIEndpointsVitalsUpdatePatchEndpoint'
 import { saBaiAPIEndpointsAnalyticsDailyGetEndpointQueryFromSchema, saBaiAPIEndpointsAnalyticsDailyGetEndpointQueryToSchema, saBaiAPIEndpointsAnalyticsDailyGetEndpointQueryUtcOffsetMinutesSchema, saBaiAPIEndpointsAnalyticsDailyGetEndpointStatus200Schema } from '../zod/saBaiAPIEndpointsAnalyticsDailyGetEndpointSchema'
+import { saBaiAPIEndpointsAnalyticsMedicationsGetEndpointQueryFromSchema, saBaiAPIEndpointsAnalyticsMedicationsGetEndpointQueryToSchema, saBaiAPIEndpointsAnalyticsMedicationsGetEndpointQueryUtcOffsetMinutesSchema, saBaiAPIEndpointsAnalyticsMedicationsGetEndpointStatus200Schema } from '../zod/saBaiAPIEndpointsAnalyticsMedicationsGetEndpointSchema'
 import { saBaiAPIEndpointsAuditLogsListGetEndpointQueryActionSchema, saBaiAPIEndpointsAuditLogsListGetEndpointQueryBeforeSchema, saBaiAPIEndpointsAuditLogsListGetEndpointQueryEntityIdSchema, saBaiAPIEndpointsAuditLogsListGetEndpointQueryEntityTypeSchema, saBaiAPIEndpointsAuditLogsListGetEndpointQueryFromSchema, saBaiAPIEndpointsAuditLogsListGetEndpointQueryTakeSchema, saBaiAPIEndpointsAuditLogsListGetEndpointQueryToSchema, saBaiAPIEndpointsAuditLogsListGetEndpointQueryUserIdSchema, saBaiAPIEndpointsAuditLogsListGetEndpointStatus200Schema } from '../zod/saBaiAPIEndpointsAuditLogsListGetEndpointSchema'
 import { saBaiAPIEndpointsAuthAccountAuthenticatorPostEndpointStatus200Schema } from '../zod/saBaiAPIEndpointsAuthAccountAuthenticatorPostEndpointSchema'
 import { saBaiAPIEndpointsAuthAccountPasswordPostEndpointBodySchema, saBaiAPIEndpointsAuthAccountPasswordPostEndpointStatus204Schema } from '../zod/saBaiAPIEndpointsAuthAccountPasswordPostEndpointSchema'
@@ -396,6 +398,16 @@ export function getServer() {
     inputSchema: z.object({ query: z.object({ "from": saBaiAPIEndpointsAnalyticsDailyGetEndpointQueryFromSchema, "to": saBaiAPIEndpointsAnalyticsDailyGetEndpointQueryToSchema, "utcOffsetMinutes": saBaiAPIEndpointsAnalyticsDailyGetEndpointQueryUtcOffsetMinutesSchema }) }),
   }, async ({ query }, ctx) => {
     return saBaiAPIEndpointsAnalyticsDailyGetEndpointHandler({ query }, ctx)
+  })
+
+
+  server.registerTool("SaBaiAPIEndpointsAnalyticsMedicationsGetEndpoint", {
+    title: "Orders and units dispensed per active ingredient",
+    description: "For every active ingredient: orders placed, cancelled and dispensed in the range, units handed out (in total, per day and per brand), how many patients received it, and what can be ordered now against its low-stock level. Counts only, no patient data. Days start and end at `utcOffsetMinutes` east of UTC.",
+    outputSchema: z.object({ data: saBaiAPIEndpointsAnalyticsMedicationsGetEndpointStatus200Schema }),
+    inputSchema: z.object({ query: z.object({ "from": saBaiAPIEndpointsAnalyticsMedicationsGetEndpointQueryFromSchema, "to": saBaiAPIEndpointsAnalyticsMedicationsGetEndpointQueryToSchema, "utcOffsetMinutes": saBaiAPIEndpointsAnalyticsMedicationsGetEndpointQueryUtcOffsetMinutesSchema }) }),
+  }, async ({ query }, ctx) => {
+    return saBaiAPIEndpointsAnalyticsMedicationsGetEndpointHandler({ query }, ctx)
   })
 
 

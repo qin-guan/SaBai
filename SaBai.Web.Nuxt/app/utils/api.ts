@@ -31,6 +31,7 @@ export const queryKeys = {
   staffRoles: () => ["staff-roles"] as const,
   auditLog: () => ["audit-log"] as const,
   analyticsDaily: (query: object) => ["analytics", "daily", query] as const,
+  analyticsMedications: (query: object) => ["analytics", "medications", query] as const,
   faceReindex: () => ["face-reindex"] as const,
   patients: () => ["patients"] as const,
   patientsList: () => ["patients", "list"] as const,

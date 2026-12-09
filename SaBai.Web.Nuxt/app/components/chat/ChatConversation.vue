@@ -183,7 +183,7 @@ function fullTime(iso: string) {
 
       <section v-for="day in days" :key="day.key" :aria-label="chatDayLabel(day.key)">
         <p class="my-2 flex justify-center" aria-hidden="true">
-          <span class="border border-border bg-card px-2 py-0.5 text-[11px] font-semibold text-muted-foreground touch:text-xs">
+          <span class="border border-border bg-card px-2 py-0.5 text-xs font-semibold text-muted-foreground">
             {{ chatDayLabel(day.key) }}
           </span>
         </p>
@@ -194,7 +194,7 @@ function fullTime(iso: string) {
             class="group flex flex-col"
             :class="isOwn(item) ? 'items-end' : 'items-start'"
           >
-            <div class="flex max-w-[85%] items-baseline gap-1.5 px-0.5 text-[11px] text-muted-foreground touch:text-xs">
+            <div class="flex max-w-[85%] items-baseline gap-1.5 px-0.5 text-xs text-muted-foreground">
               <span v-if="!isOwn(item)" class="truncate font-semibold text-foreground">{{ chatSenderLabel(item) }}</span>
               <span v-else class="sr-only">You</span>
               <time :datetime="item.createdAt" :title="fullTime(item.createdAt)" class="shrink-0 tabular-nums">{{ timeOf(item.createdAt) }}</time>
@@ -215,7 +215,7 @@ function fullTime(iso: string) {
               >
                 <p
                   v-if="item.severity !== 'info'"
-                  class="mb-0.5 flex items-center gap-1 text-[11px] font-bold tracking-wide uppercase touch:text-xs"
+                  class="mb-0.5 flex items-center gap-1 text-xs font-bold"
                 >
                   <component :is="severityOf(item.severity).icon" class="size-3.5" aria-hidden="true" />
                   {{ severityOf(item.severity).label }}
@@ -237,7 +237,7 @@ function fullTime(iso: string) {
                 <PhTrash class="size-4" aria-hidden="true" />
               </button>
             </div>
-            <p v-if="!item.publishedAt" class="mt-0.5 flex items-center gap-2 text-[11px] text-destructive touch:text-xs">
+            <p v-if="!item.publishedAt" class="mt-0.5 flex items-center gap-2 text-xs text-destructive">
               Not sent.
               <button
                 type="button"
@@ -315,7 +315,7 @@ function fullTime(iso: string) {
           <PhPaperPlaneRight :weight="canSend ? 'fill' : 'regular'" aria-hidden="true" />
         </Button>
       </div>
-      <p :id="hintId" class="mt-1 px-0.5 text-[11px] text-muted-foreground touch:text-xs">
+      <p :id="hintId" class="mt-1 px-0.5 text-xs text-muted-foreground">
         <template v-if="tooLong">
           <span class="text-destructive">Too long: use {{ CHAT_BODY_MAX }} characters or fewer.</span>
         </template>

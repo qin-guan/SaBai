@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** How every figure on the page is worked out, for anyone checking a number against the records. */
+/** How every figure on the page is worked out, for anyone checking a number against the records (reference: it steps back from the figures). */
 </script>
 
 <template>
@@ -8,7 +8,7 @@
     description="What each figure counts, and which day it falls on."
     collapsible
     collapse-key="analytics-metric-guide"
-    class="mt-3"
+    tone="reference"
   >
     <ul class="mb-3 grid gap-1 text-xs touch:text-sm" data-guide-rules>
       <li>Each record is counted on the day it happened, in this device's time zone.</li>

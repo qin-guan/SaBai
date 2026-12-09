@@ -7,18 +7,15 @@ const props = defineProps<{
 </script>
 
 <template>
-  <ul aria-label="Totals for the selected days" class="mb-3 grid grid-cols-2 gap-2 md:grid-cols-3 xl:grid-cols-5">
-    <li v-for="key in SUMMARY_KEYS" :key="key" class="min-w-0 border border-band-border bg-card px-3 py-2" :title="metricInfo(key).hint">
-      <p class="text-2xl font-bold tabular-nums">
-        {{ props.totals[key].toLocaleString('en-GB') }}
-      </p>
-      <p class="text-xs font-semibold break-words touch:text-sm">
-        {{ metricInfo(key).label }}
-      </p>
+  <!-- The page's key figures, in the app's one key-figure look (StatTile). -->
+  <ul aria-label="Totals for the selected days" class="grid grid-cols-2 gap-2 md:grid-cols-3 xl:grid-cols-5">
+    <li v-for="key in SUMMARY_KEYS" :key="key" class="flex min-w-0 flex-col gap-0.5 border border-border bg-card px-3 py-2" :title="metricInfo(key).hint">
+      <StatTile
+        :label="metricInfo(key).label"
+        :value="props.totals[key].toLocaleString('en-GB')"
+        :detail="props.compared ? undefined : metricInfo(key).hint"
+      />
       <ChangeNote v-if="props.compared" :current="props.totals[key]" :previous="props.compared[key]" />
-      <p v-else class="text-xs break-words text-muted-foreground">
-        {{ metricInfo(key).hint }}
-      </p>
     </li>
   </ul>
 </template>

@@ -1,19 +1,14 @@
 <script setup lang="ts">
-import { PhArrowsSplit, PhCaretDown, PhClockCounterClockwise, PhPencilSimple, PhPlusMinus } from '@phosphor-icons/vue'
+import { PhArrowsSplit, PhClockCounterClockwise, PhPencilSimple, PhPlusMinus } from '@phosphor-icons/vue'
 import { Button } from '@/components/ui/button'
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu'
+import { DropdownMenuItem } from '@/components/ui/dropdown-menu'
 import { TableCell, TableRow } from '@/components/ui/table'
 
 /**
  * One batch in the stock list: where it is, what is on hand / reserved /
  * available (always with the unit), its expiry (flagged when past or close)
- * and status. "Log" opens what was dispensed from it; "Manage" holds edit,
- * adjust and split.
+ * and status. "Log" opens what was dispensed from it; the "⋯" menu holds
+ * edit, adjust and split.
  */
 const props = defineProps<{
   item: MedicationStockRow
@@ -70,15 +65,12 @@ const label = computed(() => `${props.item.brandName} at ${props.item.location}`
     <TableCell data-label="Expiry" class="whitespace-nowrap tabular-nums">
       <span class="flex flex-wrap items-center gap-x-2 gap-y-0.5">
         <span class="whitespace-nowrap">{{ formatExpiryDate(item.expiry) }}</span>
-        <span
-          v-if="expiry === 'expired'"
-          class="inline-flex items-center border border-destructive/40 bg-destructive-subtle px-1.5 py-0.5 text-[0.875rem] font-semibold text-destructive"
-          :title="expiryText"
-        >Expired</span>
-        <span
-          v-else-if="expiry === 'soon'"
-          class="inline-flex items-center border border-warning-border bg-warning-subtle px-1.5 py-0.5 text-[0.875rem] font-semibold text-warning"
-        >{{ expiryText.replace('Expires ', '') }}</span>
+        <StatusBadge v-if="expiry === 'expired'" tone="danger" :title="expiryText">
+          Expired
+        </StatusBadge>
+        <StatusBadge v-else-if="expiry === 'soon'" tone="warning">
+          {{ expiryText.replace('Expires ', '') }}
+        </StatusBadge>
       </span>
     </TableCell>
     <TableCell data-label="Status">
@@ -90,43 +82,37 @@ const label = computed(() => `${props.item.brandName} at ${props.item.location}`
     </TableCell>
     <TableCell data-stack="actions">
       <div class="flex justify-end gap-1">
+        <!-- Ghost: the row's numbers are what is read here; the edits are in the "⋯" menu. -->
         <Button
           size="sm"
-          variant="outline"
-          class="max-md:flex-1 touch:h-11"
+          variant="ghost"
+          class="touch:h-11"
           :aria-label="`Dispensed log for ${label}`"
           data-stock-action="log"
           @click="emit('log', item)"
         >
           <PhClockCounterClockwise aria-hidden="true" /> Log
         </Button>
-        <DropdownMenu>
-          <DropdownMenuTrigger as-child>
-            <Button size="sm" variant="outline" class="max-md:flex-1 touch:h-11" :aria-label="`Manage ${label}`" data-stock-action="manage">
-              Manage <PhCaretDown aria-hidden="true" />
-            </Button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="end" class="min-w-44">
-            <DropdownMenuItem class="touch:min-h-11 touch:text-sm" data-stock-action="edit" @select="emit('edit', item)">
-              <PhPencilSimple aria-hidden="true" /> Edit details
-            </DropdownMenuItem>
-            <DropdownMenuItem class="touch:min-h-11 touch:text-sm" data-stock-action="adjust" @select="emit('adjust', item)">
-              <PhPlusMinus aria-hidden="true" /> Adjust quantity
-            </DropdownMenuItem>
-            <DropdownMenuItem
-              class="touch:min-h-11 touch:text-sm"
-              :disabled="!canSplit"
-              data-stock-action="split"
-              @select="emit('split', item)"
-            >
-              <PhArrowsSplit aria-hidden="true" />
-              <span class="flex flex-col">
-                <span>Split batch</span>
-                <span v-if="!canSplit" class="text-[0.875rem] text-muted-foreground">All of it is reserved</span>
-              </span>
-            </DropdownMenuItem>
-          </DropdownMenuContent>
-        </DropdownMenu>
+        <RowActionsMenu :label="`Manage ${label}`" data-stock-action="manage">
+          <DropdownMenuItem class="touch:min-h-11 touch:text-sm" data-stock-action="edit" @select="emit('edit', item)">
+            <PhPencilSimple aria-hidden="true" /> Edit details
+          </DropdownMenuItem>
+          <DropdownMenuItem class="touch:min-h-11 touch:text-sm" data-stock-action="adjust" @select="emit('adjust', item)">
+            <PhPlusMinus aria-hidden="true" /> Adjust quantity
+          </DropdownMenuItem>
+          <DropdownMenuItem
+            class="touch:min-h-11 touch:text-sm"
+            :disabled="!canSplit"
+            data-stock-action="split"
+            @select="emit('split', item)"
+          >
+            <PhArrowsSplit aria-hidden="true" />
+            <span class="flex flex-col">
+              <span>Split batch</span>
+              <span v-if="!canSplit" class="text-xs text-muted-foreground">All of it is reserved</span>
+            </span>
+          </DropdownMenuItem>
+        </RowActionsMenu>
       </div>
     </TableCell>
   </TableRow>

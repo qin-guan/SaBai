@@ -202,10 +202,9 @@ useSaveShortcut(() => save(false))
             <span class="flex w-full flex-wrap items-baseline gap-x-2">
               <span class="font-semibold">{{ batch.brandName }}</span>
               <span class="text-muted-foreground">{{ batch.location }}</span>
-              <span
-                v-if="(systemDefault[batch.stockId] ?? 0) > 0"
-                class="border border-border bg-muted px-1.5 text-[0.875rem] font-semibold text-muted-foreground"
-              >Default</span>
+              <StatusBadge v-if="(systemDefault[batch.stockId] ?? 0) > 0" tone="neutral">
+                Default
+              </StatusBadge>
               <span
                 v-if="!batchUnavailableReason(batch)"
                 class="ml-auto text-xs font-semibold text-primary group-hover:underline touch:text-xs"
@@ -245,7 +244,7 @@ useSaveShortcut(() => save(false))
               data-take-quantity
               />
             </div>
-            <span :id="`take-${batch.stockId}-max`" class="text-[0.875rem] tabular-nums touch:text-xs" :class="overLimit(batch) ? 'font-semibold text-destructive' : 'text-muted-foreground max-sm:sr-only'">
+            <span :id="`take-${batch.stockId}-max`" class="text-xs tabular-nums" :class="overLimit(batch) ? 'font-semibold text-destructive' : 'text-muted-foreground max-sm:sr-only'">
               {{ batchUnavailableReason(batch) ? 'Not available' : `Up to ${formatQuantity(batch.maxQuantity, unit)}` }}
             </span>
           </div>

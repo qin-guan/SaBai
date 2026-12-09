@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { PhArrowsLeftRight, PhCheck, PhChecks, PhPencilSimple, PhX } from '@phosphor-icons/vue'
 import { Button } from '@/components/ui/button'
+import { DropdownMenuItem } from '@/components/ui/dropdown-menu'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { calculateAge } from '@/utils/patient'
 import { formatVisitDate } from '@/utils/visit'
@@ -10,7 +11,8 @@ import type { MedicationOrder, PharmacyOrderItem, PharmacyPatientOrders, Pharmac
  * One patient in the pharmacist's queue: who they are (with the allergy flag),
  * and per visit the diagnoses and the pending orders, each with its quantity
  * (with the unit), the batches it will be dispensed from, the instructions and
- * its actions. The page owns the writes; this only reports what was asked.
+ * its actions: Dispense (the step), Change, and Cancel in the row's "⋯" menu.
+ * The page owns the writes; this only reports what was asked.
  */
 const props = defineProps<{
   group: PharmacyPatientOrders
@@ -42,13 +44,14 @@ const sex = computed(() => (props.patient?.gender === 'female' ? 'F' : props.pat
 </script>
 
 <template>
-  <section class="border border-border bg-card" :aria-label="`Orders for ${name}`" :data-queue-patient="group.patient.displayId">
-    <header class="flex flex-wrap items-center gap-x-3 gap-y-1.5 border-b border-band-border bg-band px-3 py-1.5">
-      <span class="flex size-9 shrink-0 overflow-hidden border border-band-border bg-card [&>*]:size-full!">
-        <PatientPhoto v-if="props.patient" :patient-id="props.patient.id" :has-photo="!!props.patient.hasPhoto" :size="36" alt="" />
+  <!-- A navy rule on top and the name at section size mark where one patient ends and the next begins; the visit row and the table header below step down from it. -->
+  <section class="border border-t-2 border-border border-t-chrome bg-card" :aria-label="`Orders for ${name}`" :data-queue-patient="group.patient.displayId">
+    <header class="flex flex-wrap items-center gap-x-3 gap-y-1.5 border-b border-border px-3 py-2">
+      <span class="flex size-10 shrink-0 overflow-hidden border border-border bg-muted [&>*]:size-full!">
+        <PatientPhoto v-if="props.patient" :patient-id="props.patient.id" :has-photo="!!props.patient.hasPhoto" :size="40" alt="" />
       </span>
       <div class="min-w-0 flex-1">
-        <h2 class="truncate text-sm font-bold text-chrome touch:text-base">
+        <h2 class="truncate text-base font-bold text-chrome">
           <NuxtLink v-if="props.patient" :to="paths.patientDetail(props.patient.id)" class="hover:underline">
             {{ name }}
           </NuxtLink>
@@ -56,7 +59,7 @@ const sex = computed(() => (props.patient?.gender === 'female' ? 'F' : props.pat
             {{ name }}
           </template>
         </h2>
-        <p class="flex flex-wrap items-center gap-x-2 text-xs text-muted-foreground touch:text-xs">
+        <p class="flex flex-wrap items-center gap-x-2 text-xs text-muted-foreground touch:text-sm">
           <PatientCode :id="group.patient.displayId" :village-code="group.patient.villageCode" :display-id="group.patient.displayId" />
           <span v-if="props.patient?.dateOfBirth">{{ calculateAge(props.patient.dateOfBirth) }} y{{ sex ? ` · ${sex}` : '' }}</span>
           <span>{{ orderCount }} {{ orderCount === 1 ? 'order' : 'orders' }} to dispense</span>
@@ -66,15 +69,15 @@ const sex = computed(() => (props.patient?.gender === 'female' ? 'F' : props.pat
     </header>
 
     <div v-for="visit in group.visits" :key="visit.visitId" class="border-b border-border last:border-b-0" :data-queue-visit="visit.visitId">
-      <div class="flex flex-wrap items-center gap-x-3 gap-y-1.5 px-3 py-1.5">
-        <p class="text-xs font-semibold touch:text-sm">
+      <div class="flex flex-wrap items-center gap-x-3 gap-y-1.5 px-3 py-2">
+        <h3 class="text-sm font-bold">
           Visit {{ formatVisitDate(visit.visitDate) }}
-        </p>
+        </h3>
         <ul v-if="visit.diagnoses.length > 0" class="flex min-w-0 flex-wrap items-center gap-1" aria-label="Diagnoses">
           <li
             v-for="(diagnosis, index) in visit.diagnoses"
             :key="index"
-            class="border border-border bg-muted px-1.5 py-0.5 text-[0.875rem] touch:text-xs"
+            class="border border-border bg-muted px-1.5 py-0.5 text-xs touch:text-sm"
           >
             <span v-if="diagnosis.category" class="font-semibold text-muted-foreground">{{ diagnosis.category }}: </span>{{ diagnosis.details }}
           </li>
@@ -86,6 +89,7 @@ const sex = computed(() => (props.patient?.gender === 'female' ? 'F' : props.pat
         >
           Open consult
         </NuxtLink>
+        <!-- With two or more orders this is the visit's one solid call to action; each row's Dispense steps back to outline. -->
         <Button
           v-if="visit.orders.length >= 2"
           variant="success"
@@ -112,8 +116,8 @@ const sex = computed(() => (props.patient?.gender === 'female' ? 'F' : props.pat
               Dispense from
             </TableHead>
             <TableHead>Instructions</TableHead>
-            <!-- Always as wide as its buttons, which sit in one row from 2xl, in two rows from lg and in one column below. -->
-            <TableHead class="text-right md:w-[9.5rem] lg:w-[12.5rem] 2xl:w-[20.5rem]">
+            <!-- Always as wide as its buttons: Change, the "⋯" menu and Dispense in one row from xl, Dispense under the other two below. -->
+            <TableHead class="text-right md:w-[9.5rem] xl:w-[16rem]">
               <span class="sr-only">Actions</span>
             </TableHead>
           </TableRow>
@@ -123,23 +127,21 @@ const sex = computed(() => (props.patient?.gender === 'female' ? 'F' : props.pat
             <TableCell data-stack="title" class="font-semibold whitespace-normal">
               <span class="flex flex-wrap items-center gap-x-2 gap-y-0.5">
                 {{ order.medicationName }}
-                <span
-                  v-if="order.isLowStock"
-                  class="inline-flex items-center border border-warning-border bg-warning-subtle px-1.5 py-0.5 text-[0.875rem] font-semibold text-warning"
-                >Low stock</span>
+                <StockLevelBadge :low="order.isLowStock" />
               </span>
             </TableCell>
-            <TableCell data-label="Quantity" class="text-right text-sm font-bold break-words tabular-nums md:whitespace-normal">
+            <TableCell data-label="Quantity" class="text-right font-bold break-words tabular-nums md:whitespace-normal">
               {{ formatQuantity(order.quantity, unitOf(order)) }}
             </TableCell>
             <TableCell data-label="Dispense from" class="whitespace-normal">
-              <div class="flex flex-col items-start gap-1.5">
+              <div class="flex flex-col items-start gap-0.5">
                 <OrderAllocations :allocations="order.allocations" :unit="unitOf(order)" pending class="w-full" />
+                <!-- A link, not a button: it belongs to the batches it changes and should not compete with Dispense. -->
                 <Button
                   v-if="order.allocations.length > 0"
-                  variant="outline"
+                  variant="link"
                   size="xs"
-                  class="touch:h-10 touch:px-3 touch:text-sm"
+                  class="h-auto px-0 py-0.5 touch:min-h-11 touch:text-sm"
                   :aria-label="`Change batch for ${order.medicationName} for ${name}`"
                   data-change-batch-open
                   @click="emit('changeBatch', order, visit)"
@@ -150,37 +152,38 @@ const sex = computed(() => (props.patient?.gender === 'female' ? 'F' : props.pat
             </TableCell>
             <TableCell data-label="Instructions" class="min-w-44 break-words whitespace-normal">
               <p>{{ order.dosageInstructions }}</p>
-              <p v-if="props.orders.get(order.orderId)?.remarks" class="text-xs text-muted-foreground touch:text-xs">
+              <p v-if="props.orders.get(order.orderId)?.remarks" class="text-xs text-muted-foreground touch:text-sm">
                 <span class="font-semibold">Remarks:</span> {{ props.orders.get(order.orderId)?.remarks }}
               </p>
             </TableCell>
             <TableCell data-stack="actions" class="text-right">
-              <div class="flex flex-wrap items-center justify-end gap-1 2xl:flex-nowrap">
+              <div class="flex flex-wrap items-center justify-end gap-1 xl:flex-nowrap">
                 <Button
                   variant="ghost"
                   size="sm"
-                  class="md:max-lg:w-full"
                   :disabled="!props.orders.get(order.orderId)"
                   :aria-label="`Change order ${order.medicationName} for ${name}`"
                   @click="emit('change', order, visit)"
                 >
                   <PhPencilSimple aria-hidden="true" /> Change
                 </Button>
+                <RowActionsMenu :label="`More actions for ${order.medicationName} for ${name}`">
+                  <DropdownMenuItem
+                    variant="destructive"
+                    class="touch:min-h-11 touch:text-sm"
+                    :disabled="!props.orders.get(order.orderId)"
+                    data-cancel-order
+                    @select="emit('cancel', order, visit)"
+                  >
+                    <PhX aria-hidden="true" /> Cancel order
+                  </DropdownMenuItem>
+                </RowActionsMenu>
+                <!-- The row's workflow step. Solid only when it is the visit's single order; beside "Dispense all" it is outlined. -->
                 <Button
-                  variant="ghost"
+                  :variant="visit.orders.length >= 2 ? 'outline' : 'success'"
                   size="sm"
-                  class="text-destructive hover:text-destructive md:max-lg:w-full"
-                  :disabled="!props.orders.get(order.orderId)"
-                  :aria-label="`Cancel order ${order.medicationName} for ${name}`"
-                  data-cancel-order
-                  @click="emit('cancel', order, visit)"
-                >
-                  <PhX aria-hidden="true" /> Cancel
-                </Button>
-                <Button
-                  variant="success"
-                  size="sm"
-                  class="md:max-2xl:w-full"
+                  class="md:max-xl:w-full"
+                  :class="visit.orders.length >= 2 && 'border-success/40 text-success hover:bg-success-subtle hover:text-success'"
                   :disabled="props.dispensing.has(order.orderId)"
                   :aria-label="`Dispense ${formatQuantity(order.quantity, unitOf(order))} of ${order.medicationName} for ${name}`"
                   data-dispense

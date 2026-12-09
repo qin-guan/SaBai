@@ -2,11 +2,10 @@
 import { PhArrowCounterClockwise, PhCheck, PhFloppyDisk, PhReceipt, PhStethoscope } from '@phosphor-icons/vue'
 import { usePreferredReducedMotion } from '@vueuse/core'
 import { toast } from 'vue-sonner'
-import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Kbd } from '@/components/ui/kbd'
 import { Textarea } from '@/components/ui/textarea'
-import { isDentalReferral, REFERRAL_PRIORITY_LABELS, referralPriorityBadgeClass } from '@/utils/referral'
+import { isDentalReferral, REFERRAL_PRIORITY_LABELS, referralPriorityTone } from '@/utils/referral'
 import { hasReferralBill } from '@/utils/referralBills'
 import { referralRunLabel } from '@/utils/referralRun'
 
@@ -121,13 +120,13 @@ const unsavedLabel = computed(() => changedSteps.value.map(s => REFERRAL_PART_LA
                   Referred for
                 </dt>
                 <dd class="flex flex-wrap items-center gap-x-1.5 gap-y-1 text-sm font-bold text-chrome touch:text-base">
-                  <Badge v-if="isDentalReferral(referral)" variant="outline" class="border-primary/40 text-primary">
+                  <StatusBadge v-if="isDentalReferral(referral)" tone="info">
                     Dental
-                  </Badge>
+                  </StatusBadge>
                   <span>{{ referral.referredFor }}</span>
-                  <Badge v-if="referral.priority" variant="outline" :class="referralPriorityBadgeClass(referral.priority)">
+                  <StatusBadge v-if="referral.priority" :tone="referralPriorityTone(referral.priority)">
                     {{ REFERRAL_PRIORITY_LABELS[referral.priority] ?? referral.priority }}
-                  </Badge>
+                  </StatusBadge>
                 </dd>
                 <dd v-if="referral.recommendedFacility" class="break-words text-foreground">
                   <span class="font-semibold text-muted-foreground">Recommended facility:</span> {{ referral.recommendedFacility }}

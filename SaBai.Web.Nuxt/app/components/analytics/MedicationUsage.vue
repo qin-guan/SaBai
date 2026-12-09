@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { PhDownloadSimple, PhWarning } from '@phosphor-icons/vue'
+import { PhDownloadSimple } from '@phosphor-icons/vue'
 import { Button } from '@/components/ui/button'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 
@@ -80,29 +80,32 @@ function downloadCsv() {
 </script>
 
 <template>
-  <AppPanel title="Medication dispensed" :description="summary" class="mb-3" flush data-medication-usage>
+  <AppPanel title="Medication dispensed" :description="summary" flush data-medication-usage>
     <template #headerActions>
       <Button size="sm" variant="outline" :disabled="rows.length === 0" @click="downloadCsv">
         <PhDownloadSimple aria-hidden="true" /> Download CSV
       </Button>
     </template>
 
-    <div class="flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-border p-2">
-      <div role="group" aria-label="Rank by" class="flex flex-wrap items-center gap-1.5">
-        <span class="text-xs font-semibold text-muted-foreground touch:text-sm">Rank by</span>
-        <button
-          v-for="r in USAGE_RANKINGS"
-          :key="r.key"
-          type="button"
-          class="h-7 border px-2.5 text-xs font-semibold touch:h-11 touch:px-3 touch:text-sm"
-          :class="rankBy === r.key ? 'border-chrome bg-chrome text-white' : 'border-band-border bg-card text-chrome hover:bg-accent'"
+    <!-- The table's toolbar: a grey strip, quieter than the figures, with the app's one segmented look. -->
+    <div class="flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-border bg-muted px-2 py-1.5 sm:px-3">
+      <div class="flex flex-wrap items-center gap-x-2 gap-y-1">
+        <span id="usage-rank-label" class="text-xs font-semibold text-muted-foreground touch:text-sm">Rank by</span>
+        <div role="group" aria-labelledby="usage-rank-label" class="flex flex-wrap border border-band-border bg-card">
+          <button
+            v-for="r in USAGE_RANKINGS"
+            :key="r.key"
+            type="button"
+            class="flex h-7 items-center px-2.5 text-xs font-semibold whitespace-nowrap touch:h-11 touch:px-3 touch:text-sm"
+            :class="rankBy === r.key ? 'bg-chrome text-white' : 'text-chrome hover:bg-accent'"
           :aria-pressed="rankBy === r.key"
           :title="r.hint"
-          :data-usage-rank="r.key"
-          @click="rankBy = r.key"
-        >
-          {{ r.label }}
-        </button>
+            :data-usage-rank="r.key"
+            @click="rankBy = r.key"
+          >
+            {{ r.label }}
+          </button>
+        </div>
       </div>
       <label v-if="unusedCount > 0" class="flex cursor-pointer items-center gap-2 text-xs font-semibold select-none sm:ml-auto touch:min-h-11 touch:text-sm">
         <input v-model="showUnused" type="checkbox" class="size-4 accent-primary touch:size-5">
@@ -190,14 +193,8 @@ function downloadCsv() {
           <TableCell data-label="Can be ordered now" class="text-right tabular-nums md:whitespace-normal">
             <div>
               <span class="inline-flex flex-wrap items-center justify-end gap-x-1.5 gap-y-0.5">
-                <span class="font-semibold whitespace-nowrap" :class="item.isLowStock && 'text-destructive'">{{ formatQuantity(item.availableNow, item.unitOfMeasurement) }}</span>
-                <span
-                  v-if="item.isLowStock"
-                  class="inline-flex items-center gap-1 border border-destructive/40 bg-destructive-subtle px-1.5 py-0.5 text-[0.875rem] font-semibold whitespace-nowrap text-destructive"
-                >
-                  <PhWarning class="size-3" weight="fill" aria-hidden="true" />
-                  {{ item.availableNow <= 0 ? 'Out' : 'Low' }}
-                </span>
+                <span class="font-semibold whitespace-nowrap" :class="item.isLowStock && (item.availableNow <= 0 ? 'text-destructive' : 'text-warning')">{{ formatQuantity(item.availableNow, item.unitOfMeasurement) }}</span>
+                <StockLevelBadge :low="item.isLowStock" :out="item.isLowStock && item.availableNow <= 0" short />
               </span>
               <span v-if="stockLeft(item)" class="block text-xs text-muted-foreground" title="At the average dispensed per dispensing day on these days">{{ stockLeft(item) }}</span>
             </div>

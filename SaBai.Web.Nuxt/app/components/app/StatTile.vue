@@ -8,8 +8,8 @@ const props = defineProps<{
   label: string
   value: string | number
   detail?: string
-  /** Colour the value by meaning (e.g. money owed in warning). */
-  tone?: 'default' | 'warning' | 'danger' | 'success'
+  /** Colour the value by meaning (e.g. money owed in warning; muted for a zero that needs no look). */
+  tone?: 'default' | 'muted' | 'warning' | 'danger' | 'success'
 }>()
 </script>
 
@@ -19,6 +19,7 @@ const props = defineProps<{
     <span
       class="text-xl leading-tight font-bold tabular-nums"
       :class="{
+        'text-muted-foreground': props.tone === 'muted',
         'text-warning': props.tone === 'warning',
         'text-destructive': props.tone === 'danger',
         'text-success': props.tone === 'success',

@@ -1,13 +1,17 @@
 <script setup lang="ts">
-/** A batch's status: active in green, anything else (discarded, donated) quiet. */
+/**
+ * A batch's status. Active is the ordinary state, so it is plain muted text
+ * rather than a chip; a batch out of use (discarded, donated) gets the neutral
+ * badge, so in a column of batches the few that are out of use stand out.
+ */
 const props = defineProps<{ status: StockStatus }>()
 </script>
 
 <template>
-  <span
-    class="inline-flex w-fit shrink-0 items-center justify-self-start border px-1.5 py-0.5 text-[0.875rem] font-semibold"
-    :class="props.status === 'active' ? 'border-success/40 bg-success-subtle text-success' : 'border-border bg-muted text-muted-foreground'"
-  >
+  <span v-if="props.status === 'active'" class="text-xs text-muted-foreground touch:text-sm">
     {{ stockStatusLabel(props.status) }}
   </span>
+  <StatusBadge v-else tone="neutral">
+    {{ stockStatusLabel(props.status) }}
+  </StatusBadge>
 </template>

@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { PhBuildings, PhMagnifyingGlass, PhReceipt, PhX } from '@phosphor-icons/vue'
 import type { SaBaiAPIDomainReferralStateKey } from '@sabai/sdk/types'
-import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select'
@@ -11,7 +10,7 @@ import {
   isDentalReferral,
   matchesReferral,
   REFERRAL_PRIORITY_LABELS,
-  referralPriorityBadgeClass,
+  referralPriorityTone,
   REFERRAL_STATE_OPTIONS,
   REFERRAL_STATUS_GROUPS,
   UNASSIGNED_PN_ON_RUN_KEY,
@@ -240,11 +239,21 @@ const shortDate = (date: string) => {
   })
 }
 
+/** The run, the PN on it and the bill, folded into one quiet line under the referral. */
+function logisticsLine(r: ReferralListItem): string {
+  const run = referralRunLabel(r)
+  return [
+    run && `Scheduled: ${run}`,
+    r.memberOnRunId && `Run: ${memberName(r.memberOnRunId) ?? 'PN assigned'}`,
+    hasReferralBill(r) && `Paid: ${formatBillAmount(r.amountPaidUsd, r.amountPaidRiels)}`,
+  ].filter(Boolean).join(' · ')
+}
+
 const gridCols = 'md:grid-cols-[2rem_minmax(9rem,1fr)_minmax(0,2fr)_5.5rem_11rem] lg:grid-cols-[2rem_minmax(9rem,1fr)_minmax(6rem,11rem)_minmax(0,2fr)_5.5rem_11rem]'
 </script>
 
 <template>
-  <div class="flex flex-col gap-3">
+  <div class="flex flex-col gap-4">
     <PageHeader
       title="Referrals"
       description="Patients referred to partner clinics, from booth to outcome."
@@ -265,154 +274,129 @@ const gridCols = 'md:grid-cols-[2rem_minmax(9rem,1fr)_minmax(0,2fr)_5.5rem_11rem
       </template>
     </PageHeader>
 
-    <!-- One cell per status: picks the list below and shows how many are in it. -->
+    <!-- One cell per status: picks the list below and shows how many are in it (the same key-figure look as everywhere). -->
     <div role="group" aria-label="Filter by status" class="grid grid-cols-3 gap-px border border-border bg-border sm:grid-cols-6">
       <button
         v-for="cell in statusCells"
         :key="cell.key ?? 'all'"
         type="button"
-        class="flex min-w-0 flex-col gap-0.5 bg-card px-3 py-1.5 text-left hover:bg-accent focus-visible:bg-accent focus-visible:outline-none"
+        class="flex min-w-0 flex-col justify-start bg-card px-3 py-2 text-left hover:bg-accent focus-visible:bg-accent focus-visible:outline-none"
         :class="filters.status === cell.key && 'bg-accent shadow-[inset_0_-3px_0_var(--color-primary)]'"
         :aria-pressed="filters.status === cell.key"
         @click="filters.status = cell.key"
       >
-        <span class="flex items-baseline justify-between gap-2">
-          <span class="truncate text-xs font-bold text-chrome touch:text-sm">{{ cell.label }}</span>
-          <span class="text-lg leading-tight font-bold tabular-nums" :class="cell.count === 0 && 'text-muted-foreground'">
-            {{ isLoading ? '–' : cell.count }}
-          </span>
-        </span>
-        <span v-if="cell.detail" class="truncate text-xs text-muted-foreground touch:text-xs">{{ cell.detail }}</span>
+        <StatTile :label="cell.label" :value="isLoading ? '–' : cell.count" :detail="cell.detail || undefined" :tone="!isLoading && cell.count === 0 ? 'muted' : 'default'" />
       </button>
     </div>
 
-    <AppPanel :title="listTitle" :description="isLoading ? undefined : `${rows.length} shown`" flush>
-      <template #actions>
-        <div class="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:flex-wrap sm:items-center">
-          <div ref="searchWrap" class="relative sm:w-64">
-            <PhMagnifyingGlass class="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
-            <Input
-              v-model="filters.search"
-              type="search"
-              placeholder="Name, ID, tag, reason or notes"
-              class="bg-card pr-8 pl-8"
-              aria-label="Search referrals"
-              aria-keyshortcuts="ArrowDown"
-              @keydown.esc="onSearchEsc"
-              @keydown.down="onSearchDown"
-            />
-            <button
-              v-if="filters.search"
-              type="button"
-              class="absolute top-1/2 right-1.5 -translate-y-1/2 p-1 text-muted-foreground hover:text-foreground"
-              aria-label="Clear search"
-              @click="filters.search = ''"
-            >
-              <PhX class="size-3.5" aria-hidden="true" />
-            </button>
-          </div>
-          <NativeSelect v-model="filters.villageId" aria-label="Village" class="bg-card sm:w-40">
-            <NativeSelectOption value="">
-              All villages
-            </NativeSelectOption>
-            <NativeSelectOption v-for="v in villageCodes" :key="v.id" :value="v.id">
-              {{ v.name }} ({{ v.code }})
-            </NativeSelectOption>
-          </NativeSelect>
-          <NativeSelect v-model="filters.memberOnRunId" aria-label="PN on the run" class="bg-card sm:w-44">
-            <NativeSelectOption value="">
-              All PNs on runs
-            </NativeSelectOption>
-            <NativeSelectOption :value="UNASSIGNED_PN_ON_RUN_KEY">
-              Unassigned
-            </NativeSelectOption>
-            <NativeSelectOption v-for="opt in pnOnRunOptions" :key="opt.value" :value="opt.value">
-              {{ opt.label }}
-            </NativeSelectOption>
-          </NativeSelect>
-          <NativeSelect v-model="filters.referralRunId" aria-label="Scheduled run" class="bg-card sm:w-52">
-            <NativeSelectOption value="">
-              All runs
-            </NativeSelectOption>
-            <NativeSelectOption :value="UNSCHEDULED_RUN_KEY">
-              Not scheduled
-            </NativeSelectOption>
-            <NativeSelectOption v-for="opt in runFilterOptions" :key="opt.value" :value="opt.value">
-              {{ opt.label }}
-            </NativeSelectOption>
-          </NativeSelect>
-          <TagFilter
-            v-model="filters.tags"
-            v-model:match-mode="filters.tagMatchMode"
-            :available-tags="availableReferralTags"
+    <!-- One set of filters, on top of the list it filters (also on phones, where there are no column headings). -->
+    <div>
+      <FilterBar>
+        <div ref="searchWrap" class="relative w-full sm:w-64">
+          <PhMagnifyingGlass class="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
+          <Input
+            v-model="filters.search"
+            type="search"
+            placeholder="Name, ID, tag, reason or notes"
+            class="bg-card pr-8 pl-8"
+            aria-label="Search referrals"
+            aria-keyshortcuts="ArrowDown"
+            @keydown.esc="onSearchEsc"
+            @keydown.down="onSearchDown"
           />
-          <StatusFilter
-            v-model="filters.statuses"
-            :options="REFERRAL_STATE_OPTIONS"
-            label="Status"
-          />
-          <Button
-            v-if="hasFilters"
-            variant="ghost"
-            size="sm"
-            class="text-xs touch:h-10"
-            @click="clearFilters"
+          <button
+            v-if="filters.search"
+            type="button"
+            class="absolute top-1/2 right-1.5 -translate-y-1/2 p-1 text-muted-foreground hover:text-foreground"
+            aria-label="Clear search"
+            @click="filters.search = ''"
           >
-            Reset
-          </Button>
+            <PhX class="size-3.5" aria-hidden="true" />
+          </button>
         </div>
-      </template>
-
-      <StateMessage v-if="isLoading" kind="loading" message="Loading referrals…" />
-      <StateMessage v-else-if="isError && !referrals" kind="error" :message="describeLoadError(error, 'Couldn\'t load referrals. Check the connection and reload.')" />
-      <div v-else-if="!enrichedReferrals.length" class="flex flex-col items-center gap-1 px-3 py-10 text-center" role="status">
-        <p class="font-semibold">
-          No referrals yet
-        </p>
-        <p class="text-xs text-muted-foreground touch:text-sm">
-          Doctors and dentists add referrals from the consult form. They show up here for the PN team.
-        </p>
-      </div>
-      <template v-else>
-        <!-- Column headings (tablet and up) with in-table tag & status filter dropdowns -->
-        <div
-          v-if="rows.length > 0 || hasFilters"
-          class="hidden items-center gap-x-3 border-b border-input bg-band px-3 py-1 text-xs font-semibold text-chrome md:grid"
-          :class="gridCols"
+        <NativeSelect v-model="filters.villageId" aria-label="Village" class="bg-card max-sm:w-full sm:w-40">
+          <NativeSelectOption value="">
+            All villages
+          </NativeSelectOption>
+          <NativeSelectOption v-for="v in villageCodes" :key="v.id" :value="v.id">
+            {{ v.name }} ({{ v.code }})
+          </NativeSelectOption>
+        </NativeSelect>
+        <NativeSelect v-model="filters.memberOnRunId" aria-label="PN on the run" class="bg-card max-sm:w-full sm:w-44">
+          <NativeSelectOption value="">
+            All PNs on runs
+          </NativeSelectOption>
+          <NativeSelectOption :value="UNASSIGNED_PN_ON_RUN_KEY">
+            Unassigned
+          </NativeSelectOption>
+          <NativeSelectOption v-for="opt in pnOnRunOptions" :key="opt.value" :value="opt.value">
+            {{ opt.label }}
+          </NativeSelectOption>
+        </NativeSelect>
+        <NativeSelect v-model="filters.referralRunId" aria-label="Scheduled run" class="bg-card max-sm:w-full sm:w-52">
+          <NativeSelectOption value="">
+            All runs
+          </NativeSelectOption>
+          <NativeSelectOption :value="UNSCHEDULED_RUN_KEY">
+            Not scheduled
+          </NativeSelectOption>
+          <NativeSelectOption v-for="opt in runFilterOptions" :key="opt.value" :value="opt.value">
+            {{ opt.label }}
+          </NativeSelectOption>
+        </NativeSelect>
+        <TagFilter
+          v-model="filters.tags"
+          v-model:match-mode="filters.tagMatchMode"
+          :available-tags="availableReferralTags"
+        />
+        <StatusFilter
+          v-model="filters.statuses"
+          :options="REFERRAL_STATE_OPTIONS"
+          label="Status"
+        />
+        <Button
+          v-if="hasFilters"
+          variant="ghost"
+          size="sm"
+          class="text-xs touch:h-10"
+          @click="clearFilters"
         >
-          <span />
-          <span class="flex items-center gap-3">
-            <span>Patient</span>
-            <TagFilter
-              v-model="filters.tags"
-              v-model:match-mode="filters.tagMatchMode"
-              :available-tags="availableReferralTags"
-              variant="header"
-              label="Tags"
-              class="lg:hidden"
-            />
-          </span>
-          <span class="hidden lg:block">
-            <TagFilter
-              v-model="filters.tags"
-              v-model:match-mode="filters.tagMatchMode"
-              :available-tags="availableReferralTags"
-              variant="header"
-              label="Tags"
-            />
-          </span>
-          <span>Referred for</span>
-          <span>Referred</span>
-          <span>
-            <StatusFilter
-              v-model="filters.statuses"
-              :options="REFERRAL_STATE_OPTIONS"
-              variant="header"
-              label="Status"
-              align="end"
-            />
-          </span>
+          Reset
+        </Button>
+        <template v-if="!isLoading" #count>
+          <span role="status">{{ rows.length }} {{ rows.length === 1 ? 'referral' : 'referrals' }}</span>
+        </template>
+      </FilterBar>
+
+      <section aria-labelledby="referrals-list-title" class="border border-border bg-card">
+        <!-- The selected status cell above names the list on screen. -->
+        <h2 id="referrals-list-title" class="sr-only">
+          {{ listTitle }}
+        </h2>
+        <StateMessage v-if="isLoading" kind="loading" message="Loading referrals…" />
+        <StateMessage v-else-if="isError && !referrals" kind="error" :message="describeLoadError(error, 'Couldn\'t load referrals. Check the connection and reload.')" />
+        <div v-else-if="!enrichedReferrals.length" class="flex flex-col items-center gap-1 px-3 py-10 text-center" role="status">
+          <p class="font-semibold">
+            No referrals yet
+          </p>
+          <p class="text-xs text-muted-foreground touch:text-sm">
+            Doctors and dentists add referrals from the consult form. They show up here for the PN team.
+          </p>
         </div>
+        <template v-else>
+          <!-- Column headings (tablet and up). The tag and status filters are in the strip above, once. -->
+          <div
+            v-if="rows.length > 0"
+            class="hidden items-center gap-x-3 border-b border-input bg-band px-3 py-1.5 text-xs font-semibold text-chrome md:grid"
+            :class="gridCols"
+          >
+            <span />
+            <span>Patient</span>
+            <span class="hidden lg:block">Tags</span>
+            <span>Referred for</span>
+            <span>Referred</span>
+            <span>Status</span>
+          </div>
 
         <div v-if="!rows.length" class="flex flex-col items-center gap-2 px-3 py-10 text-center" role="status">
           <p class="text-xs text-muted-foreground touch:text-sm">
@@ -430,7 +414,7 @@ const gridCols = 'md:grid-cols-[2rem_minmax(9rem,1fr)_minmax(0,2fr)_5.5rem_11rem
           aria-keyshortcuts="ArrowDown ArrowUp Home End"
           @keydown="onListKeydown"
         >
-          <li v-for="r in visibleRows" :key="r.id">
+          <li v-for="r in visibleRows" :key="r.id" class="even:bg-stripe">
             <!-- The whole row opens the referral (the name's link stretches over it); the tags and status sit above and act on their own. -->
             <div
               class="group relative grid grid-cols-[2.5rem_minmax(0,1fr)] items-start gap-x-3 gap-y-1.5 px-3 py-2 hover:bg-accent/60 has-[a.row-link:focus-visible]:bg-accent md:items-center md:py-1.5"
@@ -444,7 +428,7 @@ const gridCols = 'md:grid-cols-[2rem_minmax(9rem,1fr)_minmax(0,2fr)_5.5rem_11rem
                 <NuxtLink
                   :to="paths.referralsDetail(r.id)"
                   :data-referral-id="r.id"
-                  class="row-link block truncate text-sm font-semibold group-hover:text-primary after:absolute after:inset-0 focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 focus-visible:after:outline-ring touch:text-base"
+                  class="row-link block truncate text-sm font-bold text-chrome group-hover:text-primary group-hover:underline after:absolute after:inset-0 focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 focus-visible:after:outline-ring touch:text-base"
                 >
                   <span class="sr-only">Open referral for</span>
                   {{ r.patientName }}
@@ -470,14 +454,15 @@ const gridCols = 'md:grid-cols-[2rem_minmax(9rem,1fr)_minmax(0,2fr)_5.5rem_11rem
               </span>
 
               <div class="col-start-2 min-w-0 text-xs touch:text-sm md:col-start-auto">
-                <p class="flex flex-wrap items-center gap-x-1.5 gap-y-1 font-bold text-chrome">
-                  <Badge v-if="isDentalReferral(r)" variant="outline" class="border-primary/40 text-primary">
+                <!-- Under the patient's name (the row's key), what they were referred for leads; the rest steps down to meta. -->
+                <p class="flex flex-wrap items-center gap-x-1.5 gap-y-1 font-semibold text-foreground">
+                  <StatusBadge v-if="isDentalReferral(r)" tone="info">
                     Dental
-                  </Badge>
+                  </StatusBadge>
                   <span>{{ r.referredFor }}</span>
-                  <Badge v-if="r.priority" variant="outline" :class="referralPriorityBadgeClass(r.priority)">
+                  <StatusBadge v-if="r.priority" :tone="referralPriorityTone(r.priority)">
                     {{ REFERRAL_PRIORITY_LABELS[r.priority] ?? r.priority }}
-                  </Badge>
+                  </StatusBadge>
                 </p>
                 <p v-if="r.recommendedFacility" class="mt-0.5 break-words text-foreground">
                   <span class="font-semibold text-muted-foreground">Facility:</span> {{ r.recommendedFacility }}
@@ -491,14 +476,8 @@ const gridCols = 'md:grid-cols-[2rem_minmax(9rem,1fr)_minmax(0,2fr)_5.5rem_11rem
                 <p v-else-if="r.referralNotes" class="line-clamp-2 text-muted-foreground md:line-clamp-1">
                   {{ r.referralNotes }}
                 </p>
-                <p v-if="referralRunLabel(r)" class="mt-0.5 text-xs text-muted-foreground">
-                  Scheduled: <span class="font-medium text-foreground tabular-nums">{{ referralRunLabel(r) }}</span>
-                </p>
-                <p v-if="r.memberOnRunId" class="mt-0.5 text-xs text-muted-foreground">
-                  Run: <span class="font-medium text-foreground">{{ memberName(r.memberOnRunId) ?? 'PN assigned' }}</span>
-                </p>
-                <p v-if="hasReferralBill(r)" class="mt-0.5 text-xs font-medium tabular-nums text-muted-foreground">
-                  Paid: <span class="text-foreground">{{ formatBillAmount(r.amountPaidUsd, r.amountPaidRiels) }}</span>
+                <p v-if="logisticsLine(r)" class="mt-0.5 text-xs text-muted-foreground tabular-nums">
+                  {{ logisticsLine(r) }}
                 </p>
               </div>
 
@@ -518,7 +497,8 @@ const gridCols = 'md:grid-cols-[2rem_minmax(9rem,1fr)_minmax(0,2fr)_5.5rem_11rem
           noun="referrals"
           @more="showMore()"
         />
-      </template>
-    </AppPanel>
+        </template>
+      </section>
+    </div>
   </div>
 </template>

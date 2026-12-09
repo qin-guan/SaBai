@@ -10,11 +10,12 @@ const settingsItems = computed(() =>
 </script>
 
 <template>
-  <div>
+  <div class="flex flex-col gap-4">
     <PageHeader
       title="Settings"
       description="Clinic settings and your account."
       :breadcrumbs="[{ label: 'Home', to: '/' }, { label: 'Settings' }]"
+      class="mb-0!"
     />
     <AppPanel title="Configuration" flush>
       <ul class="divide-y divide-border">
@@ -22,7 +23,7 @@ const settingsItems = computed(() =>
           <NuxtLink :to="item.href" class="flex items-center gap-3 px-3 py-3 hover:bg-accent focus-visible:bg-accent">
             <component :is="item.icon" class="size-5 text-chrome" aria-hidden="true" />
             <div class="flex-1">
-              <p class="font-bold">
+              <p class="text-sm font-bold text-chrome">
                 {{ item.name }}
               </p>
               <p class="text-xs text-muted-foreground touch:text-sm">

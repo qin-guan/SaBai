@@ -68,7 +68,7 @@ function clearFilters() {
       </Button>
     </template>
     <template #filters>
-      <NativeSelect v-model="ingredientId" aria-label="Active ingredient" class="sm:w-64">
+      <NativeSelect v-model="ingredientId" aria-label="Active ingredient" class="bg-card max-sm:w-full sm:w-64">
         <NativeSelectOption value="">
           All active ingredients
         </NativeSelectOption>
@@ -79,9 +79,11 @@ function clearFilters() {
       <Button v-if="hasFilters" variant="ghost" size="sm" class="text-xs touch:h-10" @click="clearFilters">
         Reset
       </Button>
-      <p v-if="brands" class="text-xs text-muted-foreground sm:ml-auto touch:text-sm" role="status">
+    </template>
+    <template #count>
+      <template v-if="brands">
         {{ rows.length }} {{ rows.length === 1 ? 'brand' : 'brands' }}
-      </p>
+      </template>
     </template>
 
     <section aria-label="Brands" class="border border-border bg-card">

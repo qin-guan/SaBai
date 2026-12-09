@@ -2,7 +2,6 @@
 import { PhBell, PhBellRinging, PhBellSlash, PhPaperPlaneTilt } from '@phosphor-icons/vue'
 import { useMutation } from '@tanstack/vue-query'
 import { toast } from 'vue-sonner'
-import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 
 /**
@@ -52,12 +51,12 @@ const otherDevices = computed(() => {
 
     <template v-else>
       <div class="flex flex-wrap items-center gap-2">
-        <Badge v-if="status === 'on'" variant="outline" class="border-success/40 bg-success-subtle text-success">
-          <PhBellRinging aria-hidden="true" /> On for this device
-        </Badge>
-        <Badge v-else variant="outline">
-          <PhBellSlash aria-hidden="true" /> Off for this device
-        </Badge>
+        <StatusBadge v-if="status === 'on'" tone="success">
+          <PhBellRinging class="size-3.5" aria-hidden="true" /> On for this device
+        </StatusBadge>
+        <StatusBadge v-else tone="neutral">
+          <PhBellSlash class="size-3.5" aria-hidden="true" /> Off for this device
+        </StatusBadge>
         <span v-if="otherDevices" class="text-xs text-muted-foreground touch:text-sm">{{ otherDevices }}</span>
       </div>
 

@@ -1,6 +1,7 @@
 import type { SaBaiAPIDomainOrderStatusKey } from "@sabai/sdk/types";
 import type { IngredientAvailability } from "./medicationCache";
 import { formatQuantity } from "./quantity";
+import { STATUS_TONE_CLASSES, type StatusTone } from "./statusTone";
 
 /**
  * Ordering by active ingredient. The server reserves stock when an order is
@@ -155,9 +156,19 @@ export const ORDER_STATUS_LABELS: Record<SaBaiAPIDomainOrderStatusKey, string> =
   CANCELLED: "Cancelled",
 };
 
-/** Badge classes for an order status, in the app's semantic colours. */
+/**
+ * What an order status means (see utils/statusTone.ts): pending waits for the
+ * pharmacist, dispensed is done, cancelled did not happen.
+ */
+export const ORDER_STATUS_TONES: Record<SaBaiAPIDomainOrderStatusKey, StatusTone> = {
+  PENDING: "warning",
+  DISPENSED: "success",
+  CANCELLED: "danger",
+};
+
+/** Badge classes for an order status: the shared status tones, so it matches every other badge. */
 export const ORDER_STATUS_CLASSES: Record<SaBaiAPIDomainOrderStatusKey, string> = {
-  PENDING: "border-warning/40 bg-warning-subtle text-warning",
-  DISPENSED: "border-success/40 bg-success-subtle text-success",
-  CANCELLED: "border-destructive/40 bg-destructive-subtle text-destructive",
+  PENDING: STATUS_TONE_CLASSES[ORDER_STATUS_TONES.PENDING],
+  DISPENSED: STATUS_TONE_CLASSES[ORDER_STATUS_TONES.DISPENSED],
+  CANCELLED: STATUS_TONE_CLASSES[ORDER_STATUS_TONES.CANCELLED],
 };

@@ -4,12 +4,13 @@ import { toast } from 'vue-sonner'
 import { deleteMedicationBrand, updateMedicationBrand } from '~/offline/mutations/medication'
 import type { MedicationBrand, MedicationIngredient } from '~/offline/mutations/medication'
 import { Button } from '@/components/ui/button'
+import { DropdownMenuItem } from '@/components/ui/dropdown-menu'
 import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
 import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select'
 import { TableCell, TableRow } from '@/components/ui/table'
 
-/** One medication brand; inline edit (Esc cancels, Enter saves) and delete with confirmation. */
+/** One medication brand; inline edit (Esc cancels, Enter saves) and delete (in the row's "⋯" menu) with confirmation. */
 const props = defineProps<{
   brand: MedicationBrand
   ingredients: MedicationIngredient[]
@@ -163,12 +164,14 @@ function onKeydown(event: KeyboardEvent) {
           </Button>
         </template>
         <template v-else>
-          <Button size="sm" variant="outline" :aria-label="`Edit ${brand.name}`" @click="startEditing">
+          <Button size="sm" variant="ghost" :aria-label="`Edit ${brand.name}`" @click="startEditing">
             <PhPencilSimple aria-hidden="true" /> Edit
           </Button>
-          <Button size="sm" variant="outline" class="text-destructive hover:text-destructive" :aria-label="`Delete ${brand.name}`" @click="isDeleting = true; deleteError = null">
-            <PhTrash aria-hidden="true" /> Delete
-          </Button>
+          <RowActionsMenu :label="`More actions for ${brand.name}`">
+            <DropdownMenuItem variant="destructive" class="touch:min-h-11 touch:text-sm" @select="isDeleting = true; deleteError = null">
+              <PhTrash aria-hidden="true" /> Delete
+            </DropdownMenuItem>
+          </RowActionsMenu>
         </template>
       </div>
       <AppDialog v-if="isDeleting" title="Delete this brand?" size="sm" @close="isDeleting = false">

@@ -22,6 +22,11 @@
   --font-khmer: "Noto Sans Khmer", "Khmer OS Battambang", "Khmer OS Content", "Khmer OS", "Leelawadee UI", "Koh Santepheap";
   --font-sans: "Atkinson Hyperlegible Next", var(--font-khmer), ui-sans-serif, system-ui, "Segoe UI", Roboto, sans-serif;
   --font-mono: "Atkinson Hyperlegible Mono", var(--font-khmer), ui-monospace, "Cascadia Mono", Consolas, monospace;
+  --color-brand: var(--brand);
+  --color-brand-foreground: var(--brand-foreground);
+  --color-brand-hover: var(--brand-hover);
+  --color-brand-subtle: var(--brand-subtle);
+  --color-highlight: var(--highlight);
   --color-chrome: var(--chrome);
   --color-chrome-foreground: var(--chrome-foreground);
   --color-chrome-hover: var(--chrome-hover);
@@ -105,55 +110,68 @@
 
 :root {
   /*
-   * Clinical theme, modelled on EHR software (EPIC Hyperspace): navy
-   * application chrome, light-blue section bands, near-square corners, dense
-   * gridded tables and colour reserved for meaning (status, alerts, actions).
+   * Sa'Bai brand theme, from the publicity palette: navy #323B60, bright blue
+   * #1E90FF, brand yellow #FFC90C and white. Kept to a clinical discipline:
+   * a white page with bordered white cards, navy chrome and
+   * text, yellow for the screen's main action and the active place, blue for
+   * links, focus and highlights; green, amber and red stay reserved for status.
+   * Text pairs meet WCAG AA: navy on white 10.9:1, navy on yellow 7:1, link
+   * blue on white 5.5:1, muted text on white 6:1.
    */
   --radius: 0;
-  --background: #eef1f5;
-  --foreground: #1b2430;
+  --background: #ffffff;
+  --foreground: #323b60;
   --card: #ffffff;
-  --card-foreground: #1b2430;
+  --card-foreground: #323b60;
   --popover: #ffffff;
-  --popover-foreground: #1b2430;
-  --primary: #1d5fb4;
+  --popover-foreground: #323b60;
+  /* Links, outlines and selected states: #1E90FF deepened to read as text. */
+  --primary: #1268c8;
   --primary-foreground: #ffffff;
-  --secondary: #e9edf2;
-  --secondary-foreground: #1b2430;
-  --muted: #f3f5f8;
-  --muted-foreground: #556273;
-  --accent: #e3edf9;
-  --accent-foreground: #133f78;
+  --secondary: #eef0f6;
+  --secondary-foreground: #323b60;
+  --muted: #f4f5f9;
+  --muted-foreground: #5a6286;
+  --accent: #e3f1ff;
+  --accent-foreground: #323b60;
   --destructive: #b42318;
-  --border: #c3ccd8;
-  --input: #8d9aab;
-  --ring: #0b6bdc;
-  --chart-1: #1d5fb4;
+  --border: #d3d7e4;
+  --input: #8a90ad;
+  --ring: #1e90ff;
+  --chart-1: #1e90ff;
   --chart-2: #217a3c;
-  --chart-3: #8a5a00;
+  --chart-3: #c78f00;
   --chart-4: #b42318;
-  --chart-5: #6b4fa0;
-  --sidebar: #f7f9fc;
-  --sidebar-foreground: #1b2430;
-  --sidebar-primary: #1f3a5f;
+  --chart-5: #323b60;
+  --sidebar: #ffffff;
+  --sidebar-foreground: #323b60;
+  --sidebar-primary: #323b60;
   --sidebar-primary-foreground: #ffffff;
-  --sidebar-accent: #dbe7f6;
-  --sidebar-accent-foreground: #133f78;
-  --sidebar-border: #c3ccd8;
-  --sidebar-ring: #0b6bdc;
+  /* The active menu item wears the brand yellow. */
+  --sidebar-accent: #fff1b0;
+  --sidebar-accent-foreground: #323b60;
+  --sidebar-border: #d3d7e4;
+  --sidebar-ring: #1e90ff;
+
+  /* Brand */
+  --brand: #ffc90c;
+  --brand-foreground: #323b60;
+  --brand-hover: #f2b900;
+  --brand-subtle: #fff8bd;
+  --highlight: #1e90ff;
 
   /* Clinical extras */
-  --chrome: #1f3a5f;
-  --chrome-foreground: #e8eef6;
-  --chrome-hover: #2c4f7c;
-  /* Sa'Bai brand yellow (classic primary) — app bar uses this while offline. */
-  --sabai-yellow: oklch(0.879 0.169 91.605);
-  --sabai-yellow-foreground: oklch(0.15 0 85);
-  --sabai-yellow-hover: oklch(0.8 0.169 91.605);
-  --band: #e6eef8;
-  --band-border: #b9cce3;
-  --banner: #dde8f4;
-  --stripe: #f6f8fb;
+  --chrome: #323b60;
+  --chrome-foreground: #ffffff;
+  --chrome-hover: #434c78;
+  /* Sa'Bai brand yellow — the app bar turns this colour while offline. */
+  --sabai-yellow: #ffc90c;
+  --sabai-yellow-foreground: #323b60;
+  --sabai-yellow-hover: #f2b900;
+  --band: #eaf4ff;
+  --band-border: #bcdaf9;
+  --banner: #e3f1ff;
+  --stripe: #f8fafd;
   --success: #217a3c;
   --success-subtle: #e3f3e7;
   --warning: #8a5a00;

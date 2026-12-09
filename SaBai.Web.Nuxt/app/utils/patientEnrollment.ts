@@ -27,6 +27,19 @@ export async function setPatientPhotoAndFace(patientId: string, dataUrl: string)
     body: { image },
     throwOnError: true,
   }).unwrap()
+  return enrolFace(patientId, image)
+}
+
+/**
+ * Adds a photo to the patient's face record (Qdrant) without changing their
+ * profile photo: used when staff confirm a face match, so later scans match
+ * better. Skipped (not thrown) without current biometric consent.
+ */
+export async function addPatientFace(patientId: string, dataUrl: string): Promise<FaceEnrollmentResult> {
+  return enrolFace(patientId, await dataUrlToFile(dataUrl, `patient-${patientId}`))
+}
+
+async function enrolFace(patientId: string, image: File): Promise<FaceEnrollmentResult> {
   try {
     await saBaiAPIEndpointsPatientsFacesPostEndpoint({
       ...apiConfig,

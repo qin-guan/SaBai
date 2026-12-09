@@ -9,12 +9,13 @@ export const buttonVariants = cva(
     variants: {
       variant: {
         // Primary and success are the calls to action: bold, raised, so they stand out from the outline buttons around them.
-        default: 'bg-primary text-primary-foreground font-semibold shadow-sm hover:bg-primary/90',
+        // Sa'Bai yellow with navy text (7:1): the screen's main action.
+        default: 'bg-brand text-brand-foreground font-bold shadow-sm hover:bg-brand-hover',
         success: 'bg-success text-white font-semibold shadow-sm hover:bg-success/90',
         // Adds a row to a list on a form (diagnosis, medication, referral): tinted and dashed, so it is easy to spot among the
         // grey outline buttons without competing with the screen's save action.
         add: 'border-dashed border-primary/60 bg-primary/5 text-primary font-semibold hover:border-primary hover:bg-primary/10 hover:text-primary dark:bg-primary/10 dark:hover:bg-primary/20',
-        outline: 'border-border bg-background hover:bg-muted hover:text-foreground dark:bg-input/30 dark:border-input dark:hover:bg-input/50 aria-expanded:bg-muted aria-expanded:text-foreground',
+        outline: 'border-input/60 bg-card hover:bg-muted hover:text-foreground dark:bg-input/30 dark:border-input dark:hover:bg-input/50 aria-expanded:bg-muted aria-expanded:text-foreground',
         secondary: 'bg-secondary text-secondary-foreground hover:bg-secondary/80 aria-expanded:bg-secondary aria-expanded:text-secondary-foreground',
         ghost: 'hover:bg-muted hover:text-foreground dark:hover:bg-muted/50 aria-expanded:bg-muted aria-expanded:text-foreground',
         destructive: 'bg-destructive/10 hover:bg-destructive/20 focus-visible:ring-destructive/20 dark:focus-visible:ring-destructive/40 dark:bg-destructive/20 text-destructive focus-visible:border-destructive/40 dark:hover:bg-destructive/30',

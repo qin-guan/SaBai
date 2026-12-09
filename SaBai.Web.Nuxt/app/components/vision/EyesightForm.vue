@@ -291,9 +291,10 @@ function applyGuide(values: Partial<GuideResults>) {
         <div
           v-for="section in SECTIONS"
           :key="section.title"
-          class="grid grid-cols-1 gap-3 py-3 first:pt-0 md:grid-cols-[12rem_1fr_1fr] md:items-start"
+          class="grid grid-cols-2 gap-x-3 gap-y-2 py-3 first:pt-0 md:grid-cols-[12rem_1fr_1fr] md:items-start md:gap-3"
         >
-          <div class="flex flex-col items-start gap-1.5 md:pt-6">
+          <!-- Phones: the section title on its own line, then right and left eye side by side. -->
+          <div class="col-span-2 flex flex-wrap items-center gap-x-3 gap-y-1.5 md:col-span-1 md:flex-col md:items-start md:pt-6">
             <h3 class="text-xs font-bold text-chrome touch:text-sm">
               {{ section.title }}
             </h3>

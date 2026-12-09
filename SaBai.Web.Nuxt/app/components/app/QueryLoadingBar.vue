@@ -32,7 +32,7 @@ onBeforeUnmount(() => clearTimeout(timer))
     :data-loading="visible || undefined"
     data-query-loading-bar
   >
-    <div v-if="visible" class="query-loading-bar-fill h-full w-1/3 bg-sky-400" />
+    <div v-if="visible" class="query-loading-bar-fill h-full w-1/3 bg-brand" />
   </div>
 </template>
 

@@ -14,6 +14,7 @@ const patientId = useRouteId('id')
 const { data: patient, isLoading, isError, error } = usePatient(patientId)
 const { data: visitsData, isLoading: visitsLoading } = usePatientVisits(patientId)
 const visits = computed(() => visitsData.value?.visits ?? [])
+const compact = useCompactScreen()
 const current = computed(() => visits.value[0])
 const next = computed(() => (current.value ? nextStep(current.value.journey) : null))
 const progress = computed(() => (current.value ? requiredProgress(current.value.journey) : null))
@@ -129,7 +130,7 @@ useHead({ title: "Patient · Sa'Bai" })
 
           <ChartSnapshot :patient-id="patient.id" />
 
-          <VitalsFlowsheet :patient-id="patient.id" />
+          <VitalsFlowsheet :patient-id="patient.id" collapsible collapse-key="patient-vitals-flowsheet" :default-open="!compact" />
 
           <AppPanel
             title="Visit history"

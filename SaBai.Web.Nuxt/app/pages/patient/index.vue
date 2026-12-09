@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { PhCaretRight, PhScan } from '@phosphor-icons/vue'
+import { PhCaretDown, PhCaretRight, PhScan } from '@phosphor-icons/vue'
 import { useIntervalFn } from '@vueuse/core'
 import type { PatientJourneyStatus, StationKey } from '~/utils/journey'
 import type { TagMatchMode } from '~/utils/patient'
@@ -20,8 +20,8 @@ import { Button } from '@/components/ui/button'
  * patients who left before finishing an earlier clinic drop out of it
  * (see `isQueuedFor`).
  *
- * The station cards show how backlogged each station is: how many still need
- * it and roughly how long someone sent there now would wait. The pace comes
+ * A station's list header shows how many still need it and roughly how long
+ * someone sent there now would wait. The pace comes
  * from each station's measured throughput (records saved in the last hour, or
  * recent session), falling back to this device's form-fill times — see
  * utils/waitTime.ts and utils/serviceTime.ts.
@@ -101,13 +101,6 @@ const throughput = computed(() => {
   }
   return out
 })
-const basisNote = (t: StationThroughput) =>
-  t.basis === 'form timing'
-    ? `About ${formatRate(t.perMinute)}, from how long forms take on this device`
-    : t.basis
-      ? `About ${formatRate(t.perMinute)}, from ${t.samples} patients seen ${t.basis === 'last hour' ? 'in the last hour' : 'recently'}`
-      : 'Not enough patients seen yet to estimate a wait'
-
 /** Patients currently in the selected station's queue, earliest visit first. */
 const waitingRows = computed(() => {
   const s = station.value
@@ -152,27 +145,16 @@ const primaryList = useIncrementalList(
 )
 const otherList = useIncrementalList(otherRows, { resetOn: listResetOn, key: 'patients:other' })
 
-/** The summary row: all patients, then each station's backlog and wait for someone sent now. */
-const stationCards = computed(() => [
-  {
-    key: undefined as StationKey | undefined,
-    label: 'All patients',
-    count: allPatients.value.length,
-    detail: 'All records',
-    note: '',
-  },
-  ...STATIONS.map(({ key, label }) => {
-    const t = throughput.value[key]
-    const waiting = waitingCounts.value[key]
-    const minutes = stationWaitMinutes(t, waiting)
-    const detail = !waiting
-      ? 'None waiting'
-      : minutes !== null
-        ? `Waiting · ${formatWait(minutes)}`
-        : 'Waiting'
-    return { key: key as StationKey | undefined, label, count: waiting, detail, note: basisNote(t) }
-  }),
-])
+/*
+ * A station's queue shows the next patient large ("Next up"), then the next
+ * few in order; "Show all" opens the rest in place. Filters still apply to
+ * the whole queue.
+ */
+const QUEUE_PREVIEW = 5
+/** Minutes in clinic after which a wait is shown as long. */
+const LONG_WAIT_MINUTES = 30
+const showAllWaiting = ref(false)
+watch(station, () => (showAllWaiting.value = false))
 
 const sections = computed(() => {
   const s = station.value
@@ -191,6 +173,10 @@ const sections = computed(() => {
         collapsible: false,
         defaultOpen: true,
         arrivedLabel: 'Last visit',
+        nextUp: undefined as Row | undefined,
+        positionStart: 0,
+        showWait: false,
+        toggle: undefined as { label: string, expanded: boolean, run: () => void } | undefined,
         rows: primaryList.visible.value,
         total: primaryList.total.value,
         hasMore: primaryList.hasMore.value,
@@ -227,10 +213,22 @@ const sections = computed(() => {
       collapsible: false,
       defaultOpen: true,
       arrivedLabel: 'Arrived',
-      rows: primaryList.visible.value,
+      nextUp: waitingRows.value[0],
+      positionStart: 2,
+      showWait: true,
+      rows: (showAllWaiting.value
+        ? primaryList.visible.value.slice(1)
+        : waitingRows.value.slice(1, QUEUE_PREVIEW)) as readonly Row[],
       total: primaryList.total.value,
-      hasMore: primaryList.hasMore.value,
+      hasMore: showAllWaiting.value && primaryList.hasMore.value,
       showMore: primaryList.showMore,
+      toggle: waitingCount > QUEUE_PREVIEW
+        ? {
+            label: showAllWaiting.value ? 'Show fewer' : `Show all ${waitingCount} waiting`,
+            expanded: showAllWaiting.value,
+            run: () => (showAllWaiting.value = !showAllWaiting.value),
+          }
+        : undefined,
       emptyMessage: hasActiveFilters.value
         ? `No patients waiting for ${label} match the selected filters.`
         : `Nobody is waiting for ${label}.`,
@@ -246,6 +244,10 @@ const sections = computed(() => {
       collapsible: true,
       defaultOpen: waitingCount === 0,
       arrivedLabel: 'Last visit',
+      nextUp: undefined,
+      positionStart: 0,
+      showWait: false,
+      toggle: undefined,
       rows: otherList.visible.value,
       total: otherList.total.value,
       hasMore: otherList.hasMore.value,
@@ -291,10 +293,16 @@ const { open: showDetails, toggle: toggleDetails } = usePersistedToggle('patient
 const { open: showJourney, toggle: toggleJourney } = usePersistedToggle('patient-list-journey', true)
 
 /** Time in clinic so far ("42 min", "1 h 05"), for visits within the last 12 hours. */
-function waited(date: string | null) {
+function minutesInClinic(date: string | null) {
   if (!isRecentVisit(date, now.value))
+    return null
+  return Math.max(0, Math.floor((now.value.getTime() - new Date(date!).getTime()) / 60_000))
+}
+const isLongWait = (date: string | null) => (minutesInClinic(date) ?? 0) >= LONG_WAIT_MINUTES
+function waited(date: string | null) {
+  const minutes = minutesInClinic(date)
+  if (minutes === null)
     return ''
-  const minutes = Math.max(0, Math.floor((now.value.getTime() - new Date(date!).getTime()) / 60_000))
   return minutes < 60 ? `${minutes} min` : `${Math.floor(minutes / 60)} h ${String(minutes % 60).padStart(2, '0')}`
 }
 
@@ -318,7 +326,8 @@ const gridCols = computed(() => showJourney.value
         : [{ label: 'Home', to: '/' }, { label: 'Patients' }]"
       class="mb-0!"
     >
-      <template #actions>
+      <!-- Registration is the front desk's job: station worklists don't offer it. -->
+      <template v-if="!station" #actions>
         <Button as-child size="lg">
           <NuxtLink :to="paths.scanFace()">
             <PhScan aria-hidden="true" /> Start visit / register
@@ -326,32 +335,6 @@ const gridCols = computed(() => showJourney.value
         </Button>
       </template>
     </PageHeader>
-
-    <!--
-      Summary first: one cell per station picks that worklist (the same page,
-      filtered) and shows how many are waiting and roughly how long someone
-      sent there now would wait.
-    -->
-    <nav aria-label="Stations" class="grid grid-cols-2 gap-px sm:grid-cols-3 border border-border bg-border lg:grid-cols-6">
-      <NuxtLink
-        v-for="card in stationCards"
-        :key="card.key ?? 'all'"
-        :to="paths.patient(card.key)"
-        class="flex min-w-0 flex-col gap-0.5 bg-card px-3 py-2 hover:bg-accent focus-visible:bg-accent"
-        :class="station === card.key && 'bg-accent shadow-[inset_0_-3px_0_var(--color-primary)]'"
-        :aria-current="station === card.key ? 'page' : undefined"
-        :title="card.note"
-      >
-        <span class="flex items-baseline justify-between gap-2">
-          <span class="truncate text-sm font-bold text-chrome">{{ card.label }}</span>
-          <span class="text-xl leading-tight font-bold tabular-nums" :class="card.count === 0 && 'text-muted-foreground'">
-            {{ isLoading ? '–' : card.count }}
-          </span>
-        </span>
-        <span class="truncate text-xs text-muted-foreground tabular-nums">{{ card.detail }}</span>
-        <span v-if="card.note" class="sr-only">{{ card.note }}</span>
-      </NuxtLink>
-    </nav>
 
     <template v-for="(section, index) in sections" :key="section.key">
       <AppPanel
@@ -380,6 +363,15 @@ const gridCols = computed(() => showJourney.value
         <StateMessage v-if="isError" kind="error" :message="describeLoadError(error, 'Couldn\'t load patients.')" />
         <StateMessage v-else-if="isLoading" kind="loading" message="Loading patients…" />
         <template v-else>
+          <NextUpPatient
+            v-if="section.nextUp && station"
+            :patient="section.nextUp"
+            :to="rowLink(section.nextUp)"
+            :action-label="`Start ${stationLabel(station).toLowerCase()}`"
+            :arrived="section.nextUp.lastVisitDate ? timeOf(section.nextUp.lastVisitDate) : undefined"
+            :waited="waited(section.nextUp.lastVisitDate) || undefined"
+            :long="isLongWait(section.nextUp.lastVisitDate)"
+          />
           <!-- Column headings (tablet and up); filters are in the header menu. -->
           <div
             v-if="section.rows.length > 0"
@@ -392,7 +384,7 @@ const gridCols = computed(() => showJourney.value
             <span />
           </div>
 
-          <div v-if="section.rows.length === 0" class="flex flex-col items-center gap-2 px-3 py-10 text-center">
+          <div v-if="section.rows.length === 0 && !section.nextUp" class="flex flex-col items-center gap-2 px-3 py-10 text-center">
             <p class="text-xs text-muted-foreground touch:text-sm" role="status">
               {{ section.emptyMessage }}
             </p>
@@ -410,8 +402,8 @@ const gridCols = computed(() => showJourney.value
             </div>
           </div>
 
-          <ul v-else class="divide-y divide-border">
-            <li v-for="patient in section.rows" :key="patient.id">
+          <ul v-else-if="section.rows.length > 0" class="divide-y divide-border">
+            <li v-for="(patient, rowIndex) in section.rows" :key="patient.id">
               <!--
                 The whole row opens the patient (the name's link stretches over
                 it); only the journey steps sit above that (z-[1]).
@@ -426,6 +418,11 @@ const gridCols = computed(() => showJourney.value
 
                 <div class="min-w-0">
                   <p class="flex min-w-0 items-center gap-2">
+                    <span
+                      v-if="section.positionStart"
+                      class="inline-flex size-6 shrink-0 items-center justify-center rounded-full bg-muted text-xs font-bold text-muted-foreground tabular-nums"
+                      :aria-label="`Number ${section.positionStart + rowIndex} in the queue`"
+                    >{{ section.positionStart + rowIndex }}</span>
                     <NuxtLink
                       :to="rowLink(patient)"
                       class="row-link min-w-0 shrink truncate text-lg font-semibold group-hover:text-primary after:absolute after:inset-0 focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 focus-visible:after:outline-ring"
@@ -438,6 +435,11 @@ const gridCols = computed(() => showJourney.value
                   <p class="flex flex-wrap items-center gap-x-2 text-sm text-muted-foreground">
                     <PatientCode class="font-semibold text-foreground" :village-code="patient.villageCode" :village-color-hex="patient.villageColorHex" :id="patient.id" :display-id="patient.displayId" />
                     <span>{{ calculateAge(patient.dateOfBirth) }} y <span class="capitalize">{{ patient.gender }}</span></span>
+                    <span
+                      v-if="section.showWait && !showDetails && waited(patient.lastVisitDate)"
+                      class="tabular-nums font-semibold"
+                      :class="isLongWait(patient.lastVisitDate) ? 'text-warning' : 'text-foreground'"
+                    >Waiting {{ waited(patient.lastVisitDate) }}</span>
                     <span v-if="showDetails && patient.lastVisitDate" class="tabular-nums">
                       {{ section.arrivedLabel }} <span class="text-foreground">{{ dateOf(patient.lastVisitDate) }}</span><template v-if="waited(patient.lastVisitDate)">
                         · in clinic <span class="text-foreground">{{ waited(patient.lastVisitDate) }}</span>
@@ -470,11 +472,22 @@ const gridCols = computed(() => showJourney.value
           </ul>
           <InfiniteListSentinel
             :has-more="section.hasMore"
-            :shown="section.rows.length"
+            :shown="section.rows.length + (section.nextUp ? 1 : 0)"
             :total="section.total"
             noun="patients"
             @more="section.showMore()"
           />
+          <div v-if="section.toggle" class="border-t border-border">
+            <button
+              type="button"
+              class="flex min-h-11 w-full items-center justify-center gap-1.5 px-3 py-2 text-sm font-semibold text-primary hover:bg-accent/60 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
+              :aria-expanded="section.toggle.expanded"
+              @click="section.toggle.run()"
+            >
+              {{ section.toggle.label }}
+              <PhCaretDown class="size-4 transition-transform motion-reduce:transition-none" :class="section.toggle.expanded && 'rotate-180'" aria-hidden="true" />
+            </button>
+          </div>
         </template>
       </AppPanel>
       <!-- Under the waiting list: the next patient comes first, going back to one already seen second. -->

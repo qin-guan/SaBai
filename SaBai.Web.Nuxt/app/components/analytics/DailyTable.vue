@@ -30,7 +30,7 @@ function downloadCsv() {
 </script>
 
 <template>
-  <AppPanel title="Day by day" description="Change from the previous day under each figure. The Patients seen total counts each patient once, however many days they came." flush>
+  <AppPanel title="Day by day" description="Every figure for each day, with the change from the day before." flush collapsible collapse-key="analytics-daily">
     <template #headerActions>
       <Button size="sm" variant="outline" @click="downloadCsv">
         <PhDownloadSimple aria-hidden="true" /> Download CSV

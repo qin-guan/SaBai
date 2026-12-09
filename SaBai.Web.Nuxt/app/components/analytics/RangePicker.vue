@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { PhCaretDown } from '@phosphor-icons/vue'
 import { Input } from '@/components/ui/input'
 
 /**
@@ -36,6 +37,18 @@ function choose(mode: CompareMode) {
   compareMode.value = mode
 }
 
+// Age group and comparison sit behind "More options"; a one-line summary says what is set.
+const showOptions = ref(false)
+const optionsSummary = computed(() => {
+  const who = AGE_GROUPS.find(g => g.value === age.value)?.label ?? 'All'
+  const vs = compareMode.value === 'none'
+    ? 'no comparison'
+    : comparison.value
+      ? `vs ${rangeLabel(comparison.value)}`
+      : `vs ${compareChoices.value.find(c => c.mode === compareMode.value)?.label.toLowerCase()}`
+  return `${who} · ${vs}`
+})
+
 const SEGMENT = 'flex h-7 min-w-0 flex-1 items-center justify-center px-2.5 text-xs font-semibold whitespace-nowrap sm:flex-none touch:h-11 touch:px-3 touch:text-sm'
 const segmentState = (on: boolean) => (on ? 'bg-chrome text-white' : 'text-chrome hover:bg-accent')
 </script>
@@ -71,7 +84,22 @@ const segmentState = (on: boolean) => (on ? 'bg-chrome text-white' : 'text-chrom
       </p>
     </div>
 
-    <div class="border-t border-border pt-3">
+    <div class="flex flex-wrap items-center gap-x-2 gap-y-1 border-t border-border pt-2">
+      <button
+        type="button"
+        class="inline-flex min-h-9 items-center gap-1.5 text-xs font-semibold text-primary hover:underline touch:min-h-11 touch:text-sm"
+        :aria-expanded="showOptions"
+        aria-controls="analytics-more-options"
+        @click="showOptions = !showOptions"
+      >
+        {{ showOptions ? 'Fewer options' : 'More options' }}
+        <PhCaretDown class="size-3.5 transition-transform motion-reduce:transition-none" :class="showOptions && 'rotate-180'" aria-hidden="true" />
+      </button>
+      <span class="text-xs text-muted-foreground touch:text-sm" data-options-summary>{{ optionsSummary }}</span>
+    </div>
+
+    <div v-show="showOptions" id="analytics-more-options" class="grid gap-3">
+    <div>
       <p id="analytics-age-label" class="mb-1 text-xs font-semibold touch:text-sm">
         Patients
       </p>
@@ -118,6 +146,7 @@ const segmentState = (on: boolean) => (on ? 'bg-chrome text-white' : 'text-chrom
       <p v-else-if="compareMode === 'custom' && !error" class="w-full text-xs text-muted-foreground sm:w-auto sm:pb-1.5 touch:text-sm">
         Choose the first day of the earlier clinic.
       </p>
+    </div>
     </div>
   </div>
 </template>

@@ -273,7 +273,7 @@ async function handleDelete(order: MedicationOrder) {
         :key="cell.key"
         type="button"
         class="flex min-w-0 flex-col gap-0.5 bg-card px-3 py-1.5 text-left hover:bg-accent focus-visible:bg-accent focus-visible:outline-none"
-        :class="view === cell.key && 'bg-accent shadow-[inset_0_-3px_0_var(--color-primary)]'"
+        :class="view === cell.key && 'bg-brand-subtle shadow-[inset_0_-4px_0_var(--color-brand)]'"
         :aria-pressed="view === cell.key"
         :data-orders-view="cell.key"
         @click="view = cell.key"
@@ -324,8 +324,9 @@ async function handleDelete(order: MedicationOrder) {
           <PhX class="size-3.5" aria-hidden="true" />
         </button>
       </div>
-      <template v-if="view === 'queue'">
-        <NativeSelect v-model="villageCode" aria-label="Village" class="sm:w-48">
+      <!-- Phones: village and low stock share one row (sm:contents keeps the desktop row as it was). -->
+      <div v-if="view === 'queue'" class="flex items-center gap-3 sm:contents">
+        <NativeSelect v-model="villageCode" aria-label="Village" class="min-w-0 flex-1 sm:w-48 sm:flex-none">
           <NativeSelectOption value="">
             All villages
           </NativeSelectOption>
@@ -337,7 +338,7 @@ async function handleDelete(order: MedicationOrder) {
           <input v-model="lowStockOnly" type="checkbox" class="size-4 accent-primary touch:size-5">
           Low stock only
         </label>
-      </template>
+      </div>
       <Button v-if="hasFilters" variant="ghost" size="sm" class="text-xs touch:h-10" @click="clearFilters">
         Reset
       </Button>

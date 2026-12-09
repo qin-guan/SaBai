@@ -15,11 +15,18 @@ const rows = computed(() => {
   const gone = (props.compared ?? []).filter(c => !seen.has(c.category ?? '')).map(c => ({ category: c.category, total: 0, was: c.total }))
   return [...now, ...gone]
 })
+const recorded = computed(() => props.categories.reduce((n, c) => n + c.total, 0))
+const summary = computed(() => {
+  if (!recorded.value)
+    return 'None recorded on these days.'
+  const top = [...props.categories].sort((a, b) => b.total - a.total)[0]
+  return `${recorded.value.toLocaleString('en-GB')} recorded${top ? ` · most: ${diagnosisCategoryLabel(top.category)}` : ''}`
+})
 const max = computed(() => Math.max(0, ...rows.value.flatMap(r => [r.total, r.was])))
 </script>
 
 <template>
-  <AppPanel title="Diagnoses by category" class="mb-3" flush>
+  <AppPanel title="Diagnoses by category" :description="summary" class="mb-3" flush collapsible collapse-key="analytics-diagnoses">
     <StateMessage v-if="rows.length === 0" message="No diagnoses recorded on these days." />
     <ul v-else class="divide-y divide-border">
       <li v-for="r in rows" :key="r.category ?? 'uncategorised'" class="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 px-3 py-2 sm:grid-cols-[11rem_minmax(0,1fr)_auto]">

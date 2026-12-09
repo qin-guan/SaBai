@@ -272,7 +272,7 @@ const gridCols = 'md:grid-cols-[2rem_minmax(9rem,1fr)_minmax(0,2fr)_5.5rem_11rem
         :key="cell.key ?? 'all'"
         type="button"
         class="flex min-w-0 flex-col gap-0.5 bg-card px-3 py-1.5 text-left hover:bg-accent focus-visible:bg-accent focus-visible:outline-none"
-        :class="filters.status === cell.key && 'bg-accent shadow-[inset_0_-3px_0_var(--color-primary)]'"
+        :class="filters.status === cell.key && 'bg-brand-subtle shadow-[inset_0_-4px_0_var(--color-brand)]'"
         :aria-pressed="filters.status === cell.key"
         @click="filters.status = cell.key"
       >
@@ -288,8 +288,9 @@ const gridCols = 'md:grid-cols-[2rem_minmax(9rem,1fr)_minmax(0,2fr)_5.5rem_11rem
 
     <AppPanel :title="listTitle" :description="isLoading ? undefined : `${rows.length} shown`" flush>
       <template #actions>
-        <div class="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:flex-wrap sm:items-center">
-          <div ref="searchWrap" class="relative sm:w-64">
+        <!-- Phones: search across the top, then the filters two a row. -->
+        <div class="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto sm:flex-row sm:flex-wrap sm:items-center">
+          <div ref="searchWrap" class="relative col-span-2 sm:w-64">
             <PhMagnifyingGlass class="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
             <Input
               v-model="filters.search"

@@ -1,6 +1,6 @@
 /**
  * Consults this user saved on this device (most recent first), for the
- * "Consults done today" panel on the consult screens. Only IDs and times are
+ * "Consults done today" panel on the consults worklist. Only IDs and times are
  * stored; names come from the patient list. Cleared on sign-out.
  */
 export interface DoneConsult {

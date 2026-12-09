@@ -44,7 +44,6 @@ watch(
           <VisitSummaryPanel :patient-id="p.id" :visit-id="visit.id" :registration-remarks="visit.registrationRemarks" :patient="p" :visit-date="visit.date" />
           <VitalsFlowsheet :patient-id="p.id" :current-visit-id="visit.id" collapsible collapse-key="consult-vitals-flowsheet" :default-open="false" />
           <PreviousConsults :visit-id="visit.id" :highlight-consult-id="requestedConsultId" :patient="p" :visit="visit" />
-          <DoneConsults />
         </aside>
         <ConsultForm :key="visit.id" :visit-id="visit.id" :patient-name="p.name" :patient="p" :visit="visit" />
       </div>

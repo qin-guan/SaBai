@@ -1,9 +1,11 @@
 import {
+  saBaiAPIEndpointsPatientsConsentsPostEndpoint,
   saBaiAPIEndpointsPatientsFacesDeleteEndpoint,
   saBaiAPIEndpointsPatientsFacesGetEndpoint,
   saBaiAPIEndpointsPatientsFacesPostEndpoint,
   saBaiAPIEndpointsPatientsPhotoPutEndpoint,
 } from "@sabai/sdk/clients";
+import { saBaiAPIDomainConsentType } from "@sabai/sdk/types";
 import { apiConfig } from "./config";
 import { dataUrlToFile } from "./patientPhoto";
 
@@ -25,6 +27,22 @@ export async function enrollPatientFace(patientId: string, image: Blob) {
     body: { image },
     throwOnError: true,
   }).unwrap();
+}
+
+/**
+ * Records every consent type as granted for a newly registered patient: the
+ * registration page takes all consents as given. Face recognition consent must
+ * be recorded before the face is enrolled, or the API refuses the enrolment.
+ */
+export async function recordAllConsents(patientId: string): Promise<void> {
+  for (const consentType of Object.values(saBaiAPIDomainConsentType)) {
+    await saBaiAPIEndpointsPatientsConsentsPostEndpoint({
+      ...apiConfig,
+      path: { patientId },
+      body: { consentType, granted: true, notes: null },
+      throwOnError: true,
+    }).unwrap();
+  }
 }
 
 /**

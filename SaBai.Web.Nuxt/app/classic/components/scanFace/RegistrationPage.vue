@@ -25,7 +25,7 @@ import {
 } from '#classic/sdk-hooks'
 import { apiConfig } from '~/classic/lib/api/config'
 import { getApiErrorMessage } from '~/classic/lib/api/errors'
-import { setPatientPhotoAndFace } from '~/classic/lib/api/patientEnrollment'
+import { recordAllConsents, setPatientPhotoAndFace } from '~/classic/lib/api/patientEnrollment'
 import RHFInput from '~/classic/components/interactive/RHF/RHFInput.vue'
 import RHFDropdown from '~/classic/components/interactive/RHF/RHFDropdown.vue'
 import RHFTextArea from '~/classic/components/interactive/RHF/RHFTextArea.vue'
@@ -123,6 +123,17 @@ const handleSubmit = async (data: PatientForm) => {
   queryClient.invalidateQueries({
     queryKey: saBaiAPIEndpointsPatientsListGetEndpointQueryKey({}),
   })
+
+  // All consents are taken as given at registration. They are recorded before
+  // the face is enrolled, which the API only allows with face recognition consent.
+  try {
+    await recordAllConsents(patient.id)
+  } catch (error) {
+    console.error('Error recording consents:', error)
+    toast.error(
+      'Patient created, but the consents could not be recorded. Record them under "Privacy & disclosures" on the patient page in the new design.',
+    )
+  }
 
   // Store the captured photo and enroll the face. These are best-effort: the
   // patient already exists, so failures shouldn't discard the registration.

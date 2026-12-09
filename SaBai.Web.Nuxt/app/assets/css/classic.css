@@ -117,6 +117,15 @@ html.classic textarea {
   @apply block rounded-md p-1.5 w-full sm:text-sm focus:outline-2 outline-blue-400;
 }
 
+/*
+ * Safari takes the padding above out of a checkbox's own box, which leaves a
+ * 16px one with almost nothing to draw in. Chrome ignores padding on these.
+ */
+html.classic input[type="checkbox"],
+html.classic input[type="radio"] {
+  padding: 0;
+}
+
 html.classic input[type="submit"] {
   @apply border-2;
 }

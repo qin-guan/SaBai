@@ -79,10 +79,32 @@ export const queryKeys = {
   medicationHistory: (brandId: string | number) => ["medication-history", brandId] as const,
 };
 
-/** Converts a captured data URL (e.g. from the webcam) into a `File` for multipart upload. */
+/** True for a data URL that holds an image with some content (not the `data:,` of a failed canvas). */
+export function isImageDataUrl(dataUrl: string): boolean {
+  return /^data:image\/[a-z0-9.+-]+;base64,[A-Za-z0-9+/]/i.test(dataUrl);
+}
+
+/**
+ * Converts a captured data URL (e.g. from the webcam) into a `File` for multipart upload.
+ *
+ * Decoded here rather than with `fetch(dataUrl)`, which in Safari can fail with "Load failed"
+ * like a network request. Rejects for anything but an image with content: a canvas that Safari
+ * could not draw gives `data:,`, which would otherwise be uploaded as an empty file.
+ */
 export async function dataUrlToFile(dataUrl: string, fileName = "patient"): Promise<File> {
-  const blob = await (await fetch(dataUrl)).blob();
-  const extension = blob.type.split("/")[1]?.split("+")[0] ?? "jpg";
+  if (!isImageDataUrl(dataUrl)) throw new Error("The photo couldn't be read. Take it again.");
+  const comma = dataUrl.indexOf(",");
+  const type = dataUrl.slice("data:".length, dataUrl.indexOf(";")).toLowerCase();
+  let binary: string;
+  try {
+    binary = atob(dataUrl.slice(comma + 1));
+  }
+  catch {
+    throw new Error("The photo couldn't be read. Take it again.");
+  }
+  const bytes = new Uint8Array(binary.length);
+  for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+  const extension = type.split("/")[1]?.split("+")[0] ?? "jpg";
   const name = fileName.includes(".") ? fileName : `${fileName}.${extension}`;
-  return new File([blob], name, { type: blob.type });
+  return new File([bytes], name, { type });
 }

@@ -202,7 +202,8 @@ async function submit() {
       }
       catch (error) {
         console.error('Error saving patient photo/face:', error)
-        toast.error('Patient created, but the photo wasn\'t saved. Add it again from the patient page.')
+        // With the reason: "the photo wasn't saved" alone leaves nothing to act on or report.
+        toast.error('Patient created, but the photo or face wasn\'t saved. Add it again from the patient page.', { description: describeLoadError(error, '') || undefined })
       }
     }
 

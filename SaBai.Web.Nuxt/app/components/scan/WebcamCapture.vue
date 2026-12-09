@@ -93,9 +93,19 @@ function capture() {
   const canvas = document.createElement('canvas')
   canvas.width = el.videoWidth
   canvas.height = el.videoHeight
-  canvas.getContext('2d')?.drawImage(el, 0, 0)
+  const context = canvas.getContext('2d')
+  context?.drawImage(el, 0, 0)
   // Quality 1 makes a file several times larger for no visible gain.
-  image.value = canvas.toDataURL('image/jpeg', 0.85)
+  const dataUrl = context ? canvas.toDataURL('image/jpeg', 0.85) : ''
+  // Safari caps the memory of all canvases together and frees one only when it is collected.
+  // Past the cap a new canvas draws nothing and gives `data:,`, so release this one now.
+  canvas.width = 0
+  canvas.height = 0
+  if (!isImageDataUrl(dataUrl)) {
+    toast.error('Couldn\'t take the photo. Try again.')
+    return
+  }
+  image.value = dataUrl
 }
 
 // Keyboard: C captures, R / T opens the camera or retakes.

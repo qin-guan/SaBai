@@ -73,11 +73,14 @@ The REST API is the only read and write path; offline support is in the client
 - **Writes**: a write that cannot reach the server goes into the **outbox**
   (IndexedDB) and is replayed in order when the connection is back. The UI is
   updated at once by editing the query cache. Every write, sent at once or
-  replayed, carries `If-Unmodified-Since`: the server time at which the cached
-  data it was made from was fetched (the form's data, e.g. the patient record
-  for a patient edit). The server answers `412` when someone else changed that
-  record since. Sent at once, a `412` undoes the edit, reloads the record and
-  asks to check it and save again; replayed, it puts the item in *conflict*.
+  replayed, that changes an existing record carries `If-Unmodified-Since`: the
+  server time at which the cached data showing that record was fetched (its
+  `baseQueries`, e.g. the patient record for a patient edit; never the other
+  lists the edit touches). The server answers `412` when someone else changed
+  that record since. Sent at once, a `412` undoes the edit and reloads the
+  record: if it is still what the user saw, the write is made again without
+  a message; only if it differs is the user asked to check it and save again.
+  Replayed, a `412` puts the item in *conflict*.
   Another `4xx` *rejects* the item. A server error (`5xx`) stops the run and it
   is tried again later; after 5 such runs in a row the item is rejected. A
   later write for the same record, or one that needs a record a failed write

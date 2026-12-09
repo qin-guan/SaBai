@@ -43,7 +43,7 @@ import type {
   SaBaiAPIEndpointsPharmacyOrdersGetResponse,
   SaBaiAPIEndpointsPharmacyOrdersGetVisitBundle,
 } from '@sabai/sdk/types'
-import { defineOfflineMutation, requestOptions } from '~/offline/defineOfflineMutation'
+import { defineOfflineMutation, recordById, requestOptions } from '~/offline/defineOfflineMutation'
 import { registerOfflinePrefetch } from '~/offline/prefetch'
 import { apiConfig, queryKeys } from '~/utils/api'
 import { getApiErrorStatus } from '~/utils/apiErrors'
@@ -304,6 +304,7 @@ export const updateMedicationIngredient = defineOfflineMutation({
   describe: (vars: SaveIngredientVars) => `Edit active ingredient ${vars.name}`,
   recordIds: vars => [vars.id],
   baseQueries: () => [queryKeys.medicationIngredients()],
+  basedOnRecord: (data, vars) => recordById(data, vars.id),
   send: (vars, ctx) =>
     saBaiAPIEndpointsMedicationIngredientsUpdatePutEndpoint({
       ...apiConfig,
@@ -323,6 +324,7 @@ export const deleteMedicationIngredient = defineOfflineMutation({
   describe: (vars: DeleteIngredientVars) => `Delete active ingredient ${vars.name}`,
   recordIds: vars => [vars.id],
   baseQueries: () => [queryKeys.medicationIngredients()],
+  basedOnRecord: (data, vars) => recordById(data, vars.id),
   send: async (vars, ctx) => {
     try {
       await saBaiAPIEndpointsMedicationIngredientsDeleteDeleteEndpoint({ ...apiConfig, ...requestOptions(ctx), path: { id: vars.id } }).unwrap()
@@ -389,6 +391,7 @@ export const updateMedicationBrand = defineOfflineMutation({
   describe: (vars: SaveBrandVars) => `Edit brand ${vars.name}`,
   recordIds: vars => [vars.id],
   baseQueries: () => [queryKeys.medicationBrands()],
+  basedOnRecord: (data, vars) => recordById(data, vars.id),
   dependsOn: vars => [vars.activeIngredientId],
   send: (vars, ctx) =>
     saBaiAPIEndpointsMedicationBrandsUpdatePatchEndpoint1({
@@ -409,6 +412,7 @@ export const deleteMedicationBrand = defineOfflineMutation({
   describe: (vars: DeleteBrandVars) => `Delete brand ${vars.name}`,
   recordIds: vars => [vars.id],
   baseQueries: () => [queryKeys.medicationBrands()],
+  basedOnRecord: (data, vars) => recordById(data, vars.id),
   send: async (vars, ctx) => {
     try {
       await saBaiAPIEndpointsMedicationBrandsDeleteDeleteEndpoint({ ...apiConfig, ...requestOptions(ctx), path: { id: vars.id } }).unwrap()
@@ -420,6 +424,14 @@ export const deleteMedicationBrand = defineOfflineMutation({
   optimistic: (vars, queryClient) => removeBrand(queryClient, vars.id),
   onSuccess: (_result, _vars, queryClient) => invalidateBrands(queryClient),
 })
+
+/**
+ * A batch as someone edits it. Its quantities and low-stock flag move with
+ * every order, which is no edit of the batch, so they are left out.
+ */
+function stockBatchAsEdited(data: unknown, id: string) {
+  return recordById(data, id, ['quantity', 'reservedQuantity', 'availableQuantity', 'isLowStock', 'fallBelow'])
+}
 
 // ── Stock lots ───────────────────────────────────────────────────────────
 
@@ -525,6 +537,7 @@ export const updateMedicationStock = defineOfflineMutation({
   describe: (vars: UpdateStockVars) => `Edit stock ${vars.brandName} at ${vars.location}`,
   recordIds: vars => [vars.id],
   baseQueries: () => [queryKeys.medicationStock()],
+  basedOnRecord: (data, vars) => stockBatchAsEdited(data, vars.id),
   send: (vars, ctx) =>
     saBaiAPIEndpointsMedicationStockUpdatePatchEndpoint({
       ...apiConfig,
@@ -554,6 +567,7 @@ export const splitMedicationStock = defineOfflineMutation({
     `Split ${formatQuantity(vars.splits.reduce((sum, s) => sum + s.quantity, 0), vars.parent.unitOfMeasurement)} of ${vars.parent.brandName} at ${vars.parent.location} into ${vars.splits.length} batches`,
   recordIds: vars => [vars.stockId, ...vars.splits.map(s => s.id)],
   baseQueries: () => [queryKeys.medicationStock()],
+  basedOnRecord: (data, vars) => stockBatchAsEdited(data, vars.stockId),
   send: (vars, ctx) =>
     saBaiAPIEndpointsMedicationStockSplitsPostEndpoint({
       ...apiConfig,
@@ -585,6 +599,7 @@ export const adjustMedicationStock = defineOfflineMutation({
     `Adjust ${vars.brandName} at ${vars.location}: ${vars.quantityChange > 0 ? '+' : '−'}${formatQuantity(Math.abs(vars.quantityChange), vars.unit)}`,
   recordIds: vars => [vars.id],
   baseQueries: () => [queryKeys.medicationStock()],
+  basedOnRecord: (data, vars) => stockBatchAsEdited(data, vars.id),
   send: (vars, ctx) =>
     saBaiAPIEndpointsMedicationStockAdjustmentsPostEndpoint({
       ...apiConfig,
@@ -798,6 +813,18 @@ function adjustVisitPharmacyJourney(
 
 const orderKey = (id: string) => `order:${id}`
 
+/** The order as one of `orderBaseQueries` shows it, without the low-stock flag (it follows the stock, not the order). */
+function orderAsShown(data: unknown, orderId: string, queryKey: QueryKey): unknown {
+  if (queryKey[0] !== queryKeys.pharmacyOrders()[0]) return recordById(data, orderId)
+  for (const patient of (data as PharmacyPatientOrders[] | undefined) ?? []) {
+    for (const visit of patient.visits) {
+      const item = visit.orders.find(order => order.orderId === orderId)
+      if (item) return { ...item, isLowStock: undefined }
+    }
+  }
+  return undefined
+}
+
 /**
  * The cached lists that show this order: the pharmacy queue and the order
  * lists it is in. A write to the order is based on these, not on everything
@@ -913,6 +940,7 @@ export const updateOrder = defineOfflineMutation({
   recordIds: vars => [vars.id],
   dependsOn: vars => [vars.id],
   baseQueries: (vars, queryClient) => orderBaseQueries(queryClient, vars.id),
+  basedOnRecord: (data, vars, queryKey) => orderAsShown(data, vars.id, queryKey),
   send: (vars, ctx) =>
     saBaiAPIEndpointsOrdersUpdatePatchEndpoint({
       ...apiConfig,
@@ -1021,6 +1049,7 @@ export const setOrderAllocations = defineOfflineMutation({
   recordIds: vars => [vars.id],
   dependsOn: vars => [vars.id],
   baseQueries: (vars, queryClient) => orderBaseQueries(queryClient, vars.id),
+  basedOnRecord: (data, vars, queryKey) => orderAsShown(data, vars.id, queryKey),
   send: (vars, ctx) =>
     saBaiAPIEndpointsOrdersAllocationsPutEndpoint({
       ...apiConfig,
@@ -1054,6 +1083,7 @@ export const deleteOrder = defineOfflineMutation({
   describe: (vars: DeleteOrderVars) => `Delete order ${vars.before.ingredientName}`,
   recordIds: vars => [vars.id],
   baseQueries: (vars, queryClient) => orderBaseQueries(queryClient, vars.id),
+  basedOnRecord: (data, vars, queryKey) => orderAsShown(data, vars.id, queryKey),
   send: async (vars, ctx) => {
     try {
       await saBaiAPIEndpointsOrdersDeleteDeleteEndpoint({

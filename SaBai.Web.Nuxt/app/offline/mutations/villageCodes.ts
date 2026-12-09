@@ -10,7 +10,7 @@ import type {
   SaBaiAPIEndpointsVillageCodesListGetItem,
   SaBaiAPIEndpointsVillageCodesListGetResponse,
 } from '@sabai/sdk/types'
-import { defineOfflineMutation, requestOptions } from '~/offline/defineOfflineMutation'
+import { recordById, defineOfflineMutation, requestOptions } from '~/offline/defineOfflineMutation'
 import { CLINIC_STAFF_ROLES, registerOfflinePrefetch } from '~/offline/prefetch'
 import { apiConfig, queryKeys } from '~/utils/api'
 import { getApiErrorStatus } from '~/utils/apiErrors'
@@ -162,6 +162,7 @@ export const updateVillageCode = defineOfflineMutation({
   describe: (vars: SaveVillageCodeVars) => `Edit village code ${vars.code} (${vars.name})`,
   recordIds: vars => [vars.id],
   baseQueries: (vars, queryClient) => villageBaseQueries(queryClient, vars.id),
+  basedOnRecord: (data, vars) => recordById((data as VillageCodesList | undefined)?.villageCodes, vars.id),
   send: (vars, ctx) =>
     saBaiAPIEndpointsVillageCodesUpdatePatchEndpoint({
       ...apiConfig,
@@ -178,6 +179,7 @@ export const deleteVillageCode = defineOfflineMutation({
   describe: (vars: DeleteVillageCodeVars) => `Delete village code ${vars.code} (${vars.name})`,
   recordIds: vars => [vars.id],
   baseQueries: (vars, queryClient) => villageBaseQueries(queryClient, vars.id),
+  basedOnRecord: (data, vars) => recordById((data as VillageCodesList | undefined)?.villageCodes, vars.id),
   send: async (vars, ctx) => {
     try {
       await saBaiAPIEndpointsVillageCodesDeleteDeleteEndpoint({ ...apiConfig, ...requestOptions(ctx), path: { id: vars.id } }).unwrap()

@@ -421,4 +421,28 @@ describe('medication offline writes', () => {
     expect(deleteOrder.baseQueries!({ id: 'ord-1', before: { ...orderSnapshot(placedOrder), status: 'PENDING' } }, qc)).toEqual(expected)
     expect(updateOrder.baseQueries!({ ...vars, id: 'ord-unknown' }, qc)).toEqual([])
   })
+
+  it('compares an order with what the lists showed, ignoring other orders and the low-stock flag', () => {
+    const qc = withPlacedOrder()
+    const vars = { id: 'ord-1', changeId: 'c1', status: 'DISPENSED' as const, before: orderSnapshot(placedOrder) }
+    const shown = (key: readonly unknown[]) => updateOrder.basedOnRecord!(qc.getQueryData(key), vars, key)
+    const queueBefore = shown(queryKeys.pharmacyOrders())
+    const listBefore = shown(queryKeys.ordersList())
+
+    // Another order arrives and stock runs low: this order is as it was.
+    const [patient] = queue(qc)
+    const visit = patient!.visits[0]!
+    qc.setQueryData<PharmacyPatientOrders[]>(queryKeys.pharmacyOrders(), [{
+      ...patient!,
+      visits: [{ ...visit, orders: [{ ...visit.orders[0]!, isLowStock: true }, { ...visit.orders[0]!, orderId: 'ord-2' }] }],
+    }])
+    qc.setQueryData(queryKeys.ordersList(), [{ ...placedOrder, id: 'ord-2' }, placedOrder])
+    expect(shown(queryKeys.pharmacyOrders())).toEqual(queueBefore)
+    expect(shown(queryKeys.ordersList())).toEqual(listBefore)
+
+    // The doctor changes the dosage: that is a change to this order.
+    qc.setQueryData(queryKeys.ordersList(), [{ ...placedOrder, dosageInstructions: '2 tablets' }])
+    expect(shown(queryKeys.ordersList())).not.toEqual(listBefore)
+    expect(queueBefore).toBeDefined()
+  })
 })

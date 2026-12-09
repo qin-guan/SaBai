@@ -1,4 +1,4 @@
-import type { Query, QueryClient, QueryKey, QueryState } from '@tanstack/vue-query'
+import type { Query, QueryClient } from '@tanstack/vue-query'
 import type { AnyOfflineMutationDef } from './defineOfflineMutation'
 import type { OutboxItem } from './outbox'
 
@@ -29,19 +29,6 @@ function editKeepingDataAge(queryClient: QueryClient, edit: () => void) {
       query.setState({ ...query.state, dataUpdatedAt: previous.dataUpdatedAt })
   }
   return { before, touched: changed() }
-}
-
-/** The oldest time (device ms) one of these states' data was fetched; states without data are ignored. */
-function oldestDataAge(states: readonly (QueryState | undefined)[]): number | undefined {
-  const ages = states
-    .filter((state): state is QueryState => state?.data !== undefined && state.dataUpdatedAt > 0)
-    .map(state => state.dataUpdatedAt)
-  return ages.length ? Math.min(...ages) : undefined
-}
-
-/** When the oldest of these cached queries was fetched (device ms), if any of them has data. */
-export function cachedDataAge(queryClient: QueryClient, queryKeys: readonly QueryKey[]): number | undefined {
-  return oldestDataAge(queryKeys.map(queryKey => queryClient.getQueryState(queryKey)))
 }
 
 /**
@@ -95,12 +82,6 @@ export function keepQueuedEditsVisible(
 export interface OptimisticEdit {
   /** Undo now (failed live send): restore the previous states and refetch them. */
   rollback: () => void
-  /**
-   * When the oldest data the edit changed was fetched (device ms): what the
-   * write was based on. Undefined when it changed no cached data (only
-   * created queries), which puts no bound on the write.
-   */
-  basedOn?: number
 }
 
 /**
@@ -142,7 +123,6 @@ export function runOptimistic(queryClient: QueryClient, edit: () => void): Optim
         void queryClient.invalidateQueries({ predicate: query => hashes.has(query.queryHash) })
       }
     },
-    basedOn: oldestDataAge(touched.map(query => previousStates.get(query.queryHash))),
   }
 }
 

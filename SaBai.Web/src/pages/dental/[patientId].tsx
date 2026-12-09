@@ -15,7 +15,7 @@ import { PatientPageHeading } from "@/components/patient/PatientPageHeading";
 import LoadingSpinner from "@/components/LoadingSpinner";
 import { RHFDropdown } from "@/components/interactive/RHF/RHFDropdown";
 import { DentalForm } from "@/components/dental/DentalForm";
-import { formatVisitDate } from "@/lib/utils/visit";
+import { formatVisitDate, latestVisit } from "@/lib/utils/visit";
 import { formatPatientNameWithId } from "@/lib/utils/patient";
 
 function DentalConsultationPage() {
@@ -48,10 +48,8 @@ function DentalConsultationPage() {
 
   // Default to the most recent visit, which is where the dental station records.
   useEffect(() => {
-    if (visits && visits.length > 0 && !visitMethods.getValues("visitSelect")) {
-      const latest = [...visits].sort(
-        (a, b) => new Date(b.date).getTime() - new Date(a.date).getTime(),
-      )[0];
+    const latest = latestVisit(visits);
+    if (latest && !visitMethods.getValues("visitSelect")) {
       setValue("visitSelect", latest.id.toString());
     }
   }, [visits, setValue, visitMethods]);

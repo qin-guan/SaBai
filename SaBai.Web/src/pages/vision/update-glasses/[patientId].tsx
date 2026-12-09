@@ -16,7 +16,7 @@ import LoadingSpinner from "@/components/LoadingSpinner";
 import { RHFDropdown } from "@/components/interactive/RHF/RHFDropdown";
 import { EyesightForm } from "@/components/vision/EyesightForm";
 import { EyesightFormValues } from "@/types/eyesight";
-import { formatVisitDate } from "@/lib/utils/visit";
+import { formatVisitDate, latestVisit } from "@/lib/utils/visit";
 import { formatPatientNameWithId } from "@/lib/utils/patient";
 
 type UpdateGlassesFormValues = EyesightFormValues & { visitSelect: string };
@@ -27,7 +27,7 @@ function UpdateGlassesPage() {
   // "onTouched": validate acuity/pinhole fields after first blur, then live on
   // every change,intended behavior is that  errors surface before Save and clear once input is valid
   const methods = useForm<UpdateGlassesFormValues>({ mode: "onTouched" });
-  const { setValue } = methods;
+  const { setValue, getValues } = methods;
 
   const { data: patient, isLoading: patientLoading } = useQuery({
     ...saBaiAPIEndpointsPatientsGetEndpointQueryOptions(
@@ -52,12 +52,13 @@ function UpdateGlassesPage() {
     name: "visitSelect",
   });
 
-  // Automatically select visit if only got one
+  // Default to the most recent visit.
   useEffect(() => {
-    if (visits && visits.length === 1) {
-      setValue("visitSelect", visits[0].id.toString());
+    const latest = latestVisit(visits);
+    if (latest && !getValues("visitSelect")) {
+      setValue("visitSelect", latest.id.toString());
     }
-  }, [visits, setValue]);
+  }, [visits, setValue, getValues]);
 
   if (!router.isReady || patientLoading || visitsLoading) {
     return (

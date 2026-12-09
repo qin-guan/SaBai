@@ -29,7 +29,7 @@ import { RHFRadio } from "@/components/interactive/RHF/RHFRadio";
 import { RHFTextArea } from "@/components/interactive/RHF/RHFTextArea";
 import { Button } from "@/components/interactive/Button/Button";
 import toast from "react-hot-toast";
-import { formatVisitDate } from "@/lib/utils/visit";
+import { formatVisitDate, latestVisit } from "@/lib/utils/visit";
 import FormSection from "@/components/interactive/inputs/FormSection";
 import { EditPatientDetailsButton } from "@/components/patient/EditPatientDetailsButton";
 import { HeightWeightChart } from "@/components/vitals/HeightWeightChart";
@@ -57,7 +57,7 @@ export default function PatientVitalsPage() {
   const methods = useForm<VitalsFormInput, unknown, VitalsFormOutput>({
     resolver: zodResolver(vitalsFormSchema),
   });
-  const { setValue } = methods;
+  const { setValue, getValues } = methods;
 
   // Fetch patient
   const { data: patient, isLoading: patientLoading } = useQuery({
@@ -84,12 +84,13 @@ export default function PatientVitalsPage() {
     name: "visitSelect",
   });
 
-  // Automatically select visit if only got one
+  // Default to the most recent visit.
   useEffect(() => {
-    if (visits && visits.length == 1) {
-      setValue("visitSelect", visits[0].id.toString());
+    const latest = latestVisit(visits);
+    if (latest && !getValues("visitSelect")) {
+      setValue("visitSelect", latest.id.toString());
     }
-  }, [visits, setValue]);
+  }, [visits, setValue, getValues]);
 
   // Ensure the router is fully initialized and patientId exists
   if (!router.isReady || patientLoading || visitsLoading) {

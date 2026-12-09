@@ -143,6 +143,17 @@ export function referralPriorityBadgeClass(priority: SaBaiAPIDomainReferralPrior
   }
 }
 
+const REFERRAL_PRIORITY_RANK: Record<SaBaiAPIDomainReferralPriorityKey, number> = { Urgent: 0, Early: 1, Routine: 2 }
+
+/**
+ * Referrals with urgent ones first, then early ones, then the rest, each in
+ * the order given (the sort is stable). Lanes on the referrals board use it.
+ */
+export function sortReferralsByPriority<T extends { priority?: SaBaiAPIDomainReferralPriorityKey | null }>(items: readonly T[]): T[] {
+  const rank = (item: T) => (item.priority ? REFERRAL_PRIORITY_RANK[item.priority] ?? 2 : 2)
+  return [...items].sort((a, b) => rank(a) - rank(b))
+}
+
 export const UNASSIGNED_PN_ON_RUN_KEY = '__unassigned__'
 /** The run filter's value for referrals not scheduled on any run. */
 export const UNSCHEDULED_RUN_KEY = '__unscheduled__'

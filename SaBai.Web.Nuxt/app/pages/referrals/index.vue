@@ -12,6 +12,7 @@ import {
   REFERRAL_STATE_OPTIONS,
   REFERRAL_STATUS_GROUPS,
   referralStatusGroupOf,
+  sortReferralsByPriority,
   UNASSIGNED_PN_ON_RUN_KEY,
   UNSCHEDULED_RUN_KEY,
   type ReferralListItem,
@@ -21,7 +22,8 @@ import { formatRunLabel, sortRuns } from '@/utils/referralRun'
 
 /**
  * Referral board: one lane per status, in the order a referral moves through
- * them (New → Seen → Outgoing → Completed), with each patient as a card.
+ * them (New → Seen → Outgoing → Completed), with each patient as a card;
+ * urgent referrals lead each lane, then early ones.
  * Changing a card's status moves it to its new lane. Referrals marked None sit
  * outside the flow, in a panel under the board.
  *
@@ -111,11 +113,13 @@ const matching = computed(() => {
   return enrichedReferrals.value.filter(r => matchesReferral(r, options))
 })
 
-/** The matching referrals in each lane, in list order. */
+/** The matching referrals in each lane: urgent first, then early, then the rest in list order. */
 const byLane = computed(() => {
   const lanes = Object.fromEntries(REFERRAL_STATUS_GROUPS.map(g => [g.key, [] as ReferralListItem[]])) as Record<ReferralStatusGroup, ReferralListItem[]>
   for (const r of matching.value)
     lanes[referralStatusGroupOf(r.referralState)].push(r)
+  for (const key of Object.keys(lanes) as ReferralStatusGroup[])
+    lanes[key] = sortReferralsByPriority(lanes[key])
   return lanes
 })
 

@@ -17,6 +17,7 @@ import {
   REFERRAL_STATES,
   referralStateBadgeClass,
   referralStatusGroupOf,
+  sortReferralsByPriority,
   REFERRAL_PIPELINE_GROUPS,
   REFERRAL_SUMMARY_MAX_LENGTH,
   UNASSIGNED_PN_ON_RUN_KEY,
@@ -216,6 +217,21 @@ describe('referral board lanes', () => {
     expect(referralStatusGroupOf('CompletedSuccess')).toBe('Completed')
     expect(referralStatusGroupOf('CompletedFailure')).toBe('Completed')
     expect(referralStatusGroupOf('None')).toBe('None')
+  })
+})
+
+describe('sortReferralsByPriority', () => {
+  it('puts urgent first, then early, keeping list order within each', () => {
+    const items = [
+      { id: 'a', priority: null },
+      { id: 'b', priority: 'Urgent' },
+      { id: 'c', priority: 'Routine' },
+      { id: 'd', priority: 'Early' },
+      { id: 'e', priority: 'Urgent' },
+      { id: 'f' },
+    ] as const
+    expect(sortReferralsByPriority(items).map(i => i.id)).toEqual(['b', 'e', 'd', 'a', 'c', 'f'])
+    expect(items[0].id).toBe('a')
   })
 })
 

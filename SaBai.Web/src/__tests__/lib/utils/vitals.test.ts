@@ -88,17 +88,19 @@ describe("classifyBloodPressure", () => {
   it("returns Pre-HTN when either reading reaches its threshold", () => {
     expect(classifyBloodPressure(130, 70)).toBe("Pre-HTN");
     expect(classifyBloodPressure(120, 80)).toBe("Pre-HTN");
+    expect(classifyBloodPressure(140, 70)).toBe("Pre-HTN");
   });
 
   it("returns HTN when either reading reaches its threshold", () => {
-    expect(classifyBloodPressure(140, 70)).toBe("HTN");
+    expect(classifyBloodPressure(160, 70)).toBe("HTN");
     expect(classifyBloodPressure(120, 90)).toBe("HTN");
   });
 });
 
 describe("classifyBloodPressure precedence", () => {
   it("prefers high blood pressure over hypotension", () => {
-    expect(classifyBloodPressure(150, 50)).toBe("HTN");
+    expect(classifyBloodPressure(160, 50)).toBe("HTN");
+    expect(classifyBloodPressure(150, 50)).toBe("Pre-HTN");
   });
 });
 

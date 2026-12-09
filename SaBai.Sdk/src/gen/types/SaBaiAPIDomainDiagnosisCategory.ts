@@ -15,6 +15,7 @@ export const saBaiAPIDomainDiagnosisCategory = {
   'Renal & Genitourinary': 'Renal & Genitourinary',
   Respiratory: 'Respiratory',
   Musculoskeletal: 'Musculoskeletal',
+  Rheumatology: 'Rheumatology',
   Neurology: 'Neurology',
   'Obstetrics & Gynaecology': 'Obstetrics & Gynaecology',
   'Oral Health': 'Oral Health',

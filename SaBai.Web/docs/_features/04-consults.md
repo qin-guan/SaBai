@@ -47,7 +47,7 @@ The form has the following fields:
 Where "*" denotes required. Every other field is optional.
 
 **Diagnoses** are added with the 'Add Diagnosis' button, and each one has:
-- Category*: Dropdown (Cardiovascular, Dermatology, Ear Nose Throat, Endocrine, Eye, Gastrointestinal, Haematology, Infectious Diseases, Renal & Genitourinary, Respiratory, Musculoskeletal, Neurology, Obstetrics & Gynaecology, Oral Health, Others)
+- Category*: Dropdown (Cardiovascular, Dermatology, Ear Nose Throat, Endocrine, Eye, Gastrointestinal, Haematology, Infectious Diseases, Renal & Genitourinary, Respiratory, Musculoskeletal, Rheumatology, Neurology, Obstetrics & Gynaecology, Oral Health, Others)
 - Details*: Free-text
 
 At least one diagnosis is required, and each diagnosis must have both a category and details. Additional diagnoses can be added, and any diagnosis beyond the 1st can be removed with its 'Remove' button.

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   buildVitalsFlowsheet,
+  diagnosisNoteLines,
   emptyDiagnosisLine,
   encounters,
   formatChartDate,
@@ -277,5 +278,35 @@ describe('quickAddProblems', () => {
     expect(quickAddProblems(list, false)).toEqual(list.slice(0, 8))
     expect(quickAddProblems(list, true)).toEqual(list)
     expect(quickAddProblems(list.slice(0, 3), false)).toEqual([0, 1, 2])
+  })
+})
+
+describe('diagnosisNoteLines', () => {
+  it('leaves a short diagnosis name alone', () => {
+    expect(diagnosisNoteLines('GERD')).toBeNull()
+    expect(diagnosisNoteLines('  Hypertension - poorly controlled  ')).toBeNull()
+  })
+
+  it('breaks a long one-line note before each dash, keeping the dash', () => {
+    const note = '63yo housewife Epigastric pain x 4 years - Reports as "chronic gastritis" - Takes medicine all the time but not improving - Occurs 3-4 times a month'
+    expect(diagnosisNoteLines(note)).toEqual([
+      '63yo housewife Epigastric pain x 4 years',
+      '- Reports as "chronic gastritis"',
+      '- Takes medicine all the time but not improving',
+      '- Occurs 3-4 times a month',
+    ])
+  })
+
+  it('keeps the lines a note was written over and drops blank ones', () => {
+    expect(diagnosisNoteLines('Cough x 2 weeks\n\n- no fever\r\n- no weight loss')).toEqual([
+      'Cough x 2 weeks',
+      '- no fever',
+      '- no weight loss',
+    ])
+  })
+
+  it('treats a long note without dashes as one line', () => {
+    const note = 'a'.repeat(81)
+    expect(diagnosisNoteLines(note)).toEqual([note])
   })
 })

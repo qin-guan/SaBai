@@ -62,10 +62,7 @@ const stateKey = (state: string) => state as keyof typeof REFERRAL_STATE_LABELS
         </p>
         <ul v-else class="divide-y divide-border">
           <li v-for="problem in chart.problems.value" :key="`${problem.category}|${problem.details}`" class="flex flex-col gap-0.5 px-3 py-2">
-            <p class="break-words">
-              <span class="font-semibold">{{ problem.details }}</span>
-              <span class="text-muted-foreground"> · {{ diagnosisCategoryLabel(problem.category) }}</span>
-            </p>
+            <ChartDiagnosis :details="problem.details" :category="problem.category" />
             <p class="text-xs text-muted-foreground touch:text-sm">
               <span class="tabular-nums">×{{ problem.visitCount }} {{ problem.visitCount === 1 ? 'visit' : 'visits' }}</span>
               · last {{ formatChartDate(problem.lastRecorded) }}
@@ -160,9 +157,8 @@ const stateKey = (state: string) => state as keyof typeof REFERRAL_STATE_LABELS
                 </template>
               </p>
               <ul v-if="consult.diagnoses.length > 0" class="flex flex-col gap-0.5" aria-label="Diagnoses">
-                <li v-for="(diagnosis, index) in consult.diagnoses" :key="index" class="break-words">
-                  <span class="font-semibold">{{ diagnosis.details }}</span>
-                  <span class="text-muted-foreground"> · {{ diagnosisCategoryLabel(diagnosis.category) }}</span>
+                <li v-for="(diagnosis, index) in consult.diagnoses" :key="index">
+                  <ChartDiagnosis :details="diagnosis.details" :category="diagnosis.category" />
                 </li>
               </ul>
               <p v-else class="text-xs text-muted-foreground touch:text-sm">

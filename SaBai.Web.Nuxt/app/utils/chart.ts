@@ -200,6 +200,26 @@ export function problemList(consults: readonly ChartConsult[]): ProblemListEntry
     .sort((a, b) => time(b.lastRecorded) - time(a.lastRecorded) || a.details.localeCompare(b.details));
 }
 
+/** Details longer than this read as a clinical note rather than the name of a diagnosis. */
+export const DIAGNOSIS_NOTE_MIN_LENGTH = 80;
+
+/**
+ * The lines to show a diagnosis's details as when they are a clinical note
+ * (long, or written over several lines; imported records often hold a whole
+ * consult write-up there), or null when they are a short diagnosis name.
+ * Notes typed as one run with " - " between findings are broken before each
+ * dash, which stays at the start of its line; the text itself is unchanged.
+ */
+export function diagnosisNoteLines(details: string): string[] | null {
+  const text = details.trim();
+  if (text.length <= DIAGNOSIS_NOTE_MIN_LENGTH && !text.includes("\n")) return null;
+  return text
+    .split(/\r?\n/)
+    .flatMap((line) => line.split(/\s+(?=[-–•]\s)/))
+    .map((line) => line.trim())
+    .filter((line) => line !== "");
+}
+
 export interface PastMedicalHistory {
   text: string;
   /** Date of the consult it was written in. */

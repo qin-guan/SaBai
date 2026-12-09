@@ -3,7 +3,8 @@ import { toast } from 'vue-sonner'
 import type { BroadcastItem } from '~/composables/useBroadcasts'
 
 /**
- * Shows a toast for every clinic broadcast published while the app is open.
+ * Shows a toast for every clinic broadcast published while the app is open; it stays on screen
+ * until dismissed.
  *
  * Listens to the API's server-sent event stream. The browser reconnects by itself, so after a
  * gap the history is refetched to pick up anything published meanwhile (without toasting it).
@@ -14,7 +15,8 @@ export function useBroadcastStream() {
   let seen: string | undefined
 
   function show(broadcast: BroadcastItem) {
-    const options = { description: broadcast.body, duration: broadcast.severity === 'critical' ? Infinity : 10_000 }
+    // Stays until dismissed (the toast has a close button), so it can't be missed by someone busy with a patient.
+    const options = { id: `broadcast-${broadcast.id}`, description: broadcast.body, duration: Infinity }
     if (broadcast.severity === 'critical')
       toast.error(broadcast.title, options)
     else if (broadcast.severity === 'warning')

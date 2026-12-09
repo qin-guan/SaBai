@@ -20,7 +20,7 @@ public sealed class Endpoint(AppDbContext db, TimeProvider clock)
         {
             s.Summary = "Per-day clinic activity";
             s.Description =
-                "How many patients were registered, checked in, and handled at each station "
+                "How many patients were registered, seen, and handled at each station "
                 + "(vitals, vision, dental, consult, pharmacy, referrals) on each day, plus diagnoses "
                 + "by category. Counts only, no patient data. Days start and end at "
                 + "`utcOffsetMinutes` east of UTC. `age` narrows every count to patients under 18 or "
@@ -53,6 +53,7 @@ public sealed class Endpoint(AppDbContext db, TimeProvider clock)
                 .Select(x => new Timed(x.CreatedAt, x.DateOfBirth))
                 .ToListAsync(ct)
         );
+        // A patient checked in twice on one day (a duplicate visit) is still one patient seen.
         var visits = (
             await db
                 .Visits.AsNoTracking()
@@ -166,7 +167,6 @@ public sealed class Endpoint(AppDbContext db, TimeProvider clock)
         var perDay = new
         {
             Registrations = Count(b, registrations),
-            Visits = Count(b, visits.Select(x => x.Date)),
             PatientsSeen = DistinctPerDay(b, visits.Select(x => (x.Date, x.PatientId))),
             Vitals = Count(b, vitals),
             Eyesight = Count(b, eyesight),
@@ -185,7 +185,6 @@ public sealed class Endpoint(AppDbContext db, TimeProvider clock)
             .Select(i => new DayStats(
                 b.DateAt(i),
                 perDay.Registrations[i],
-                perDay.Visits[i],
                 perDay.PatientsSeen[i],
                 perDay.Vitals[i],
                 perDay.Eyesight[i],
@@ -203,7 +202,7 @@ public sealed class Endpoint(AppDbContext db, TimeProvider clock)
         var totals = new DayStats(
             from,
             days.Sum(x => x.Registrations),
-            days.Sum(x => x.Visits),
+            // Each patient once, however many days they came.
             visits.Select(x => x.PatientId).Distinct().Count(),
             days.Sum(x => x.Vitals),
             days.Sum(x => x.Eyesight),

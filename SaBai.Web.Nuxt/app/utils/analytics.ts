@@ -26,6 +26,8 @@ export interface MetricInfo {
   label: string;
   /** What is counted, shown under the chart and as a column hint. */
   hint: string;
+  /** How the number is worked out, for the "How the numbers are counted" list. */
+  detail: string;
 }
 
 /** Every per-day count, in the order the clinic walks through them. */
@@ -34,38 +36,77 @@ export const METRICS: readonly MetricInfo[] = [
     key: "registrations",
     label: "Registered",
     hint: "New patients registered",
+    detail:
+      "Patient records created that day. Registering a patient also checks them in, so every new patient is in Patients seen too.",
   },
-  { key: "visits", label: "Check-ins", hint: "Visits started" },
   {
     key: "patientsSeen",
     label: "Patients seen",
-    hint: "Distinct patients with a visit",
+    hint: "Patients checked in",
+    detail:
+      "Patients with a visit (a check-in) dated that day, new and returning. A patient checked in twice the same day counts once. The total counts each patient once however many days they came, so it can be less than the days added up.",
   },
-  { key: "vitals", label: "Vitals", hint: "Vitals station records" },
-  { key: "eyesight", label: "Vision", hint: "Vision station records" },
-  { key: "dental", label: "Dental", hint: "Dental station records" },
-  { key: "consults", label: "Consults", hint: "Doctor consults" },
-  { key: "diagnoses", label: "Diagnoses", hint: "Diagnoses recorded" },
+  {
+    key: "vitals",
+    label: "Vitals",
+    hint: "Vitals station records",
+    detail: "Vitals records, by the day they were first saved. A visit has at most one, so edits later don't add to it.",
+  },
+  {
+    key: "eyesight",
+    label: "Vision",
+    hint: "Vision station records",
+    detail: "Vision records, by the day they were first saved. At most one per visit.",
+  },
+  {
+    key: "dental",
+    label: "Dental",
+    hint: "Dental station records",
+    detail: "Dental records, by the day they were first saved. At most one per visit.",
+  },
+  {
+    key: "consults",
+    label: "Consults",
+    hint: "Doctor consults",
+    detail: "Doctor consults, by the consult's date. A patient seen by two doctors on one visit counts twice.",
+  },
+  {
+    key: "diagnoses",
+    label: "Diagnoses",
+    hint: "Diagnoses recorded",
+    detail:
+      "Diagnoses written in those consults, by the consult's date. One consult can have several, so this can be higher than Consults.",
+  },
   {
     key: "referralsCreated",
     label: "Referrals made",
     hint: "Referrals raised by doctors",
+    detail: "Referrals (medical and dental), by the day they were raised.",
   },
   {
     key: "referralsOut",
     label: "Referrals out",
     hint: "Patients on a bus run leaving that day",
+    detail:
+      "Referrals put on a bus run, by the day the bus leaves, which can be days after the referral was made.",
   },
-  { key: "ordersPlaced", label: "Orders", hint: "Pharmacy orders placed" },
+  {
+    key: "ordersPlaced",
+    label: "Orders",
+    hint: "Pharmacy orders placed",
+    detail: "Pharmacy orders, one per medicine prescribed, by the day they were placed. Cancelled orders are included.",
+  },
   {
     key: "ordersDispensed",
     label: "Dispensed",
     hint: "Pharmacy orders dispensed",
+    detail: "Orders handed out, by the day they were dispensed. Orders still waiting or cancelled are left out.",
   },
   {
     key: "unitsDispensed",
     label: "Units dispensed",
     hint: "Units of medication dispensed",
+    detail: "The quantities of those dispensed orders added up, e.g. two orders of 10 tablets make 20.",
   },
 ];
 

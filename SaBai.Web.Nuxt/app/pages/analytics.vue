@@ -73,6 +73,7 @@ const comparedLabel = computed(() => (comparison.value ? rangeLabel(comparison.v
         :class="medications.isFetching.value && !isFetching && 'opacity-60'"
       />
       <DailyTable :days="data.days" :totals="data.totals" :compared-totals="comparedData?.totals" :compared-label="comparedLabel" />
+      <MetricGuide />
     </div>
   </div>
 </template>

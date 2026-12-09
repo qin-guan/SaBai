@@ -9,7 +9,6 @@ import { systemDateOnlySchema } from './systemDateOnlySchema'
 export const saBaiAPIEndpointsAnalyticsDailyGetDayStatsSchema = z.object({
   date: systemDateOnlySchema,
   registrations: z.int32(),
-  visits: z.int32(),
   patientsSeen: z.int32(),
   vitals: z.int32(),
   eyesight: z.int32(),

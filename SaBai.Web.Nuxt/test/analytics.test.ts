@@ -22,7 +22,6 @@ import {
 const day = (date: string, n: number): DayStats => ({
   date,
   registrations: n,
-  visits: n,
   patientsSeen: n,
   vitals: n,
   eyesight: n,

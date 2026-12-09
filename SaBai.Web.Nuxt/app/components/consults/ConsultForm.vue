@@ -392,7 +392,7 @@ async function submit() {
     toast.error(
       `Consult saved, but ${notPlaced.length === 1 ? "1 medication order wasn't" : `${notPlaced.length} medication orders weren't`} placed`,
       {
-        description: `${notPlaced.join('; ')}. ${notPlaced.length === 1 ? 'Add it' : 'Add them'} again under This visit's consults with another medication or a smaller quantity.`,
+        description: `${notPlaced.join('; ')}. ${notPlaced.length === 1 ? 'Add it' : 'Add them'} again under Consults for this visit, with another medication or a smaller quantity.`,
         duration: 15_000,
       },
     )
@@ -535,6 +535,19 @@ function requestAmend(consult: VisitConsult) {
 }
 defineExpose({ startAmend: requestAmend })
 
+/** First line of the prompt shown when the visit already has a consult. */
+const alreadySaved = computed(() => {
+  const list = savedConsults.value
+  if (list.length > 1)
+    return `This visit already has ${list.length} consults.`
+  const only = list[0]
+  if (only?.doctorId && only.doctorId === user.value?.id)
+    return "You've already written a consult for this visit."
+  if (only?.doctorNickname)
+    return `Dr. ${only.doctorNickname} has already written a consult for this visit.`
+  return 'A consult has already been written for this visit.'
+})
+
 watch(
   () => ({ amendingId: amending.value?.id ?? null, dirty: isDirty.value }),
   state => emit('state', state),
@@ -549,10 +562,13 @@ watch(
     <AppPanel v-if="showChoice" id="consult-choice" ref="choiceEl" title="Doctor's consult form">
       <div class="flex flex-col items-start gap-3 text-sm">
         <p class="text-muted-foreground">
-          This visit already has a consult. To correct it, use Amend on it.
+          {{ alreadySaved }}
+        </p>
+        <p v-if="savedConsults.some(c => !c.isEditLocked)" class="text-muted-foreground">
+          Need to make changes? Use the <span class="font-semibold text-foreground">Amend</span> button on the consult.
         </p>
         <Button variant="outline" class="max-sm:w-full" @click="startNew">
-          <PhPlus aria-hidden="true" /> Write another consult
+          <PhPlus aria-hidden="true" /> Start a new consult
         </Button>
       </div>
     </AppPanel>
@@ -666,7 +682,7 @@ watch(
         </FormField>
 
         <p v-if="isAmending" class="border border-border bg-stripe p-2 text-xs text-muted-foreground touch:text-sm">
-          Medication orders for this consult are added, changed or cancelled under This visit's consults, not here. Its referral is not changed by amending.
+          To add, change or cancel medication for this consult, go to Consults for this visit. Amending doesn't change its referral.
         </p>
 
         <fieldset v-if="!isAmending" class="flex flex-col gap-2">

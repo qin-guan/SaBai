@@ -99,11 +99,11 @@ const trailing = [
 </script>
 
 <template>
-  <StateMessage v-if="isLoading" kind="loading" message="Loading this visit's consults..." />
+  <StateMessage v-if="isLoading" kind="loading" message="Loading consults for this visit..." />
   <AppPanel
     v-else-if="consults.length > 0"
     id="visit-consults"
-    :title="`This visit's consults (${consults.length})`"
+    :title="`Consults for this visit (${consults.length})`"
     collapsible
     default-open
     :force-open="hasHighlightedConsult || !!props.amendingId"
@@ -138,7 +138,7 @@ const trailing = [
               v-if="consult.id === props.amendingId"
               class="border border-warning-border bg-warning-subtle px-1.5 py-0.5 text-[0.8125rem] font-semibold text-warning"
             >
-              Amending
+              Being edited
             </span>
             <span
               v-if="consult.id === props.highlightConsultId"
@@ -150,7 +150,7 @@ const trailing = [
               v-if="consult.isEditLocked"
               class="inline-flex items-center gap-1 text-xs text-muted-foreground touch:text-sm"
             >
-              <PhLockSimple aria-hidden="true" /> Locked after 24 hours
+              <PhLockSimple aria-hidden="true" /> Locked: over 24 hours old
             </span>
           </div>
         </div>

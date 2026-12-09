@@ -95,7 +95,8 @@ export function toConsultUpdateBody(values: ConsultUpdateValues) {
     ...(isReferred(values.referredFor)
       ? {
           referralSummary: values.referralSummary?.trim() ?? "",
-          referralNotes: values.referralNotes ?? "",
+          // Blank clears the notes on the consult and its referrals.
+          referralNotes: values.referralNotes?.trim() ?? "",
         }
       : {}),
     diagnoses: values.diagnoses.map((d) => ({

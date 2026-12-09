@@ -19,11 +19,12 @@ import type { ProblemListEntry } from '@/utils/chart'
 /**
  * The doctor's consultation form for one visit. A new consult is appended on
  * save; when the visit already has one, the doctor first chooses between
- * amending it (PATCH, text and diagnoses only) and writing a new one.
- * `patient` and `visit` let a referral made offline show in the referral list
- * before it reaches the server. A new consult starts from the patient's problem
- * list: the latest past medical history is carried into its field and earlier
- * diagnoses can be added with one tap.
+ * amending it (PATCH: text, diagnoses, and for a referred consult its referral
+ * summary and notes) and writing a new one. Orders, referral type and bus run
+ * are not changed by an amend. `patient` and `visit` let a referral made offline
+ * show in the referral list before it reaches the server. A new consult starts
+ * from the patient's problem list: the latest past medical history is carried
+ * into its field and earlier diagnoses can be added with one tap.
  */
 const props = defineProps<{
   visitId: string
@@ -102,10 +103,19 @@ function amendValues(consult: VisitConsult): ReturnType<typeof blank> {
   values.consultation = consult.consultation ?? ''
   values.treatmentPlan = consult.treatmentPlan ?? ''
   values.remarks = consult.remarks ?? ''
+  // A referred consult keeps its type (read-only in the form) and loads its summary and notes for editing.
+  if (consult.referredFor) {
+    values.referredFor = consult.referredFor
+    values.referralSummary = consult.referralSummary ?? ''
+    values.referralNotes = consult.referralNotes ?? ''
+  }
   if (consult.diagnoses.length > 0)
     values.diagnoses = consult.diagnoses.map((d, i) => ({ key: i, id: d.id, details: d.details, category: d.category ?? '' }))
   return values
 }
+
+const amendingWasReferred = computed(() =>
+  Boolean(amending.value?.snapshot.referredFor && amending.value.snapshot.referredFor !== 'Not Referred'))
 /** What the form is compared against (and reset to): blank for a new consult, the loaded consult for an amend. */
 const baseline = () => amending.value ? amendValues(amending.value.snapshot) : blank()
 
@@ -396,9 +406,10 @@ async function submit() {
   resetForm()
 }
 
-/** Saves the amended text and diagnoses; orders and the referral are not part of an amend. */
+/** Saves the amended text, diagnoses and (when already referred) referral summary and notes. */
 async function submitAmend(consultId: string, data: ConsultFormValues) {
   errors.value = {}
+  const referred = amendingWasReferred.value
   let outcome
   try {
     outcome = await amendMutation.mutateAsync({
@@ -410,6 +421,12 @@ async function submitAmend(consultId: string, data: ConsultFormValues) {
       consultation: data.consultation ?? '',
       treatmentPlan: data.treatmentPlan ?? '',
       remarks: data.remarks ?? '',
+      ...(referred
+        ? {
+            referralSummary: data.referralSummary ?? '',
+            referralNotes: data.referralNotes ?? '',
+          }
+        : {}),
       diagnoses: data.diagnoses.map(d => ({ id: d.id ?? uuidv7(), details: d.details, category: d.category as DiagnosisCategory })),
     })
   }
@@ -676,7 +693,10 @@ const diagnosesLine = (consult: VisitConsult) =>
         </FormField>
 
         <p v-if="isAmending" class="border border-border bg-stripe p-2 text-xs text-muted-foreground touch:text-sm">
-          Medication orders for this consult are added, changed or cancelled under Previous consults, not here. Its referral is not changed by amending.
+          Medication orders for this consult are added, changed or cancelled under Previous consults, not here.
+          {{ amendingWasReferred
+            ? 'You can still change its referral summary and notes; its referral type and bus run stay as they are.'
+            : 'Amending does not add a referral — write a new consult if one is needed.' }}
         </p>
 
         <fieldset v-if="!isAmending" class="flex flex-col gap-2">
@@ -765,12 +785,12 @@ const diagnosesLine = (consult: VisitConsult) =>
           </Button>
         </fieldset>
 
-        <fieldset v-if="!isAmending" class="flex flex-col gap-2">
+        <fieldset v-if="!isAmending || amendingWasReferred" class="flex flex-col gap-2">
           <legend class="mb-1 text-xs font-semibold touch:text-sm">
             Referral
           </legend>
           <div class="grid grid-cols-1 gap-2 sm:grid-cols-[14rem_1fr]">
-            <FormField v-slot="{ id }" label="Referred for">
+            <FormField v-if="!isAmending" v-slot="{ id }" label="Referred for">
               <NativeSelect :id="id" v-model="form.referredFor">
                 <NativeSelectOption
                   v-for="option in REFERRAL_CATEGORY_OPTIONS"
@@ -781,6 +801,10 @@ const diagnosesLine = (consult: VisitConsult) =>
                 </NativeSelectOption>
               </NativeSelect>
             </FormField>
+            <p v-else class="text-xs touch:text-sm sm:col-span-2">
+              <span class="font-semibold text-muted-foreground">Referred for:</span>
+              {{ form.referredFor }}
+            </p>
             <FormField
               v-if="form.referredFor && form.referredFor !== 'Not Referred'"
               v-slot="{ id }"
@@ -790,10 +814,11 @@ const diagnosesLine = (consult: VisitConsult) =>
                 :id="id"
                 v-model="form.referralNotes"
                 :rows="2"
+                placeholder="Type any referral remarks here..."
               />
             </FormField>
           </div>
-          <div v-if="form.referredFor && form.referredFor !== 'Not Referred'" class="grid grid-cols-1 gap-2 sm:grid-cols-[1fr_16rem]">
+          <div v-if="form.referredFor && form.referredFor !== 'Not Referred'" class="grid grid-cols-1 gap-2" :class="isAmending ? '' : 'sm:grid-cols-[1fr_16rem]'">
             <FormField
               v-slot="{ id, describedby, invalid }"
               label="Referral summary"
@@ -810,6 +835,7 @@ const diagnosesLine = (consult: VisitConsult) =>
               />
             </FormField>
             <FormField
+              v-if="!isAmending"
               v-slot="{ id, describedby, invalid }"
               label="Referral run"
               :error="errors.referralRunId"

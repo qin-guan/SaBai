@@ -310,7 +310,10 @@ so no heading is quieter than the text it introduces.
 | Meta, hint | `text-xs text-muted-foreground` | dates, counts, hints. Never headings or safety information |
 | Status | `StatusBadge` (`text-xs font-semibold`) | |
 
-No arbitrary sizes (`text-[0.875rem]`…): use the scale.
+On phones and touch screens, body text grows to 19px, so section titles step
+up to `text-lg` and subsections to `text-base` (`touch:`). That keeps every
+heading bigger than the text under it. Don't use arbitrary sizes
+(`text-[0.875rem]`…); use the scale.
 
 **Panel tones** (`<AppPanel tone>`). They say how much a panel asks for attention.
 - `primary`: the one place to work on the screen (the consult form, the
@@ -318,8 +321,8 @@ No arbitrary sizes (`text-[0.875rem]`…): use the scale.
   Use it at most once per screen.
 - `default`: a section of the work. It has the blue band.
 - `reference`: context to glance at (previous consults, files, privacy,
-  summaries). It has a grey header and a smaller title, so it steps back from
-  the form. Collapse it when it is optional.
+  summaries). It has a grey header and a plain-weight title, so it steps back
+  from the form. Collapse it when it is optional.
 - `warning`: something needs fixing first (sync problems).
 
 **Spacing rhythm** (4px base):
@@ -330,7 +333,7 @@ No arbitrary sizes (`text-[0.875rem]`…): use the scale.
 | Fields within a group | `gap-3`, columns `gap-x-4` |
 | Groups within a panel | `gap-5`, divided by a rule (`FormSection` in a `flex flex-col gap-5`) |
 | Panel body padding | `p-3 sm:p-4` (`AppPanel`) |
-| Panels and page regions | `gap-4` (page root is `flex flex-col gap-4`, no outer margins on components) |
+| Panels and page regions | `gap-4`. The page root is `flex flex-col gap-4`; `PageHeader`, `PatientBanner` and panels have no outer margins |
 | Table and list rows | `px-3 py-2` |
 
 **Actions.** A screen has one solid primary button (Save in the `SaveBar`,

@@ -263,7 +263,6 @@ async function handleDelete(order: MedicationOrder) {
       title="Orders"
       description="Pick each pending order from its batches, hand it over, then mark it dispensed."
       :breadcrumbs="[{ label: 'Home', to: '/' }, { label: 'Orders' }]"
-      class="mb-0!"
     />
 
     <!-- One cell per view: picks the list below and shows how many are in it (the same key-figure look as everywhere). -->

@@ -13,6 +13,9 @@ import type { VisitConsult } from '~/offline/mutations/visitRecords'
  * each has its Amend action here (the form loads it), and its medication
  * orders. A pending order can still be changed or cancelled, and an order can
  * be added to a saved consult; dispensed and cancelled orders are read-only.
+ * A reference panel (grey header), so it steps back from the form it sits
+ * beside; it stays open by default because its Amend buttons are how a saved
+ * consult is changed.
  */
 const props = defineProps<{
   visitId: string
@@ -104,6 +107,7 @@ const trailing = [
     v-else-if="consults.length > 0"
     id="visit-consults"
     :title="`Consults for this visit (${consults.length})`"
+    tone="reference"
     collapsible
     default-open
     :force-open="hasHighlightedConsult || !!props.amendingId"
@@ -134,18 +138,12 @@ const trailing = [
             v-if="consult.id === props.amendingId || consult.id === props.highlightConsultId || consult.isEditLocked"
             class="mt-1 flex flex-wrap items-center gap-1.5"
           >
-            <span
-              v-if="consult.id === props.amendingId"
-              class="border border-warning-border bg-warning-subtle px-1.5 py-0.5 text-[0.8125rem] font-semibold text-warning"
-            >
+            <StatusBadge v-if="consult.id === props.amendingId" tone="warning">
               Being edited
-            </span>
-            <span
-              v-if="consult.id === props.highlightConsultId"
-              class="border border-band-border bg-banner px-1.5 py-0.5 text-[0.875rem] font-semibold text-chrome"
-            >
+            </StatusBadge>
+            <StatusBadge v-if="consult.id === props.highlightConsultId" tone="info">
               Referred consult
-            </span>
+            </StatusBadge>
             <span
               v-if="consult.isEditLocked"
               class="inline-flex items-center gap-1 text-xs text-muted-foreground touch:text-sm"
@@ -171,7 +169,7 @@ const trailing = [
       </div>
       <template v-for="f in fields" :key="f.key">
         <div v-if="consult[f.key]">
-          <p class="text-xs touch:text-xs font-semibold text-muted-foreground">
+          <p class="text-xs font-semibold text-muted-foreground touch:text-sm">
             {{ f.label }}
           </p>
           <p class="whitespace-pre-wrap break-words">
@@ -180,7 +178,7 @@ const trailing = [
         </div>
       </template>
       <div v-if="consult.diagnoses.length > 0">
-        <p class="text-xs touch:text-xs font-semibold text-muted-foreground">
+        <p class="text-xs font-semibold text-muted-foreground touch:text-sm">
           Diagnoses
         </p>
         <ul class="mt-0.5 flex flex-col gap-0.5">
@@ -195,16 +193,16 @@ const trailing = [
         :referral-summary="consult.referralSummary"
         :referral-notes="consult.referralNotes"
       />
-      <div v-if="canOrder" class="flex flex-col gap-1 border-t border-border pt-2">
+      <div v-if="canOrder" class="flex flex-col gap-1.5 border-t border-border pt-2">
         <div class="flex items-center justify-between gap-2">
-          <p class="text-xs touch:text-xs font-semibold text-muted-foreground">
+          <p class="text-xs font-semibold text-muted-foreground touch:text-sm">
             Medication orders
           </p>
           <div class="flex items-center gap-2">
             <NuxtLink
               v-if="ordersByConsultId.get(consult.id)?.some(o => o.status === 'PENDING')"
               :to="paths.orders({ visit: props.visitId })"
-              class="text-xs font-medium text-primary underline hover:text-primary/80"
+              class="text-xs font-medium text-primary underline hover:text-primary/80 touch:text-sm"
             >
               Pharmacy queue →
             </NuxtLink>
@@ -217,7 +215,7 @@ const trailing = [
           <li
             v-for="order in ordersByConsultId.get(consult.id)"
             :key="order.id"
-            class="flex flex-col gap-1 border border-border bg-stripe p-1.5 text-xs"
+            class="flex flex-col gap-1 border border-border bg-stripe p-2 text-xs touch:text-sm"
             :data-order-status="order.status"
           >
             <div class="flex flex-wrap items-center justify-between gap-2">
@@ -248,14 +246,14 @@ const trailing = [
             </p>
           </li>
         </ul>
-        <p v-else class="text-xs text-muted-foreground">
+        <p v-else class="text-xs text-muted-foreground touch:text-sm">
           No medication ordered.
         </p>
       </div>
 
       <template v-for="f in trailing" :key="f.key">
         <div v-if="consult[f.key]">
-          <p class="text-xs touch:text-xs font-semibold text-muted-foreground">
+          <p class="text-xs font-semibold text-muted-foreground touch:text-sm">
             {{ f.label }}
           </p>
           <p class="whitespace-pre-wrap break-words">

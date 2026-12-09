@@ -10,7 +10,6 @@ const { user } = useCurrentUser()
       title="My account"
       description="Your sign-in details. Ask an admin to change your name, username or roles."
       :breadcrumbs="[{ label: 'Home', to: '/' }, { label: 'My account' }]"
-      class="mb-0!"
     />
 
     <AppPanel title="Profile">

@@ -25,19 +25,20 @@ const rows = computed(() => consultReferralRows(props, data.value))
 </script>
 
 <template>
-  <div v-for="row in rows" :key="row.id" class="border border-band-border bg-accent/30 p-2 text-foreground" data-testid="consult-referral">
+  <!-- The same item box as the consult's orders (band blue is kept for headers). -->
+  <div v-for="row in rows" :key="row.id" class="border border-border bg-stripe p-2 text-xs text-foreground touch:text-sm" data-testid="consult-referral">
     <div class="flex flex-wrap items-center gap-1.5">
-      <p class="text-xs font-semibold text-chrome">
-        Referred for: {{ row.referredFor }}
+      <p>
+        <span class="font-semibold text-muted-foreground">Referred for:</span> <span class="font-semibold">{{ row.referredFor }}</span>
       </p>
       <Badge v-if="row.stateKey" variant="outline" :class="referralStateBadgeClass(row.stateKey)">
         {{ REFERRAL_STATE_LABELS[row.stateKey] }}
       </Badge>
     </div>
-    <p v-if="row.summary" class="mt-0.5 text-xs font-semibold break-words">
+    <p v-if="row.summary" class="mt-0.5 font-semibold break-words">
       {{ row.summary }}
     </p>
-    <p v-if="row.notes" class="mt-0.5 text-xs text-muted-foreground whitespace-pre-wrap break-words">
+    <p v-if="row.notes" class="mt-0.5 text-muted-foreground whitespace-pre-wrap break-words">
       {{ row.notes }}
     </p>
   </div>

@@ -77,7 +77,6 @@ const unsavedLabel = computed(() => changedSteps.value.map(s => REFERRAL_PART_LA
       <PageHeader
         :title="`Referral for ${formatPatientNameWithId(referral.patientName, patient?.displayId)}`"
         hide-title
-        class="mb-0!"
         :breadcrumbs="[
           { label: 'Home', to: '/' },
           { label: 'Referrals', to: paths.referrals() },

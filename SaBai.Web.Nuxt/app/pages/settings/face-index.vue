@@ -47,7 +47,6 @@ const formatTime = (value: string | null | undefined) => (value ? timeFormat.for
       title="Face index"
       description="Enrol stored patient photos in face search."
       :breadcrumbs="[{ label: 'Home', to: '/' }, { label: 'Settings', to: paths.settings() }, { label: 'Face index' }]"
-      class="mb-0!"
     />
 
     <AppPanel title="Re-index faces">

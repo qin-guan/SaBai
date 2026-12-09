@@ -34,7 +34,7 @@ const props = withDefaults(defineProps<{
    *   the queue). Navy header like the app bar. At most one per screen.
    * - `default`: a section of the screen's work. Blue band header.
    * - `reference`: context to glance at (history, files, privacy, summaries).
-   *   Grey header with a smaller title, so it steps back from the work.
+   *   Grey header with a plain-weight title, so it steps back from the work.
    * - `warning`: something needs fixing before work goes on.
    */
   tone?: 'primary' | 'default' | 'reference' | 'warning'
@@ -43,9 +43,10 @@ const props = withDefaults(defineProps<{
 const toneClasses = computed(() => ({
   primary: {
     section: 'border-chrome',
-    header: 'bg-chrome text-chrome-foreground',
+    // Outline buttons in the header have a light fill, so they keep dark text; ghost buttons inherit the light header text.
+    header: 'bg-chrome text-chrome-foreground [&_[data-variant=outline]]:text-foreground',
     headerOpen: 'border-b border-chrome',
-    title: 'text-base font-bold text-white',
+    title: 'text-base font-bold text-white touch:text-lg',
     description: 'text-chrome-foreground/85',
     step: 'bg-white text-chrome',
   },
@@ -53,7 +54,7 @@ const toneClasses = computed(() => ({
     section: 'border-border',
     header: 'bg-band',
     headerOpen: 'border-b border-band-border',
-    title: 'text-base font-bold text-chrome',
+    title: 'text-base font-bold text-chrome touch:text-lg',
     description: 'text-muted-foreground',
     step: 'bg-chrome text-white',
   },
@@ -61,7 +62,8 @@ const toneClasses = computed(() => ({
     section: 'border-border',
     header: 'bg-muted',
     headerOpen: 'border-b border-border',
-    title: 'text-sm font-semibold text-foreground',
+    // Same size as a section, but plain weight and colour on grey: it steps back without shrinking below the subsections inside it.
+    title: 'text-base font-semibold text-foreground touch:text-lg',
     description: 'text-muted-foreground',
     step: 'bg-muted-foreground text-white',
   },
@@ -69,7 +71,7 @@ const toneClasses = computed(() => ({
     section: 'border-warning-border border-l-4 border-l-warning',
     header: 'bg-warning-subtle',
     headerOpen: 'border-b border-warning-border',
-    title: 'text-base font-bold text-warning',
+    title: 'text-base font-bold text-warning touch:text-lg',
     description: 'text-foreground/80',
     step: 'bg-warning text-white',
   },

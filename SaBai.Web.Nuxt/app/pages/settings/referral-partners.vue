@@ -52,7 +52,6 @@ async function confirmDelete() {
       title="Referral partners"
       description="Clinics and hospitals you refer patients to."
       :breadcrumbs="[{ label: 'Home', to: '/' }, { label: 'Settings', to: paths.settings() }, { label: 'Referral partners' }]"
-      class="mb-0!"
     >
       <template #actions>
         <Button @click="openEdit(null)">

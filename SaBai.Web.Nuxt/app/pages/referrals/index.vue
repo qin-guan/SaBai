@@ -258,7 +258,6 @@ const gridCols = 'md:grid-cols-[2rem_minmax(9rem,1fr)_minmax(0,2fr)_5.5rem_11rem
       title="Referrals"
       description="Patients referred to partner clinics, from booth to outcome."
       :breadcrumbs="[{ label: 'Home', to: '/' }, { label: 'Referrals' }]"
-      class="mb-0!"
     >
       <template #actions>
         <Button as-child variant="outline">

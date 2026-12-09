@@ -54,7 +54,6 @@ const current = computed(() => tabs.value.find(t => t.key === props.tab)!)
       title="Medication stock"
       :description="descriptions[props.tab]"
       :breadcrumbs="[{ label: 'Home', to: '/' }, { label: 'Stock', to: props.tab === 'stock' ? undefined : paths.medicationStock() }, ...(props.tab === 'stock' ? [] : [{ label: current.label }])]"
-      class="mb-0!"
     >
       <template v-if="$slots.actions" #actions>
         <slot name="actions" />

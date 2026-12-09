@@ -41,7 +41,6 @@ const filteredDays = computed(() => {
       title="Changelog"
       description="What changed in the app in the past 7 days (Nov 10–16, 2026)."
       :breadcrumbs="[{ label: 'Home', to: '/' }, { label: 'Changelog' }]"
-      class="mb-0!"
     />
 
     <!-- The category filter is attached (no gap) to the top of the days it filters. -->

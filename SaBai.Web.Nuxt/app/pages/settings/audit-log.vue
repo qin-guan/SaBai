@@ -148,7 +148,6 @@ function filterByEntity(entry: AuditLogEntry) {
       title="Audit log"
       description="Who changed, viewed, exported or shared records, and staff sign-ins. Newest first."
       :breadcrumbs="[{ label: 'Home', to: '/' }, { label: 'Settings', to: paths.settings() }, { label: 'Audit log' }]"
-      class="mb-0!"
     />
 
     <!-- The filters sit on top of the entries they filter, as a quiet strip (not a band panel), so the log leads. -->

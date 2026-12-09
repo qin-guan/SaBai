@@ -322,7 +322,6 @@ const gridCols = computed(() => showJourney.value
       :breadcrumbs="station
         ? [{ label: 'Home', to: '/' }, { label: 'Patients', to: paths.patient() }, { label: stationLabel(station) }]
         : [{ label: 'Home', to: '/' }, { label: 'Patients' }]"
-      class="mb-0!"
     >
       <template #actions>
         <Button as-child size="lg">

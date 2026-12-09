@@ -108,7 +108,6 @@ async function submitDay() {
       title="Referral runs"
       description="Trips that take referred patients. Doctors and PNs put each referral on a run."
       :breadcrumbs="[{ label: 'Home', to: '/' }, { label: 'Settings', to: paths.settings() }, { label: 'Referral runs' }]"
-      class="mb-0!"
     >
       <template #actions>
         <Button variant="outline" @click="openAddDay">

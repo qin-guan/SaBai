@@ -65,7 +65,7 @@ useHead({ title: () => `${props.title} · Sa'Bai` })
     </div>
     <StateMessage v-else-if="!props.patient" kind="error" message="Patient not found." />
     <template v-else>
-      <PageHeader :title="props.title" :breadcrumbs="crumbs" class="mb-0!" />
+      <PageHeader :title="props.title" :breadcrumbs="crumbs" />
       <!-- Banner and visit strip touch (no gap): who, and which visit, read as one block. -->
       <div class="flex min-w-0 flex-col">
         <PatientBanner :patient="props.patient" :to="paths.patientDetail(props.patient.id)">

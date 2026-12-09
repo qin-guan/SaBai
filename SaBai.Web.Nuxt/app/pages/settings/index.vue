@@ -15,7 +15,6 @@ const settingsItems = computed(() =>
       title="Settings"
       description="Clinic settings and your account."
       :breadcrumbs="[{ label: 'Home', to: '/' }, { label: 'Settings' }]"
-      class="mb-0!"
     />
     <AppPanel title="Configuration" flush>
       <ul class="divide-y divide-border">

@@ -121,7 +121,6 @@ function lockedLabel(user: StaffUser) {
       title="Staff users"
       description="Everyone who can sign in to the app."
       :breadcrumbs="[{ label: 'Home', to: '/' }, { label: 'Settings', to: paths.settings() }, { label: 'Staff users' }]"
-      class="mb-0!"
     >
       <template #actions>
         <Button variant="outline" @click="open('bulk', null)">

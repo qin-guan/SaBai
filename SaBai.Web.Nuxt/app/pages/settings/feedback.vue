@@ -20,7 +20,6 @@ const when = (iso: string) =>
       title="App feedback"
       description="Staff ratings after registration, visits, vitals, vision, dental, consults, pharmacy and stock. 1 is difficult, 5 is straightforward. Comments are optional."
       :breadcrumbs="[{ label: 'Home', to: '/' }, { label: 'Settings', to: '/settings' }, { label: 'App feedback' }]"
-      class="mb-0!"
     >
       <template #actions>
         <Button variant="outline" size="sm" :disabled="isFetching" @click="refetch()">

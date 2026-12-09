@@ -397,7 +397,6 @@ function exportCsv() {
         { label: 'Referrals', to: paths.referrals() },
         { label: 'PN bills and ledger' },
       ]"
-      class="mb-0!"
     >
       <template #actions>
         <Button as-child variant="outline" size="sm">

@@ -18,7 +18,11 @@ import {
 } from '~/utils/childVitals'
 import { Button } from '@/components/ui/button'
 
-/** Registers a new patient with the captured photo, in the selected village. */
+/**
+ * Registers a new patient with the captured photo, in the selected village.
+ * The patient's details come first; the child health and puberty assessments
+ * follow as titled sections when the age (and gender) call for them.
+ */
 const image = defineModel<string | null>('image', { required: true })
 const emit = defineEmits<{ match: [] }>()
 
@@ -39,6 +43,8 @@ const blankRegistration = (): RegistrationFormValues => ({
 })
 const form = ref<RegistrationFormValues>(blankRegistration())
 const draft = useFormDraft('register-patient', form)
+// Like the other station forms, the save bar says when something typed is not saved yet.
+const isDirty = computed(() => JSON.stringify(form.value) !== JSON.stringify(blankRegistration()))
 // A draft saved before the remarks, child assessment or puberty fields existed lacks them.
 const resumed = draft.resume(blankRegistration())
 form.value = {
@@ -216,8 +222,10 @@ useKeyShortcut('Escape', () => emit('match'), { enabled: () => !isSaving.value }
 </script>
 
 <template>
-  <AppPanel title="Register new patient">
+  <!-- The one place to work while registering (navy header), beside the capture panel. -->
+  <AppPanel title="Register new patient" tone="primary">
     <template #actions>
+      <!-- text-foreground: the navy header's white text must not carry into the white button. -->
       <Button size="sm" variant="outline" :disabled="isSaving" @click="emit('match')">
         <PhMagnifyingGlass aria-hidden="true" /> Match instead <ShortcutHint class="hidden kb:inline-flex" keys="M" />
       </Button>
@@ -225,37 +233,20 @@ useKeyShortcut('Escape', () => emit('match'), { enabled: () => !isSaving.value }
     <DraftNotice :restored-at="draft.restoredAt.value" @discard="form = draft.discard()" />
     <form ref="formEl" novalidate @submit.prevent="submit"
     @keydown.enter="enterMovesToNextField">
-      <PatientFields v-model="form" :errors="errors" />
-      <RegistrationRemarksField v-model="form.registrationRemarks" class="mt-3" :disabled="isSaving" />
-      <fieldset v-if="showChildPanel" class="mt-3 border border-border">
-        <legend class="sr-only">
-          Child health assessment
-        </legend>
-        <div class="border-b border-border px-3 py-1.5">
-          <p class="font-semibold">
-            Child health assessment
-          </p>
-          <p class="text-xs text-muted-foreground touch:text-sm">
-            Examination findings for children under 18.
-          </p>
+      <div class="flex flex-col gap-5">
+        <div class="flex flex-col gap-3">
+          <PatientFields v-model="form" :errors="errors" />
+          <RegistrationRemarksField v-model="form.registrationRemarks" :disabled="isSaving" />
         </div>
-        <ChildAssessmentFields v-model="form.child" class="p-3" />
-      </fieldset>
-      <fieldset v-if="showPubertyPanel && pubertyGender" class="mt-3 border border-border">
-        <legend class="sr-only">
-          Puberty
-        </legend>
-        <div class="border-b border-border px-3 py-1.5">
-          <p class="font-semibold">
-            Puberty
-          </p>
-          <p class="text-xs text-muted-foreground touch:text-sm">
-            Signs of puberty seen so far, and the age they started.
-          </p>
-        </div>
-        <PubertyAssessmentFields v-model="form.puberty" :gender="pubertyGender" :errors="pubertyFormErrors" class="p-3" />
-      </fieldset>
+        <FormSection v-if="showChildPanel" title="Child health assessment" hint="Examination findings for children under 18.">
+          <ChildAssessmentFields v-model="form.child" />
+        </FormSection>
+        <FormSection v-if="showPubertyPanel && pubertyGender" title="Puberty" hint="Signs of puberty seen so far, and the age they started.">
+          <PubertyAssessmentFields v-model="form.puberty" :gender="pubertyGender" :errors="pubertyFormErrors" />
+        </FormSection>
+      </div>
       <SaveBar>
+        <span v-if="isDirty" class="text-xs font-semibold text-warning touch:text-sm">Unsaved changes</span>
         <Button type="submit" variant="success" :disabled="isSaving" :aria-busy="isSaving">
           <PhCircleNotch v-if="isSaving" class="animate-spin motion-reduce:animate-none" aria-hidden="true" />
           <PhUserPlus v-else aria-hidden="true" />

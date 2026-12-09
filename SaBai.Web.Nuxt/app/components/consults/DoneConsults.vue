@@ -4,7 +4,8 @@ import { useIntervalFn } from '@vueuse/core'
 /**
  * The consults this user saved today on this device, most recent first, each a
  * link back to that visit's consult, with how many there are. Renders nothing
- * until the first consult of the day is saved.
+ * until the first consult of the day is saved. A reference panel: it steps
+ * back from the queue it sits beside.
  */
 const { doneConsults } = useDoneConsults()
 const { user } = useCurrentUser()
@@ -26,6 +27,7 @@ const rows = computed(() =>
     v-if="rows.length > 0"
     :title="`Consults done today (${rows.length})`"
     description="Saved by you today on this device"
+    tone="reference"
     collapsible
     default-open
     collapse-key="done-consults"

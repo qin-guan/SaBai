@@ -102,7 +102,7 @@ async function confirmRemove() {
 
 <template>
   <div class="flex flex-col gap-3">
-    <div class="grid grid-cols-1 gap-2 sm:grid-cols-[1fr_auto] sm:items-end">
+    <div class="grid grid-cols-1 gap-x-4 gap-y-3 sm:grid-cols-[1fr_auto] sm:items-end">
       <FormField v-slot="{ id, describedby }" label="Description of the next file" :hint="UPLOAD_TYPES_HINT">
         <Input
           :id="id"
@@ -134,11 +134,9 @@ async function confirmRemove() {
 
     <StateMessage v-if="isLoading" kind="loading" message="Loading attachments…" />
     <StateMessage v-else-if="isError && !data" kind="error" :message="describeLoadError(error, 'Couldn\'t load attachments.')" />
-    <p v-else-if="attachments.length === 0" class="text-xs text-muted-foreground touch:text-sm">
-      No files attached.
-    </p>
+    <StateMessage v-else-if="attachments.length === 0" message="No files attached." class="px-0! py-0!" />
     <ul v-else class="flex flex-col divide-y divide-border border border-border" aria-label="Attached files">
-      <li v-for="attachment in attachments" :key="attachment.id" class="flex flex-wrap items-center justify-between gap-2 bg-stripe px-2 py-1.5">
+      <li v-for="attachment in attachments" :key="attachment.id" class="flex flex-wrap items-center justify-between gap-2 bg-stripe px-3 py-2">
         <div class="flex min-w-0 items-start gap-2">
           <PhFile class="mt-0.5 size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
           <div class="min-w-0">

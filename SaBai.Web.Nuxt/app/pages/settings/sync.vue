@@ -134,7 +134,6 @@ const prefetchPercent = computed(() =>
       title="Sync"
       description="Changes saved on this device and whether they have reached the server."
       :breadcrumbs="[{ label: 'Home', to: '/' }, { label: 'Settings', to: paths.settings() }, { label: 'Sync' }]"
-      class="mb-0!"
     />
 
     <!-- Connection status -->

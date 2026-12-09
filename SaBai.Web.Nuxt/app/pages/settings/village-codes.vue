@@ -51,7 +51,6 @@ async function confirmDelete(village: VillageCode) {
     <PageHeader
       title="Village codes"
       :breadcrumbs="[{ label: 'Home', to: '/' }, { label: 'Settings', to: paths.settings() }, { label: 'Village codes' }]"
-      class="mb-0!"
     >
       <template #actions>
         <Button @click="openEdit(null)">

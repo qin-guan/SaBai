@@ -38,7 +38,7 @@ const titleId = `fs-${autoId}`
         :class="props.as === 'fieldset' && 'mb-3'"
       >
         <div class="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
-          <h3 v-if="props.title || $slots.title" :id="titleId" class="flex min-w-0 items-center gap-2 text-sm font-bold text-foreground">
+          <h3 v-if="props.title || $slots.title" :id="titleId" class="flex min-w-0 items-center gap-2 text-sm font-bold text-foreground touch:text-base">
             <slot name="title">
               {{ props.title }}
             </slot>

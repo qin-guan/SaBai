@@ -63,7 +63,6 @@ useHead({ title: "Patient · Sa'Bai" })
       <PageHeader
         title="Patient record"
         :breadcrumbs="[{ label: 'Home', to: '/' }, { label: 'Patients', to: paths.patient() }, { label: formatPatientNameWithId(patient.name, patient.displayId) }]"
-        class="mb-0!"
       />
       <PatientBanner :patient="patient">
         <template #actions>

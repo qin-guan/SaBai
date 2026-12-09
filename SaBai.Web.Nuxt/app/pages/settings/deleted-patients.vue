@@ -37,7 +37,6 @@ const formatTime = (value: string | null | undefined) => (value ? timeFormat.for
       title="Deleted patients"
       description="Restore a patient to bring back their record and all their visits."
       :breadcrumbs="[{ label: 'Home', to: '/' }, { label: 'Settings', to: paths.settings() }, { label: 'Deleted patients' }]"
-      class="mb-0!"
     />
 
     <!-- The page title already names the list, so it has no band title of its own. -->

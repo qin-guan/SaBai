@@ -35,7 +35,6 @@ const comparedLabel = computed(() => (comparison.value ? rangeLabel(comparison.v
       title="Analytics"
       description="Patient flow by station, medication dispensed, and comparison with earlier days or another clinic."
       :breadcrumbs="[{ label: 'Home', to: '/' }, { label: 'Analytics' }]"
-      class="mb-0!"
     />
 
     <!-- What the whole page shows: a quiet grey strip (not a band panel), so the figures below lead. -->

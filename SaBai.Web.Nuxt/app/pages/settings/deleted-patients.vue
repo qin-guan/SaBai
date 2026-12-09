@@ -43,7 +43,7 @@ const formatTime = (value: string | null | undefined) => (value ? timeFormat.for
       <StateMessage v-if="!patients && isError" kind="error" :message="describeLoadError(error, 'Couldn\'t load deleted patients.')" />
       <StateMessage v-else-if="isPending" kind="loading" message="Loading deleted patients..." />
       <StateMessage v-else-if="!patients?.length" message="No deleted patients." />
-      <Table v-else>
+      <Table v-else class="grid-table stack-table">
         <TableHeader>
           <TableRow>
             <TableHead>Patient</TableHead>
@@ -54,14 +54,14 @@ const formatTime = (value: string | null | undefined) => (value ? timeFormat.for
         </TableHeader>
         <TableBody>
           <TableRow v-for="patient in patients" :key="patient.id">
-            <TableCell class="font-semibold">
+            <TableCell data-stack="title" class="font-semibold">
               {{ patient.name }}
             </TableCell>
-            <TableCell class="tabular-nums">
+            <TableCell data-label="ID" class="tabular-nums">
               {{ patient.displayId }}
             </TableCell>
-            <TableCell>{{ formatTime(patient.deletedAt) }}</TableCell>
-            <TableCell>
+            <TableCell data-label="Deleted">{{ formatTime(patient.deletedAt) }}</TableCell>
+            <TableCell data-stack="actions">
               <Button
                 variant="outline"
                 size="sm"

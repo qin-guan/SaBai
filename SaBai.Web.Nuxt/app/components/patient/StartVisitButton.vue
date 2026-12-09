@@ -17,9 +17,13 @@ const props = withDefaults(defineProps<{
   name: string
   size?: 'default' | 'sm' | 'lg'
   /** `outline` where starting a visit is not the screen's main action (a station form, whose save is). */
-  variant?: 'success' | 'outline'
+  variant?: 'success' | 'outline' | 'default'
   remarks?: string
-}>(), { size: 'default', variant: 'success', remarks: undefined })
+  /** Button text; defaults to "New visit". */
+  label?: string
+  buttonClass?: string
+}>(), { size: 'default', variant: 'success', remarks: undefined, label: 'New visit', buttonClass: undefined })
+const emit = defineEmits<{ start: [] }>()
 
 const { start, busy, villageLoading, creating, duplicate, confirm, cancel } = useStartVisit()
 
@@ -28,6 +32,7 @@ const draftRemarks = ref('')
 
 function onClick() {
   if (props.remarks !== undefined) {
+    emit('start')
     void start(props.patientId, normalizeRegistrationRemarks(props.remarks))
     return
   }
@@ -38,6 +43,7 @@ function onClick() {
 async function startWithRemarks() {
   const remarks = normalizeRegistrationRemarks(draftRemarks.value)
   asking.value = false
+  emit('start')
   await start(props.patientId, remarks)
 }
 </script>
@@ -46,11 +52,12 @@ async function startWithRemarks() {
   <Button
     :variant="props.variant"
     :size="props.size"
+    :class="props.buttonClass"
     :disabled="busy || villageLoading"
     :aria-label="`Start a new visit for ${name}`"
     @click.stop.prevent="onClick"
   >
-    <PhPlus aria-hidden="true" /> {{ busy ? 'Starting…' : 'New visit' }}
+    <PhPlus v-if="props.label === 'New visit'" aria-hidden="true" /> {{ busy ? 'Starting…' : props.label }}
   </Button>
 
   <AppDialog v-if="asking" title="New visit" size="sm" @close="asking = false">

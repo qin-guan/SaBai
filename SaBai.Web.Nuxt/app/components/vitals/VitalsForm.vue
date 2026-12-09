@@ -235,7 +235,8 @@ const CHART_ROWS = 5
     </AppPanel>
 
     <AppPanel title="Blood & metabolic">
-      <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+      <!-- Two a row even on phones: the numbers are short, and it halves the scroll. -->
+      <div class="grid grid-cols-2 items-end gap-3">
         <FormField v-slot="{ id }" label="Fasting blood glucose (mmol/L)">
           <NumericInput :id="id" size="lg" v-model="form.bloodGlucoseFasting" unit="mmol/L" step="0.01" />
         </FormField>

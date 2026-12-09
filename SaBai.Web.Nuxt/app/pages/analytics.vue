@@ -33,7 +33,7 @@ const comparedLabel = computed(() => (comparison.value ? rangeLabel(comparison.v
   <div>
     <PageHeader
       title="Analytics"
-      description="Patient flow by station, medication dispensed, and comparison with earlier days or another clinic."
+      description="How many patients came and were seen. Open a section below for the details."
       :breadcrumbs="[{ label: 'Home', to: '/' }, { label: 'Analytics' }]"
     />
 

@@ -162,7 +162,7 @@ const extraIds = { brushingFrequency: useId(), sugarConsumption: useId() }
         <h3 class="mb-2 text-xs font-semibold text-muted-foreground touch:text-sm">
           A. Extraoral examination
         </h3>
-        <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <div class="grid grid-cols-2 items-end gap-3 lg:grid-cols-4">
           <FormField v-for="q in EXTRAORAL_EXAM" :key="q.name" v-slot="{ id }" :label="q.label">
             <NativeSelect :id="id" v-model="form[q.name]">
               <NativeSelectOption value="">
@@ -177,7 +177,7 @@ const extraIds = { brushingFrequency: useId(), sugarConsumption: useId() }
         <h3 class="mt-4 mb-2 text-xs font-semibold text-muted-foreground touch:text-sm">
           B. Intraoral examination
         </h3>
-        <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        <div class="grid grid-cols-2 items-end gap-3 lg:grid-cols-3">
           <FormField v-for="q in INTRAORAL_EXAM" :key="q.name" v-slot="{ id }" :label="q.label">
             <NativeSelect :id="id" v-model="form[q.name]">
               <NativeSelectOption value="">
@@ -220,13 +220,14 @@ const extraIds = { brushingFrequency: useId(), sugarConsumption: useId() }
           :key="key"
           role="group"
           :aria-label="label"
-          class="grid grid-cols-1 items-center gap-2 border-b border-border px-3 py-2 last:border-b-0 md:grid-cols-[6rem_11rem_1fr_1fr_1fr]"
+          class="grid grid-cols-2 items-center gap-2 border-b border-border px-3 py-2 last:border-b-0 md:grid-cols-[6rem_11rem_1fr_1fr_1fr]"
         >
-          <span class="text-sm font-bold">{{ label }}</span>
-          <ChoiceGroup v-model="form[`${key}Done`]" :label="`${label} status`" :options="TREATMENT_STATUS" />
+          <!-- Phones: name and status, then date and operator side by side, then tooth no. -->
+          <span class="col-span-2 text-sm font-bold md:col-span-1">{{ label }}</span>
+          <ChoiceGroup v-model="form[`${key}Done`]" class="col-span-2 md:col-span-1" :label="`${label} status`" :options="TREATMENT_STATUS" />
           <Input v-model="form[`${key}Date`]" type="date" :aria-label="`${label} date`" />
           <Input v-model="form[`${key}Operator`]" :placeholder="`${label} operator`" :aria-label="`${label} operator`" />
-          <Input v-model="form[`${key}ToothNumbers`]" :placeholder="`${label} tooth no.`" :aria-label="`${label} tooth no.`" />
+          <Input v-model="form[`${key}ToothNumbers`]" class="col-span-2 md:col-span-1" :placeholder="`${label} tooth no.`" :aria-label="`${label} tooth no.`" />
         </div>
       </AppPanel>
 

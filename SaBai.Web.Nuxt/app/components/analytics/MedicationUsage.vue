@@ -80,7 +80,7 @@ function downloadCsv() {
 </script>
 
 <template>
-  <AppPanel title="Medication dispensed" :description="summary" class="mb-3" flush data-medication-usage>
+  <AppPanel title="Medication dispensed" :description="summary" class="mb-3" flush collapsible collapse-key="analytics-medication" data-medication-usage>
     <template #headerActions>
       <Button size="sm" variant="outline" :disabled="rows.length === 0" @click="downloadCsv">
         <PhDownloadSimple aria-hidden="true" /> Download CSV

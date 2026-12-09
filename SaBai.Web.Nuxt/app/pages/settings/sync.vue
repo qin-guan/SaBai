@@ -42,6 +42,13 @@ const startupTimings = shallowRef<StartupTiming[]>([...getStartupTimings()])
 onScopeDispose(subscribeStartupTimings((timings) => {
   startupTimings.value = [...timings]
 }))
+// The headline shown on the collapsed panel, e.g. "945 ms" or "1.2 s".
+const startupTotal = computed(() => {
+  const total = startupTimings.value.find(t => t.label.startsWith('Total'))
+  if (!total)
+    return null
+  return total.ms < 1000 ? `${Math.round(total.ms)} ms` : `${(total.ms / 1000).toFixed(1)} s`
+})
 const discarding = ref<OutboxItem | null>(null)
 
 const pendingItems = computed(() => ownItems.value.filter(item => item.status === 'queued'))
@@ -291,8 +298,14 @@ const prefetchPercent = computed(() =>
       </div>
     </AppPanel>
 
-    <!-- Start-up timings -->
-    <AppPanel v-if="startupTimings.length" title="Opening the app">
+    <!-- Start-up timings: for troubleshooting only, so collapsed by default. -->
+    <AppPanel
+      v-if="startupTimings.length"
+      title="Tech details"
+      :description="startupTotal ? `App opens in ${startupTotal}` : undefined"
+      collapsible
+      collapse-key="settings-startup-timings"
+    >
       <div class="flex flex-col gap-2 text-sm">
         <p class="text-muted-foreground">
           How long each step took the last time this device opened or reloaded the app. Useful to report when the app is slow to open.

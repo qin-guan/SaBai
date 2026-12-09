@@ -533,7 +533,7 @@ function exportCsv() {
           <button
             type="button"
             class="px-3 py-1.5 text-xs font-semibold transition-colors"
-            :class="activeTab === 'ledger' ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:text-foreground'"
+            :class="activeTab === 'ledger' ? 'bg-brand text-brand-foreground' : 'text-muted-foreground hover:text-foreground'"
             @click="activeTab = 'ledger'"
           >
             Ledger ({{ ledgerEntries.length }})
@@ -541,7 +541,7 @@ function exportCsv() {
           <button
             type="button"
             class="px-3 py-1.5 text-xs font-semibold transition-colors"
-            :class="activeTab === 'bills' ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:text-foreground'"
+            :class="activeTab === 'bills' ? 'bg-brand text-brand-foreground' : 'text-muted-foreground hover:text-foreground'"
             @click="activeTab = 'bills'"
           >
             Referral bills ({{ filteredBills.length }})
@@ -567,7 +567,7 @@ function exportCsv() {
           No ledger entries match the current filter.
         </div>
         <div v-else class="overflow-x-auto">
-          <Table>
+          <Table class="grid-table stack-table">
             <TableHeader>
               <TableRow>
                 <TableHead>Date</TableHead>
@@ -581,13 +581,13 @@ function exportCsv() {
             </TableHeader>
             <TableBody>
               <TableRow v-for="e in visibleLedgerEntries" :key="e.id" :class="e.isReversed ? 'opacity-60' : ''">
-                <TableCell class="whitespace-nowrap text-xs tabular-nums text-muted-foreground">
+                <TableCell data-label="Date" class="whitespace-nowrap text-xs tabular-nums text-muted-foreground">
                   {{ shortDate(e.createdAt) }}
                 </TableCell>
-                <TableCell class="text-xs font-medium text-foreground">
+                <TableCell data-label="PN" class="text-xs font-medium text-foreground">
                   {{ e.memberName }}
                 </TableCell>
-                <TableCell>
+                <TableCell data-label="Type">
                   <Badge
                     variant="outline"
                     class="text-[0.875rem]"
@@ -596,13 +596,13 @@ function exportCsv() {
                     {{ e.entryType }}
                   </Badge>
                 </TableCell>
-                <TableCell class="whitespace-nowrap font-mono text-[0.875rem] text-muted-foreground">
+                <TableCell data-label="Debit → credit" class="whitespace-nowrap font-mono text-[0.875rem] text-muted-foreground">
                   {{ e.debitAccount }} → {{ e.creditAccount }}
                 </TableCell>
-                <TableCell class="whitespace-nowrap text-right text-xs font-semibold tabular-nums" :class="e.amountUsd < 0 || e.amountRiels < 0 ? 'text-success' : 'text-foreground'">
+                <TableCell data-label="Amount" class="whitespace-nowrap text-right text-xs font-semibold tabular-nums" :class="e.amountUsd < 0 || e.amountRiels < 0 ? 'text-success' : 'text-foreground'">
                   {{ formatSignedBillAmount(e.amountUsd, e.amountRiels) }}
                 </TableCell>
-                <TableCell class="max-w-xs text-xs text-muted-foreground">
+                <TableCell data-label="Notes / referral" class="max-w-xs text-xs text-muted-foreground max-md:max-w-none">
                   <div class="flex flex-wrap items-center gap-1.5">
                     <NuxtLink
                       v-if="e.referralId"
@@ -615,7 +615,7 @@ function exportCsv() {
                     <Badge v-if="e.isReversed" variant="outline" class="text-[0.8125rem]">Reversed</Badge>
                   </div>
                 </TableCell>
-                <TableCell class="text-right">
+                <TableCell data-stack="actions" class="text-right">
                   <Button
                     v-if="e.entryType !== 'Bill' && !e.isReversed && !e.reversedEntryId"
                     type="button"
@@ -688,7 +688,7 @@ function exportCsv() {
           No referral bills match these filters.
         </div>
         <div v-else class="overflow-x-auto">
-          <Table>
+          <Table class="grid-table stack-table">
             <TableHeader>
               <TableRow>
                 <TableHead>Date</TableHead>
@@ -701,10 +701,10 @@ function exportCsv() {
             </TableHeader>
             <TableBody>
               <TableRow v-for="item in visibleBills" :key="item.id">
-                <TableCell class="whitespace-nowrap text-xs tabular-nums text-muted-foreground">
+                <TableCell data-label="Date" class="whitespace-nowrap text-xs tabular-nums text-muted-foreground">
                   {{ shortDate(item.createdAt) }}
                 </TableCell>
-                <TableCell class="text-xs">
+                <TableCell data-label="Patient" class="text-xs">
                   <NuxtLink :to="paths.referralsDetail(item.id)" class="font-semibold text-primary hover:underline">
                     {{ item.patientName }}
                   </NuxtLink>
@@ -717,11 +717,11 @@ function exportCsv() {
                     />
                   </div>
                 </TableCell>
-                <TableCell class="text-xs">
+                <TableCell data-label="Clinic / referred for" class="text-xs">
                   <p class="font-medium text-foreground">{{ lookup.partnerName(item.referredToId) ?? '—' }}</p>
                   <p class="text-muted-foreground">{{ item.referredFor }}</p>
                 </TableCell>
-                <TableCell class="text-xs">
+                <TableCell data-label="PN who paid" class="text-xs">
                   <span v-if="item.memberWhoPaidId" class="font-medium text-foreground">
                     {{ lookup.memberName(item.memberWhoPaidId) ?? 'Staff' }}
                   </span>
@@ -729,10 +729,10 @@ function exportCsv() {
                     Unassigned
                   </Badge>
                 </TableCell>
-                <TableCell class="whitespace-nowrap text-right text-xs font-semibold tabular-nums text-foreground">
+                <TableCell data-label="Amount" class="whitespace-nowrap text-right text-xs font-semibold tabular-nums text-foreground">
                   {{ formatBillAmount(item.amountPaidUsd, item.amountPaidRiels) }}
                 </TableCell>
-                <TableCell class="text-right">
+                <TableCell data-stack="actions" class="text-right">
                   <Button type="button" size="sm" variant="ghost" @click="openEditBill(item)">
                     <PhPencilSimple aria-hidden="true" /> Edit
                   </Button>

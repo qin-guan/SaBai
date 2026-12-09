@@ -267,7 +267,8 @@ public class AppDbContext(DbContextOptions<AppDbContext> options)
     /// When the request carries <c>If-Unmodified-Since</c> (a queued offline write being
     /// replayed), refuses to change or delete any tracked record that a different user changed
     /// after that time. Inserts are never checked, and neither are records whose last change
-    /// was made by the same user or by no signed-in user.
+    /// was made by the same user or by no signed-in user, nor stock batches an order only moves
+    /// units of (<see cref="IsOrderStockMovement"/>).
     /// </summary>
     private static void CheckUnmodifiedSince(
         HttpContext? http,
@@ -288,6 +289,11 @@ public class AppDbContext(DbContextOptions<AppDbContext> options)
                 continue;
             }
 
+            if (IsOrderStockMovement(entry))
+            {
+                continue;
+            }
+
             var changedAt = entry.Property(x => x.UpdatedAt).OriginalValue;
             var changedBy = entry.Property(x => x.UpdatedByUserId).OriginalValue;
             // HTTP dates have whole-second precision; compare at that precision.
@@ -304,6 +310,25 @@ public class AppDbContext(DbContextOptions<AppDbContext> options)
             }
         }
     }
+
+    /// <summary>
+    /// Whether the entry is a stock batch that an order only reserved, released or dispensed units
+    /// of (<see cref="MedicationStock.ReservedQuantity"/> changes in no other way). Those moves are
+    /// relative to the batch's current numbers, checked against them and guarded by its row
+    /// version, so they overwrite nobody's change: another user ordering or dispensing the same
+    /// medication in the meantime is not a conflict.
+    /// </summary>
+    private static bool IsOrderStockMovement(EntityEntry<ITrackedEntity> entry) =>
+        entry is { Entity: MedicationStock, State: EntityState.Modified }
+        && entry.Property(nameof(MedicationStock.ReservedQuantity)).IsModified
+        && entry.Properties.All(p =>
+            !p.IsModified
+            || p.Metadata.Name
+                is nameof(MedicationStock.ReservedQuantity)
+                    or nameof(MedicationStock.Quantity)
+                    or nameof(ITrackedEntity.UpdatedAt)
+                    or nameof(ITrackedEntity.UpdatedByUserId)
+        );
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

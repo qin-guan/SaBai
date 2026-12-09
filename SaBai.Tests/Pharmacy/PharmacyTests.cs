@@ -315,6 +315,67 @@ public sealed class PharmacyTests(AppFixture fixture)
         await Assert.That(response.StatusCode).IsEqualTo(HttpStatusCode.BadRequest);
     }
 
+    [Test]
+    public async Task Order_IfUnmodifiedSinceBeforeAnotherUsersOrderOfTheSameBatch_IsPlaced()
+    {
+        // Arrange
+        var admin = fixture.CreateApiClient();
+        await admin.LoginAsync();
+        var doctor = fixture.CreateApiClient();
+        await doctor.LoginAsync(ClinicApi.DoctorEmail);
+        var suffix = Guid.NewGuid().ToString("N")[..8];
+        var ingredient = await CreateIngredientAsync(admin, $"Shared ingredient {suffix}", fallBelow: 1);
+        var brand = await CreateBrandAsync(admin, $"Shared brand {suffix}", ingredient.Id);
+        (await admin.PostAsJsonAsync(
+            "/medication-stock",
+            new
+            {
+                medicationBrandId = brand.Id,
+                quantity = 10,
+                expiry = DateTimeOffset.UtcNow.AddMonths(3),
+                location = $"shared-{suffix}",
+                stockStatus = "active",
+            },
+            ApiJson.Options
+        )).EnsureSuccessStatusCode();
+        var visit = await CreateVisitAsync(admin, suffix);
+        var consult = await admin.PostAsJsonAsync(
+            "/consults",
+            new
+            {
+                visitId = visit.VisitId,
+                diagnoses = new[] { new { details = "cough", category = "Respiratory" } },
+            },
+            ApiJson.Options
+        );
+        consult.EnsureSuccessStatusCode();
+        var consultId = ReadGuid(await consult.Content.ReadFromJsonAsync<JsonElement>(ApiJson.Options), "id");
+        object Order(int quantity) =>
+            new
+            {
+                consultId,
+                medicationActiveIngredientId = ingredient.Id,
+                quantity,
+                dosageInstructions = "1 tablet daily",
+            };
+        // This device last loaded its data before the other doctor's order reserved the batch.
+        var loadedAt = DateTimeOffset.UtcNow.AddMinutes(-5);
+        (await doctor.PostAsJsonAsync("/orders", Order(3), ApiJson.Options)).EnsureSuccessStatusCode();
+
+        // Act
+        using var request = new HttpRequestMessage(HttpMethod.Post, "/orders")
+        {
+            Content = JsonContent.Create(Order(4), options: ApiJson.Options),
+        };
+        request.Headers.IfUnmodifiedSince = loadedAt;
+        var response = await admin.SendAsync(request);
+        var orderable = await OrderableAsync(admin, ingredient.Id);
+
+        // Assert
+        await Assert.That(response.StatusCode).IsEqualTo(HttpStatusCode.Created);
+        await Assert.That(orderable).IsEqualTo(3);
+    }
+
     private static async Task<IngredientDto> CreateIngredientAsync(
         HttpClient client,
         string name,

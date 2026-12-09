@@ -17,8 +17,6 @@ import {
   type PubertyValues,
 } from '~/utils/childVitals'
 import { Button } from '@/components/ui/button'
-import { Checkbox } from '@/components/ui/checkbox'
-import { Label } from '@/components/ui/label'
 
 /** Registers a new patient with the captured photo, in the selected village. */
 const image = defineModel<string | null>('image', { required: true })
@@ -72,20 +70,9 @@ const pubertyFormErrors = computed(() => (showPubertyPanel.value ? pubertyErrors
 const isSubmitting = ref(false)
 const isSaving = computed(() => isSubmitting.value || isRegistering.value)
 const { remember } = useRecentPatients()
-// Consents the patient gave at the desk, recorded with the registration. Never pre-ticked and
-// not kept in the draft: each one is staff confirming what this patient agreed to.
+// Every patient registered here is taken to have given all consents, so all of them are recorded
+// with the registration (the face index needs face recognition consent before it enrols a face).
 const consentTypes = Object.keys(CONSENT_LABELS) as ConsentType[]
-const noConsents = (): Record<ConsentType, boolean> => ({
-  NoticeOfPrivacyPractices: false,
-  BiometricFaceRecognition: false,
-  ClinicalDataSharing: false,
-})
-const consents = ref(noConsents())
-const allConsentsTicked = computed(() => consentTypes.every(t => consents.value[t]))
-function setAllConsents(granted: boolean) {
-  for (const t of consentTypes)
-    consents.value[t] = granted
-}
 const consentPatientId = ref<string | null>(null)
 const recordConsent = useRecordConsent(consentPatientId)
 const lastCreated = ref<{ id: string, name: string, displayId: string, visitId: string, pendingCardNumber: boolean } | null>(null)
@@ -189,7 +176,7 @@ async function submit() {
     // consent. Offline they queue behind the registration.
     consentPatientId.value = vars.id
     const consentsFailed: string[] = []
-    for (const type of consentTypes.filter(t => consents.value[t])) {
+    for (const type of consentTypes) {
       try {
         await recordConsent.mutateAsync({ consentType: type, granted: true })
       }
@@ -229,7 +216,6 @@ async function submit() {
     }
     image.value = null
     form.value = blankRegistration()
-    consents.value = noConsents()
     draft.clear(form.value)
     errors.value = {}
   }
@@ -315,31 +301,6 @@ useKeyShortcut('Escape', () => emit('match'), { enabled: () => !isSaving.value }
           </p>
         </div>
         <PubertyAssessmentFields v-model="form.puberty" :gender="pubertyGender" :errors="pubertyFormErrors" class="p-3" />
-      </fieldset>
-      <fieldset class="mt-3 border border-border">
-        <legend class="sr-only">
-          Consents given by the patient
-        </legend>
-        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-border px-3 py-1.5">
-          <p class="font-semibold">
-            Patient consents to
-          </p>
-          <Button type="button" size="sm" variant="outline" @click="setAllConsents(!allConsentsTicked)">
-            {{ allConsentsTicked ? 'Clear all' : 'Tick all' }}
-          </Button>
-        </div>
-        <div class="grid grid-cols-1 divide-y divide-border sm:grid-cols-3 sm:divide-x sm:divide-y-0">
-          <div v-for="t in consentTypes" :key="t" class="flex min-h-9 items-center gap-2 px-3 py-1.5 touch:min-h-11">
-            <Checkbox :id="`rc-${t}`" v-model="consents[t]" />
-            <Label :for="`rc-${t}`" class="flex-1 cursor-pointer">{{ CONSENT_LABELS[t] }}</Label>
-          </div>
-        </div>
-        <p
-          v-if="!consents.BiometricFaceRecognition"
-          class="border-t border-border px-3 py-1.5 text-xs text-muted-foreground touch:text-sm"
-        >
-          Without face recognition consent, the photo is saved but the patient can't be matched by face.
-        </p>
       </fieldset>
       <SaveBar>
         <Button type="submit" variant="success" :disabled="isSaving" :aria-busy="isSaving">

@@ -186,20 +186,20 @@ const CHART_ROWS = 5
     <AppPanel title="Body measurements">
       <div class="grid grid-cols-2 items-end gap-3 lg:grid-cols-4">
         <FormField v-slot="{ id }" label="Height (cm)">
-          <NumericInput :id="id" v-model="form.height" unit="cm" step="0.1" :class="heightBelowP3 && FLAG_FIELD_CLASS" />
+          <NumericInput :id="id" size="lg" v-model="form.height" unit="cm" step="0.1" :class="heightBelowP3 && FLAG_FIELD_CLASS" />
           <p v-if="heightBelowP3" class="text-xs font-semibold text-destructive touch:text-sm" role="status">Below 3rd percentile</p>
         </FormField>
         <FormField v-slot="{ id }" label="Weight (kg)">
-          <NumericInput :id="id" v-model="form.weight" unit="kg" step="0.01" :class="weightBelowP3 && FLAG_FIELD_CLASS" />
+          <NumericInput :id="id" size="lg" v-model="form.weight" unit="kg" step="0.01" :class="weightBelowP3 && FLAG_FIELD_CLASS" />
           <p v-if="weightBelowP3" class="text-xs font-semibold text-destructive touch:text-sm" role="status">Below 3rd percentile</p>
         </FormField>
         <FormField v-slot="{ id }" label="Body temperature (°C)">
-          <NumericInput :id="id" v-model="form.temperature" unit="°C" step="0.1" :class="fever && FLAG_FIELD_CLASS" />
+          <NumericInput :id="id" size="lg" v-model="form.temperature" unit="°C" step="0.1" :class="fever && FLAG_FIELD_CLASS" />
           <p v-if="fever" class="text-xs font-semibold text-destructive touch:text-sm" role="status">Fever (above {{ FEVER_THRESHOLD_C }} °C)</p>
         </FormField>
         <div class="flex flex-col gap-1">
           <span class="text-xs font-semibold touch:text-sm">BMI</span>
-          <output class="flex h-8 items-center touch:h-11 touch:text-base border border-dashed border-border bg-muted px-2.5 text-xs tabular-nums" aria-live="polite">
+          <output class="flex h-10 items-center touch:h-12 touch:text-lg border border-dashed border-border bg-muted px-2.5 text-base font-semibold tabular-nums" aria-live="polite">
             {{ bmi }}
           </output>
         </div>
@@ -209,13 +209,13 @@ const CHART_ROWS = 5
     <AppPanel title="Cardiovascular">
       <div class="grid grid-cols-2 items-end gap-3 md:grid-cols-3">
         <FormField v-slot="{ id }" label="Systolic blood pressure (mmHg)">
-          <NumericInput :id="id" v-model="form.systolic" unit="mmHg" />
+          <NumericInput :id="id" size="lg" v-model="form.systolic" unit="mmHg" />
         </FormField>
         <FormField v-slot="{ id }" label="Diastolic blood pressure (mmHg)">
-          <NumericInput :id="id" v-model="form.diastolic" unit="mmHg" />
+          <NumericInput :id="id" size="lg" v-model="form.diastolic" unit="mmHg" />
         </FormField>
         <FormField v-slot="{ id }" label="Heart rate (BPM)">
-          <NumericInput :id="id" v-model="form.heartRate" unit="BPM" />
+          <NumericInput :id="id" size="lg" v-model="form.heartRate" unit="BPM" />
         </FormField>
       </div>
       <div v-if="bloodPressureStatus" class="mt-3 flex flex-wrap items-center gap-2" role="status">
@@ -235,16 +235,16 @@ const CHART_ROWS = 5
     <AppPanel title="Blood & metabolic">
       <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <FormField v-slot="{ id }" label="Fasting blood glucose (mmol/L)">
-          <NumericInput :id="id" v-model="form.bloodGlucoseFasting" unit="mmol/L" step="0.01" />
+          <NumericInput :id="id" size="lg" v-model="form.bloodGlucoseFasting" unit="mmol/L" step="0.01" />
         </FormField>
         <FormField v-slot="{ id }" label="Non-fasting blood glucose (mmol/L)">
-          <NumericInput :id="id" v-model="form.bloodGlucoseNonFasting" unit="mmol/L" step="0.01" />
+          <NumericInput :id="id" size="lg" v-model="form.bloodGlucoseNonFasting" unit="mmol/L" step="0.01" />
         </FormField>
         <FormField v-slot="{ id }" label="HbA1c level (%)">
-          <NumericInput :id="id" v-model="form.hba1c" unit="%" step="0.01" />
+          <NumericInput :id="id" size="lg" v-model="form.hba1c" unit="%" step="0.01" />
         </FormField>
         <FormField v-slot="{ id }" label="Hemocue hemoglobin count (g/dL)">
-          <NumericInput :id="id" v-model="form.hemocueCount" unit="g/dL" step="0.01" />
+          <NumericInput :id="id" size="lg" v-model="form.hemocueCount" unit="g/dL" step="0.01" />
         </FormField>
       </div>
       <div class="mt-3 flex flex-col gap-1">

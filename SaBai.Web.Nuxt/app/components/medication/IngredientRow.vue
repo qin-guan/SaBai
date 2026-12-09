@@ -153,7 +153,7 @@ function onKeydown(event: KeyboardEvent) {
         <span class="font-semibold" :class="isLow && 'text-destructive'">{{ formatQuantity(props.available, ingredient.unitOfMeasurement) }}</span>
         <span
           v-if="isLow"
-          class="ml-1.5 inline-flex items-center border border-destructive/40 bg-destructive-subtle px-1.5 py-0.5 text-[0.8125rem] font-semibold text-destructive"
+          class="ml-1.5 inline-flex items-center border border-destructive/40 bg-destructive-subtle px-1.5 py-0.5 text-[0.875rem] font-semibold text-destructive"
         >{{ props.available <= 0 ? 'Out' : 'Low' }}</span>
       </template>
     </TableCell>

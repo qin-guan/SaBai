@@ -76,7 +76,7 @@ const chipState = (on: boolean) =>
       >
         <PhSlidersHorizontal aria-hidden="true" />
         Filter &amp; view
-        <Badge v-if="activeCount > 0" variant="default" class="h-5 min-w-5 px-1 text-[0.75rem] leading-none">
+        <Badge v-if="activeCount > 0" variant="default" class="h-5 min-w-5 px-1 text-[0.8125rem] leading-none">
           {{ activeCount }}
         </Badge>
       </Button>
@@ -88,7 +88,7 @@ const chipState = (on: boolean) =>
           <h3 id="plo-tags" class="text-xs font-bold text-chrome">
             Tags
           </h3>
-          <div v-if="tags.length > 1" class="inline-flex border border-border text-[0.8125rem]" role="group" aria-label="Tag match mode">
+          <div v-if="tags.length > 1" class="inline-flex border border-border text-[0.875rem]" role="group" aria-label="Tag match mode">
             <button
               v-for="mode in (['any', 'all'] as const)"
               :key="mode"

@@ -164,7 +164,7 @@ const live = (item: MedicationStockRow | null) => (item && stock.value?.find(row
                 </h2>
                 <span
                   v-if="group.isLow"
-                  class="inline-flex items-center gap-1 border border-destructive/40 bg-destructive-subtle px-1.5 py-0.5 text-[0.8125rem] font-semibold text-destructive"
+                  class="inline-flex items-center gap-1 border border-destructive/40 bg-destructive-subtle px-1.5 py-0.5 text-[0.875rem] font-semibold text-destructive"
                 >
                   <PhWarning class="size-3" weight="fill" aria-hidden="true" />
                   {{ group.isOut ? 'Out of stock' : 'Low stock' }}

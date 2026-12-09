@@ -429,15 +429,15 @@ const gridCols = computed(() => showJourney.value
                 <p class="flex min-w-0 items-center gap-2">
                   <NuxtLink
                     :to="rowLink(patient)"
-                    class="row-link min-w-0 shrink truncate text-base font-semibold group-hover:text-primary after:absolute after:inset-0 focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 focus-visible:after:outline-ring"
+                    class="row-link min-w-0 shrink truncate text-lg font-semibold group-hover:text-primary after:absolute after:inset-0 focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 focus-visible:after:outline-ring"
                   >
                     <span class="sr-only">{{ station ? `Open ${stationLabel(station)}:` : 'Open record:' }}</span>
                     {{ patient.name }}
                   </NuxtLink>
                   <AllergyFlag :allergy="patient.drugAllergy" class="max-w-[50%] shrink-0" />
                 </p>
-                <p class="flex flex-wrap items-center gap-x-2 text-xs text-muted-foreground">
-                  <PatientCode :village-code="patient.villageCode" :village-color-hex="patient.villageColorHex" :id="patient.id" :display-id="patient.displayId" />
+                <p class="flex flex-wrap items-center gap-x-2 text-sm text-muted-foreground">
+                  <PatientCode class="font-semibold text-foreground" :village-code="patient.villageCode" :village-color-hex="patient.villageColorHex" :id="patient.id" :display-id="patient.displayId" />
                   <span>{{ calculateAge(patient.dateOfBirth) }} y <span class="capitalize">{{ patient.gender }}</span></span>
                   <span v-if="showDetails && patient.lastVisitDate" class="tabular-nums">
                     {{ section.arrivedLabel }} <span class="text-foreground">{{ dateOf(patient.lastVisitDate) }}</span><template v-if="waited(patient.lastVisitDate)">

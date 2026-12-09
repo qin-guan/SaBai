@@ -425,7 +425,7 @@ function exportCsv() {
       <!-- Summary strip -->
       <section aria-label="Ledger totals" class="grid grid-cols-2 gap-px border border-border bg-border md:grid-cols-4">
         <div class="bg-card px-3 py-2.5">
-          <p class="text-[0.8125rem] font-bold uppercase tracking-[0.06em] text-muted-foreground">
+          <p class="text-[0.875rem] font-bold uppercase tracking-[0.06em] text-muted-foreground">
             Owed to PNs
           </p>
           <p class="mt-0.5 text-base font-bold tabular-nums text-warning">
@@ -437,7 +437,7 @@ function exportCsv() {
         </div>
 
         <div class="bg-card px-3 py-2.5">
-          <p class="text-[0.8125rem] font-bold uppercase tracking-[0.06em] text-muted-foreground">
+          <p class="text-[0.875rem] font-bold uppercase tracking-[0.06em] text-muted-foreground">
             Overpaid (credit)
           </p>
           <p class="mt-0.5 text-base font-bold tabular-nums text-chrome">
@@ -449,7 +449,7 @@ function exportCsv() {
         </div>
 
         <div class="bg-card px-3 py-2.5">
-          <p class="text-[0.8125rem] font-bold uppercase tracking-[0.06em] text-muted-foreground">
+          <p class="text-[0.875rem] font-bold uppercase tracking-[0.06em] text-muted-foreground">
             Total referral bills
           </p>
           <p class="mt-0.5 text-base font-bold tabular-nums text-foreground">
@@ -465,7 +465,7 @@ function exportCsv() {
           class="bg-card px-3 py-2.5 text-left transition-colors hover:bg-accent/50"
           @click="() => { activeTab = 'bills'; filters.unattributedOnly = !filters.unattributedOnly; filters.memberWhoPaidId = '' }"
         >
-          <p class="flex items-center gap-1 text-[0.8125rem] font-bold uppercase tracking-[0.06em] text-muted-foreground">
+          <p class="flex items-center gap-1 text-[0.875rem] font-bold uppercase tracking-[0.06em] text-muted-foreground">
             <PhWarning v-if="billsSummary.unattributedCount" class="size-3.5 text-destructive" aria-hidden="true" />
             Bills with no PN
           </p>
@@ -590,13 +590,13 @@ function exportCsv() {
                 <TableCell>
                   <Badge
                     variant="outline"
-                    class="text-[0.8125rem]"
+                    class="text-[0.875rem]"
                     :class="e.entryType === 'Repayment' ? 'border-success/40 bg-success-subtle text-success' : e.entryType === 'Adjustment' ? 'border-band-border bg-accent text-accent-foreground' : 'border-border text-foreground'"
                   >
                     {{ e.entryType }}
                   </Badge>
                 </TableCell>
-                <TableCell class="whitespace-nowrap font-mono text-[0.8125rem] text-muted-foreground">
+                <TableCell class="whitespace-nowrap font-mono text-[0.875rem] text-muted-foreground">
                   {{ e.debitAccount }} → {{ e.creditAccount }}
                 </TableCell>
                 <TableCell class="whitespace-nowrap text-right text-xs font-semibold tabular-nums" :class="e.amountUsd < 0 || e.amountRiels < 0 ? 'text-success' : 'text-foreground'">
@@ -612,7 +612,7 @@ function exportCsv() {
                       {{ e.patientName || 'View referral' }}
                     </NuxtLink>
                     <span v-if="e.notes">{{ e.referralId ? '—' : '' }} {{ e.notes }}</span>
-                    <Badge v-if="e.isReversed" variant="outline" class="text-[0.75rem]">Reversed</Badge>
+                    <Badge v-if="e.isReversed" variant="outline" class="text-[0.8125rem]">Reversed</Badge>
                   </div>
                 </TableCell>
                 <TableCell class="text-right">

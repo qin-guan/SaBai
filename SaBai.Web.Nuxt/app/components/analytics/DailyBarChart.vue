@@ -45,7 +45,7 @@ const showLabel = (i: number) => !dense.value || i % labelEvery.value === 0
       <span
         v-for="(day, i) in props.days"
         :key="day.date"
-        class="min-w-0 flex-1 truncate text-center text-[0.75rem] text-muted-foreground"
+        class="min-w-0 flex-1 truncate text-center text-[0.8125rem] text-muted-foreground"
       >
         {{ showLabel(i) ? shortDayLabel(day.date) : '' }}
       </span>

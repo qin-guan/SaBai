@@ -143,6 +143,7 @@ const versionConfig = useRuntimeConfig().public
             as-child
             :is-active="route.path === paths.account()"
             :tooltip="user ? `My account (${user.nickname})` : 'My account'"
+            class="h-auto min-h-8 py-1"
           >
             <NuxtLink :to="paths.account()">
               <PhUserCircle aria-hidden="true" />
@@ -167,7 +168,7 @@ const versionConfig = useRuntimeConfig().public
         </SidebarMenuItem>
       </SidebarMenu>
       <p
-        class="px-2 pb-1 text-[0.75rem] leading-none text-muted-foreground select-all group-data-[collapsible=icon]:hidden"
+        class="px-2 pb-1 text-[0.8125rem] leading-none text-muted-foreground select-all group-data-[collapsible=icon]:hidden"
         :title="appVersionTitle(versionConfig)"
         data-testid="app-version"
       >

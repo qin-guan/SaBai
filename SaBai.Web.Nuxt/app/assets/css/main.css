@@ -76,15 +76,24 @@
 @theme {
   /*
    * Lyra sizes most controls and table text with text-xs. 12px is too small to
-   * read comfortably at arm's length, so the two smallest steps go up: the
-   * smallest text (meta lines, hints) is 14px and body text 16px on every
-   * screen. Line heights leave vertical room for Khmer above-base vowels and
+   * read comfortably at arm's length, so the whole scale goes up: the smallest
+   * text (meta lines, hints) is 15px and body text 17px on every screen, and
+   * the larger steps move up with them so each stays bigger than the one
+   * below. Line heights leave vertical room for Khmer above-base vowels and
    * below-base subscript consonants (coeng).
    */
-  --text-xs: 0.875rem;
-  --text-xs--line-height: 1.375rem;
-  --text-sm: 1rem;
-  --text-sm--line-height: 1.5rem;
+  --text-xs: 0.9375rem;
+  --text-xs--line-height: 1.5rem;
+  --text-sm: 1.0625rem;
+  --text-sm--line-height: 1.625rem;
+  --text-base: 1.1875rem;
+  --text-base--line-height: 1.75rem;
+  --text-lg: 1.3125rem;
+  --text-lg--line-height: 1.875rem;
+  --text-xl: 1.5rem;
+  --text-xl--line-height: 2rem;
+  --text-2xl: 1.75rem;
+  --text-2xl--line-height: 2.25rem;
   --radius-sm: calc(var(--radius) * 0.6);
   --radius-md: calc(var(--radius) * 0.8);
   --radius-lg: var(--radius);
@@ -245,7 +254,7 @@
 .save-bar > [data-slot="button"]:is([data-variant="success"], [data-variant="default"], :not([data-variant])) {
   height: 2.75rem;
   padding-inline: 1.25rem;
-  font-size: 1rem;
+  font-size: 1.1875rem;
   font-weight: 700;
 }
 .save-bar > [data-slot="button"]:is([data-variant="success"], [data-variant="default"], :not([data-variant])) svg {
@@ -261,18 +270,18 @@
 /*
  * Phones and touch devices. Lyra is tuned for dense desktop use (12px text,
  * 32px controls); on a phone that is hard to read and to hit. Here text steps
- * up to 15–16px, controls to 44px (Apple/Google minimum touch target), and
+ * up to 17–19px, controls to 44px (Apple/Google minimum touch target), and
  * inputs to 16px so iOS does not zoom on focus. Desktop density is unchanged.
  */
 @media (max-width: 639px), (pointer: coarse) {
   body {
-    font-size: 1rem;
+    font-size: 1.1875rem;
     line-height: 1.5;
   }
   [data-slot="button"]:not([data-size="lg"]),
   [data-slot="toggle-group-item"] {
     min-height: 2.75rem;
-    font-size: 0.9375rem;
+    font-size: 1.0625rem;
   }
   [data-slot="button"][data-size="lg"] {
     min-height: 3rem;
@@ -281,24 +290,24 @@
   [data-slot="textarea"],
   [data-slot="native-select"],
   [data-slot="command-input"] {
-    font-size: 1rem;
+    font-size: 1.1875rem;
   }
   [data-slot="input"],
   [data-slot="native-select"] {
     min-height: 2.75rem;
   }
   [data-slot="label"] {
-    font-size: 0.9375rem;
+    font-size: 1.0625rem;
   }
   [data-slot="command-item"] {
     min-height: 2.75rem;
-    font-size: 0.9375rem;
+    font-size: 1.0625rem;
   }
   [data-slot="table"] {
-    font-size: 0.9375rem;
+    font-size: 1.0625rem;
   }
   [data-slot="breadcrumb-list"] {
-    font-size: 0.875rem;
+    font-size: 1rem;
   }
 }
 

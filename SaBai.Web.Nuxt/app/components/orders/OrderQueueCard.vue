@@ -74,7 +74,7 @@ const sex = computed(() => (props.patient?.gender === 'female' ? 'F' : props.pat
           <li
             v-for="(diagnosis, index) in visit.diagnoses"
             :key="index"
-            class="border border-border bg-muted px-1.5 py-0.5 text-[0.8125rem] touch:text-xs"
+            class="border border-border bg-muted px-1.5 py-0.5 text-[0.875rem] touch:text-xs"
           >
             <span v-if="diagnosis.category" class="font-semibold text-muted-foreground">{{ diagnosis.category }}: </span>{{ diagnosis.details }}
           </li>
@@ -124,7 +124,7 @@ const sex = computed(() => (props.patient?.gender === 'female' ? 'F' : props.pat
                 {{ order.medicationName }}
                 <span
                   v-if="order.isLowStock"
-                  class="inline-flex items-center border border-warning-border bg-warning-subtle px-1.5 py-0.5 text-[0.8125rem] font-semibold text-warning"
+                  class="inline-flex items-center border border-warning-border bg-warning-subtle px-1.5 py-0.5 text-[0.875rem] font-semibold text-warning"
                 >Low stock</span>
               </span>
             </TableCell>

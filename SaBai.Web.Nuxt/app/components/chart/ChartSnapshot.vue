@@ -206,7 +206,7 @@ const stateKey = (state: string) => state as keyof typeof REFERRAL_STATE_LABELS
               {{ referral.referredFor }}
             </p>
             <span
-              class="inline-flex w-fit shrink-0 items-center border px-1.5 py-0.5 text-[0.8125rem] font-semibold"
+              class="inline-flex w-fit shrink-0 items-center border px-1.5 py-0.5 text-[0.875rem] font-semibold"
               :class="referralStateBadgeClass(stateKey(referral.referralState))"
             >
               {{ REFERRAL_STATE_LABELS[stateKey(referral.referralState)] ?? referral.referralState }}

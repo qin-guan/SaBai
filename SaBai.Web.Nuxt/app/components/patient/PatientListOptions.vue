@@ -31,8 +31,8 @@ const emit = defineEmits<{ toggleDetails: [], toggleJourney: [] }>()
 
 /** The row options, each a switch. */
 const rowOptions = computed(() => [
-  { key: 'details', label: 'Show arrival time & tags', on: props.showDetails, toggle: () => emit('toggleDetails') },
-  { key: 'journey', label: 'Show clinic journey', on: props.showJourney, toggle: () => emit('toggleJourney') },
+  { key: 'details', label: 'Arrival time and tags', on: props.showDetails, toggle: () => emit('toggleDetails') },
+  { key: 'journey', label: 'Clinic journey', on: props.showJourney, toggle: () => emit('toggleJourney') },
 ])
 
 const { data: knownTags } = useTags()

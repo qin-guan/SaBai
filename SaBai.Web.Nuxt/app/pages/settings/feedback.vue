@@ -18,7 +18,7 @@ const when = (iso: string) =>
   <div>
     <PageHeader
       title="App feedback"
-      description="After a main action, staff can say how easy it was, from 1 (very hard) to 5 (very easy), and add a comment. Both are optional."
+      description="Staff ratings after registration, visits, vitals, vision, dental, consults, pharmacy and stock. 1 is difficult, 5 is straightforward. Comments are optional."
       :breadcrumbs="[{ label: 'Home', to: '/' }, { label: 'Settings', to: '/settings' }, { label: 'App feedback' }]"
     >
       <template #actions>
@@ -30,9 +30,9 @@ const when = (iso: string) =>
 
     <StateMessage v-if="isError && !data" kind="error" :message="describeLoadError(error, 'Couldn\'t load the feedback.')" />
     <StateMessage v-else-if="isLoading || !data" kind="loading" message="Loading feedback..." />
-    <StateMessage v-else-if="data.total === 0" class="border border-border bg-card" message="No ratings yet. They appear here once staff answer the question shown after saving." />
+    <StateMessage v-else-if="data.total === 0" class="border border-border bg-card" message="No ratings yet." />
     <template v-else>
-      <AppPanel title="By action" :description="`${data.total.toLocaleString('en-GB')} ${data.total === 1 ? 'rating' : 'ratings'}. The hardest action is first.`" class="mb-3" flush>
+      <AppPanel title="By action" :description="`${data.total.toLocaleString('en-GB')} ${data.total === 1 ? 'rating' : 'ratings'}, lowest average first.`" class="mb-3" flush>
         <Table class="grid-table stack-table">
           <TableHeader>
             <TableRow>
@@ -63,7 +63,7 @@ const when = (iso: string) =>
                 {{ a.count.toLocaleString('en-GB') }}
               </TableCell>
               <TableCell data-label="1 to 5">
-                <ol class="grid grid-cols-5 gap-1 text-center text-xs tabular-nums" :aria-label="`How many gave each rating, 1 to 5: ${a.byRating.join(', ')}`">
+                <ol class="grid grid-cols-5 gap-1 text-center text-xs tabular-nums" :aria-label="`Counts for ratings 1 to 5: ${a.byRating.join(', ')}`">
                   <li v-for="(n, i) in a.byRating" :key="i" aria-hidden="true" class="min-w-0">
                     <div class="flex h-8 items-end bg-muted">
                       <div class="w-full bg-chrome" :style="{ height: `${barPercent(n, Math.max(...a.byRating))}%` }" />
@@ -80,7 +80,7 @@ const when = (iso: string) =>
         </Table>
       </AppPanel>
 
-      <AppPanel title="Newest ratings" description="The latest 200." flush>
+      <AppPanel title="Recent ratings" description="Latest 200." flush>
         <div class="border-b border-border p-2">
           <label class="flex cursor-pointer items-center gap-2 text-xs font-semibold select-none touch:min-h-11 touch:text-sm">
             <input v-model="onlyComments" type="checkbox" class="size-4 accent-primary touch:size-5">

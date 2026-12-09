@@ -15,12 +15,12 @@ public sealed class Endpoint(AppDbContext db, TimeProvider clock) : Endpoint<Req
         Roles(StaffRoles.Authenticated);
         Summary(s =>
         {
-            s.Summary = "Rate something just done in the app";
+            s.Summary = "Save a staff rating of a clinical action";
             s.Description =
-                "Stores a 1 to 5 rating of an action (saving vitals, dispensing an order…) with an "
-                + "optional comment. The id is chosen by the device: sending it again updates the "
-                + "same rating, which is how a comment is added after the rating. Only the person "
-                + "who gave a rating can change it.";
+                "Stores a 1–5 rating (1 difficult, 5 straightforward) for an action such as saving "
+                + "vitals or dispensing an order, with an optional comment. The device chooses the "
+                + "id; sending the same id again updates that rating (used to add a comment). Only "
+                + "the author can change a rating.";
         });
     }
 

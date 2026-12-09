@@ -4,9 +4,9 @@ import { Button } from '@/components/ui/button'
 import { Textarea } from '@/components/ui/textarea'
 
 /**
- * The optional "How easy was …?" card shown among the toasts after a main
- * action. Choosing a number sends the rating at once; the comment box that
- * follows is optional too. Left alone, the card goes away by itself.
+ * Optional ease-of-use prompt among the toasts after a main clinical action.
+ * Choosing a number sends the rating; a comment may follow. Untouched, it
+ * dismisses itself.
  */
 const props = defineProps<{ action: FeedbackAction }>()
 const emit = defineEmits<{
@@ -57,10 +57,10 @@ function sendComment() {
           Thank you.
         </template>
         <template v-else-if="rating === null">
-          How easy was {{ FEEDBACK_ACTIONS[props.action] }}?
+          How was {{ FEEDBACK_ACTIONS[props.action] }}?
         </template>
         <template v-else>
-          Thanks. Anything to add?
+          Optional note
         </template>
       </p>
       <button type="button" class="-m-1 flex size-7 shrink-0 items-center justify-center text-muted-foreground hover:text-foreground touch:size-11 touch:-m-2.5" @click="emit('close')">
@@ -70,9 +70,9 @@ function sendComment() {
 
     <template v-if="!sent && rating === null">
       <p class="text-xs text-muted-foreground">
-        Optional. It helps improve the app.
+        Optional. 1 difficult, 5 straightforward.
       </p>
-      <div role="group" aria-label="Rating, 1 very hard to 5 very easy" class="mt-2 grid grid-cols-5 gap-1.5">
+      <div role="group" aria-label="Rating, 1 difficult to 5 straightforward" class="mt-2 grid grid-cols-5 gap-1.5">
         <button
           v-for="r in FEEDBACK_RATINGS"
           :key="r.value"
@@ -87,19 +87,19 @@ function sendComment() {
         </button>
       </div>
       <div aria-hidden="true" class="mt-1 flex justify-between text-xs text-muted-foreground">
-        <span>Very hard</span><span>Very easy</span>
+        <span>Difficult</span><span>Straightforward</span>
       </div>
       <button type="button" class="mt-2 text-xs text-muted-foreground underline hover:text-foreground touch:min-h-11 touch:text-sm" data-feedback-stop @click="emit('stop')">
-        Don't ask me again
+        Don't ask again
       </button>
     </template>
 
     <form v-else-if="!sent" class="mt-2 grid gap-2" @submit.prevent="sendComment">
       <p class="text-xs text-muted-foreground">
-        You rated it {{ rating }} of 5. A comment is optional; please leave out patient details.
+        Rated {{ rating }} of 5. Omit patient details.
       </p>
       <label :for="commentId" class="sr-only">Comment (optional)</label>
-      <Textarea :id="commentId" v-model="comment" rows="2" :maxlength="FEEDBACK_COMMENT_MAX" placeholder="What made it easy or hard? (optional)" data-feedback-comment />
+      <Textarea :id="commentId" v-model="comment" rows="2" :maxlength="FEEDBACK_COMMENT_MAX" placeholder="What worked or didn't? (optional)" data-feedback-comment />
       <div class="flex justify-end gap-2">
         <Button type="button" size="sm" variant="outline" @click="emit('close')">
           Skip

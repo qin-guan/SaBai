@@ -25,7 +25,7 @@ const rows = computed(() =>
   <AppPanel
     v-if="rows.length > 0"
     :title="`Consults done today (${rows.length})`"
-    description="Consults you saved today on this device"
+    description="Saved by you today on this device"
     collapsible
     default-open
     collapse-key="done-consults"

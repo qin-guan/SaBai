@@ -25,11 +25,11 @@ describe('describeSyncWarning', () => {
       kind: 'failed',
       tone: 'danger',
       title: '1 change could not be synced',
-      detail: 'It is not on the server. Review it now.',
+      detail: 'Not on the server. Review it now.',
     })
     const both = describeSyncWarning({ offline: true, pending: 2, failed: 2, stalled: false })
     expect(both?.kind).toBe('failed')
-    expect(both?.detail).toBe('They are not on the server. Review them now. 2 more are waiting for a connection.')
+    expect(both?.detail).toBe('Not on the server. Review them now. 2 more are waiting for a connection.')
   })
 
   it('warns when waiting changes are stuck while online', () => {

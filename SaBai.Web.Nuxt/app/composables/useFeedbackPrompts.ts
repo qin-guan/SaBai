@@ -61,10 +61,9 @@ export function sendFeedback(entry: FeedbackEntry): void {
 }
 
 /**
- * Asks, after a main action, how easy it was: a small card among the toasts
- * with a 1 to 5 scale and an optional comment. Entirely optional: it goes away
- * by itself, is asked at most once a day per action, and can be turned off.
- * Mounted once, in the layout.
+ * After a main clinical action, optionally asks how it went (1–5) with room for
+ * a short note. Dismisses itself, at most once a day per action, and can be
+ * turned off. Mounted once in the layout.
  */
 export function useFeedbackPrompts() {
   const { user } = useCurrentUser()

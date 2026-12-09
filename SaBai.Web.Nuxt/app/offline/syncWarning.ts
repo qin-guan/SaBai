@@ -45,7 +45,7 @@ export function describeSyncWarning({ offline, pending, failed, stalled }: SyncW
       kind: 'failed',
       tone: 'danger',
       title: `${countChanges(failed)} could not be synced`,
-      detail: `${failed === 1 ? 'It is' : 'They are'} not on the server. Review ${failed === 1 ? 'it' : 'them'} now.${waiting}`,
+      detail: `Not on the server. Review ${failed === 1 ? 'it' : 'them'} now.${waiting}`,
     }
   }
   if (offline && pending > 0) {
@@ -53,7 +53,7 @@ export function describeSyncWarning({ offline, pending, failed, stalled }: SyncW
       kind: 'offline-unsent',
       tone: 'danger',
       title: `No connection: ${countChanges(pending)} not sent`,
-      detail: `${pending === 1 ? 'It is' : 'They are'} saved on this device only and will be sent when the connection is back. Don't sign out or clear this browser's data.`,
+      detail: `Saved on this device only; sent when connection returns. Don't sign out or clear browser data.`,
     }
   }
   if (offline) {
@@ -61,7 +61,7 @@ export function describeSyncWarning({ offline, pending, failed, stalled }: SyncW
       kind: 'offline',
       tone: 'caution',
       title: 'No connection to the server',
-      detail: 'You are seeing data saved on this device, which may be out of date. Changes you make now are kept on this device and sent when the connection is back.',
+      detail: 'Showing data saved on this device — it may be out of date. New changes stay here until connection returns.',
     }
   }
   if (stalled && pending > 0) {
@@ -69,13 +69,13 @@ export function describeSyncWarning({ offline, pending, failed, stalled }: SyncW
       kind: 'stalled',
       tone: 'danger',
       title: `${countChanges(pending)} not sent yet`,
-      detail: `The server is not accepting ${pending === 1 ? 'it' : 'them'} right now. ${pending === 1 ? 'It stays' : 'They stay'} on this device and will be tried again.`,
+      detail: `The server is not accepting ${pending === 1 ? 'it' : 'them'} right now. Kept on this device and retried.`,
     }
   }
   return null
 }
 
 export const WENT_OFFLINE_MESSAGE = 'No connection to the server.'
-export const WENT_OFFLINE_DETAIL = 'Changes you make now are saved on this device only, and sent when the connection is back.'
+export const WENT_OFFLINE_DETAIL = 'New changes stay on this device until connection returns.'
 export const NOT_SENT_MESSAGE = 'Not sent yet: no connection.'
-export const NOT_SENT_DETAIL = 'Your change is saved on this device only. It will be sent when the connection is back.'
+export const NOT_SENT_DETAIL = 'Saved on this device only. Sent when connection returns.'

@@ -33,7 +33,7 @@ const comparedLabel = computed(() => (comparison.value ? rangeLabel(comparison.v
   <div>
     <PageHeader
       title="Analytics"
-      description="How many patients came through each station, day by day, which medication was dispensed, and how that compares with the days before or an earlier clinic."
+      description="Patient flow by station, medication dispensed, and comparison with earlier days or another clinic."
       :breadcrumbs="[{ label: 'Home', to: '/' }, { label: 'Analytics' }]"
     />
 
@@ -52,7 +52,7 @@ const comparedLabel = computed(() => (comparison.value ? rangeLabel(comparison.v
         {{ describeLoadError(compared.error.value, 'Couldn\'t load the days to compare with. Check the connection and reload.') }}
       </p>
       <p v-if="age !== 'All'" class="mb-3 border border-band-border bg-band px-3 py-2 text-xs font-semibold text-chrome touch:text-sm" data-age-note>
-        Showing patients {{ age === 'Under18' ? 'under 18' : 'aged 18 and over' }} only, by their age on the day of each record. Stock figures cover everyone.
+        {{ age === 'Under18' ? 'Under 18' : 'Aged 18 and over' }} only, by age on the day of each record. Stock covers all ages.
       </p>
       <SummaryTiles :totals="data.totals" :compared="comparedData?.totals" />
       <DailyBarChart :days="data.days" :compared="comparedData?.days" :compared-label="comparedLabel" />

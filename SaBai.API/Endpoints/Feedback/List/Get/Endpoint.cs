@@ -13,10 +13,9 @@ public sealed class Endpoint(AppDbContext db) : Endpoint<Request, Response>
         Roles(StaffRoles.FeedbackRead);
         Summary(s =>
         {
-            s.Summary = "Ratings staff gave the app";
+            s.Summary = "Staff ratings of clinical actions";
             s.Description =
-                "A summary per action (how many ratings, the average, how many of each) and the "
-                + "newest ratings with their comments.";
+                "Per-action counts and averages, plus the newest ratings and their comments.";
         });
     }
 

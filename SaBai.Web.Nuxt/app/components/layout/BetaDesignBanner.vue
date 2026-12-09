@@ -46,10 +46,10 @@ async function switchBack() {
     role="status"
     class="flex flex-wrap items-center justify-between gap-2 border-b bg-amber-50 px-3 py-2 text-xs text-amber-950"
   >
-    <span>You're using the new Sa'Bai design, now in beta. You can switch back to the old design at any time from the sidebar.</span>
+    <span>New Sa'Bai design (beta). Switch to the old design from the sidebar anytime.</span>
     <div class="flex items-center gap-2">
       <Button size="xs" variant="outline" @click="switchBack">
-        Switch back to old design
+        Use old design
       </Button>
       <Button size="xs" @click="dismiss">
         Dismiss

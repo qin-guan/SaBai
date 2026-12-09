@@ -4,10 +4,9 @@ import { Button } from '@/components/ui/button'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 
 /**
- * Which active ingredients the pharmacy handed out on the selected days: a
- * ranked list (by units, orders, patients or orders placed) with the brands
- * they came from, the average on a day it was dispensed, and what can be
- * ordered now. Ingredients nobody ordered are hidden until asked for.
+ * Active ingredients dispensed on the selected days: ranked by units, orders,
+ * patients or orders placed, with brands, average per dispensing day, and
+ * orderable stock. Unused ingredients stay hidden until shown.
  */
 const props = defineProps<{
   ingredients: readonly IngredientUsage[]
@@ -43,11 +42,11 @@ const summary = computed(() => {
   if (t.ordersPlaced === 0 && t.ordersDispensed === 0)
     return 'No medication was ordered or dispensed on these days.'
   const parts = [
-    `${t.ordersDispensed} ${t.ordersDispensed === 1 ? 'order' : 'orders'} dispensed across ${t.ingredientsDispensed} ${t.ingredientsDispensed === 1 ? 'ingredient' : 'ingredients'}`,
+    `${t.ordersDispensed} ${t.ordersDispensed === 1 ? 'order' : 'orders'} dispensed · ${t.ingredientsDispensed} ${t.ingredientsDispensed === 1 ? 'ingredient' : 'ingredients'}`,
   ]
   if (top.value)
-    parts.push(`most ${ranking.value.label.toLowerCase()}: ${top.value.name}`)
-  return `${parts.join('; ')}.`
+    parts.push(`top ${ranking.value.label.toLowerCase()}: ${top.value.name}`)
+  return `${parts.join(' · ')}.`
 })
 
 /** The ranked number as the row shows it (units carry the ingredient's unit). */
@@ -131,10 +130,10 @@ function downloadCsv() {
           <TableHead class="text-right">
             Patients
           </TableHead>
-          <TableHead class="text-right" title="Average on a day it was dispensed at all">
+          <TableHead class="text-right" title="Average units on days it was dispensed">
             Per dispensing day
           </TableHead>
-          <TableHead class="text-right" title="In active, unexpired batches and not reserved for pending orders">
+          <TableHead class="text-right" title="Active, unexpired stock not held for pending orders">
             Can be ordered now
           </TableHead>
         </TableRow>

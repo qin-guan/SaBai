@@ -51,7 +51,7 @@ describe("rankIngredientUsage", () => {
 });
 
 describe("hasUsage", () => {
-  it("is true once something was ordered or handed out", () => {
+  it("is true once something was ordered or dispensed", () => {
     expect(hasUsage(usage("x"))).toBe(false);
     expect(hasUsage(usage("x", { ordersPlaced: 1 }))).toBe(true);
     // Placed before the range, dispensed in it.

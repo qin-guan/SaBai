@@ -11,13 +11,13 @@ export type UsageRankKey = "unitsDispensed" | "ordersDispensed" | "patientsDispe
  * bottles...), so "most units" compares unlike things; orders and patients compare like with like.
  */
 export const USAGE_RANKINGS: readonly { key: UsageRankKey; label: string; hint: string }[] = [
-  { key: "unitsDispensed", label: "Units dispensed", hint: "Units handed out, each in its own unit" },
-  { key: "ordersDispensed", label: "Orders dispensed", hint: "Orders handed out" },
-  { key: "patientsDispensedTo", label: "Patients", hint: "Distinct patients it was handed to" },
-  { key: "ordersPlaced", label: "Orders placed", hint: "Orders doctors placed, cancelled ones included" },
+  { key: "unitsDispensed", label: "Units dispensed", hint: "Units dispensed, each in its own unit" },
+  { key: "ordersDispensed", label: "Orders dispensed", hint: "Orders dispensed" },
+  { key: "patientsDispensedTo", label: "Patients", hint: "Distinct patients who received it" },
+  { key: "ordersPlaced", label: "Orders placed", hint: "Orders placed, including cancelled" },
 ];
 
-/** Whether anything was ordered or handed out in the range. */
+/** Whether anything was ordered or dispensed in the range. */
 export function hasUsage(item: IngredientUsage): boolean {
   return item.ordersPlaced > 0 || item.ordersDispensed > 0;
 }
@@ -30,7 +30,7 @@ export function rankIngredientUsage(items: readonly IngredientUsage[], key: Usag
 }
 
 /**
- * Average units handed out on a day it was dispensed at all (clinics don't run every day, so
+ * Average units dispensed on a day it was dispensed at all (clinics don't run every day, so
  * days without any are left out). Null when none was dispensed.
  */
 export function unitsPerDispensingDay(item: IngredientUsage): number | null {
@@ -52,7 +52,7 @@ export function formatAverage(value: number): string {
 }
 
 export interface UsageTotals {
-  /** Ingredients with at least one order handed out. */
+  /** Ingredients with at least one order dispensed. */
   ingredientsDispensed: number;
   ordersPlaced: number;
   ordersCancelled: number;

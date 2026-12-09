@@ -60,12 +60,12 @@ export const METRICS: readonly MetricInfo[] = [
   {
     key: "ordersDispensed",
     label: "Dispensed",
-    hint: "Pharmacy orders handed out",
+    hint: "Pharmacy orders dispensed",
   },
   {
     key: "unitsDispensed",
     label: "Units dispensed",
-    hint: "Units of medication handed out",
+    hint: "Units of medication dispensed",
   },
 ];
 

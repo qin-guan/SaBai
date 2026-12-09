@@ -1,11 +1,10 @@
 /**
- * Optional ratings of the app itself, asked for after the main actions of each
- * station (see `notifySaved`). What is rated, the scale, and when to ask: at
- * most once a day per action and person on a device, and never once they have
- * turned it off.
+ * Optional staff ratings after the main station actions (see `notifySaved`).
+ * Asked at most once a day per action and person on a device; never after they
+ * turn it off.
  */
 
-/** The actions a rating can be asked for, with the words that finish "How easy was …?". */
+/** Phrases that finish "How was …?" in the prompt. */
 export const FEEDBACK_ACTIONS = {
   'patient.register': 'registering this patient',
   'visit.start': 'starting this visit',
@@ -21,7 +20,7 @@ export const FEEDBACK_ACTIONS = {
 
 export type FeedbackAction = keyof typeof FEEDBACK_ACTIONS
 
-/** Short names for the summary screen. */
+/** Short names for the admin summary. */
 export const FEEDBACK_ACTION_LABELS: Record<FeedbackAction, string> = {
   'patient.register': 'Register patient',
   'visit.start': 'Start visit',
@@ -40,16 +39,16 @@ export function feedbackActionLabel(action: string): string {
 }
 
 export const FEEDBACK_RATINGS = [
-  { value: 1, label: 'Very hard' },
-  { value: 2, label: 'Hard' },
-  { value: 3, label: 'OK' },
+  { value: 1, label: 'Difficult' },
+  { value: 2, label: 'Awkward' },
+  { value: 3, label: 'Acceptable' },
   { value: 4, label: 'Easy' },
-  { value: 5, label: 'Very easy' },
+  { value: 5, label: 'Straightforward' },
 ] as const
 
 export const FEEDBACK_COMMENT_MAX = 1000
 
-/** How long an untouched question stays on screen. */
+/** How long an untouched prompt stays on screen. */
 export const FEEDBACK_VISIBLE_MS = 20_000
 
 /** What a device remembers about asking one person. */

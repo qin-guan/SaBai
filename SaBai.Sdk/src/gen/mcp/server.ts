@@ -85,6 +85,7 @@ import { saBaiAPIEndpointsGlassesGetByVisitGetEndpointHandler } from './saBaiAPI
 import { saBaiAPIEndpointsGlassesGetEndpointHandler } from './saBaiAPIEndpointsGlassesGetEndpoint'
 import { saBaiAPIEndpointsGlassesUpdatePatchEndpointHandler } from './saBaiAPIEndpointsGlassesUpdatePatchEndpoint'
 import { saBaiAPIEndpointsHealthcheckGetEndpointHandler } from './saBaiAPIEndpointsHealthcheckGetEndpoint'
+import { saBaiAPIEndpointsLiveStreamGetEndpointHandler } from './saBaiAPIEndpointsLiveStreamGetEndpoint'
 import { saBaiAPIEndpointsMedicationBrandsCreatePostEndpointHandler } from './saBaiAPIEndpointsMedicationBrandsCreatePostEndpoint'
 import { saBaiAPIEndpointsMedicationBrandsDeleteDeleteEndpointHandler } from './saBaiAPIEndpointsMedicationBrandsDeleteDeleteEndpoint'
 import { saBaiAPIEndpointsMedicationBrandsListGetEndpointHandler } from './saBaiAPIEndpointsMedicationBrandsListGetEndpoint'
@@ -274,6 +275,7 @@ import { saBaiAPIEndpointsGlassesGetByVisitGetEndpointQueryVisitIdSchema, saBaiA
 import { saBaiAPIEndpointsGlassesGetEndpointPathIdSchema, saBaiAPIEndpointsGlassesGetEndpointStatus200Schema } from '../zod/saBaiAPIEndpointsGlassesGetEndpointSchema'
 import { saBaiAPIEndpointsGlassesUpdatePatchEndpointBodySchema, saBaiAPIEndpointsGlassesUpdatePatchEndpointPathIdSchema, saBaiAPIEndpointsGlassesUpdatePatchEndpointStatus200Schema } from '../zod/saBaiAPIEndpointsGlassesUpdatePatchEndpointSchema'
 import { saBaiAPIEndpointsHealthcheckGetEndpointStatus200Schema } from '../zod/saBaiAPIEndpointsHealthcheckGetEndpointSchema'
+import { saBaiAPIEndpointsLiveStreamGetEndpointStatus204Schema } from '../zod/saBaiAPIEndpointsLiveStreamGetEndpointSchema'
 import { saBaiAPIEndpointsMedicationBrandsCreatePostEndpointBodySchema, saBaiAPIEndpointsMedicationBrandsCreatePostEndpointStatus200Schema } from '../zod/saBaiAPIEndpointsMedicationBrandsCreatePostEndpointSchema'
 import { saBaiAPIEndpointsMedicationBrandsDeleteDeleteEndpointPathIdSchema, saBaiAPIEndpointsMedicationBrandsDeleteDeleteEndpointStatus204Schema } from '../zod/saBaiAPIEndpointsMedicationBrandsDeleteDeleteEndpointSchema'
 import { saBaiAPIEndpointsMedicationBrandsListGetEndpointStatus200Schema } from '../zod/saBaiAPIEndpointsMedicationBrandsListGetEndpointSchema'
@@ -1087,6 +1089,15 @@ export function getServer() {
     outputSchema: z.object({ data: saBaiAPIEndpointsHealthcheckGetEndpointStatus200Schema }),
   }, async (ctx) => {
     return saBaiAPIEndpointsHealthcheckGetEndpointHandler(ctx)
+  })
+
+
+  server.registerTool("SaBaiAPIEndpointsLiveStreamGetEndpoint", {
+    title: "Server-sent events: what changed, and clinic broadcasts, while connected",
+    description: "A `change` event (`{ \"areas\": [...] }`) each time a request saves data, naming the areas of data it touched (for example `orders`, `medication`, `patients`) and nothing else, so a client can reload the lists it is showing. A `broadcast` event per broadcast published, as on `/broadcasts/stream`. One connection carries both. Events sent while a client was disconnected are not replayed: reload on reconnect.",
+    outputSchema: z.object({ data: saBaiAPIEndpointsLiveStreamGetEndpointStatus204Schema }),
+  }, async (ctx) => {
+    return saBaiAPIEndpointsLiveStreamGetEndpointHandler(ctx)
   })
 
 

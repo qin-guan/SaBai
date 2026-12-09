@@ -80,6 +80,7 @@ export { saBaiAPIEndpointsGlassesGetByVisitGetEndpointHandler } from './saBaiAPI
 export { saBaiAPIEndpointsGlassesGetEndpointHandler } from './saBaiAPIEndpointsGlassesGetEndpoint'
 export { saBaiAPIEndpointsGlassesUpdatePatchEndpointHandler } from './saBaiAPIEndpointsGlassesUpdatePatchEndpoint'
 export { saBaiAPIEndpointsHealthcheckGetEndpointHandler } from './saBaiAPIEndpointsHealthcheckGetEndpoint'
+export { saBaiAPIEndpointsLiveStreamGetEndpointHandler } from './saBaiAPIEndpointsLiveStreamGetEndpoint'
 export { saBaiAPIEndpointsMedicationBrandsCreatePostEndpointHandler } from './saBaiAPIEndpointsMedicationBrandsCreatePostEndpoint'
 export { saBaiAPIEndpointsMedicationBrandsDeleteDeleteEndpointHandler } from './saBaiAPIEndpointsMedicationBrandsDeleteDeleteEndpoint'
 export { saBaiAPIEndpointsMedicationBrandsListGetEndpointHandler } from './saBaiAPIEndpointsMedicationBrandsListGetEndpoint'

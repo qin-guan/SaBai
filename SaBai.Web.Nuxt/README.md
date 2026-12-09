@@ -59,6 +59,25 @@ the next page as it nears the viewport (or on its button). Back to a page shows
 as many rows as before. The audit log is paged by the server and loads older
 pages the same way.
 
+## Live updates
+
+Nobody has to reload a page to see what a colleague saved (an installed app has
+no reload button). `useLiveStream` (default layout) listens to the API's
+`/live/stream` server-sent events:
+
+- **`change`**: a request saved data. The event names the *areas* it touched
+  (`orders`, `medication`, `patients`…; `SaBai.API/Live/DataAreas.cs`), never a
+  record. `offline/liveRefresh.ts` maps each area to the query-key roots that
+  show it and refetches those that are on screen, gathering a burst of notices
+  into one refetch; the rest are marked stale and refetch when opened.
+- **`broadcast`**: a clinic broadcast, shown as a toast.
+
+Missed events are not replayed, so everything on screen is refetched when the
+stream reconnects, when the app returns to the foreground after 10 seconds or
+more away, and once a minute while the stream cannot be opened. A new entity on
+the API needs an area (a test fails otherwise); a new query key that shows an
+area's data needs adding to `AREA_QUERY_ROOTS`. The old design does not listen.
+
 ## Offline
 
 The REST API is the only read and write path; offline support is in the client

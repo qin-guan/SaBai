@@ -321,6 +321,8 @@ upstream made. `SaBai.Web`'s tests are not run by CI.
   LessThanOnceADay, Never. The old values stay in the enum only so older clients (queued offline forms) are
   accepted; they are stored as the daily option upstream's migration moved them to (3+ → more than twice,
   once and twice → once a day, occasionally → less than once a day). The importer reads both label sets.
+  Later, SaBai added back its own TwiceADay (not upstream's): the old "twice" now maps to it, and it is
+  written upstream as "once a day".
 - #545 and #537 (low-vision checks, migration 0047): per acuity reading, counting fingers / hand movement /
   light as yes/no/unchecked, with upstream's rules (answers set the code; 6/60 and 6/120 keep their reading).
   Stored as 12 boolean columns (owner rule: no jsonb), exposed as `lowVisionResults`; importer and legacy

@@ -170,13 +170,15 @@ public enum YesNoUnknown
 }
 
 /// <summary>
-/// How often the patient brushes, per day (upstream #539, migration 0045). The last four values are the
+/// How often the patient brushes, per day (upstream #539, migration 0045). <see cref="TwiceADay"/> is SaBai's
+/// own: upstream has no such option, so it is written there as "once a day". The last four values are the
 /// options used before that change: still accepted from older clients (an offline form queued earlier) and
-/// stored as the daily option upstream moved them to (see <see cref="BrushingFrequencies.Current"/>).
+/// stored as today's daily option (see <see cref="BrushingFrequencies.Current"/>).
 /// </summary>
 public enum BrushingFrequency
 {
     MoreThanTwiceADay,
+    TwiceADay,
     OnceADay,
     LessThanOnceADay,
     Never,
@@ -188,12 +190,16 @@ public enum BrushingFrequency
 
 public static class BrushingFrequencies
 {
-    /// <summary>The daily option for a value, mapping the pre-0045 options as upstream's migration did.</summary>
+    /// <summary>
+    /// The daily option for a value. The pre-0045 options map as upstream's migration did, except "twice",
+    /// which keeps its meaning now that SaBai has a twice-a-day option (upstream made it "once a day").
+    /// </summary>
     public static BrushingFrequency? Current(BrushingFrequency? value) =>
         value switch
         {
             BrushingFrequency.ThreeOrMore => BrushingFrequency.MoreThanTwiceADay,
-            BrushingFrequency.Once or BrushingFrequency.Twice => BrushingFrequency.OnceADay,
+            BrushingFrequency.Twice => BrushingFrequency.TwiceADay,
+            BrushingFrequency.Once => BrushingFrequency.OnceADay,
             BrushingFrequency.Occasionally => BrushingFrequency.LessThanOnceADay,
             _ => value,
         };

@@ -38,6 +38,7 @@ export type BrushingFrequencyValue = Exclude<
 
 export const BRUSHING_FREQUENCY: Option<BrushingFrequencyValue>[] = [
   { label: "More than twice a day", value: "MoreThanTwiceADay" },
+  { label: "Twice a day", value: "TwiceADay" },
   { label: "Once a day", value: "OnceADay" },
   { label: "Less than once a day", value: "LessThanOnceADay" },
   { label: "Never", value: "Never" },

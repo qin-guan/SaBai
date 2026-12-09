@@ -307,15 +307,16 @@ describe("DentalForm referrals", () => {
         .map((radio) => radio.textContent),
     ).toEqual([
       "More than twice a day",
+      "Twice a day",
       "Once a day",
       "Less than once a day",
       "Never",
     ]);
 
-    await user.click(within(group).getByRole("radio", { name: "Once a day" }));
+    await user.click(within(group).getByRole("radio", { name: "Twice a day" }));
     await user.click(screen.getByRole("button", { name: /save/i }));
     await waitFor(() => expect(mocks.put).toHaveBeenCalled());
-    expect(mocks.put.mock.calls[0][0].body.brushingFrequency).toBe("OnceADay");
+    expect(mocks.put.mock.calls[0][0].body.brushingFrequency).toBe("TwiceADay");
   });
 
   it("gives referral notes a full-width text area", async () => {

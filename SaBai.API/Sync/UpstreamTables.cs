@@ -568,7 +568,8 @@ public static class UpstreamTables
                 {
                     null => null,
                     BrushingFrequency.MoreThanTwiceADay => "more than twice a day",
-                    BrushingFrequency.OnceADay => "once a day",
+                    // Upstream has no "twice a day": its own migration 0045 moved "twice" to "once a day".
+                    BrushingFrequency.TwiceADay or BrushingFrequency.OnceADay => "once a day",
                     BrushingFrequency.LessThanOnceADay => "less than once a day",
                     BrushingFrequency.Never => "never",
                     var other => throw new InvalidOperationException($"unknown brushing frequency {other}"),

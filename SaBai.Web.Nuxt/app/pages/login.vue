@@ -116,13 +116,13 @@ function backToPassword() {
     <main class="flex flex-1 items-start justify-center px-4 py-10 sm:items-center">
       <div class="w-full max-w-sm border border-border bg-card">
         <div class="border-b border-band-border bg-band px-4 py-2">
-          <h1 class="text-sm font-bold text-chrome">
+          <h1 class="text-base font-bold text-chrome">
             {{ step === 'password' ? 'Sign in to Sa\'Bai' : 'Two-factor authentication' }}
           </h1>
         </div>
         <form class="flex flex-col gap-3 p-4" @submit.prevent="submit">
           <template v-if="step === 'password'">
-            <div class="flex flex-col gap-1">
+            <div class="flex flex-col gap-1.5">
               <Label for="username" class="font-semibold">Username or email</Label>
               <Input
                 id="username"
@@ -134,7 +134,7 @@ function backToPassword() {
                 autofocus
               />
             </div>
-            <div class="flex flex-col gap-1">
+            <div class="flex flex-col gap-1.5">
               <Label for="password" class="font-semibold">Password</Label>
               <Input
                 id="password"
@@ -157,7 +157,7 @@ function backToPassword() {
                 ? 'Enter one of the recovery codes you saved when you turned on two-factor. Each code works once.'
                 : 'Open your authenticator app and enter the 6-digit code for Sa\'Bai.' }}
             </p>
-            <div class="flex flex-col gap-1">
+            <div class="flex flex-col gap-1.5">
               <Label for="code" class="font-semibold">{{ useRecoveryCode ? 'Recovery code' : 'Authentication code' }}</Label>
               <Input
                 id="code"
@@ -191,7 +191,7 @@ function backToPassword() {
               <p>{{ error }}</p>
             </div>
           </div>
-          <Button type="submit" class="w-full" :disabled="signIn.isPending.value">
+          <Button type="submit" size="lg" class="w-full" :disabled="signIn.isPending.value">
             <PhSignIn aria-hidden="true" />
             {{ signIn.isPending.value ? 'Signing in…' : step === 'password' ? 'Continue' : 'Sign in' }}
           </Button>

@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { PhPlus } from '@phosphor-icons/vue'
 import { toast } from 'vue-sonner'
-import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
@@ -10,7 +9,8 @@ import { Textarea } from '@/components/ui/textarea'
  * HIPAA controls on a patient record: privacy consents (notice of privacy
  * practices, face recognition, data sharing) and the accounting of disclosures
  * to outside parties. Who viewed or changed the record is in the audit log,
- * linked from the patient banner.
+ * linked from the patient record's menu. A grey "reference" panel, collapsed
+ * until needed; its two parts are `FormSection`s.
  */
 const props = defineProps<{ patientId: string }>()
 const { user } = useCurrentUser()
@@ -62,96 +62,90 @@ const types = Object.keys(CONSENT_LABELS) as ConsentType[]
 </script>
 
 <template>
-  <AppPanel title="Privacy & disclosures" description="HIPAA consents and accounting of disclosures" collapsible collapse-key="patient-privacy">
-    <h3 class="mb-1 text-xs font-bold text-chrome uppercase tracking-wide">
-      Consents
-    </h3>
-    <StateMessage v-if="consentsLoading" kind="loading" message="Loading consents…" />
-    <StateMessage v-else-if="consentsError && !consents" kind="error" :message="describeLoadError(consentsErr, 'Couldn\'t load consents.')" />
-    <ul v-else class="divide-y divide-border border border-border">
-      <li v-for="type in types" :key="type" class="flex flex-wrap items-center justify-between gap-2 px-3 py-2">
-        <div class="min-w-0">
-          <p class="font-semibold">
-            {{ CONSENT_LABELS[type] }}
-          </p>
-          <p class="text-xs text-muted-foreground touch:text-sm">
-            <template v-if="current.get(type)">
-              {{ current.get(type)!.granted ? 'Granted' : 'Revoked' }} {{ fmt(current.get(type)!.recordedAt) }}
-            </template>
-            <template v-else>
-              Not recorded
-            </template>
-          </p>
-        </div>
-        <div class="flex items-center gap-2">
-          <Badge
-            v-if="current.get(type)"
-            variant="outline"
-            :class="current.get(type)!.granted ? 'border-success/40 bg-success-subtle text-success' : 'border-destructive/40 bg-destructive-subtle text-destructive'"
-          >
-            {{ current.get(type)!.granted ? 'Granted' : 'Revoked' }}
-          </Badge>
-          <Button
-            size="sm"
-            variant="outline"
-            :disabled="recordConsent.isPending.value"
-            @click="setConsent(type, !(current.get(type)?.granted ?? false))"
-          >
-            {{ current.get(type)?.granted ? 'Revoke' : 'Record consent' }}
-          </Button>
-        </div>
-      </li>
-    </ul>
+  <AppPanel title="Privacy & disclosures" description="HIPAA consents and accounting of disclosures" tone="reference" collapsible collapse-key="patient-privacy">
+    <div class="flex flex-col gap-5">
+      <FormSection as="section" title="Consents">
+        <StateMessage v-if="consentsLoading" kind="loading" message="Loading consents…" />
+        <StateMessage v-else-if="consentsError && !consents" kind="error" :message="describeLoadError(consentsErr, 'Couldn\'t load consents.')" />
+        <ul v-else class="divide-y divide-border border border-border">
+          <li v-for="type in types" :key="type" class="flex flex-wrap items-center justify-between gap-2 px-3 py-2">
+            <div class="min-w-0">
+              <p class="font-semibold">
+                {{ CONSENT_LABELS[type] }}
+              </p>
+              <p class="text-xs text-muted-foreground touch:text-sm">
+                <template v-if="current.get(type)">
+                  {{ current.get(type)!.granted ? 'Granted' : 'Revoked' }} {{ fmt(current.get(type)!.recordedAt) }}
+                </template>
+                <template v-else>
+                  Not recorded
+                </template>
+              </p>
+            </div>
+            <div class="flex items-center gap-2">
+              <StatusBadge v-if="current.get(type)" :tone="current.get(type)!.granted ? 'success' : 'danger'">
+                {{ current.get(type)!.granted ? 'Granted' : 'Revoked' }}
+              </StatusBadge>
+              <Button
+                size="sm"
+                variant="outline"
+                :disabled="recordConsent.isPending.value"
+                @click="setConsent(type, !(current.get(type)?.granted ?? false))"
+              >
+                {{ current.get(type)?.granted ? 'Revoke' : 'Record consent' }}
+              </Button>
+            </div>
+          </li>
+        </ul>
+      </FormSection>
 
-    <template v-if="showDisclosures">
-      <div class="mt-4 mb-1 flex items-center justify-between gap-2">
-        <h3 class="text-xs font-bold text-chrome uppercase tracking-wide">
-          Disclosures to outside parties
-        </h3>
-        <Button v-if="canRecord && !adding" size="sm" variant="outline" @click="adding = true">
-          <PhPlus aria-hidden="true" /> Record disclosure
-        </Button>
-      </div>
-
-      <form v-if="adding" class="mb-3 flex flex-col gap-2 border border-border p-3" @submit.prevent="submitDisclosure">
-        <FormField v-slot="{ id }" label="Recipient" :error="formError && !form.recipient.trim() ? formError : undefined">
-          <Input :id="id" v-model="form.recipient" maxlength="255" placeholder="e.g. Provincial hospital" />
-        </FormField>
-        <FormField v-slot="{ id }" label="Purpose" :error="formError && !form.purpose.trim() ? formError : undefined">
-          <Input :id="id" v-model="form.purpose" maxlength="255" placeholder="e.g. Referral for surgery" />
-        </FormField>
-        <FormField v-slot="{ id }" label="What was shared (optional)">
-          <Textarea :id="id" v-model="form.description" />
-        </FormField>
-        <div class="flex justify-end gap-2">
-          <Button type="button" variant="outline" @click="adding = false">
-            Cancel
+      <FormSection v-if="showDisclosures" as="section" title="Disclosures to outside parties">
+        <template v-if="canRecord && !adding" #actions>
+          <Button size="sm" variant="outline" @click="adding = true">
+            <PhPlus aria-hidden="true" /> Record disclosure
           </Button>
-          <Button type="submit" :disabled="recordDisclosure.isPending.value">
-            {{ recordDisclosure.isPending.value ? 'Saving…' : 'Save disclosure' }}
-          </Button>
-        </div>
-      </form>
+        </template>
 
-      <StateMessage v-if="disclosuresLoading" kind="loading" message="Loading disclosures…" />
-      <StateMessage v-else-if="disclosuresError && !disclosures" kind="error" :message="describeLoadError(disclosuresErr, 'Couldn\'t load disclosures.')" />
-      <StateMessage v-else-if="!disclosures?.length" message="No disclosures recorded." />
-      <ul v-else class="divide-y divide-border border border-border">
-        <li v-for="d in disclosures" :key="d.id" class="px-3 py-2">
-          <div class="flex flex-wrap items-baseline justify-between gap-2">
-            <p class="font-semibold">
-              {{ d.recipient }}
-            </p>
-            <p class="text-xs text-muted-foreground touch:text-sm">
-              {{ fmt(d.disclosedAt) }}
-            </p>
+        <form v-if="adding" class="flex flex-col gap-3 border border-border p-3" @submit.prevent="submitDisclosure">
+          <FormField v-slot="{ id }" label="Recipient" :error="formError && !form.recipient.trim() ? formError : undefined">
+            <Input :id="id" v-model="form.recipient" maxlength="255" placeholder="e.g. Provincial hospital" />
+          </FormField>
+          <FormField v-slot="{ id }" label="Purpose" :error="formError && !form.purpose.trim() ? formError : undefined">
+            <Input :id="id" v-model="form.purpose" maxlength="255" placeholder="e.g. Referral for surgery" />
+          </FormField>
+          <FormField v-slot="{ id }" label="What was shared (optional)">
+            <Textarea :id="id" v-model="form.description" />
+          </FormField>
+          <div class="flex justify-end gap-2">
+            <Button type="button" variant="outline" @click="adding = false">
+              Cancel
+            </Button>
+            <Button type="submit" :disabled="recordDisclosure.isPending.value">
+              {{ recordDisclosure.isPending.value ? 'Saving…' : 'Save disclosure' }}
+            </Button>
           </div>
-          <p>{{ d.purpose }}</p>
-          <p v-if="d.description" class="text-xs text-muted-foreground touch:text-sm">
-            {{ d.description }}
-          </p>
-        </li>
-      </ul>
-    </template>
+        </form>
+
+        <StateMessage v-if="disclosuresLoading" kind="loading" message="Loading disclosures…" />
+        <StateMessage v-else-if="disclosuresError && !disclosures" kind="error" :message="describeLoadError(disclosuresErr, 'Couldn\'t load disclosures.')" />
+        <StateMessage v-else-if="!disclosures?.length" message="No disclosures recorded." />
+        <ul v-else class="divide-y divide-border border border-border">
+          <li v-for="d in disclosures" :key="d.id" class="px-3 py-2">
+            <div class="flex flex-wrap items-baseline justify-between gap-2">
+              <p class="font-semibold">
+                {{ d.recipient }}
+              </p>
+              <p class="text-xs text-muted-foreground touch:text-sm">
+                {{ fmt(d.disclosedAt) }}
+              </p>
+            </div>
+            <p>{{ d.purpose }}</p>
+            <p v-if="d.description" class="text-xs text-muted-foreground touch:text-sm">
+              {{ d.description }}
+            </p>
+          </li>
+        </ul>
+      </FormSection>
+    </div>
   </AppPanel>
 </template>

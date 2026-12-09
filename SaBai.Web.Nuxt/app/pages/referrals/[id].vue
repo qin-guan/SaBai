@@ -69,7 +69,7 @@ const unsavedLabel = computed(() => changedSteps.value.map(s => REFERRAL_PART_LA
 </script>
 
 <template>
-  <div class="flex flex-col">
+  <div class="flex flex-col gap-4">
     <StateMessage v-if="isLoading" kind="loading" message="Loading referral…" />
     <StateMessage v-else-if="!referral" kind="error" :message="isError ? describeLoadError(error, 'Couldn\'t load this referral. Check the link, or go back to Referrals.') : 'Couldn\'t load this referral. Check the link, or go back to Referrals.'" />
 
@@ -77,6 +77,7 @@ const unsavedLabel = computed(() => changedSteps.value.map(s => REFERRAL_PART_LA
       <PageHeader
         :title="`Referral for ${formatPatientNameWithId(referral.patientName, patient?.displayId)}`"
         hide-title
+        class="mb-0!"
         :breadcrumbs="[
           { label: 'Home', to: '/' },
           { label: 'Referrals', to: paths.referrals() },
@@ -86,7 +87,7 @@ const unsavedLabel = computed(() => changedSteps.value.map(s => REFERRAL_PART_LA
 
       <PatientBanner v-if="patient" :patient="patient" :to="paths.patientDetail(referral.patientId)" />
       <!-- Same footprint while the patient loads, so the page does not shift. -->
-      <section v-else aria-label="Patient" class="mb-3 flex items-center gap-3 border border-band-border bg-banner px-3 py-2">
+      <section v-else aria-label="Patient" class="flex items-center gap-3 border border-band-border bg-banner px-3 py-2">
         <PatientPhoto :patient-id="referral.patientId" :has-photo="referral.hasPhoto" :size="48" alt="" :name="referral.patientName" />
         <div class="min-w-0">
           <p class="text-base font-bold sm:text-lg">
@@ -98,7 +99,7 @@ const unsavedLabel = computed(() => changedSteps.value.map(s => REFERRAL_PART_LA
         </div>
       </section>
 
-      <div class="grid gap-3 lg:grid-cols-[minmax(0,1fr)_19rem] lg:items-start">
+      <div class="grid gap-4 lg:grid-cols-[minmax(0,1fr)_19rem] lg:items-start">
         <!-- Summary first on phones (status is what people come to change); a side rail on laptops. -->
         <aside
           aria-label="Referral summary"

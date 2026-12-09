@@ -39,7 +39,7 @@ const summary = computed(() => `${heading.value}: ${items.value.join(', ')}`)
     :aria-label="heading"
     class="grid grid-cols-1 gap-x-4 gap-y-0.5 bg-destructive px-3 py-1.5 text-white sm:grid-cols-[auto_minmax(0,1fr)] sm:items-baseline"
   >
-    <p class="text-sm leading-snug whitespace-nowrap text-white/85">
+    <p class="text-sm leading-snug font-semibold whitespace-nowrap text-white">
       <PhWarning class="mr-1.5 inline size-4 -translate-y-px align-middle text-white" weight="fill" aria-hidden="true" />{{ heading }}
     </p>
     <p class="text-sm leading-snug font-bold">

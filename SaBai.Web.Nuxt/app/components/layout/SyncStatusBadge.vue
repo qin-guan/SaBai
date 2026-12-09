@@ -1,7 +1,12 @@
 <script setup lang="ts">
 import { PhArrowsClockwise, PhCloudCheck, PhCloudSlash, PhWarning } from '@phosphor-icons/vue'
 
-/** Header badge: offline / N pending / needs attention / all synced. Opens the sync page. */
+/**
+ * Header badge: offline / N pending / needs attention / all synced. Opens the
+ * sync page. Square and `text-xs` semibold like `StatusBadge`, but with its own
+ * colours: it sits on the navy (or, offline, yellow) app bar, where the light
+ * status tints would glare.
+ */
 const { isOffline, replaying, pendingCount, attentionCount, statusLabel } = useSyncState()
 
 const tone = computed(() => {
@@ -23,7 +28,7 @@ const toneClass = computed(() => ({
 <template>
   <NuxtLink
     :to="paths.settingsSync()"
-    class="inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-medium transition hover:opacity-90"
+    class="inline-flex items-center gap-1.5 border px-2 py-1 text-xs font-semibold whitespace-nowrap transition hover:opacity-90 touch:min-h-11"
     :class="toneClass"
     :title="`Sync: ${statusLabel}`"
     :aria-label="`Sync: ${statusLabel}. Open sync page.`"

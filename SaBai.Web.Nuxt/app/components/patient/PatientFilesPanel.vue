@@ -107,6 +107,7 @@ const timeFormat = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', tim
 <template>
   <AppPanel
     title="Attached files"
+    tone="reference"
     :description="isLoading || isError ? undefined : `${files.length} ${files.length === 1 ? 'file' : 'files'}`"
     collapsible
     collapse-key="patient-files"

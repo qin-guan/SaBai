@@ -3,7 +3,20 @@ import { queryKeys } from "~/utils/api";
 
 describe("queryRootsForAreas", () => {
   it("lists the screens that show an area", () => {
-    expect(queryRootsForAreas(["eyesight"])).toEqual([["eyesight"]]);
+    expect(queryRootsForAreas(["eyesight"])).toEqual([["eyesight"], ["patients", "with-latest-visit"]]);
+  });
+
+  it.each(["vitals", "eyesight", "dental", "consults", "orders", "referrals", "tags", "village-codes"])(
+    "reloads the patient lists when %s change, as each row shows them",
+    (area) => {
+      expect(queryRootsForAreas([area])).toContainEqual([...queryKeys.patientsWithLatestVisit()]);
+    },
+  );
+
+  it("drops a root a shorter one already covers", () => {
+    const roots = queryRootsForAreas(["patients", "vitals"]) as string[][];
+    expect(roots).toContainEqual(["patients"]);
+    expect(roots.filter((r) => r[0] === "patients")).toHaveLength(1);
   });
 
   it("lists a root once when several areas share it", () => {
@@ -25,6 +38,7 @@ describe("queryRootsForAreas", () => {
     const keys = [
       queryKeys.villageCodes(),
       queryKeys.patients(),
+      queryKeys.patientsWithLatestVisit(),
       queryKeys.patientVitals(1),
       queryKeys.deletedPatients(),
       queryKeys.vitals(1),
@@ -88,7 +102,7 @@ describe("createLiveRefresh", () => {
     refresh.notify(["eyesight"]);
     expect(reload).not.toHaveBeenCalled();
     fire();
-    expect(reload.mock.calls).toEqual([[["eyesight"]]]);
+    expect(reload.mock.calls).toEqual([[["eyesight"]], [["patients", "with-latest-visit"]]]);
   });
 
   it("gathers a burst of notices into one reload per screen", () => {
@@ -110,7 +124,7 @@ describe("createLiveRefresh", () => {
     reload.mockClear();
     refresh.notify(["eyesight"]);
     fire();
-    expect(reload.mock.calls).toEqual([[["eyesight"]]]);
+    expect(reload.mock.calls).toEqual([[["eyesight"]], [["patients", "with-latest-visit"]]]);
   });
 
   it("reloads everything on a catch-up, instead of the areas gathered with it", () => {

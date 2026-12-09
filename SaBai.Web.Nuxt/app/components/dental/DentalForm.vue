@@ -42,6 +42,8 @@ function load(values: DentalFormValues) {
 watch([data, isLoading], () => {
   if (isLoading.value)
     return
+  // The record changing on another device reloads the form: what was just typed here is kept as the draft first.
+  draft.flush()
   const values = toDentalFormValues(data.value)
   load(values)
   const stored = draft.resume(values)

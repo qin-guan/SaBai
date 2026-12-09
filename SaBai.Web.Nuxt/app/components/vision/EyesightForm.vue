@@ -89,6 +89,8 @@ function load(values: EyesightFormValues) {
 watch([eyesight, isLoading], () => {
   if (isLoading.value)
     return
+  // The record changing on another device reloads the form: what was just typed here is kept as the draft first.
+  draft.flush()
   const data = (eyesight.value ?? {}) as Partial<Record<TextKey, string | null>> & { lowVisionResults?: unknown }
   const values = complete({})
   for (const key of Object.keys(values) as Key[]) {

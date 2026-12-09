@@ -16,18 +16,21 @@ type QueryRoot = readonly string[]
  * (a dispensed order changes the stock too), the server names every area, so
  * each area lists only its own screens plus the lists that embed it.
  */
+/** The patient lists: each row shows which stations the visit has been through, its orders, village and tags. */
+const PATIENT_LISTS: QueryRoot = ['patients', 'with-latest-visit']
+
 export const AREA_QUERY_ROOTS: Readonly<Record<string, readonly QueryRoot[]>> = {
-  'village-codes': [['village-codes']],
+  'village-codes': [['village-codes'], PATIENT_LISTS],
   // The pharmacist's queue shows each patient's name, age and allergies.
   'patients': [['patients'], ['deleted-patients'], ['pharmacy-orders']],
   'visits': [['patients'], ['pharmacy-orders']],
-  // `['patients', 'vitals']` is the flowsheet; the patient lists themselves don't show vitals.
-  'vitals': [['vitals'], ['child-vitals'], ['puberty'], ['patients', 'vitals']],
-  'eyesight': [['eyesight']],
-  'dental': [['dental'], ['dental-attachments']],
+  // `['patients', 'vitals']` is the flowsheet.
+  'vitals': [['vitals'], ['child-vitals'], ['puberty'], ['patients', 'vitals'], PATIENT_LISTS],
+  'eyesight': [['eyesight'], PATIENT_LISTS],
+  'dental': [['dental'], ['dental-attachments'], PATIENT_LISTS],
   // The queue lists each visit's diagnoses.
-  'consults': [['consults'], ['consult'], ['pharmacy-orders']],
-  'referrals': [['referrals'], ['referral-partners'], ['referral-runs'], ['pn-ledger']],
+  'consults': [['consults'], ['consult'], ['pharmacy-orders'], PATIENT_LISTS],
+  'referrals': [['referrals'], ['referral-partners'], ['referral-runs'], ['pn-ledger'], PATIENT_LISTS],
   'medication': [
     ['medication-stock'],
     ['medication-brands'],
@@ -37,9 +40,9 @@ export const AREA_QUERY_ROOTS: Readonly<Record<string, readonly QueryRoot[]>> = 
     ['pharmacy-orders'],
     ['order-allocation-options'],
   ],
-  'orders': [['orders'], ['pharmacy-orders'], ['medication-history'], ['order-allocation-options']],
+  'orders': [['orders'], ['pharmacy-orders'], ['medication-history'], ['order-allocation-options'], PATIENT_LISTS],
   'files': [['patient-files'], ['dental-attachments']],
-  'tags': [['tags'], ['staff-users']],
+  'tags': [['tags'], ['staff-users'], PATIENT_LISTS],
   'staff': [['staff-users'], ['staff-roles']],
 }
 
@@ -56,7 +59,9 @@ export function queryRootsForAreas(areas: Iterable<string>): QueryRoot[] | 'all'
       return 'all'
     for (const root of known) roots.set(root.join('/'), root)
   }
-  return [...roots.values()]
+  // A root already covered by a shorter one (`['patients']` covers `['patients', 'vitals']`) would reload the same lists twice.
+  const all = [...roots.values()]
+  return all.filter(root => !all.some(other => other.length < root.length && other.every((part, i) => root[i] === part)))
 }
 
 export interface LiveRefreshOptions {

@@ -51,6 +51,8 @@ watch(
     // While saving, the vitals appearing must not reload the form.
     if (isLoading.value || submitting.value)
       return
+    // Someone else saving this visit's vitals reloads the form: what was just typed here is kept as the draft first.
+    draft.flush()
     const values = blank()
     const data = vitalData.value
     if (data) {

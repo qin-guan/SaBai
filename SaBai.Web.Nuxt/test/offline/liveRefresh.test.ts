@@ -65,6 +65,7 @@ describe("queryRootsForAreas", () => {
       queryKeys.tags(),
       queryKeys.staffUsers(),
       queryKeys.staffRoles(),
+      queryKeys.notifications(),
     ].map((key) => key.map(String));
     for (const root of Object.values(AREA_QUERY_ROOTS).flat()) {
       const used = keys.some((key) => root.every((part, i) => key[i] === part));

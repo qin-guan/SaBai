@@ -43,6 +43,8 @@ public sealed class AuditInterceptor(IHttpContextAccessor http, TimeProvider clo
         typeof(DataProtectionKey),
         typeof(SaBai.API.Sync.SyncOutboxEntry),
         typeof(SaBai.API.Sync.SyncIdMap),
+        // A copy of a notification per recipient: the order or referral it is about is logged.
+        typeof(StaffNotification),
     ];
 
     /// <summary>Columns that change on every Identity write and say nothing to a reader.</summary>

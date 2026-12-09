@@ -17,6 +17,7 @@ export function createSaBaiAPIEndpointsBroadcastsListGetResponse<TData extends P
     createdAt: faker.date.anytime().toISOString(),
     publishedAt: faker.date.anytime().toISOString(),
     attempts: faker.number.int(),
+    createdByNickname: faker.string.alpha(),
   }
   return {
     ...defaultFakeData,

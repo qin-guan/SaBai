@@ -107,6 +107,8 @@ import { saBaiAPIEndpointsMedicationStockListGetEndpointHandler } from './saBaiA
 import { saBaiAPIEndpointsMedicationStockSplitsPostEndpointHandler } from './saBaiAPIEndpointsMedicationStockSplitsPostEndpoint'
 import { saBaiAPIEndpointsMedicationStockUpdatePatchEndpointHandler } from './saBaiAPIEndpointsMedicationStockUpdatePatchEndpoint'
 import { saBaiAPIEndpointsMedicationStockWithBrandGetEndpointHandler } from './saBaiAPIEndpointsMedicationStockWithBrandGetEndpoint'
+import { saBaiAPIEndpointsNotificationsListGetEndpointHandler } from './saBaiAPIEndpointsNotificationsListGetEndpoint'
+import { saBaiAPIEndpointsNotificationsReadPostEndpointHandler } from './saBaiAPIEndpointsNotificationsReadPostEndpoint'
 import { saBaiAPIEndpointsOrdersAllocationOptionsGetEndpointHandler } from './saBaiAPIEndpointsOrdersAllocationOptionsGetEndpoint'
 import { saBaiAPIEndpointsOrdersAllocationsPutEndpointHandler } from './saBaiAPIEndpointsOrdersAllocationsPutEndpoint'
 import { saBaiAPIEndpointsOrdersCreatePostEndpointHandler } from './saBaiAPIEndpointsOrdersCreatePostEndpoint'
@@ -299,6 +301,8 @@ import { saBaiAPIEndpointsMedicationStockListGetEndpointStatus200Schema } from '
 import { saBaiAPIEndpointsMedicationStockSplitsPostEndpointBodySchema, saBaiAPIEndpointsMedicationStockSplitsPostEndpointPathIdSchema, saBaiAPIEndpointsMedicationStockSplitsPostEndpointStatus200Schema } from '../zod/saBaiAPIEndpointsMedicationStockSplitsPostEndpointSchema'
 import { saBaiAPIEndpointsMedicationStockUpdatePatchEndpointBodySchema, saBaiAPIEndpointsMedicationStockUpdatePatchEndpointPathIdSchema, saBaiAPIEndpointsMedicationStockUpdatePatchEndpointStatus200Schema } from '../zod/saBaiAPIEndpointsMedicationStockUpdatePatchEndpointSchema'
 import { saBaiAPIEndpointsMedicationStockWithBrandGetEndpointStatus200Schema } from '../zod/saBaiAPIEndpointsMedicationStockWithBrandGetEndpointSchema'
+import { saBaiAPIEndpointsNotificationsListGetEndpointQueryBeforeSchema, saBaiAPIEndpointsNotificationsListGetEndpointQueryLimitSchema, saBaiAPIEndpointsNotificationsListGetEndpointStatus200Schema } from '../zod/saBaiAPIEndpointsNotificationsListGetEndpointSchema'
+import { saBaiAPIEndpointsNotificationsReadPostEndpointBodySchema, saBaiAPIEndpointsNotificationsReadPostEndpointStatus204Schema } from '../zod/saBaiAPIEndpointsNotificationsReadPostEndpointSchema'
 import { saBaiAPIEndpointsOrdersAllocationOptionsGetEndpointPathIdSchema, saBaiAPIEndpointsOrdersAllocationOptionsGetEndpointStatus200Schema } from '../zod/saBaiAPIEndpointsOrdersAllocationOptionsGetEndpointSchema'
 import { saBaiAPIEndpointsOrdersAllocationsPutEndpointBodySchema, saBaiAPIEndpointsOrdersAllocationsPutEndpointPathIdSchema, saBaiAPIEndpointsOrdersAllocationsPutEndpointStatus200Schema } from '../zod/saBaiAPIEndpointsOrdersAllocationsPutEndpointSchema'
 import { saBaiAPIEndpointsOrdersCreatePostEndpointBodySchema, saBaiAPIEndpointsOrdersCreatePostEndpointStatus200Schema } from '../zod/saBaiAPIEndpointsOrdersCreatePostEndpointSchema'
@@ -1306,6 +1310,26 @@ export function getServer() {
     inputSchema: z.object({ path: z.object({ "id": saBaiAPIEndpointsMedicationStockSplitsPostEndpointPathIdSchema }), body: saBaiAPIEndpointsMedicationStockSplitsPostEndpointBodySchema }),
   }, async ({ path, body }, ctx) => {
     return saBaiAPIEndpointsMedicationStockSplitsPostEndpointHandler({ path, body }, ctx)
+  })
+
+
+  server.registerTool("SaBaiAPIEndpointsNotificationsListGetEndpoint", {
+    title: "List your notifications, newest first",
+    description: "Make a GET request to /notifications",
+    outputSchema: z.object({ data: saBaiAPIEndpointsNotificationsListGetEndpointStatus200Schema }),
+    inputSchema: z.object({ query: z.object({ "limit": saBaiAPIEndpointsNotificationsListGetEndpointQueryLimitSchema, "before": saBaiAPIEndpointsNotificationsListGetEndpointQueryBeforeSchema }) }),
+  }, async ({ query }, ctx) => {
+    return saBaiAPIEndpointsNotificationsListGetEndpointHandler({ query }, ctx)
+  })
+
+
+  server.registerTool("SaBaiAPIEndpointsNotificationsReadPostEndpoint", {
+    title: "Mark your notifications read",
+    description: "Make a POST request to /notifications/read",
+    outputSchema: z.object({ data: saBaiAPIEndpointsNotificationsReadPostEndpointStatus204Schema }),
+    inputSchema: z.object({ body: saBaiAPIEndpointsNotificationsReadPostEndpointBodySchema }),
+  }, async ({ body }, ctx) => {
+    return saBaiAPIEndpointsNotificationsReadPostEndpointHandler({ body }, ctx)
   })
 
 

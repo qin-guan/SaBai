@@ -52,7 +52,7 @@ never contain patient names in either design. See `app/classic/README.md`.
 ## Long lists
 
 List pages (patients, referrals, bills and ledger, orders, stock, brands,
-ingredients, a batch's log, notification history) keep every row in memory, so
+ingredients, a batch's log) keep every row in memory, so
 counts, filters and offline search see all of them, but render a page at a time
 with `useIncrementalList`; `<InfiniteListSentinel>` at the end of the list adds
 the next page as it nears the viewport (or on its button). Back to a page shows
@@ -70,7 +70,8 @@ no reload button). `useLiveStream` (default layout) listens to the API's
   record. `offline/liveRefresh.ts` maps each area to the query-key roots that
   show it and refetches those that are on screen, gathering a burst of notices
   into one refetch; the rest are marked stale and refetch when opened.
-- **`broadcast`**: a clinic broadcast, shown as a toast.
+- **`broadcast`**: a clinic broadcast (a chat message), shown as a toast unless
+  the chat is open on it.
 
 Missed events are not replayed, so everything on screen is refetched when the
 stream reconnects, when the app returns to the foreground after 10 seconds or
@@ -374,15 +375,36 @@ that notifications can reach phones and desktops.
   permission, an unsupported browser, or a server without keys. Notifications
   are per device and belong to whoever is signed in: signing out turns them
   off on that device.
-- **Sending them** (Settings → Notifications, `pages/settings/notifications.vue`,
-  `useBroadcasts`): a screen to compose clinic announcements with title, severity
-  (info, warning, critical) and message, which publishes the broadcast and triggers
-  `PushNotifier.NotifyEveryoneAsync` to deliver Web Push notifications to all
-  registered staff devices, alongside a history table of past broadcasts.
+- **Chat window** (app bar button, `components/chat`, `useChatWindow`): a
+  panel floating at the bottom right (full screen on phones) over whatever page
+  is open. It is not a modal: the page and the keyboard shortcuts keep working,
+  and Esc inside it closes it. `?chat=general` or `?chat=inbox` on any URL
+  opens it (broadcast pushes link there; `/settings/notifications`, where
+  broadcasts used to be sent, now just opens it). The app bar button shows
+  how many messages and notifications are unread.
+  - **General**: clinic broadcasts as a group conversation (`useChatConversation`,
+    `utils/chat.ts`). Typing a message creates and publishes a broadcast (first
+    line = title, the rest = body; severity from the button beside the box), so
+    it reaches every staff member on screen and as a push. Your own messages
+    are on the right; one whose publish failed shows *Not sent* with a retry.
+    You can delete your own messages (admins any). Which messages you have
+    seen is kept per user in `localStorage`; a device that never opened the
+    chat starts with the history seen. A broadcast that arrives while the
+    conversation is on screen gets no toast; otherwise the toast has *Open chat*.
+  - **For you**: your notification history (`useNotificationInbox`): the
+    server keeps a copy of every role notification (new orders for
+    pharmacists, new referrals for PNs) per recipient, whether or not push is
+    set up or reached the device, with its read state. Opening the tab marks
+    what it shows as read (highlighted until you leave); tapping one opens its
+    page.
 - **API** (`SaBai.API/Endpoints/Push`, `SaBai.API/Endpoints/Broadcasts`, `SaBai.API/Push`):
   `GET /push/config` (public key, whether push is on), `PUT /push/subscriptions`,
   `POST /push/subscriptions/unsubscribe`, `POST /push/test`, `GET /broadcasts`,
-  `POST /broadcasts`, and `POST /broadcasts/{id}/publish`. Push subscriptions are
+  `POST /broadcasts`, `POST /broadcasts/{id}/publish`, and the inbox:
+  `GET /notifications` (yours, newest first, with the unread count) and
+  `POST /notifications/read`. `PushNotifier.NotifyRoleAsync` saves the inbox
+  rows (`StaffNotification`) before pushing; a save there announces the
+  `notifications` live area, so open apps reload their inbox. Push subscriptions are
   called through `app/utils/pushApi.ts`, while broadcasts use `@sabai/sdk`. Publishing
   a broadcast pushes it to all staff devices via `PushNotifier.NotifyEveryoneAsync`.
 

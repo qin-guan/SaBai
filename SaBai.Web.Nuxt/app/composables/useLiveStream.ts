@@ -17,7 +17,8 @@ const NO_CATCH_UP = new Set(['patient-face-search'])
  * - `change`: someone saved something. The lists on screen that show that
  *   area of data are refetched (see `offline/liveRefresh`); others are marked
  *   stale and refetch when next opened.
- * - `broadcast`: shown as a toast that stays until dismissed.
+ * - `broadcast`: a message in the clinic chat. Shown as a toast that stays
+ *   until dismissed (with a button to open the chat), unless the chat is open.
  *
  * Events sent while the stream was down are not replayed, so everything on
  * screen is refetched when the stream reopens, when the app comes back to the
@@ -43,9 +44,21 @@ export function useLiveStream() {
     }),
   })
 
+  const chat = useChatWindow()
+
   function showBroadcast(broadcast: BroadcastItem) {
+    // The open chat shows it already (and reads it out).
+    if (chat.showsConversation.value)
+      return
     // Stays until dismissed (the toast has a close button), so it can't be missed by someone busy with a patient.
-    const options = { id: `broadcast-${broadcast.id}`, description: broadcast.body, duration: Infinity }
+    const sender = chatSenderLabel(broadcast)
+    const body = broadcast.body.trim()
+    const options = {
+      id: `broadcast-${broadcast.id}`,
+      description: body ? `${sender}: ${body}` : `From ${sender}`,
+      duration: Infinity,
+      action: { label: 'Open chat', onClick: () => chat.open('general') },
+    }
     if (broadcast.severity === 'critical')
       toast.error(broadcast.title, options)
     else if (broadcast.severity === 'warning')

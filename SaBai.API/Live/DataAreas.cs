@@ -24,6 +24,9 @@ public static class DataAreas
     public const string Tags = "tags";
     public const string Staff = "staff";
 
+    /// <summary>Staff inboxes. Says only that someone got a notification, never who.</summary>
+    public const string Notifications = "notifications";
+
     private static readonly Dictionary<Type, string> ByEntity = new()
     {
         [typeof(VillageCode)] = VillageCodes,
@@ -55,6 +58,7 @@ public static class DataAreas
         [typeof(StaffUser)] = Staff,
         [typeof(IdentityRole<Guid>)] = Staff,
         [typeof(IdentityUserRole<Guid>)] = Staff,
+        [typeof(StaffNotification)] = Notifications,
     };
 
     /// <summary>

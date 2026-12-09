@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { Component } from 'vue'
-import { PhClockCounterClockwise, PhKeyboard, PhMagnifyingGlass, PhSignOut, PhX } from '@phosphor-icons/vue'
+import { PhChatsCircle, PhClockCounterClockwise, PhKeyboard, PhMagnifyingGlass, PhSignOut, PhX } from '@phosphor-icons/vue'
 import { DialogContent, DialogDescription, DialogOverlay, DialogPortal, DialogRoot, DialogTitle } from 'reka-ui'
 import type { PatientLinkTarget } from '~/utils/paths'
 
@@ -50,6 +50,8 @@ interface Item {
   kind: 'patient' | 'page' | 'action'
   label: string
   icon?: Component
+  /** More words an action is found by. */
+  keywords?: string
   patient?: Patient
   run: (record?: boolean) => void
 }
@@ -89,7 +91,10 @@ const pageItem = (p: (typeof pages)[number]): Item => ({
   run: () => go(p.href),
 })
 
+const chat = useChatWindow()
+
 const actions: Item[] = [
+  { key: 'chat', kind: 'action', label: 'Chat and notifications', keywords: 'message messages broadcast announcement send all staff alerts inbox', icon: PhChatsCircle, run: () => { open.value = false; chat.open() } },
   { key: 'shortcuts', kind: 'action', label: 'Keyboard shortcuts', icon: PhKeyboard, run: () => { open.value = false; emit('showShortcuts') } },
   { key: 'sign-out', kind: 'action', label: 'Sign out', icon: PhSignOut, run: () => { open.value = false; signOut() } },
 ]
@@ -113,7 +118,7 @@ const groups = computed<Group[]>(() => {
     .slice(0, 5)
     .map(r => pages.find(p => p.href === r.id)!)
     .filter(p => !p.adminOnly || userIsAdmin.value)
-  const actionHits = actions.filter(a => matchesSearchText(a.label, q))
+  const actionHits = actions.filter(a => matchesSearchText(`${a.label} ${a.keywords ?? ''}`, q))
   return [
     { title: 'Go to', items: pageHits.map(pageItem) },
     { title: 'Patients', items: patientHits.map(patientItem) },

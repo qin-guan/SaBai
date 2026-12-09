@@ -17,7 +17,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261209103939_StaffFeedback";
+    public override string LastMigrationId => "20261209113729_StaffNotificationInbox";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -1428,6 +1428,45 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                 b.ToTable("ReferralRuns");
             });
 
+        modelBuilder.Entity("SaBai.API.Domain.StaffNotification", b =>
+            {
+                b.Property<Guid>("Id")
+                    .HasColumnType("uuid");
+
+                b.Property<string>("Body")
+                    .HasMaxLength(1000)
+                    .HasColumnType("character varying(1000)");
+
+                b.Property<DateTimeOffset>("CreatedAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<string>("Kind")
+                    .IsRequired()
+                    .HasMaxLength(16)
+                    .HasColumnType("character varying(16)");
+
+                b.Property<DateTimeOffset?>("ReadAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<Guid>("StaffUserId")
+                    .HasColumnType("uuid");
+
+                b.Property<string>("Title")
+                    .IsRequired()
+                    .HasMaxLength(255)
+                    .HasColumnType("character varying(255)");
+
+                b.Property<string>("Url")
+                    .HasMaxLength(512)
+                    .HasColumnType("character varying(512)");
+
+                b.HasKey("Id");
+
+                b.HasIndex("StaffUserId", "Id");
+
+                b.ToTable("StaffNotifications");
+            });
+
         modelBuilder.Entity("SaBai.API.Domain.StaffPushSubscription", b =>
             {
                 b.Property<Guid>("Id")
@@ -2277,6 +2316,17 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                 b.Navigation("ReferredTo");
 
                 b.Navigation("Visit");
+            });
+
+        modelBuilder.Entity("SaBai.API.Domain.StaffNotification", b =>
+            {
+                b.HasOne("SaBai.API.Domain.StaffUser", "StaffUser")
+                    .WithMany()
+                    .HasForeignKey("StaffUserId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+
+                b.Navigation("StaffUser");
             });
 
         modelBuilder.Entity("SaBai.API.Domain.StaffPushSubscription", b =>

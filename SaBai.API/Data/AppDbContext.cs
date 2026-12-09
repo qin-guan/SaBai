@@ -77,6 +77,8 @@ public class AppDbContext(DbContextOptions<AppDbContext> options)
 
     public DbSet<StaffPushSubscription> PushSubscriptions => Set<StaffPushSubscription>();
 
+    public DbSet<StaffNotification> StaffNotifications => Set<StaffNotification>();
+
     public DbSet<AuditLogEntry> AuditLogs => Set<AuditLogEntry>();
 
     public DbSet<PatientConsent> PatientConsents => Set<PatientConsent>();
@@ -798,6 +800,21 @@ public class AppDbContext(DbContextOptions<AppDbContext> options)
             entity.Property(x => x.AuthSecret).HasMaxLength(64);
             // A device has one subscription; whoever subscribed last owns it.
             entity.HasIndex(x => x.Endpoint).IsUnique();
+            entity
+                .HasOne(x => x.StaffUser)
+                .WithMany()
+                .HasForeignKey(x => x.StaffUserId)
+                .OnDelete(DeleteBehavior.Cascade);
+        });
+
+        modelBuilder.Entity<StaffNotification>(entity =>
+        {
+            entity.Property(x => x.Title).HasMaxLength(StaffNotification.MaxTitleLength);
+            entity.Property(x => x.Body).HasMaxLength(StaffNotification.MaxBodyLength);
+            entity.Property(x => x.Url).HasMaxLength(StaffNotification.MaxUrlLength);
+            entity.Property(x => x.Kind).HasConversion<string>().HasMaxLength(16);
+            // An inbox is read newest first, one user at a time.
+            entity.HasIndex(x => new { x.StaffUserId, x.Id });
             entity
                 .HasOne(x => x.StaffUser)
                 .WithMany()

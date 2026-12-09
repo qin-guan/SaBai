@@ -102,6 +102,8 @@ export { saBaiAPIEndpointsMedicationStockListGetEndpointHandler } from './saBaiA
 export { saBaiAPIEndpointsMedicationStockSplitsPostEndpointHandler } from './saBaiAPIEndpointsMedicationStockSplitsPostEndpoint'
 export { saBaiAPIEndpointsMedicationStockUpdatePatchEndpointHandler } from './saBaiAPIEndpointsMedicationStockUpdatePatchEndpoint'
 export { saBaiAPIEndpointsMedicationStockWithBrandGetEndpointHandler } from './saBaiAPIEndpointsMedicationStockWithBrandGetEndpoint'
+export { saBaiAPIEndpointsNotificationsListGetEndpointHandler } from './saBaiAPIEndpointsNotificationsListGetEndpoint'
+export { saBaiAPIEndpointsNotificationsReadPostEndpointHandler } from './saBaiAPIEndpointsNotificationsReadPostEndpoint'
 export { saBaiAPIEndpointsOrdersAllocationOptionsGetEndpointHandler } from './saBaiAPIEndpointsOrdersAllocationOptionsGetEndpoint'
 export { saBaiAPIEndpointsOrdersAllocationsPutEndpointHandler } from './saBaiAPIEndpointsOrdersAllocationsPutEndpoint'
 export { saBaiAPIEndpointsOrdersCreatePostEndpointHandler } from './saBaiAPIEndpointsOrdersCreatePostEndpoint'

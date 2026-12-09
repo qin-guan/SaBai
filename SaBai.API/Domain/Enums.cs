@@ -137,3 +137,13 @@ public enum BroadcastSeverity
     [JsonStringEnumMemberName("critical")]
     Critical,
 }
+
+/// <summary>What a <see cref="StaffNotification"/> is about.</summary>
+public enum StaffNotificationKind
+{
+    [JsonStringEnumMemberName("order")]
+    Order,
+
+    [JsonStringEnumMemberName("referral")]
+    Referral,
+}

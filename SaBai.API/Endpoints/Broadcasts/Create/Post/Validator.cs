@@ -8,7 +8,7 @@ public sealed class Validator : Validator<Request>
     public Validator()
     {
         RuleFor(x => x.Title).NotEmpty().MaximumLength(255);
-        RuleFor(x => x.Body).NotEmpty();
+        RuleFor(x => x.Body).MaximumLength(5000);
         RuleFor(x => x.Severity).IsInEnum();
     }
 }

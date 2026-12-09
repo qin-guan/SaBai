@@ -66,6 +66,8 @@ export const queryKeys = {
   medicationBrandsWithIngredient: () => ["medication-brands", "with-ingredient"] as const,
   medicationIngredients: () => ["medication-ingredients"] as const,
   broadcasts: () => ["broadcasts"] as const,
+  /** The signed-in user's own notifications (the chat window's "For you" tab). */
+  notifications: () => ["notifications"] as const,
   referrals: () => ["referrals"] as const,
   referral: (id: string | number) => ["referrals", id] as const,
   referralsByConsult: (consultId: string | number) => ["referrals", "consult", consultId] as const,

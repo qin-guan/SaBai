@@ -43,6 +43,7 @@ export const paths = {
   analytics: () => "/analytics",
   settings: () => "/settings",
   settingsSync: () => "/settings/sync",
+  /** Moved into the chat window; the page only opens it. */
   settingsNotifications: () => "/settings/notifications",
   settingsVillageCodes: () => "/settings/village-codes",
   settingsReferralPartners: () => "/settings/referral-partners",

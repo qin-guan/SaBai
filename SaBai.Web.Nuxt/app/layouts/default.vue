@@ -135,6 +135,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
             <VillageSelector tone="chrome" />
           </div>
           <SyncStatusBadge />
+          <ChatLauncher />
           <Button
             variant="ghost"
             size="icon"
@@ -157,5 +158,6 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
     <UniversalSearch v-model:open="showSearch" @show-shortcuts="showShortcuts = true" />
     <FaceSearchDialog v-if="showFaceSearch" @close="showFaceSearch = false" />
     <ShortcutsDialog v-if="showShortcuts" @close="showShortcuts = false" />
+    <ChatWindow />
   </SidebarProvider>
 </template>

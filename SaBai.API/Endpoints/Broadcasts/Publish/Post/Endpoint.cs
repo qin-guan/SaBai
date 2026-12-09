@@ -1,4 +1,5 @@
 using FastEndpoints;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 using SaBai.API.Auth;
 using SaBai.API.Data;
@@ -39,8 +40,9 @@ public sealed class Endpoint(
             await notifier.NotifyEveryoneAsync(
                 new PushNotification(
                     broadcast.Title,
-                    broadcast.Body,
-                    Url: "/settings/notifications",
+                    string.IsNullOrWhiteSpace(broadcast.Body) ? null : broadcast.Body,
+                    // Opens the clinic chat over whatever page the app shows first.
+                    Url: "/?chat=general",
                     Tag: $"broadcast-{broadcast.Id}"
                 ),
                 ct
@@ -59,6 +61,10 @@ public sealed class Endpoint(
         );
         if (firstPublish)
         {
+            var nickname = await db
+                .Users.Where(u => u.Email == broadcast.CreatedBy || u.UserName == broadcast.CreatedBy)
+                .Select(u => u.Nickname)
+                .FirstOrDefaultAsync(ct);
             hub.Publish(
                 new List.Get.Response(
                     broadcast.Id,
@@ -68,7 +74,8 @@ public sealed class Endpoint(
                     broadcast.CreatedBy,
                     broadcast.CreatedAt,
                     broadcast.PublishedAt,
-                    broadcast.Attempts
+                    broadcast.Attempts,
+                    nickname
                 )
             );
         }

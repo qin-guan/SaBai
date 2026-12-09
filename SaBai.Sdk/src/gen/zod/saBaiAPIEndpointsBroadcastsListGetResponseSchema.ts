@@ -15,4 +15,5 @@ export const saBaiAPIEndpointsBroadcastsListGetResponseSchema = z.object({
   createdAt: z.iso.datetime(),
   publishedAt: z.iso.datetime().nullable(),
   attempts: z.int32(),
+  createdByNickname: z.string().nullish(),
 })

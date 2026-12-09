@@ -44,6 +44,8 @@ export const AREA_QUERY_ROOTS: Readonly<Record<string, readonly QueryRoot[]>> = 
   'files': [['patient-files'], ['dental-attachments']],
   'tags': [['tags'], ['staff-users'], PATIENT_LISTS],
   'staff': [['staff-users'], ['staff-roles']],
+  // Someone got a notification (the server never says who): everyone reloads their own inbox.
+  'notifications': [['notifications']],
 }
 
 /**

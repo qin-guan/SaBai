@@ -79,10 +79,14 @@ export interface OfflineMutationDef<TVars, TResult> {
   /**
    * The cached queries the write is made from — what the form showed (e.g. the
    * patient detail for a patient edit). The write is checked against changes
-   * made after the oldest of them was fetched. Default: every cached query the
-   * optimistic edit changes.
+   * made after the oldest of them was fetched. Default (also when none of
+   * them is cached): every cached query the optimistic edit changes. Name
+   * them whenever the edit also touches lists the user was not looking at
+   * (stock, patient lists): those can be days old, and a write based on them
+   * is refused over any later change by someone else, such as the record
+   * having been created.
    */
-  baseQueries?: (vars: TVars) => QueryKey[]
+  baseQueries?: (vars: TVars, queryClient: QueryClient) => QueryKey[]
   /**
    * Takes this write's optimistic edit off the cache by id (e.g. removes a
    * created record from the lists), for discarding a queued write while

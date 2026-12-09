@@ -58,7 +58,7 @@ export async function runOfflineMutation<TVars, TResult>(
   runtime: OfflineMutationRuntime,
 ): Promise<OfflineMutationOutcome<TResult>> {
   const { queryClient, outbox } = runtime
-  const baseQueriesAge = def.baseQueries ? cachedDataAge(queryClient, def.baseQueries(vars)) : undefined
+  const baseQueriesAge = def.baseQueries ? cachedDataAge(queryClient, def.baseQueries(vars, queryClient)) : undefined
   const optimistic = def.optimistic
   const edit: OptimisticEdit = optimistic
     ? runOptimistic(queryClient, () => optimistic(vars, queryClient))
@@ -103,7 +103,7 @@ export async function runOfflineMutation<TVars, TResult>(
     // Restores the cache and refetches what the edit touched.
     rollback()
     if (status === 412) {
-      for (const queryKey of def.baseQueries?.(vars) ?? []) void queryClient.invalidateQueries({ queryKey })
+      for (const queryKey of def.baseQueries?.(vars, queryClient) ?? []) void queryClient.invalidateQueries({ queryKey })
       throw Object.assign(new Error(LIVE_CONFLICT_MESSAGE), {
         name: 'ConflictError',
         status,

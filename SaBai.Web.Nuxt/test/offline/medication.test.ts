@@ -410,4 +410,15 @@ describe('medication offline writes', () => {
     const after = qc.getQueryData<{ patients: { lastVisitJourney: { pharmacyPending: number, pharmacyAt?: string } }[] }>(queryKeys.patientsWithLatestVisit())!
     expect(after.patients[0]!.lastVisitJourney).toMatchObject({ pharmacyPending: 0, pharmacyAt: '2026-11-15T01:00:00Z' })
   })
+
+  it('bases a write to an order on the lists that show it, not on the older stock list', () => {
+    const qc = withPlacedOrder()
+    qc.setQueryData(queryKeys.ordersList('DISPENSED'), [])
+    const vars = { id: 'ord-1', changeId: 'c1', status: 'DISPENSED' as const, before: orderSnapshot(placedOrder) }
+    const expected = [queryKeys.pharmacyOrders(), queryKeys.ordersList(), queryKeys.ordersList('PENDING')]
+    expect(updateOrder.baseQueries!(vars, qc)).toEqual(expected)
+    expect(setOrderAllocations.baseQueries!({ id: 'ord-1', changeId: 'c2', allocations: [], before: orderSnapshot(placedOrder) }, qc)).toEqual(expected)
+    expect(deleteOrder.baseQueries!({ id: 'ord-1', before: { ...orderSnapshot(placedOrder), status: 'PENDING' } }, qc)).toEqual(expected)
+    expect(updateOrder.baseQueries!({ ...vars, id: 'ord-unknown' }, qc)).toEqual([])
+  })
 })

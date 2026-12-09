@@ -228,6 +228,14 @@ describe('the base time of a write', () => {
     expect(spy.mock.calls[0]?.[1].headers).toEqual({ 'If-Unmodified-Since': 'Sat, 14 Nov 2026 09:00:00 GMT' })
   })
 
+  it('falls back to what the edit changed when none of the baseQueries is cached', async () => {
+    const def = { ...upsertDef(async vars => vars), baseQueries: () => [] }
+    const spy = vi.spyOn(def, 'send')
+    const { runtime } = setupAged(def)
+    await runOfflineMutation(def, { id: 'old', name: 'Renamed' }, runtime)
+    expect(spy.mock.calls[0]?.[1].headers).toEqual({ 'If-Unmodified-Since': 'Sat, 14 Nov 2026 08:00:00 GMT' })
+  })
+
   it('a write made from no cached data has no bound', async () => {
     const def = upsertDef(async vars => vars)
     const spy = vi.spyOn(def, 'send')

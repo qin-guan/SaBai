@@ -1,4 +1,4 @@
-import type { QueryClient } from '@tanstack/vue-query'
+import type { QueryClient, QueryKey } from '@tanstack/vue-query'
 import {
   saBaiAPIEndpointsMedicationBrandsCreatePostEndpoint,
   saBaiAPIEndpointsMedicationBrandsDeleteDeleteEndpoint,
@@ -791,6 +791,25 @@ function adjustVisitPharmacyJourney(
 
 const orderKey = (id: string) => `order:${id}`
 
+/**
+ * The cached lists that show this order: the pharmacy queue and the order
+ * lists it is in. A write to the order is based on these, not on everything
+ * its optimistic edit touches: the stock and patient lists it also adjusts may
+ * have been fetched long before the order was placed, and the server would
+ * then refuse the write because the doctor "changed" the order (by placing
+ * it) after that time.
+ */
+function orderBaseQueries(queryClient: QueryClient, orderId: string): QueryKey[] {
+  const keys: QueryKey[] = []
+  const queue = queryClient.getQueryData<PharmacyPatientOrders[]>(queryKeys.pharmacyOrders())
+  if (queue?.some(patient => patient.visits.some(visit => visit.orders.some(order => order.orderId === orderId))))
+    keys.push(queryKeys.pharmacyOrders())
+  for (const [key, list] of queryClient.getQueriesData<MedicationOrder[]>({ queryKey: queryKeys.ordersList() })) {
+    if (list?.some(order => order.id === orderId)) keys.push(key)
+  }
+  return keys
+}
+
 export const createOrder = defineOfflineMutation({
   key: 'medication.order.create',
   creates: true,
@@ -886,6 +905,7 @@ export const updateOrder = defineOfflineMutation({
   describe: describeOrderUpdate,
   recordIds: vars => [vars.id],
   dependsOn: vars => [vars.id],
+  baseQueries: (vars, queryClient) => orderBaseQueries(queryClient, vars.id),
   send: (vars, ctx) =>
     saBaiAPIEndpointsOrdersUpdatePatchEndpoint({
       ...apiConfig,
@@ -993,6 +1013,7 @@ export const setOrderAllocations = defineOfflineMutation({
     `Choose batches for ${vars.before.ingredientName}${vars.patientName ? ` for ${vars.patientName}` : ''}`,
   recordIds: vars => [vars.id],
   dependsOn: vars => [vars.id],
+  baseQueries: (vars, queryClient) => orderBaseQueries(queryClient, vars.id),
   send: (vars, ctx) =>
     saBaiAPIEndpointsOrdersAllocationsPutEndpoint({
       ...apiConfig,
@@ -1025,6 +1046,7 @@ export const deleteOrder = defineOfflineMutation({
   key: 'medication.order.delete',
   describe: (vars: DeleteOrderVars) => `Delete order ${vars.before.ingredientName}`,
   recordIds: vars => [vars.id],
+  baseQueries: (vars, queryClient) => orderBaseQueries(queryClient, vars.id),
   send: async (vars, ctx) => {
     try {
       await saBaiAPIEndpointsOrdersDeleteDeleteEndpoint({

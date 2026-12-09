@@ -96,6 +96,17 @@ The REST API is the only read and write path; offline support is in the client
 - **Connection**: decided by real request outcomes (fetch failure, timeout,
   `502/503/504` from the proxy), not `navigator.onLine`, plus a probe of
   `/api/healthcheck` while offline or while writes are waiting.
+- **Warnings**: the user is told at once when a change of theirs is not on
+  the server. `SyncWarningBanner` stays under the app bar while there is no
+  connection (amber when nothing is waiting: reading saved data is fine; red
+  when writes are waiting), while a write is in conflict or was refused, and
+  when waiting writes have not gone out for 8 seconds while online. A toast
+  announces losing and regaining the connection and each write that fails to
+  sync (that one stays until dismissed). A save that is queued shows a
+  warning ("Not sent yet"), never the success message. To notice a lost
+  connection before a save fails, the healthcheck is also probed every 15
+  seconds while the app is on screen, and when it comes back on screen. The
+  rules are in `app/offline/syncWarning.ts`.
 - **Sign-out** warns about the user's unsent writes, then deletes them, the
   saved cache and cached patient photos (they hold patient data), in every
   open tab. Other users' parked writes stay.

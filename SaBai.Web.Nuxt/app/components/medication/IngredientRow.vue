@@ -117,7 +117,7 @@ function onKeydown(event: KeyboardEvent) {
 
 <template>
   <TableRow :data-ingredient-id="ingredient.id" @keydown="onKeydown">
-    <TableCell data-stack="title" class="min-w-36 font-semibold">
+    <TableCell data-stack="title" class="min-w-36 font-semibold break-words whitespace-normal">
       <Input v-if="isEditing" ref="firstInput" v-model="form.name" aria-label="Active ingredient name" />
       <template v-else>
         {{ ingredient.name }}
@@ -157,13 +157,13 @@ function onKeydown(event: KeyboardEvent) {
         >{{ props.available <= 0 ? 'Out' : 'Low' }}</span>
       </template>
     </TableCell>
-    <TableCell data-label="Brands" class="max-w-64 min-w-32 whitespace-normal">
+    <TableCell data-label="Brands" class="max-w-64 min-w-32 break-words whitespace-normal">
       <template v-if="props.brandNames?.length">
         {{ props.brandNames.join(', ') }}
       </template>
       <span v-else class="text-muted-foreground">No brands yet</span>
     </TableCell>
-    <TableCell data-label="Remarks" class="max-w-64 min-w-32 whitespace-normal [overflow-wrap:anywhere]" :class="!isEditing && !ingredient.remarks && 'max-md:hidden!'">
+    <TableCell data-label="Remarks" class="max-w-64 min-w-24 whitespace-normal [overflow-wrap:anywhere]" :class="!isEditing && !ingredient.remarks && 'max-md:hidden!'">
       <Textarea v-if="isEditing" v-model="form.remarks" rows="2" class="min-h-0" aria-label="Remarks" />
       <template v-else>
         {{ ingredient.remarks }}

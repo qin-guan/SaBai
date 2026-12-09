@@ -47,7 +47,6 @@ const hasActions = computed(() => props.hasActions ?? props.orders.some(o => o.s
         <TableHead>Status</TableHead>
         <TableHead>{{ props.batchesLabel ?? 'Batches' }}</TableHead>
         <TableHead>Instructions</TableHead>
-        <TableHead>Ordered</TableHead>
         <TableHead v-if="hasActions" class="text-right">
           <span class="sr-only">Actions</span>
         </TableHead>
@@ -55,7 +54,7 @@ const hasActions = computed(() => props.hasActions ?? props.orders.some(o => o.s
     </TableHeader>
     <TableBody>
       <TableRow v-for="order in props.orders" :key="order.id" :data-order-id="order.id">
-        <TableCell data-stack="title" class="font-semibold whitespace-normal">
+        <TableCell data-stack="title" class="min-w-28 font-semibold break-words whitespace-normal">
           {{ order.activeIngredientName }}
           <p v-if="props.patientNames?.get(order.id)" class="text-xs font-normal text-muted-foreground touch:text-xs">
             for {{ props.patientNames.get(order.id) }}
@@ -64,13 +63,17 @@ const hasActions = computed(() => props.hasActions ?? props.orders.some(o => o.s
         <TableCell data-label="Quantity" class="text-right font-semibold whitespace-nowrap tabular-nums">
           {{ formatQuantity(order.quantity, order.unitOfMeasurement) }}
         </TableCell>
+        <!-- From tablet width the times sit under the status, so the table fits without an Ordered column. -->
         <TableCell data-label="Status" class="whitespace-nowrap">
           <OrderStatusBadge :status="order.status" />
           <p v-if="order.status === 'DISPENSED' && order.dispensedAt" class="mt-0.5 text-xs text-muted-foreground tabular-nums touch:text-xs">
-            <time :datetime="order.dispensedAt">{{ formatLogTime(order.dispensedAt) }}</time>
+            <span class="max-md:hidden">Dispensed </span><time :datetime="order.dispensedAt">{{ formatLogTime(order.dispensedAt) }}</time>
+          </p>
+          <p class="mt-0.5 text-xs text-muted-foreground tabular-nums max-md:hidden">
+            Ordered <time :datetime="order.createdAt">{{ formatLogTime(order.createdAt) }}</time>
           </p>
         </TableCell>
-        <TableCell :data-label="order.status === 'DISPENSED' ? 'Dispensed from' : 'Batches'" class="min-w-56 whitespace-normal" :class="order.allocations.length === 0 && order.status !== 'PENDING' && 'max-md:hidden!'">
+        <TableCell :data-label="order.status === 'DISPENSED' ? 'Dispensed from' : 'Batches'" class="min-w-48 whitespace-normal" :class="order.allocations.length === 0 && order.status !== 'PENDING' && 'max-md:hidden!'">
           <OrderAllocations
             :allocations="order.allocations"
             :unit="order.unitOfMeasurement"
@@ -79,17 +82,17 @@ const hasActions = computed(() => props.hasActions ?? props.orders.some(o => o.s
           />
           <span v-if="order.allocations.length === 0 && order.status === 'CANCELLED'" class="text-xs text-muted-foreground max-md:hidden">Released</span>
         </TableCell>
-        <TableCell data-label="Instructions" class="min-w-44 whitespace-normal">
+        <TableCell data-label="Instructions" class="min-w-36 break-words whitespace-normal">
           <p>{{ order.dosageInstructions }}</p>
           <p v-if="order.remarks" class="text-xs text-muted-foreground touch:text-xs">
             <span class="font-semibold">Remarks:</span> {{ order.remarks }}
           </p>
         </TableCell>
-        <TableCell data-label="Ordered" class="text-xs whitespace-nowrap text-muted-foreground tabular-nums touch:text-xs">
+        <TableCell data-label="Ordered" class="text-xs whitespace-nowrap text-muted-foreground tabular-nums md:hidden touch:text-xs">
           <time :datetime="order.createdAt">{{ formatLogTime(order.createdAt) }}</time>
         </TableCell>
         <TableCell v-if="hasActions" data-stack="actions" class="text-right" :class="order.status === 'DISPENSED' || (order.status === 'CANCELLED' && !props.canDelete) ? 'max-md:hidden!' : ''">
-          <div class="flex flex-wrap items-center justify-end gap-1">
+          <div class="flex items-center justify-end gap-1" :class="order.status === 'PENDING' && 'max-md:flex-wrap md:ml-auto md:grid md:w-max md:grid-cols-2'">
             <template v-if="order.status === 'PENDING'">
               <Button
                 v-if="order.allocations.length > 0"

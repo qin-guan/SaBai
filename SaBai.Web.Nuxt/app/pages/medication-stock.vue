@@ -106,7 +106,8 @@ const live = (item: MedicationStockRow | null) => (item && stock.value?.find(row
       </p>
     </template>
 
-    <section aria-label="Batches by active ingredient" class="border border-border bg-card">
+    <!-- A container, so each ingredient's heading can stay as wide as what is visible (see below). -->
+    <section aria-label="Batches by active ingredient" class="@container border border-border bg-card">
       <StateMessage v-if="!stock && isError" kind="error" :message="describeLoadError(error, 'Couldn\'t load the stock list. Check the connection and reload.')" />
       <StateMessage v-else-if="!stock && isPending" kind="loading" message="Loading stock…" />
       <div v-else-if="groups.length === 0" class="flex flex-col items-center gap-2 px-3 py-10 text-center" role="status">
@@ -144,7 +145,6 @@ const live = (item: MedicationStockRow | null) => (item && stock.value?.find(row
             </TableHead>
             <TableHead>Expiry</TableHead>
             <TableHead>Status</TableHead>
-            <TableHead>Remarks</TableHead>
             <TableHead class="text-right">
               <span class="sr-only">Actions</span>
             </TableHead>
@@ -154,12 +154,13 @@ const live = (item: MedicationStockRow | null) => (item && stock.value?.find(row
           <!-- The ingredient: its name, what can be ordered and where the low-stock level is. -->
           <TableRow class="stock-group-row bg-band! hover:bg-band!">
             <TableCell
-              colspan="9"
+              colspan="8"
               class="border-y border-band-border py-1.5!"
               :class="group.isLow && 'shadow-[inset_3px_0_0_var(--color-destructive)]'"
             >
-              <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
-                <h2 class="text-xs font-bold text-chrome touch:text-sm">
+              <!-- Pinned to the visible width: when the table scrolls sideways the totals stay in view. -->
+              <div class="flex flex-wrap items-center gap-x-3 gap-y-1 whitespace-normal md:sticky md:left-2 md:max-w-[calc(100cqw-1rem)]">
+                <h2 class="min-w-0 text-xs font-bold break-words text-chrome touch:text-sm">
                   {{ group.ingredientName }}
                 </h2>
                 <span
@@ -217,7 +218,7 @@ const live = (item: MedicationStockRow | null) => (item && stock.value?.find(row
             @split="splitting = $event"
           />
           <TableRow v-if="group.batches.length === 0">
-            <TableCell colspan="9" class="text-xs text-muted-foreground touch:text-sm">
+            <TableCell colspan="8" class="text-xs whitespace-normal text-muted-foreground touch:text-sm">
               No batches of this ingredient. Add one when stock arrives.
             </TableCell>
           </TableRow>

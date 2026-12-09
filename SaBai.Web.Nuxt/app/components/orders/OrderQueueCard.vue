@@ -99,20 +99,21 @@ const sex = computed(() => (props.patient?.gender === 'female' ? 'F' : props.pat
         </Button>
       </div>
 
-      <Table class="grid-table stack-table border-t border-border lg:table-fixed">
+      <Table class="grid-table stack-table border-t border-border md:table-fixed">
         <TableHeader>
           <TableRow>
-            <TableHead class="lg:w-[20%]">
+            <TableHead class="md:w-[21%] lg:w-[19%]">
               Medication
             </TableHead>
-            <TableHead class="text-right lg:w-28">
+            <TableHead class="text-right md:w-24 lg:w-28">
               Quantity
             </TableHead>
-            <TableHead class="lg:w-[31%]">
+            <TableHead class="md:w-[31%] lg:w-[30%]">
               Dispense from
             </TableHead>
             <TableHead>Instructions</TableHead>
-            <TableHead class="text-right lg:w-[16.5rem]">
+            <!-- Always as wide as its buttons, which sit in one row from 2xl, in two rows from lg and in one column below. -->
+            <TableHead class="text-right md:w-[9.5rem] lg:w-[12.5rem] 2xl:w-[20.5rem]">
               <span class="sr-only">Actions</span>
             </TableHead>
           </TableRow>
@@ -128,10 +129,10 @@ const sex = computed(() => (props.patient?.gender === 'female' ? 'F' : props.pat
                 >Low stock</span>
               </span>
             </TableCell>
-            <TableCell data-label="Quantity" class="text-right text-sm font-bold whitespace-nowrap tabular-nums">
+            <TableCell data-label="Quantity" class="text-right text-sm font-bold break-words tabular-nums md:whitespace-normal">
               {{ formatQuantity(order.quantity, unitOf(order)) }}
             </TableCell>
-            <TableCell data-label="Dispense from" class="whitespace-normal max-lg:min-w-60">
+            <TableCell data-label="Dispense from" class="whitespace-normal">
               <div class="flex flex-col items-start gap-1.5">
                 <OrderAllocations :allocations="order.allocations" :unit="unitOf(order)" pending class="w-full" />
                 <Button
@@ -147,17 +148,18 @@ const sex = computed(() => (props.patient?.gender === 'female' ? 'F' : props.pat
                 </Button>
               </div>
             </TableCell>
-            <TableCell data-label="Instructions" class="min-w-44 whitespace-normal">
+            <TableCell data-label="Instructions" class="min-w-44 break-words whitespace-normal">
               <p>{{ order.dosageInstructions }}</p>
               <p v-if="props.orders.get(order.orderId)?.remarks" class="text-xs text-muted-foreground touch:text-xs">
                 <span class="font-semibold">Remarks:</span> {{ props.orders.get(order.orderId)?.remarks }}
               </p>
             </TableCell>
             <TableCell data-stack="actions" class="text-right">
-              <div class="flex items-center justify-end gap-1 max-lg:flex-wrap">
+              <div class="flex flex-wrap items-center justify-end gap-1 2xl:flex-nowrap">
                 <Button
                   variant="ghost"
                   size="sm"
+                  class="md:max-lg:w-full"
                   :disabled="!props.orders.get(order.orderId)"
                   :aria-label="`Change order ${order.medicationName} for ${name}`"
                   @click="emit('change', order, visit)"
@@ -167,7 +169,7 @@ const sex = computed(() => (props.patient?.gender === 'female' ? 'F' : props.pat
                 <Button
                   variant="ghost"
                   size="sm"
-                  class="text-destructive hover:text-destructive"
+                  class="text-destructive hover:text-destructive md:max-lg:w-full"
                   :disabled="!props.orders.get(order.orderId)"
                   :aria-label="`Cancel order ${order.medicationName} for ${name}`"
                   data-cancel-order
@@ -178,6 +180,7 @@ const sex = computed(() => (props.patient?.gender === 'female' ? 'F' : props.pat
                 <Button
                   variant="success"
                   size="sm"
+                  class="md:max-2xl:w-full"
                   :disabled="props.dispensing.has(order.orderId)"
                   :aria-label="`Dispense ${formatQuantity(order.quantity, unitOf(order))} of ${order.medicationName} for ${name}`"
                   data-dispense

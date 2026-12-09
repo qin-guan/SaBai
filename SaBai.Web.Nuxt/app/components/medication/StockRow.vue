@@ -39,11 +39,18 @@ const label = computed(() => `${props.item.brandName} at ${props.item.location}`
 
 <template>
   <TableRow :data-stock-id="item.id" :class="inactive && 'text-muted-foreground'">
-    <TableCell data-stack="title" class="min-w-32">
+    <TableCell data-stack="title" class="min-w-40 break-words whitespace-normal">
       <span :class="props.repeatedBrand ? 'md:font-normal md:text-muted-foreground' : 'font-semibold'">{{ display.name }}</span>
       <span class="font-normal text-muted-foreground md:hidden"> · {{ item.location }}</span>
+      <!-- From tablet width the remarks sit under the brand, so the table fits without a Remarks column. -->
+      <span
+        v-if="display.remarks"
+        class="line-clamp-2 text-xs font-normal text-muted-foreground max-md:hidden"
+        :title="display.remarks"
+        data-stock-remarks
+      >{{ display.remarks }}</span>
     </TableCell>
-    <TableCell data-label="Location" class="min-w-28 max-md:hidden!">
+    <TableCell data-label="Location" class="min-w-28 break-words whitespace-normal max-md:hidden!">
       {{ item.location }}
     </TableCell>
     <TableCell data-label="On hand" class="text-right whitespace-nowrap tabular-nums">
@@ -62,7 +69,7 @@ const label = computed(() => `${props.item.brandName} at ${props.item.location}`
     </TableCell>
     <TableCell data-label="Expiry" class="whitespace-nowrap tabular-nums">
       <span class="flex flex-wrap items-center gap-x-2 gap-y-0.5">
-        <span>{{ formatExpiryDate(item.expiry) }}</span>
+        <span class="whitespace-nowrap">{{ formatExpiryDate(item.expiry) }}</span>
         <span
           v-if="expiry === 'expired'"
           class="inline-flex items-center border border-destructive/40 bg-destructive-subtle px-1.5 py-0.5 text-[0.875rem] font-semibold text-destructive"
@@ -77,7 +84,8 @@ const label = computed(() => `${props.item.brandName} at ${props.item.location}`
     <TableCell data-label="Status">
       <StockStatusBadge :status="item.stockStatus" />
     </TableCell>
-    <TableCell data-label="Remarks" class="max-w-56 min-w-24 whitespace-normal" :class="!display.remarks && 'max-md:hidden!'">
+    <!-- Phones only (the stacked card); wider screens show the remarks under the brand. -->
+    <TableCell data-label="Remarks" class="md:hidden" :class="!display.remarks && 'hidden!'">
       <span class="line-clamp-2 text-xs touch:text-sm" :title="display.remarks || undefined">{{ display.remarks }}</span>
     </TableCell>
     <TableCell data-stack="actions">

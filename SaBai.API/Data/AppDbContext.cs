@@ -235,6 +235,8 @@ public class AppDbContext(DbContextOptions<AppDbContext> options)
     /// <c>If-Unmodified-Since</c> precondition (see <see cref="CheckUnmodifiedSince"/>).
     /// Only entries the change tracker already sees as Added or Modified are touched, so an
     /// unchanged record never becomes Modified because of the stamp itself.
+    /// Stock batches an order only moves units of (<see cref="IsOrderStockMovement"/>) keep
+    /// their stamp.
     /// </summary>
     private void StampTrackedEntities()
     {
@@ -255,7 +257,10 @@ public class AppDbContext(DbContextOptions<AppDbContext> options)
         var now = DateTimeOffset.UtcNow;
         foreach (var entry in entries)
         {
-            if (entry.State is EntityState.Added or EntityState.Modified)
+            // An order moving units of a batch is not an edit of the batch: left unstamped, so a
+            // later edit of the batch (location, remarks, a count, a split) based on data from
+            // before the order is not refused as overwriting the user who placed or dispensed it.
+            if (entry.State is EntityState.Added || (entry.State is EntityState.Modified && !IsOrderStockMovement(entry)))
             {
                 entry.Entity.UpdatedAt = now;
                 entry.Entity.UpdatedByUserId = userId;

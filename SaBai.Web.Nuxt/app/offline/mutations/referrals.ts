@@ -709,6 +709,7 @@ export const recordPnRepayment = defineOfflineMutation({
   describe: (vars: RecordPnRepaymentVars) =>
     `Repay ${vars.memberName ?? 'PN'}`,
   recordIds: vars => [vars.memberId],
+  baseQueries: () => [queryKeys.pnLedger()],
   send: (vars, ctx) =>
     saBaiAPIEndpointsPnLedgerRepayPostEndpoint({
       ...apiConfig,
@@ -758,6 +759,7 @@ export const reversePnLedgerEntry = defineOfflineMutation({
   key: 'pnLedger.reverse',
   describe: (_vars: ReversePnLedgerEntryVars) => 'Reverse PN ledger entry',
   recordIds: vars => [vars.id],
+  baseQueries: () => [queryKeys.pnLedger()],
   send: (vars, ctx) =>
     saBaiAPIEndpointsPnLedgerReversePostEndpoint({
       ...apiConfig,
@@ -851,6 +853,7 @@ export const updateReferralPartner = defineOfflineMutation({
   key: 'referralPartners.update',
   describe: (vars: SaveReferralPartnerVars) => `Edit referral partner ${vars.name}`,
   recordIds: vars => [vars.id],
+  baseQueries: () => [queryKeys.referralPartners()],
   send: (vars, ctx) =>
     saBaiAPIEndpointsReferralPartnersUpdatePutEndpoint({
       ...apiConfig,
@@ -866,6 +869,7 @@ export const deleteReferralPartner = defineOfflineMutation({
   key: 'referralPartners.delete',
   describe: (vars: DeleteReferralPartnerVars) => `Delete referral partner ${vars.name}`,
   recordIds: vars => [vars.id],
+  baseQueries: () => [queryKeys.referralPartners()],
   send: async (vars, ctx) => {
     try {
       await saBaiAPIEndpointsReferralPartnersDeleteDeleteEndpoint({ ...apiConfig, ...requestOptions(ctx), path: { id: vars.id } }).unwrap()
@@ -971,6 +975,7 @@ export const deleteReferralRun = defineOfflineMutation({
   key: 'referralRuns.delete',
   describe: (vars: DeleteReferralRunVars) => `Delete referral run ${vars.label}`,
   recordIds: vars => [vars.id],
+  baseQueries: () => [queryKeys.referralRuns()],
   send: async (vars, ctx) => {
     try {
       await saBaiAPIEndpointsReferralRunsDeleteDeleteEndpoint({ ...apiConfig, ...requestOptions(ctx), path: { id: vars.id } }).unwrap()

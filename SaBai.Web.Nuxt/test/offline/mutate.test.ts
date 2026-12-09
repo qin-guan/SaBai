@@ -105,12 +105,13 @@ describe('runOfflineMutation', () => {
     const def = { ...upsertDef(async () => { throw httpError(412, 'Changed.') }), baseQueries: (vars: Vars) => [detailKey(vars.id)] }
     const { runtime, outbox, queryClient } = setup(def)
     queryClient.setQueryData<Item>(detailKey('old'), { id: 'old', name: 'Existing' })
-    const invalidate = vi.spyOn(queryClient, 'invalidateQueries')
+    const refetch = vi.spyOn(queryClient, 'refetchQueries')
 
     const error = await runOfflineMutation(def, { id: 'old', name: 'Mine' }, runtime).catch((e: unknown) => e)
     expect(error).toMatchObject({ status: 412, message: LIVE_CONFLICT_MESSAGE, data: { detail: LIVE_CONFLICT_MESSAGE } })
     expect(queryClient.getQueryData(detailKey('old'))).toEqual({ id: 'old', name: 'Existing' })
-    expect(invalidate).toHaveBeenCalledWith({ queryKey: detailKey('old') })
+    // Also when no component reads it, so a retry is not refused for the same reason.
+    expect(refetch).toHaveBeenCalledWith({ queryKey: detailKey('old'), type: 'all' })
     expect(outbox.getItems()).toEqual([])
   })
 
@@ -234,6 +235,14 @@ describe('the base time of a write', () => {
     const { runtime } = setupAged(def)
     await runOfflineMutation(def, { id: 'old', name: 'Renamed' }, runtime)
     expect(spy.mock.calls[0]?.[1].headers).toEqual({ 'If-Unmodified-Since': 'Sat, 14 Nov 2026 08:00:00 GMT' })
+  })
+
+  it('a create is sent unchecked: the lists it adds to say nothing about a record the user was shown', async () => {
+    const def = { ...upsertDef(async vars => vars), creates: true }
+    const spy = vi.spyOn(def, 'send')
+    const { runtime } = setupAged(def)
+    await runOfflineMutation(def, { id: 'n1', name: 'New' }, runtime)
+    expect(spy.mock.calls[0]?.[1].headers).toEqual({})
   })
 
   it('a write made from no cached data has no bound', async () => {

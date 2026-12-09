@@ -303,6 +303,7 @@ export const updateMedicationIngredient = defineOfflineMutation({
   key: 'medication.ingredient.update',
   describe: (vars: SaveIngredientVars) => `Edit active ingredient ${vars.name}`,
   recordIds: vars => [vars.id],
+  baseQueries: () => [queryKeys.medicationIngredients()],
   send: (vars, ctx) =>
     saBaiAPIEndpointsMedicationIngredientsUpdatePutEndpoint({
       ...apiConfig,
@@ -321,6 +322,7 @@ export const deleteMedicationIngredient = defineOfflineMutation({
   key: 'medication.ingredient.delete',
   describe: (vars: DeleteIngredientVars) => `Delete active ingredient ${vars.name}`,
   recordIds: vars => [vars.id],
+  baseQueries: () => [queryKeys.medicationIngredients()],
   send: async (vars, ctx) => {
     try {
       await saBaiAPIEndpointsMedicationIngredientsDeleteDeleteEndpoint({ ...apiConfig, ...requestOptions(ctx), path: { id: vars.id } }).unwrap()
@@ -386,6 +388,7 @@ export const updateMedicationBrand = defineOfflineMutation({
   key: 'medication.brand.update',
   describe: (vars: SaveBrandVars) => `Edit brand ${vars.name}`,
   recordIds: vars => [vars.id],
+  baseQueries: () => [queryKeys.medicationBrands()],
   dependsOn: vars => [vars.activeIngredientId],
   send: (vars, ctx) =>
     saBaiAPIEndpointsMedicationBrandsUpdatePatchEndpoint1({
@@ -405,6 +408,7 @@ export const deleteMedicationBrand = defineOfflineMutation({
   key: 'medication.brand.delete',
   describe: (vars: DeleteBrandVars) => `Delete brand ${vars.name}`,
   recordIds: vars => [vars.id],
+  baseQueries: () => [queryKeys.medicationBrands()],
   send: async (vars, ctx) => {
     try {
       await saBaiAPIEndpointsMedicationBrandsDeleteDeleteEndpoint({ ...apiConfig, ...requestOptions(ctx), path: { id: vars.id } }).unwrap()
@@ -520,6 +524,7 @@ export const updateMedicationStock = defineOfflineMutation({
   key: 'medication.stock.update',
   describe: (vars: UpdateStockVars) => `Edit stock ${vars.brandName} at ${vars.location}`,
   recordIds: vars => [vars.id],
+  baseQueries: () => [queryKeys.medicationStock()],
   send: (vars, ctx) =>
     saBaiAPIEndpointsMedicationStockUpdatePatchEndpoint({
       ...apiConfig,
@@ -548,6 +553,7 @@ export const splitMedicationStock = defineOfflineMutation({
   describe: (vars: SplitStockVars) =>
     `Split ${formatQuantity(vars.splits.reduce((sum, s) => sum + s.quantity, 0), vars.parent.unitOfMeasurement)} of ${vars.parent.brandName} at ${vars.parent.location} into ${vars.splits.length} batches`,
   recordIds: vars => [vars.stockId, ...vars.splits.map(s => s.id)],
+  baseQueries: () => [queryKeys.medicationStock()],
   send: (vars, ctx) =>
     saBaiAPIEndpointsMedicationStockSplitsPostEndpoint({
       ...apiConfig,
@@ -578,6 +584,7 @@ export const adjustMedicationStock = defineOfflineMutation({
   describe: (vars: AdjustStockVars) =>
     `Adjust ${vars.brandName} at ${vars.location}: ${vars.quantityChange > 0 ? '+' : '−'}${formatQuantity(Math.abs(vars.quantityChange), vars.unit)}`,
   recordIds: vars => [vars.id],
+  baseQueries: () => [queryKeys.medicationStock()],
   send: (vars, ctx) =>
     saBaiAPIEndpointsMedicationStockAdjustmentsPostEndpoint({
       ...apiConfig,

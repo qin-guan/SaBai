@@ -1,5 +1,5 @@
 import type { QueryClient } from '@tanstack/vue-query'
-import type { OfflineMutationDef } from './defineOfflineMutation'
+import type { AnyOfflineMutationDef, OfflineMutationDef } from './defineOfflineMutation'
 import { isNetworkError } from './network'
 import { cachedDataAge, runOptimistic, type OptimisticEdit } from './optimistic'
 import type { Outbox } from './outbox'
@@ -32,9 +32,12 @@ export const LIVE_CONFLICT_MESSAGE
  * The server time the write is based on: when the data it was made from was
  * fetched — the definition's `baseQueries` when one of them is cached,
  * otherwise the oldest data the optimistic edit changed. Undefined (no
- * `If-Unmodified-Since`) when the write was made from no cached data.
+ * `If-Unmodified-Since`) when the write was made from no cached data, and for
+ * a create that names no `baseQueries`: it changes no record the user was
+ * shown, and the lists its optimistic edit adds to can be days old.
  */
-function baseTimeOf(edit: OptimisticEdit, baseQueriesAge: number | undefined, runtime: OfflineMutationRuntime): string | undefined {
+function baseTimeOf(def: AnyOfflineMutationDef, edit: OptimisticEdit, baseQueriesAge: number | undefined, runtime: OfflineMutationRuntime): string | undefined {
+  if (def.creates && !def.baseQueries) return undefined
   const basedOn = baseQueriesAge ?? edit.basedOn
   return basedOn === undefined ? undefined : runtime.serverTimeAt?.(basedOn)
 }
@@ -64,7 +67,7 @@ export async function runOfflineMutation<TVars, TResult>(
     ? runOptimistic(queryClient, () => optimistic(vars, queryClient))
     : { rollback: () => {} }
   const rollback = edit.rollback
-  const baseTime = baseTimeOf(edit, baseQueriesAge, runtime)
+  const baseTime = baseTimeOf(def, edit, baseQueriesAge, runtime)
 
   const queue = async (): Promise<OfflineMutationOutcome<TResult>> => {
     try {
@@ -103,7 +106,8 @@ export async function runOfflineMutation<TVars, TResult>(
     // Restores the cache and refetches what the edit touched.
     rollback()
     if (status === 412) {
-      for (const queryKey of def.baseQueries?.(vars, queryClient) ?? []) void queryClient.invalidateQueries({ queryKey })
+      // Also when nothing on screen reads them: otherwise they stay as old as they were and every retry is refused again.
+      for (const queryKey of def.baseQueries?.(vars, queryClient) ?? []) void queryClient.refetchQueries({ queryKey, type: 'all' })
       throw Object.assign(new Error(LIVE_CONFLICT_MESSAGE), {
         name: 'ConflictError',
         status,

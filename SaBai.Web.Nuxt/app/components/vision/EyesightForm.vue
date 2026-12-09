@@ -140,17 +140,16 @@ const errors = computed(() => {
 
 // ── Low-vision checks ──────────────────────────────────────────────────────
 const LOW_VISION_CODES = ['CF', 'HM', 'LP', 'NLP']
-const opened = ref(new Set<AcuityField>())
 const isAcuityField = (name: TextKey): name is AcuityField => (ACUITY_FIELDS as readonly string[]).includes(name)
 const answersOf = (field: AcuityField) => answersFor(form.value.lowVisionResults, field, form.value[field])
 
-/** Controls show for low-vision codes, 6/60 and 6/120, and a reading that has answers; a blank one offers them on request. */
+/** Show checks directly for a blank or low-vision reading and any recorded answers. */
 function checksVisible(field: AcuityField): boolean {
   const reading = form.value[field].trim().toUpperCase()
-  return needsLowVisionChecks(reading)
+  return !reading
+    || needsLowVisionChecks(reading)
     || LOW_VISION_CODES.includes(reading)
     || !!form.value.lowVisionResults[field]
-    || opened.value.has(field)
 }
 
 function setAnswers(field: AcuityField, answers: LowVisionAnswers | null) {
@@ -300,9 +299,9 @@ function applyGuide(values: Partial<GuideResults>) {
         <div
           v-for="section in SECTIONS"
           :key="section.title"
-          class="grid grid-cols-1 gap-3 py-3 first:pt-0 md:grid-cols-[12rem_1fr_1fr] md:items-start"
+          class="grid grid-cols-1 gap-3 py-3 first:pt-0 lg:grid-cols-[minmax(0,12rem)_minmax(0,1fr)_minmax(0,1fr)] lg:items-start"
         >
-          <div class="flex flex-col items-start gap-1.5 md:pt-6">
+          <div class="flex min-w-0 flex-col items-start gap-1.5 lg:pt-6">
             <h3 class="text-xs font-bold text-chrome touch:text-sm">
               {{ section.title }}
             </h3>
@@ -310,6 +309,7 @@ function applyGuide(values: Partial<GuideResults>) {
               v-if="section.title === 'Visual acuity after glasses'"
               variant="outline"
               size="sm"
+              class="h-auto min-h-8 max-w-full justify-start whitespace-normal py-1.5 text-left"
               @click="openGuide(true)"
             >
               <PhEye aria-hidden="true" /> Guided test after glasses
@@ -341,16 +341,6 @@ function applyGuide(values: Partial<GuideResults>) {
                 :answers="answersOf(field.name)"
                 @change="(check, answer) => recordCheck(field.name as AcuityField, check, answer)"
               />
-              <Button
-                v-else-if="!form[field.name].trim()"
-                type="button"
-                variant="ghost"
-                size="sm"
-                class="mt-1"
-                @click="opened.add(field.name as AcuityField)"
-              >
-                Low-vision checks
-              </Button>
             </template>
           </div>
         </div>

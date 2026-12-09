@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { formatPatientName } from '~/utils/patient'
 import { PhBuildings, PhMagnifyingGlass, PhReceipt, PhX } from '@phosphor-icons/vue'
 import type { SaBaiAPIDomainReferralStateKey } from '@sabai/sdk/types'
 import { Badge } from '@/components/ui/badge'
@@ -447,7 +448,7 @@ const gridCols = 'md:grid-cols-[2rem_minmax(9rem,1fr)_minmax(0,2fr)_5.5rem_11rem
                   class="row-link block truncate text-sm font-semibold group-hover:text-primary after:absolute after:inset-0 focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 focus-visible:after:outline-ring touch:text-base"
                 >
                   <span class="sr-only">Open referral for</span>
-                  {{ r.patientName }}
+                  {{ formatPatientName(r.patientName) }}
                 </NuxtLink>
                 <p class="flex flex-wrap items-center gap-x-2 text-xs text-muted-foreground touch:text-xs">
                   <PatientCode :village-code="r.villageCode" :village-color-hex="r.villageColorHex" :id="r.patientId" :display-id="r.patientDisplayId ?? r.villageCode" />

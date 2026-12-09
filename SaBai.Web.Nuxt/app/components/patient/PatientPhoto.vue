@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { formatPatientName } from '~/utils/patient'
 import { PhUser } from "@phosphor-icons/vue";
 
 /**
@@ -36,7 +37,7 @@ const fullUrl = usePatientPhoto(
             v-if="url && props.zoomable"
             type="button"
             class="shrink-0 cursor-zoom-in focus-visible:outline-2 focus-visible:outline-ring"
-            :aria-label="`Enlarge photo${props.name ? ` of ${props.name}` : ''}`"
+            :aria-label="`Enlarge photo${props.name ? ` of ${formatPatientName(props.name)}` : ''}`"
             @click.stop.prevent="zoomed = true"
         >
             <img
@@ -69,13 +70,13 @@ const fullUrl = usePatientPhoto(
 
     <template v-if="zoomed && url">
         <AppDialog
-            :title="props.name ?? 'Patient photo'"
+            :title="props.name ? formatPatientName(props.name) : 'Patient photo'"
             size="md"
             @close="zoomed = false"
         >
             <img
                 :src="fullUrl ?? url"
-                :alt="props.name ? `Photo of ${props.name}` : 'Patient photo'"
+                :alt="props.name ? `Photo of ${formatPatientName(props.name)}` : 'Patient photo'"
                 class="mx-auto max-h-[70dvh] w-full object-contain"
             />
         </AppDialog>

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { formatPatientName } from '~/utils/patient'
 import { PhArrowCounterClockwise } from '@phosphor-icons/vue'
 import { toast } from 'vue-sonner'
 import { Button } from '@/components/ui/button'
@@ -55,7 +56,7 @@ const formatTime = (value: string | null | undefined) => (value ? timeFormat.for
         <TableBody>
           <TableRow v-for="patient in patients" :key="patient.id">
             <TableCell class="font-semibold">
-              {{ patient.name }}
+              {{ formatPatientName(patient.name) }}
             </TableCell>
             <TableCell class="tabular-nums">
               {{ patient.displayId }}

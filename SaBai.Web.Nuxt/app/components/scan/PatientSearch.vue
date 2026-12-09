@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { formatPatientName } from '~/utils/patient'
 import { PhMagnifyingGlass } from '@phosphor-icons/vue'
 import { Input } from '@/components/ui/input'
 
@@ -53,7 +54,7 @@ const lastVisit = (date: string) => `Last visit ${formatVisitDate(date)}`
             <PatientPhoto :patient-id="p!.id" :has-photo="p!.hasPhoto" :size="40" alt="" zoomable :name="p!.name" />
             <div class="min-w-0 flex-1">
               <NuxtLink :to="paths.patientDetail(p!.id)" class="block truncate text-sm font-semibold hover:text-primary hover:underline">
-                {{ p!.name }}
+                {{ formatPatientName(p!.name) }}
               </NuxtLink>
               <p class="flex flex-wrap items-center gap-x-1.5 text-xs text-muted-foreground touch:text-sm">
                 <PatientCode :id="p!.id" :display-id="p!.displayId" :village-code="p!.villageCode" :village-color-hex="p!.villageColorHex" />

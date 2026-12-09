@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { formatPatientName } from '~/utils/patient'
 import {
   PhArrowCounterClockwise,
   PhArrowLeft,
@@ -665,7 +666,7 @@ function exportCsv() {
           <NativeSelect v-model="filters.referredToId" aria-label="Filter by clinic" class="w-40">
             <NativeSelectOption value="">All clinics</NativeSelectOption>
             <NativeSelectOption v-for="p in partners ?? []" :key="p.id" :value="p.id">
-              {{ p.name }}
+              {{ formatPatientName(p.name) }}
             </NativeSelectOption>
           </NativeSelect>
 
@@ -706,7 +707,7 @@ function exportCsv() {
                 </TableCell>
                 <TableCell class="text-xs">
                   <NuxtLink :to="paths.referralsDetail(item.id)" class="font-semibold text-primary hover:underline">
-                    {{ item.patientName }}
+                    {{ formatPatientName(item.patientName) }}
                   </NuxtLink>
                   <div class="text-muted-foreground">
                     <PatientCode

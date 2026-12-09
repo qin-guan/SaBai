@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { formatPatientName } from '~/utils/patient'
 import { PhArrowsLeftRight, PhCheck, PhChecks, PhPencilSimple, PhX } from '@phosphor-icons/vue'
 import { Button } from '@/components/ui/button'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
@@ -35,7 +36,7 @@ const emit = defineEmits<{
   changeBatch: [order: PharmacyOrderItem, visit: PharmacyVisitBundle]
 }>()
 
-const name = computed(() => props.group.patient.name)
+const name = computed(() => formatPatientName(props.group.patient.name))
 const orderCount = computed(() => props.group.visits.reduce((n, v) => n + v.orders.length, 0))
 const unitOf = (order: PharmacyOrderItem) => order.unitOfMeasurement || props.orders.get(order.orderId)?.unitOfMeasurement || undefined
 const sex = computed(() => (props.patient?.gender === 'female' ? 'F' : props.patient?.gender === 'male' ? 'M' : ''))

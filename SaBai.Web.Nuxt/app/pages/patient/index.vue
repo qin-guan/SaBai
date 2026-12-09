@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { formatPatientName } from '~/utils/patient'
 import { PhCaretRight, PhScan } from '@phosphor-icons/vue'
 import { useIntervalFn } from '@vueuse/core'
 import type { PatientJourneyStatus, StationKey } from '~/utils/journey'
@@ -432,7 +433,7 @@ const gridCols = computed(() => showJourney.value
                     class="row-link min-w-0 shrink truncate text-lg font-semibold group-hover:text-primary after:absolute after:inset-0 focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 focus-visible:after:outline-ring"
                   >
                     <span class="sr-only">{{ station ? `Open ${stationLabel(station)}:` : 'Open record:' }}</span>
-                    {{ patient.name }}
+                    {{ formatPatientName(patient.name) }}
                   </NuxtLink>
                   <AllergyFlag :allergy="patient.drugAllergy" class="max-w-[50%] shrink-0" />
                 </p>

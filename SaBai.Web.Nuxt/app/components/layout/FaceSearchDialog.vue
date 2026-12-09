@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { formatPatientName } from '~/utils/patient'
 import { PhUserFocus } from '@phosphor-icons/vue'
 import type { PatientLinkTarget } from '~/utils/paths'
 
@@ -65,7 +66,7 @@ async function open(patientId: string | number, target: PatientLinkTarget | unde
                 :title="`Open ${match.name}'s record`"
                 @click="emit('close')"
               >
-                {{ match.name }}
+                {{ formatPatientName(match.name) }}
               </NuxtLink>
               <p class="text-xs text-muted-foreground touch:text-sm">
                 {{ match.displayId }}

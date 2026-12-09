@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { formatPatientName } from '~/utils/patient'
 import { PhUserFocus, PhUserPlus } from '@phosphor-icons/vue'
 import { Button } from '@/components/ui/button'
 
@@ -57,7 +58,7 @@ const matches = computed(() => search.data.value ?? [])
               class="block truncate text-sm font-semibold hover:text-primary hover:underline"
               :title="`Open ${match.name}'s record`"
             >
-              {{ match.name }}
+              {{ formatPatientName(match.name) }}
             </NuxtLink>
             <p class="text-xs text-muted-foreground touch:text-sm">
               {{ match.displayId }}<template v-if="match.villageCode">

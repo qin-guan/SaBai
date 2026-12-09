@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { formatPatientName } from '~/utils/patient'
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet'
 import { Button } from '@/components/ui/button'
 
@@ -104,7 +105,7 @@ const expiry = computed(() => batchExpiryFlag(props.stock))
                 <NuxtLink
                   :to="paths.patientDetail(event.dispensing.patientId)"
                   class="font-semibold text-primary underline-offset-2 hover:underline"
-                >{{ event.dispensing.patientName }}</NuxtLink>
+                >{{ formatPatientName(event.dispensing.patientName) }}</NuxtLink>
                 <span class="ml-1.5 font-mono text-xs text-muted-foreground tabular-nums touch:text-xs">{{ event.dispensing.patientDisplayId }}</span>
               </template>
               <span v-else class="font-semibold text-muted-foreground">Patient not recorded</span>
@@ -139,7 +140,7 @@ const expiry = computed(() => batchExpiryFlag(props.stock))
                 <NuxtLink
                   :to="paths.patientDetail(event.dispensing.patientId)"
                   class="text-primary underline-offset-2 hover:underline"
-                >{{ event.dispensing.patientName }}</NuxtLink>
+                >{{ formatPatientName(event.dispensing.patientName) }}</NuxtLink>
                 <span class="ml-1 font-mono text-xs font-normal text-muted-foreground tabular-nums">{{ event.dispensing.patientDisplayId }}</span>
               </template>
             </p>

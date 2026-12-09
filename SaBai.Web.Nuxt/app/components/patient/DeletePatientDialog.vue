@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { formatPatientName } from '~/utils/patient'
 import { PhTrash } from '@phosphor-icons/vue'
 import { toast } from 'vue-sonner'
 import { Button } from '@/components/ui/button'
@@ -16,7 +17,7 @@ async function confirm() {
   serverError.value = null
   try {
     await deletePatient.mutateAsync(props.patientId)
-    toast.success(`${props.name} deleted.`, { description: 'An admin can restore them from Settings → Deleted patients.' })
+    toast.success(`${formatPatientName(props.name)} deleted.`, { description: 'An admin can restore them from Settings → Deleted patients.' })
     emit('deleted')
   }
   catch (error) {
@@ -28,7 +29,7 @@ async function confirm() {
 <template>
   <AppDialog title="Delete this patient?" size="sm" @close="emit('close')">
     <p>
-      <span class="font-semibold">{{ props.name }}</span> and all their visits will be hidden from every list and search.
+      <span class="font-semibold">{{ formatPatientName(props.name) }}</span> and all their visits will be hidden from every list and search.
     </p>
     <p class="mt-2 text-xs text-muted-foreground touch:text-sm">
       Nothing is erased. Their records, photo and face are kept, and an admin can restore them from Settings → Deleted patients.

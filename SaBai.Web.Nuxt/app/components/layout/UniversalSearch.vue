@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { formatPatientName } from '~/utils/patient'
 import type { Component } from 'vue'
 import { PhClockCounterClockwise, PhKeyboard, PhMagnifyingGlass, PhSignOut, PhX } from '@phosphor-icons/vue'
 import { DialogContent, DialogDescription, DialogOverlay, DialogPortal, DialogRoot, DialogTitle } from 'reka-ui'
@@ -243,7 +244,7 @@ const resultSummary = computed(() => {
                   <PatientPhoto :patient-id="item.patient.id" :has-photo="item.patient.hasPhoto" :size="32" alt="" />
                   <div class="min-w-0 flex-1">
                     <p class="truncate text-sm font-semibold touch:text-base">
-                      {{ item.patient.name }}
+                      {{ formatPatientName(item.patient.name) }}
                     </p>
                     <p class="truncate text-xs text-muted-foreground touch:text-sm">
                       <span class="font-mono">{{ item.patient.displayId }}</span>

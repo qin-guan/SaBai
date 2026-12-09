@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { formatPatientName } from '~/utils/patient'
 import { PhArrowsLeftRight, PhCheck, PhPencilSimple, PhTrash, PhX } from '@phosphor-icons/vue'
 import { Button } from '@/components/ui/button'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
@@ -58,7 +59,7 @@ const hasActions = computed(() => props.hasActions ?? props.orders.some(o => o.s
         <TableCell data-stack="title" class="font-semibold whitespace-normal">
           {{ order.activeIngredientName }}
           <p v-if="props.patientNames?.get(order.id)" class="text-xs font-normal text-muted-foreground touch:text-xs">
-            for {{ props.patientNames.get(order.id) }}
+            for {{ formatPatientName(props.patientNames.get(order.id) ?? '') }}
           </p>
         </TableCell>
         <TableCell data-label="Quantity" class="text-right font-semibold whitespace-nowrap tabular-nums">

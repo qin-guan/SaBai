@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { formatPatientName } from '~/utils/patient'
 import { PhCaretDown } from '@phosphor-icons/vue'
 import type { PatientDetail } from '~/composables/usePatientData'
 import { Badge } from '@/components/ui/badge'
@@ -34,11 +35,11 @@ const { open: showDetails, toggle: toggleDetails } = usePersistedToggle('patient
         <div class="min-w-0 flex-1">
           <div class="flex flex-wrap items-center gap-2">
             <p class="text-xl font-bold leading-snug break-words sm:text-2xl">
-              <NuxtLink v-if="props.to" :to="props.to" class="hover:text-primary hover:underline" :title="`Open ${props.patient.name}'s record`">
-                {{ props.patient.name }}
+              <NuxtLink v-if="props.to" :to="props.to" class="hover:text-primary hover:underline" :title="`Open ${formatPatientName(props.patient.name)}'s record`">
+                {{ formatPatientName(props.patient.name) }}
               </NuxtLink>
               <template v-else>
-                {{ props.patient.name }}
+                {{ formatPatientName(props.patient.name) }}
               </template>
             </p>
             <Badge v-for="tag in props.patient.tags ?? []" :key="tag" variant="secondary">

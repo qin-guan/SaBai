@@ -1,5 +1,14 @@
 import { cleanKhmerText, matchesSearchText, normalizeForSearch } from "./khmer";
 
+/** Display-only casing: preserve mixed case, spacing, and scripts without case. */
+export function formatPatientName(name: string): string {
+  if (name !== name.toUpperCase() && name !== name.toLowerCase()) return name;
+  return name.toLowerCase().replace(/\p{L}[\p{L}\p{M}]*/gu, word =>
+    word.charAt(0).toUpperCase() + word.slice(1),
+  );
+}
+
+
 /** Formats a patient id/number as a zero-padded, 4-digit string, e.g. 12 → "0012". */
 export function formatPatientId(id: string | number) {
   if (typeof id === "number") return id.toString().padStart(4, "0");
@@ -21,7 +30,8 @@ export function formatPatientCode(villageCode: string | null | undefined, id: st
  */
 export function formatPatientNameWithId(name: string, displayId?: string | null) {
   const code = displayId?.trim();
-  return code ? `${name} (${code})` : name;
+  const displayName = formatPatientName(name);
+  return code ? `${displayName} (${code})` : displayName;
 }
 
 /**

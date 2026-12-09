@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { formatPatientName } from '~/utils/patient'
 import { PhArrowCounterClockwise, PhCheck, PhFloppyDisk, PhReceipt, PhStethoscope } from '@phosphor-icons/vue'
 import { usePreferredReducedMotion } from '@vueuse/core'
 import { toast } from 'vue-sonner'
@@ -91,7 +92,7 @@ const unsavedLabel = computed(() => changedSteps.value.map(s => REFERRAL_PART_LA
         <PatientPhoto :patient-id="referral.patientId" :has-photo="referral.hasPhoto" :size="48" alt="" :name="referral.patientName" />
         <div class="min-w-0">
           <p class="text-base font-bold sm:text-lg">
-            {{ referral.patientName }}
+            {{ formatPatientName(referral.patientName) }}
           </p>
           <p class="text-xs touch:text-sm">
             <PatientCode :village-code="referral.villageCode" :village-color-hex="referral.villageColorHex" :id="referral.patientId" :display-id="referral.villageCode" />

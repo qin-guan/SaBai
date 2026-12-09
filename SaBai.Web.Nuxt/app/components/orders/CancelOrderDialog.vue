@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { formatPatientName } from '~/utils/patient'
 import { PhX } from '@phosphor-icons/vue'
 import { Button } from '@/components/ui/button'
 import type { MedicationOrder } from '~/offline/mutations/medication'
@@ -60,7 +61,7 @@ async function confirm() {
         <dt class="text-muted-foreground">
           Patient
         </dt>
-        <dd>{{ patientName }}</dd>
+        <dd>{{ formatPatientName(patientName) }}</dd>
       </template>
     </dl>
     <p class="mt-2 text-xs text-muted-foreground touch:text-sm">

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { formatPatientName } from '~/utils/patient'
 import { PhPlus } from '@phosphor-icons/vue'
 import { Button } from '@/components/ui/button'
 import { normalizeRegistrationRemarks } from '~/utils/registrationRemarks'
@@ -47,7 +48,7 @@ async function startWithRemarks() {
     :variant="props.variant"
     :size="props.size"
     :disabled="busy || villageLoading"
-    :aria-label="`Start a new visit for ${name}`"
+    :aria-label="`Start a new visit for ${formatPatientName(name)}`"
     @click.stop.prevent="onClick"
   >
     <PhPlus aria-hidden="true" /> {{ busy ? 'Starting…' : 'New visit' }}
@@ -55,7 +56,7 @@ async function startWithRemarks() {
 
   <AppDialog v-if="asking" title="New visit" size="sm" @close="asking = false">
     <p class="mb-3">
-      Start a visit for {{ name }}.
+      Start a visit for {{ formatPatientName(name) }}.
     </p>
     <RegistrationRemarksField v-model="draftRemarks" />
     <template #footer>
@@ -70,7 +71,7 @@ async function startWithRemarks() {
 
   <AppDialog v-if="duplicate" title="Start another visit?" size="sm" @close="cancel">
     <p>
-      A visit was just opened for {{ name }}<template v-if="duplicate.existingVisitDate">
+      A visit was just opened for {{ formatPatientName(name) }}<template v-if="duplicate.existingVisitDate">
         at {{ duplicate.existingVisitDate.toLocaleTimeString() }}
       </template>. Start another one anyway?
     </p>

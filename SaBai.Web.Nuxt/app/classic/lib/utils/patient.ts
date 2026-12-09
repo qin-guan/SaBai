@@ -1,3 +1,5 @@
+import { formatPatientName } from "~/utils/patient";
+
 /**
  * Formats a patient id as a zero-padded, 4-digit string, e.g. 12 → "0012".
  */
@@ -23,7 +25,8 @@ export function formatPatientNameWithId(
   displayId: string | null | undefined,
   name: string,
 ) {
-  return displayId ? `${name} (${displayId})` : name;
+  const displayName = formatPatientName(name);
+  return displayId ? `${displayName} (${displayId})` : displayName;
 }
 
 /**

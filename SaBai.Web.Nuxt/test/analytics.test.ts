@@ -7,6 +7,15 @@ import {
   lastDays,
   rangeError,
   toIsoDate,
+  axisDayLabel,
+  changeFrom,
+  changeLabel,
+  comparisonRange,
+  previousPeriodLabel,
+  rangeLabel,
+  shiftIsoDate,
+  signedDiff,
+  yearBefore,
   type DayStats,
 } from "~/utils/analytics";
 
@@ -96,5 +105,76 @@ describe("dailyStatsCsv", () => {
     expect(lines[0]).toBe(["Date", ...METRICS.map((m) => m.label)].join(","));
     expect(lines[1].startsWith("2026-12-06,1,1")).toBe(true);
     expect(lines[3].startsWith("Total,3,3")).toBe(true);
+  });
+});
+
+describe("comparisonRange", () => {
+  const week = { from: "2026-12-03", to: "2026-12-09" };
+
+  it("takes the same number of days just before", () => {
+    expect(comparisonRange(week, "previous")).toEqual({ from: "2026-11-26", to: "2026-12-02" });
+    expect(comparisonRange({ from: "2026-12-09", to: "2026-12-09" }, "previous")).toEqual({
+      from: "2026-12-08",
+      to: "2026-12-08",
+    });
+  });
+
+  it("takes the same dates a year earlier, keeping the length", () => {
+    expect(comparisonRange(week, "year")).toEqual({ from: "2025-12-03", to: "2025-12-09" });
+    // 2024 is a leap year: the compared run still has as many days as the selected one.
+    expect(comparisonRange({ from: "2025-02-25", to: "2025-03-02" }, "year")).toEqual({
+      from: "2024-02-25",
+      to: "2024-03-01",
+    });
+    expect(yearBefore("2024-02-29")).toBe("2023-02-28");
+  });
+
+  it("starts an earlier clinic on the chosen date", () => {
+    expect(comparisonRange(week, "custom", "2026-06-10")).toEqual({ from: "2026-06-10", to: "2026-06-16" });
+  });
+
+  it("is null when off, unfinished or the range is not valid", () => {
+    expect(comparisonRange(week, "none")).toBeNull();
+    expect(comparisonRange(week, "custom", "")).toBeNull();
+    expect(comparisonRange({ from: "2026-12-09", to: "2026-12-01" }, "previous")).toBeNull();
+  });
+});
+
+describe("shiftIsoDate", () => {
+  it("crosses month and year boundaries", () => {
+    expect(shiftIsoDate("2026-01-01", -1)).toBe("2025-12-31");
+    expect(shiftIsoDate("2026-02-27", 2)).toBe("2026-03-01");
+  });
+});
+
+describe("changeFrom and changeLabel", () => {
+  it("gives the difference and the percentage", () => {
+    expect(changeLabel(changeFrom(52, 40))).toBe("+12 (+30%)");
+    expect(changeLabel(changeFrom(36, 40))).toBe("−4 (−10%)");
+  });
+
+  it("leaves the percentage out when there was nothing before", () => {
+    expect(changeFrom(9, 0).percent).toBeNull();
+    expect(changeLabel(changeFrom(9, 0))).toBe("+9");
+  });
+
+  it("says when nothing changed", () => {
+    expect(changeLabel(changeFrom(5, 5))).toBe("No change");
+    expect(signedDiff(0)).toBe("");
+    expect(signedDiff(-3)).toBe("−3");
+  });
+});
+
+describe("labels", () => {
+  it("names a single day and a run of days", () => {
+    expect(rangeLabel({ from: "2026-12-08", to: "2026-12-08" })).toBe("Tue, 8 Dec 2026");
+    expect(rangeLabel({ from: "2025-11-30", to: "2025-12-09" })).toBe("30 Nov – 9 Dec 2025");
+    expect(rangeLabel({ from: "2025-12-28", to: "2026-01-03" })).toBe("28 Dec 2025 – 3 Jan 2026");
+  });
+
+  it("splits the axis label into weekday and day", () => {
+    expect(axisDayLabel("2026-12-09")).toEqual(["W", "9"]);
+    expect(previousPeriodLabel(1)).toBe("Day before");
+    expect(previousPeriodLabel(7)).toBe("7 days before");
   });
 });

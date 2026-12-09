@@ -14,7 +14,17 @@ const props = defineProps<{
   /** First and last day shown, as `YYYY-MM-DD` (for the CSV's file name). */
   from: string
   to: string
+  /** The compared days' figures, when a comparison is on and loaded. */
+  compared?: readonly IngredientUsage[] | null
 }>()
+
+const before = computed(() => new Map((props.compared ?? []).map(i => [i.ingredientId, i])))
+/** "was 30 tablets" for the compared days, or null with no comparison. */
+function unitsBefore(item: IngredientUsage) {
+  if (!props.compared)
+    return null
+  return `was ${formatQuantity(before.value.get(item.ingredientId)?.unitsDispensed ?? 0, item.unitOfMeasurement)}`
+}
 
 const rankBy = ref<UsageRankKey>('unitsDispensed')
 const showUnused = ref(false)
@@ -152,8 +162,11 @@ function downloadCsv() {
               <div class="h-2.5 bg-chrome" :style="{ width: `${barPercent(item[rankBy], max)}%` }" />
             </div>
           </TableCell>
-          <TableCell data-label="Units dispensed" class="text-right whitespace-nowrap tabular-nums" :class="rankBy === 'unitsDispensed' && 'font-bold'">
-            {{ formatQuantity(item.unitsDispensed, item.unitOfMeasurement) }}
+          <TableCell data-label="Units dispensed" class="text-right tabular-nums md:whitespace-normal">
+            <div>
+              <span class="whitespace-nowrap" :class="rankBy === 'unitsDispensed' && 'font-bold'">{{ formatQuantity(item.unitsDispensed, item.unitOfMeasurement) }}</span>
+              <span v-if="unitsBefore(item)" class="block text-xs whitespace-nowrap text-muted-foreground" data-units-before>{{ unitsBefore(item) }}</span>
+            </div>
           </TableCell>
           <TableCell data-label="Orders" class="text-right tabular-nums md:whitespace-normal">
             <div>

@@ -73,11 +73,11 @@ export const SUMMARY_KEYS: readonly MetricKey[] = [
   "ordersDispensed",
 ];
 
+/** The clinic runs for about ten days at a time, so the quick ranges are a day, a week and the whole event. */
 export const RANGE_PRESETS = [
-  { days: 7, label: "7 days" },
-  { days: 14, label: "14 days" },
-  { days: 30, label: "30 days" },
-  { days: 90, label: "90 days" },
+  { days: 1, label: "Today" },
+  { days: 7, label: "Last 7 days" },
+  { days: 10, label: "Last 10 days" },
 ] as const;
 
 /** Longest range the API accepts. */
@@ -175,4 +175,93 @@ export function dailyStatsCsv(
 /** A CSV cell, quoted when it holds a comma, quote or line break. */
 export function csvCell(value: string): string {
   return /[",\r\n]/.test(value) ? `"${value.replaceAll('"', '""')}"` : value;
+}
+
+/** What the selected days are set against. */
+export type CompareMode = "none" | "previous" | "year" | "custom";
+
+/** A `YYYY-MM-DD` date moved by whole days. */
+export function shiftIsoDate(date: string, days: number): string {
+  const moved = new Date(Date.parse(`${date}T00:00:00Z`) + days * 86_400_000);
+  return moved.toISOString().slice(0, 10);
+}
+
+/** The same day a year earlier; 29 February becomes 28 February. */
+export function yearBefore(date: string): string {
+  const [year, month, day] = date.split("-").map(Number) as [number, number, number];
+  const lastOfMonth = new Date(Date.UTC(year - 1, month, 0)).getUTCDate();
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return `${year - 1}-${pad(month)}-${pad(Math.min(day, lastOfMonth))}`;
+}
+
+/**
+ * The days to compare a range with, always as many days as the range itself:
+ * the days just before it, the same dates a year earlier, or a run starting on
+ * `customFrom` (for an earlier clinic that fell on other dates). Null when
+ * nothing is compared or the choice is incomplete.
+ */
+export function comparisonRange(range: DateRange, mode: CompareMode, customFrom = ""): DateRange | null {
+  if (mode === "none" || rangeError(range.from, range.to) !== null) return null;
+  const days = daysInRange(range.from, range.to);
+  let from: string;
+  if (mode === "previous") from = shiftIsoDate(range.from, -days);
+  else if (mode === "year") from = yearBefore(range.from);
+  else if (/^\d{4}-\d{2}-\d{2}$/.test(customFrom) && !Number.isNaN(Date.parse(customFrom))) from = customFrom;
+  else return null;
+  return { from, to: shiftIsoDate(from, days - 1) };
+}
+
+/** "the day before" / "the 7 days before": what the previous-period choice means for this range. */
+export function previousPeriodLabel(days: number): string {
+  return days === 1 ? "Day before" : `${days} days before`;
+}
+
+/** A range in words, e.g. "Tue, 8 Dec 2026" or "2 Dec – 8 Dec 2026". */
+export function rangeLabel(range: DateRange): string {
+  if (range.from === range.to) return longDayLabel(range.from);
+  const short = (date: string, withYear: boolean) =>
+    new Date(`${date}T00:00:00Z`).toLocaleDateString("en-GB", {
+      day: "numeric",
+      month: "short",
+      year: withYear ? "numeric" : undefined,
+      timeZone: "UTC",
+    });
+  const sameYear = range.from.slice(0, 4) === range.to.slice(0, 4);
+  return `${short(range.from, !sameYear)} – ${short(range.to, true)}`;
+}
+
+export interface Change {
+  diff: number;
+  /** Null when there was nothing before, where a percentage means nothing. */
+  percent: number | null;
+  direction: "up" | "down" | "same";
+}
+
+export function changeFrom(current: number, previous: number): Change {
+  const diff = current - previous;
+  return {
+    diff,
+    percent: previous > 0 ? Math.round((diff / previous) * 100) : null,
+    direction: diff > 0 ? "up" : diff < 0 ? "down" : "same",
+  };
+}
+
+/** "+12 (+30%)", "−4 (−10%)", "No change"; the percentage is left out when there was nothing before. */
+export function changeLabel(change: Change): string {
+  if (change.direction === "same") return "No change";
+  const sign = change.diff > 0 ? "+" : "−";
+  const amount = `${sign}${Math.abs(change.diff).toLocaleString("en-GB")}`;
+  return change.percent === null ? amount : `${amount} (${sign}${Math.abs(change.percent)}%)`;
+}
+
+/** "+3" / "−2" / "" for the small day-to-day figures in the table. */
+export function signedDiff(diff: number): string {
+  if (diff === 0) return "";
+  return `${diff > 0 ? "+" : "−"}${Math.abs(diff).toLocaleString("en-GB")}`;
+}
+
+/** Two-line axis label parts, e.g. ["W", "9"], so ten days fit across a phone. */
+export function axisDayLabel(date: string): [string, string] {
+  const d = new Date(`${date}T00:00:00Z`);
+  return [d.toLocaleDateString("en-GB", { weekday: "narrow", timeZone: "UTC" }), String(d.getUTCDate())];
 }

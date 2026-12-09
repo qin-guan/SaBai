@@ -79,7 +79,8 @@ function toggle() {
     >
       <!-- Two-tier layout: used when twoTier prop is true or #headerActions slot is provided -->
       <div v-if="props.twoTier || $slots.headerActions" class="flex flex-col gap-1">
-        <div class="flex items-center justify-between gap-3">
+        <!-- A long title and its buttons share a row when they fit, and wrap on a narrow phone rather than push the page sideways. -->
+        <div class="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5">
           <h2
             v-if="props.title || $slots.title"
             :id="headingId"

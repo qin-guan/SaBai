@@ -1,15 +1,15 @@
 <script setup lang="ts">
-import { PhFile, PhUploadSimple } from '@phosphor-icons/vue'
+import { PhCamera, PhFile, PhUploadSimple, PhX } from '@phosphor-icons/vue'
 import { toast } from 'vue-sonner'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { fileContentUrl } from '@/composables/useDentalAttachments'
-import { formatFileSize, UPLOAD_ACCEPT, UPLOAD_TYPES_HINT, uploadFileError } from '@/utils/attachments'
+import { formatFileSize, photoFileName, UPLOAD_ACCEPT, UPLOAD_TYPES_HINT, uploadFileError } from '@/utils/attachments'
 
 /**
- * The files uploaded for this patient, each opening in a new tab, and a picker
- * to upload more (PDF, JPEG, PNG or DOCX). Uploading needs a connection; the
- * list is served from the cache offline.
+ * The files uploaded for this patient, each opening in a new tab, with a picker
+ * to upload more (PDF, JPEG, PNG or DOCX) and a camera to photograph a paper
+ * document. Uploading needs a connection; the list is served from the cache offline.
  */
 const props = defineProps<{ patientId: string }>()
 
@@ -61,6 +61,46 @@ async function onPick(event: Event) {
   }
 }
 
+const showCamera = ref(false)
+/** The photo just taken, shown for a check before it is uploaded. */
+const photo = ref<string | null>(null)
+
+function openCamera() {
+  if (blockedReason.value) {
+    toast.warning(blockedReason.value)
+    return
+  }
+  showCamera.value = true
+}
+
+function closeCamera() {
+  showCamera.value = false
+  photo.value = null
+}
+
+async function uploadPhoto() {
+  if (!photo.value || uploading.value)
+    return
+  if (blockedReason.value) {
+    toast.warning(blockedReason.value)
+    return
+  }
+  uploading.value = true
+  try {
+    const file = await dataUrlToFile(photo.value, photoFileName())
+    await upload.mutateAsync({ file, description: description.value })
+    description.value = ''
+    closeCamera()
+    toast.success('Photo uploaded.')
+  }
+  catch (err) {
+    toast.error(describeLoadError(err, "Couldn't upload the photo."))
+  }
+  finally {
+    uploading.value = false
+  }
+}
+
 const timeFormat = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' })
 </script>
 
@@ -82,7 +122,7 @@ const timeFormat = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', tim
           @keydown.enter.prevent.stop
         />
       </FormField>
-      <div>
+      <div class="flex flex-wrap gap-2">
         <input
           ref="fileInput"
           type="file"
@@ -96,6 +136,20 @@ const timeFormat = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', tim
         <Button variant="outline" :disabled="uploading || !!blockedReason" class="w-full sm:w-auto" @click="fileInput?.click()">
           <PhUploadSimple aria-hidden="true" /> {{ uploading ? 'Uploading…' : 'Upload files' }}
         </Button>
+        <Button v-if="!showCamera" variant="outline" :disabled="uploading || !!blockedReason" class="w-full sm:w-auto" @click="openCamera">
+          <PhCamera aria-hidden="true" /> Take photo
+        </Button>
+      </div>
+      <div v-if="showCamera" class="flex flex-col items-center gap-2 border border-border p-2">
+        <WebcamCapture v-model="photo" label="Photo of the document" :required="false" :head-guide="false" full-frame :size="480" />
+        <div class="flex flex-wrap justify-center gap-2">
+          <Button v-if="photo" variant="success" :disabled="uploading || !!blockedReason" @click="uploadPhoto">
+            <PhUploadSimple aria-hidden="true" /> {{ uploading ? 'Uploading…' : 'Upload photo' }}
+          </Button>
+          <Button variant="outline" :disabled="uploading" @click="closeCamera">
+            <PhX aria-hidden="true" /> Close camera
+          </Button>
+        </div>
       </div>
       <p v-if="blockedReason" class="text-xs text-muted-foreground touch:text-sm" role="status">
         {{ blockedReason }}

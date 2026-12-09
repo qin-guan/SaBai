@@ -144,6 +144,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
         </Button>
       </header>
       <PwaUpdateBanner />
+      <BetaDesignBanner />
       <main id="main" tabindex="-1" class="min-w-0 flex-1 px-3 py-3 outline-none sm:px-4">
         <slot />
       </main>

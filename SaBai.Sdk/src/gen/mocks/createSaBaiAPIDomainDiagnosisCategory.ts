@@ -7,5 +7,5 @@ import type { SaBaiAPIDomainDiagnosisCategoryKey } from '../types/SaBaiAPIDomain
 import { fakerEN as faker } from '@faker-js/faker'
 
 export function createSaBaiAPIDomainDiagnosisCategory(data?: SaBaiAPIDomainDiagnosisCategoryKey): SaBaiAPIDomainDiagnosisCategoryKey {
-  return data ?? faker.helpers.arrayElement<SaBaiAPIDomainDiagnosisCategoryKey>(['Cardiovascular', 'Dermatology', 'Ear Nose Throat', 'Endocrine', 'Eye', 'Gastrointestinal', 'Haematology', 'Infectious Diseases', 'Renal & Genitourinary', 'Respiratory', 'Musculoskeletal', 'Neurology', 'Obstetrics & Gynaecology', 'Oral Health', 'Others'])
+  return data ?? faker.helpers.arrayElement<SaBaiAPIDomainDiagnosisCategoryKey>(['Cardiovascular', 'Dermatology', 'Ear Nose Throat', 'Endocrine', 'Eye', 'Gastrointestinal', 'Haematology', 'Infectious Diseases', 'Renal & Genitourinary', 'Respiratory', 'Musculoskeletal', 'Rheumatology', 'Neurology', 'Obstetrics & Gynaecology', 'Oral Health', 'Others'])
 }

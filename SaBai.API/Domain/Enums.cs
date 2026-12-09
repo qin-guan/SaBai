@@ -114,6 +114,7 @@ public enum DiagnosisCategory
 
     Respiratory,
     Musculoskeletal,
+    Rheumatology,
     Neurology,
 
     [JsonStringEnumMemberName("Obstetrics & Gynaecology")]

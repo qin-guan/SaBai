@@ -5,4 +5,4 @@
 
 import * as z from 'zod'
 
-export const saBaiAPIDomainDiagnosisCategorySchema = z.enum(['Cardiovascular', 'Dermatology', 'Ear Nose Throat', 'Endocrine', 'Eye', 'Gastrointestinal', 'Haematology', 'Infectious Diseases', 'Renal & Genitourinary', 'Respiratory', 'Musculoskeletal', 'Neurology', 'Obstetrics & Gynaecology', 'Oral Health', 'Others'])
+export const saBaiAPIDomainDiagnosisCategorySchema = z.enum(['Cardiovascular', 'Dermatology', 'Ear Nose Throat', 'Endocrine', 'Eye', 'Gastrointestinal', 'Haematology', 'Infectious Diseases', 'Renal & Genitourinary', 'Respiratory', 'Musculoskeletal', 'Rheumatology', 'Neurology', 'Obstetrics & Gynaecology', 'Oral Health', 'Others'])

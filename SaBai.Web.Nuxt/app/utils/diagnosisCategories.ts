@@ -13,6 +13,7 @@ export const DIAGNOSIS_CATEGORIES = [
   "Renal & Genitourinary",
   "Respiratory",
   "Musculoskeletal",
+  "Rheumatology",
   "Neurology",
   "Obstetrics & Gynaecology",
   "Oral Health",

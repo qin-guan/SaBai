@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { formatFileSize, imageFileError, MAX_UPLOAD_BYTES, uploadFileError } from '~/utils/attachments'
+import { formatFileSize, imageFileError, MAX_UPLOAD_BYTES, readPickedFile, uploadFileError } from '~/utils/attachments'
 
 describe('uploadFileError', () => {
   it('accepts PDF, JPEG, PNG and DOCX up to 25 MB', () => {
@@ -46,5 +46,27 @@ describe('imageFileError', () => {
     expect(imageFileError({ name: 'empty.png', size: 0 })).toContain('empty')
     expect(imageFileError({ name: 'big.png', size: MAX_UPLOAD_BYTES + 1 })).toContain('too large')
     expect(imageFileError({ name: '  ', size: 10 })).toContain('no name')
+  })
+})
+
+describe('readPickedFile', () => {
+  it('returns an in-memory copy with the same name, type and bytes', async () => {
+    const picked = new File(['tooth'], 'tooth.png', { type: 'image/png', lastModified: 1234 })
+    const copy = await readPickedFile(picked)
+    expect(copy).not.toBe(picked)
+    expect(copy.name).toBe('tooth.png')
+    expect(copy.type).toBe('image/png')
+    expect(copy.lastModified).toBe(1234)
+    expect(await copy.text()).toBe('tooth')
+  })
+
+  it('does not load a file over the upload limit', async () => {
+    const big = { name: 'big.pdf', size: MAX_UPLOAD_BYTES + 1, arrayBuffer: () => Promise.reject(new Error('read')) } as unknown as File
+    expect(await readPickedFile(big)).toBe(big)
+  })
+
+  it('rejects when the file can no longer be read', async () => {
+    const gone = { name: 'gone.jpg', size: 10, arrayBuffer: () => Promise.reject(new Error('gone')) } as unknown as File
+    await expect(readPickedFile(gone)).rejects.toThrow('gone')
   })
 })

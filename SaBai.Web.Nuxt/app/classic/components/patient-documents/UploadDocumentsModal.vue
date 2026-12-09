@@ -34,8 +34,8 @@ const upload = useUploadPatientFiles(props.patientId, props.visitId)
 const isUploading = upload.isPending
 
 // Rejects invalid files before they are uploaded, and skips files already in the list.
-const addFiles = (files: FileList) => {
-  const valid = Array.from(files).filter((file) => {
+const addFiles = (files: File[]) => {
+  const valid = files.filter((file) => {
     const error = getFileError(file.size, file.type)
     if (error) toast.error(`${file.name} - ${error}`, { toasterId: 'modal' })
     return !error

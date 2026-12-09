@@ -3,7 +3,7 @@ import { PhCamera, PhUploadSimple } from '@phosphor-icons/vue'
 import { toast } from 'vue-sonner'
 import { Button } from '@/components/ui/button'
 import { fileContentUrl, useUploadPatientImage } from '@/composables/useDentalAttachments'
-import { IMAGE_ACCEPT, IMAGE_TYPES_HINT } from '@/utils/attachments'
+import { IMAGE_ACCEPT, IMAGE_TYPES_HINT, imageFileError, readPickedFile } from '@/utils/attachments'
 
 /**
  * The dental consultation's mouth photo: take one with the camera or upload a
@@ -61,17 +61,25 @@ async function send(file: File) {
 
 async function onPick(event: Event) {
   const input = event.target as HTMLInputElement
-  const file = input.files?.[0]
-  input.value = ''
-  if (!file || uploading.value)
+  const picked = input.files?.[0]
+  if (!picked || uploading.value) {
+    input.value = ''
     return
+  }
+  const problem = blockedReason.value ? null : imageFileError(picked)
+  // Safari may drop the picked file once the input is cleared, so copy it first.
+  const file = blockedReason.value || problem ? null : await readPickedFile(picked).catch(() => null)
+  input.value = ''
   if (blockedReason.value) {
     toast.warning(blockedReason.value)
     return
   }
-  const problem = imageFileError(file)
   if (problem) {
     toast.error(problem)
+    return
+  }
+  if (!file) {
+    toast.error(`${picked.name} - Couldn't read the file. Choose it again.`)
     return
   }
   if (await send(file))

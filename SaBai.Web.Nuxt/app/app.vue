@@ -5,6 +5,7 @@ import 'vue-sonner/style.css'
 
 <template>
   <NuxtRouteAnnouncer />
+  <QueryLoadingBar />
   <NuxtLayout>
     <NuxtPage />
   </NuxtLayout>

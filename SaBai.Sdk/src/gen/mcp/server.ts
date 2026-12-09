@@ -193,8 +193,8 @@ import { saBaiAPIEndpointsVitalsGetEndpointHandler } from './saBaiAPIEndpointsVi
 import { saBaiAPIEndpointsVitalsListByPatientGetEndpointHandler } from './saBaiAPIEndpointsVitalsListByPatientGetEndpoint'
 import { saBaiAPIEndpointsVitalsUpdateByVisitPatchEndpointHandler } from './saBaiAPIEndpointsVitalsUpdateByVisitPatchEndpoint'
 import { saBaiAPIEndpointsVitalsUpdatePatchEndpointHandler } from './saBaiAPIEndpointsVitalsUpdatePatchEndpoint'
-import { saBaiAPIEndpointsAnalyticsDailyGetEndpointQueryFromSchema, saBaiAPIEndpointsAnalyticsDailyGetEndpointQueryToSchema, saBaiAPIEndpointsAnalyticsDailyGetEndpointQueryUtcOffsetMinutesSchema, saBaiAPIEndpointsAnalyticsDailyGetEndpointStatus200Schema } from '../zod/saBaiAPIEndpointsAnalyticsDailyGetEndpointSchema'
-import { saBaiAPIEndpointsAnalyticsMedicationsGetEndpointQueryFromSchema, saBaiAPIEndpointsAnalyticsMedicationsGetEndpointQueryToSchema, saBaiAPIEndpointsAnalyticsMedicationsGetEndpointQueryUtcOffsetMinutesSchema, saBaiAPIEndpointsAnalyticsMedicationsGetEndpointStatus200Schema } from '../zod/saBaiAPIEndpointsAnalyticsMedicationsGetEndpointSchema'
+import { saBaiAPIEndpointsAnalyticsDailyGetEndpointQueryAgeSchema, saBaiAPIEndpointsAnalyticsDailyGetEndpointQueryFromSchema, saBaiAPIEndpointsAnalyticsDailyGetEndpointQueryToSchema, saBaiAPIEndpointsAnalyticsDailyGetEndpointQueryUtcOffsetMinutesSchema, saBaiAPIEndpointsAnalyticsDailyGetEndpointStatus200Schema } from '../zod/saBaiAPIEndpointsAnalyticsDailyGetEndpointSchema'
+import { saBaiAPIEndpointsAnalyticsMedicationsGetEndpointQueryAgeSchema, saBaiAPIEndpointsAnalyticsMedicationsGetEndpointQueryFromSchema, saBaiAPIEndpointsAnalyticsMedicationsGetEndpointQueryToSchema, saBaiAPIEndpointsAnalyticsMedicationsGetEndpointQueryUtcOffsetMinutesSchema, saBaiAPIEndpointsAnalyticsMedicationsGetEndpointStatus200Schema } from '../zod/saBaiAPIEndpointsAnalyticsMedicationsGetEndpointSchema'
 import { saBaiAPIEndpointsAuditLogsListGetEndpointQueryActionSchema, saBaiAPIEndpointsAuditLogsListGetEndpointQueryBeforeSchema, saBaiAPIEndpointsAuditLogsListGetEndpointQueryEntityIdSchema, saBaiAPIEndpointsAuditLogsListGetEndpointQueryEntityTypeSchema, saBaiAPIEndpointsAuditLogsListGetEndpointQueryFromSchema, saBaiAPIEndpointsAuditLogsListGetEndpointQueryTakeSchema, saBaiAPIEndpointsAuditLogsListGetEndpointQueryToSchema, saBaiAPIEndpointsAuditLogsListGetEndpointQueryUserIdSchema, saBaiAPIEndpointsAuditLogsListGetEndpointStatus200Schema } from '../zod/saBaiAPIEndpointsAuditLogsListGetEndpointSchema'
 import { saBaiAPIEndpointsAuthAccountAuthenticatorPostEndpointStatus200Schema } from '../zod/saBaiAPIEndpointsAuthAccountAuthenticatorPostEndpointSchema'
 import { saBaiAPIEndpointsAuthAccountPasswordPostEndpointBodySchema, saBaiAPIEndpointsAuthAccountPasswordPostEndpointStatus204Schema } from '../zod/saBaiAPIEndpointsAuthAccountPasswordPostEndpointSchema'
@@ -395,9 +395,9 @@ export function getServer() {
 
   server.registerTool("SaBaiAPIEndpointsAnalyticsDailyGetEndpoint", {
     title: "Per-day clinic activity",
-    description: "How many patients were registered, checked in, and handled at each station (vitals, vision, dental, consult, pharmacy, referrals) on each day, plus diagnoses by category. Counts only, no patient data. Days start and end at `utcOffsetMinutes` east of UTC.",
+    description: "How many patients were registered, checked in, and handled at each station (vitals, vision, dental, consult, pharmacy, referrals) on each day, plus diagnoses by category. Counts only, no patient data. Days start and end at `utcOffsetMinutes` east of UTC. `age` narrows every count to patients under 18 or aged 18 and over on the day of the record.",
     outputSchema: z.object({ data: saBaiAPIEndpointsAnalyticsDailyGetEndpointStatus200Schema }),
-    inputSchema: z.object({ query: z.object({ "from": saBaiAPIEndpointsAnalyticsDailyGetEndpointQueryFromSchema, "to": saBaiAPIEndpointsAnalyticsDailyGetEndpointQueryToSchema, "utcOffsetMinutes": saBaiAPIEndpointsAnalyticsDailyGetEndpointQueryUtcOffsetMinutesSchema }) }),
+    inputSchema: z.object({ query: z.object({ "from": saBaiAPIEndpointsAnalyticsDailyGetEndpointQueryFromSchema, "to": saBaiAPIEndpointsAnalyticsDailyGetEndpointQueryToSchema, "utcOffsetMinutes": saBaiAPIEndpointsAnalyticsDailyGetEndpointQueryUtcOffsetMinutesSchema, "age": saBaiAPIEndpointsAnalyticsDailyGetEndpointQueryAgeSchema }) }),
   }, async ({ query }, ctx) => {
     return saBaiAPIEndpointsAnalyticsDailyGetEndpointHandler({ query }, ctx)
   })
@@ -405,9 +405,9 @@ export function getServer() {
 
   server.registerTool("SaBaiAPIEndpointsAnalyticsMedicationsGetEndpoint", {
     title: "Orders and units dispensed per active ingredient",
-    description: "For every active ingredient: orders placed, cancelled and dispensed in the range, units handed out (in total, per day and per brand), how many patients received it, and what can be ordered now against its low-stock level. Counts only, no patient data. Days start and end at `utcOffsetMinutes` east of UTC.",
+    description: "For every active ingredient: orders placed, cancelled and dispensed in the range, units handed out (in total, per day and per brand), how many patients received it, and what can be ordered now against its low-stock level. Counts only, no patient data. Days start and end at `utcOffsetMinutes` east of UTC. `age` narrows the orders to patients under 18 or aged 18 and over when the order was placed.",
     outputSchema: z.object({ data: saBaiAPIEndpointsAnalyticsMedicationsGetEndpointStatus200Schema }),
-    inputSchema: z.object({ query: z.object({ "from": saBaiAPIEndpointsAnalyticsMedicationsGetEndpointQueryFromSchema, "to": saBaiAPIEndpointsAnalyticsMedicationsGetEndpointQueryToSchema, "utcOffsetMinutes": saBaiAPIEndpointsAnalyticsMedicationsGetEndpointQueryUtcOffsetMinutesSchema }) }),
+    inputSchema: z.object({ query: z.object({ "from": saBaiAPIEndpointsAnalyticsMedicationsGetEndpointQueryFromSchema, "to": saBaiAPIEndpointsAnalyticsMedicationsGetEndpointQueryToSchema, "utcOffsetMinutes": saBaiAPIEndpointsAnalyticsMedicationsGetEndpointQueryUtcOffsetMinutesSchema, "age": saBaiAPIEndpointsAnalyticsMedicationsGetEndpointQueryAgeSchema }) }),
   }, async ({ query }, ctx) => {
     return saBaiAPIEndpointsAnalyticsMedicationsGetEndpointHandler({ query }, ctx)
   })

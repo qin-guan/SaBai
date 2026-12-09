@@ -43,5 +43,6 @@ public sealed record Response(
     DateOnly From,
     DateOnly To,
     int UtcOffsetMinutes,
+    AgeGroup Age,
     List<IngredientUsage> Ingredients
 );

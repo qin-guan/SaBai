@@ -32,9 +32,9 @@ const max = computed(() => Math.max(0, ...rows.value.flatMap(r => [r.total, r.wa
             <div class="h-1.5 bg-chrome/30" :style="{ width: `${barPercent(r.was, max)}%` }" />
           </div>
         </div>
-        <span class="text-right text-xs tabular-nums touch:text-sm">
-          <span class="font-bold">{{ r.total }}</span>
-          <span v-if="props.compared" class="text-muted-foreground"> · was {{ r.was }}</span>
+        <span class="text-right text-xs whitespace-nowrap tabular-nums touch:text-sm">
+          <span class="font-bold">{{ r.total.toLocaleString('en-GB') }}</span>
+          <span v-if="props.compared" class="text-muted-foreground"> · was {{ r.was.toLocaleString('en-GB') }}</span>
         </span>
       </li>
     </ul>

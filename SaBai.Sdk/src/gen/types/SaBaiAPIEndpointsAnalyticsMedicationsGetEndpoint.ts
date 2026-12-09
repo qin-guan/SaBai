@@ -4,6 +4,7 @@
 */
 
 import type { FastEndpointsProblemDetails } from './FastEndpointsProblemDetails'
+import type { SaBaiAPIEndpointsAnalyticsAgeGroupKey } from './SaBaiAPIEndpointsAnalyticsAgeGroup'
 import type { SaBaiAPIEndpointsAnalyticsMedicationsGetResponse } from './SaBaiAPIEndpointsAnalyticsMedicationsGetResponse'
 
 export type SaBaiAPIEndpointsAnalyticsMedicationsGetEndpointQuery = {
@@ -25,6 +26,7 @@ export type SaBaiAPIEndpointsAnalyticsMedicationsGetEndpointQuery = {
    * @type integer | undefined
    */
   utcOffsetMinutes?: number | null;
+  age?: SaBaiAPIEndpointsAnalyticsAgeGroupKey;
 };
 
 export type SaBaiAPIEndpointsAnalyticsMedicationsGetEndpointStatus200 = SaBaiAPIEndpointsAnalyticsMedicationsGetResponse;

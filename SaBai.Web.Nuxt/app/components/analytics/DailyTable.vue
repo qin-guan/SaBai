@@ -59,7 +59,7 @@ function downloadCsv() {
             class="text-right tabular-nums"
             :class="day[m.key] === 0 && 'text-muted-foreground/50'"
           >
-            {{ day[m.key] }}
+            {{ day[m.key].toLocaleString('en-GB') }}
             <span v-if="before" class="block h-4 text-xs font-normal text-muted-foreground" data-day-change>
               {{ signedDiff(day[m.key] - before[m.key]) }}
             </span>
@@ -72,7 +72,7 @@ function downloadCsv() {
             Total
           </TableCell>
           <TableCell v-for="m in METRICS" :key="m.key" class="text-right font-bold tabular-nums">
-            {{ props.totals[m.key] }}
+            {{ props.totals[m.key].toLocaleString('en-GB') }}
           </TableCell>
         </TableRow>
         <template v-if="props.comparedTotals">
@@ -82,7 +82,7 @@ function downloadCsv() {
               <span class="max-sm:hidden">{{ props.comparedLabel ?? 'Compared days' }}</span>
             </TableCell>
             <TableCell v-for="m in METRICS" :key="m.key" class="text-right tabular-nums">
-              {{ props.comparedTotals[m.key] }}
+              {{ props.comparedTotals[m.key].toLocaleString('en-GB') }}
             </TableCell>
           </TableRow>
           <TableRow>

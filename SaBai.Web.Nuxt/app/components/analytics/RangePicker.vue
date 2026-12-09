@@ -9,6 +9,7 @@ import { Input } from '@/components/ui/input'
 const range = defineModel<DateRange>({ required: true })
 const compareMode = defineModel<CompareMode>('compareMode', { required: true })
 const compareFrom = defineModel<string>('compareFrom', { required: true })
+const age = defineModel<AgeGroup>('age', { required: true })
 
 const error = computed(() => rangeError(range.value.from, range.value.to))
 const today = lastDays(1).to
@@ -68,6 +69,25 @@ const segmentState = (on: boolean) => (on ? 'bg-chrome text-white' : 'text-chrom
       <p v-else role="alert" class="w-full text-xs text-destructive touch:text-sm">
         {{ error }}
       </p>
+    </div>
+
+    <div class="border-t border-border pt-3">
+      <p id="analytics-age-label" class="mb-1 text-xs font-semibold touch:text-sm">
+        Patients
+      </p>
+      <div role="group" aria-labelledby="analytics-age-label" class="flex w-full border border-band-border bg-card sm:w-fit" data-age-groups>
+        <button
+          v-for="group in AGE_GROUPS"
+          :key="group.value"
+          type="button"
+          :class="[SEGMENT, segmentState(age === group.value), 'max-[339px]:px-1']"
+          :aria-pressed="age === group.value"
+          :data-age-group="group.value"
+          @click="age = group.value"
+        >
+          {{ group.label }}
+        </button>
+      </div>
     </div>
 
     <div class="flex flex-wrap items-end gap-x-3 gap-y-2 border-t border-border pt-3">

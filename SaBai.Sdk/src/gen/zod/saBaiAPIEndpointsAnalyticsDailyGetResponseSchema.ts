@@ -4,6 +4,7 @@
 */
 
 import * as z from 'zod'
+import { saBaiAPIEndpointsAnalyticsAgeGroupSchema } from './saBaiAPIEndpointsAnalyticsAgeGroupSchema'
 import { saBaiAPIEndpointsAnalyticsDailyGetDayStatsSchema } from './saBaiAPIEndpointsAnalyticsDailyGetDayStatsSchema'
 import { systemCollectionsGenericListOfSaBaiAPIEndpointsAnalyticsDailyGetDayStatsSchema } from './systemCollectionsGenericListOfSaBaiAPIEndpointsAnalyticsDailyGetDayStatsSchema'
 import { systemCollectionsGenericListOfSaBaiAPIEndpointsAnalyticsDailyGetDiagnosisCategoryStatsSchema } from './systemCollectionsGenericListOfSaBaiAPIEndpointsAnalyticsDailyGetDiagnosisCategoryStatsSchema'
@@ -13,6 +14,7 @@ export const saBaiAPIEndpointsAnalyticsDailyGetResponseSchema = z.object({
   from: systemDateOnlySchema,
   to: systemDateOnlySchema,
   utcOffsetMinutes: z.int32(),
+  age: saBaiAPIEndpointsAnalyticsAgeGroupSchema,
   days: systemCollectionsGenericListOfSaBaiAPIEndpointsAnalyticsDailyGetDayStatsSchema,
   totals: saBaiAPIEndpointsAnalyticsDailyGetDayStatsSchema,
   diagnosisCategories: systemCollectionsGenericListOfSaBaiAPIEndpointsAnalyticsDailyGetDiagnosisCategoryStatsSchema,

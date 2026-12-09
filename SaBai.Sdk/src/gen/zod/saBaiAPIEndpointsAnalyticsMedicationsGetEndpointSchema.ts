@@ -5,6 +5,7 @@
 
 import * as z from 'zod'
 import { fastEndpointsProblemDetailsSchema } from './fastEndpointsProblemDetailsSchema'
+import { saBaiAPIEndpointsAnalyticsAgeGroupSchema } from './saBaiAPIEndpointsAnalyticsAgeGroupSchema'
 import { saBaiAPIEndpointsAnalyticsMedicationsGetResponseSchema } from './saBaiAPIEndpointsAnalyticsMedicationsGetResponseSchema'
 
 export const saBaiAPIEndpointsAnalyticsMedicationsGetEndpointQueryFromSchema = z.iso.date().nullish()
@@ -12,6 +13,8 @@ export const saBaiAPIEndpointsAnalyticsMedicationsGetEndpointQueryFromSchema = z
 export const saBaiAPIEndpointsAnalyticsMedicationsGetEndpointQueryToSchema = z.iso.date().nullish()
 
 export const saBaiAPIEndpointsAnalyticsMedicationsGetEndpointQueryUtcOffsetMinutesSchema = z.int32().nullish()
+
+export const saBaiAPIEndpointsAnalyticsMedicationsGetEndpointQueryAgeSchema = saBaiAPIEndpointsAnalyticsAgeGroupSchema.optional()
 
 export const saBaiAPIEndpointsAnalyticsMedicationsGetEndpointStatus200Schema = saBaiAPIEndpointsAnalyticsMedicationsGetResponseSchema
 
@@ -29,4 +32,5 @@ export const saBaiAPIEndpointsAnalyticsMedicationsGetEndpointQuerySchema = z.obj
   from: z.iso.date().nullish(),
   to: z.iso.date().nullish(),
   utcOffsetMinutes: z.int32().nullish(),
+  age: saBaiAPIEndpointsAnalyticsAgeGroupSchema.optional(),
 })

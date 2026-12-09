@@ -1,9 +1,18 @@
 import type {
+  SaBaiAPIEndpointsAnalyticsAgeGroupKey,
   SaBaiAPIEndpointsAnalyticsDailyGetDayStats,
   SaBaiAPIEndpointsAnalyticsDailyGetDiagnosisCategoryStats,
 } from "@sabai/sdk/types";
 
 export type DayStats = SaBaiAPIEndpointsAnalyticsDailyGetDayStats;
+/** Which patients are counted, by their age on the day of each record. */
+export type AgeGroup = SaBaiAPIEndpointsAnalyticsAgeGroupKey;
+
+export const AGE_GROUPS: readonly { value: AgeGroup; label: string }[] = [
+  { value: "All", label: "Everyone" },
+  { value: "Under18", label: "Under 18" },
+  { value: "Adult", label: "18 and over" },
+];
 /** An inclusive range of local days, as `YYYY-MM-DD`. */
 export interface DateRange {
   from: string;

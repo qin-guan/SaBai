@@ -4,6 +4,7 @@
 */
 
 import * as z from 'zod'
+import { saBaiAPIEndpointsAnalyticsAgeGroupSchema } from './saBaiAPIEndpointsAnalyticsAgeGroupSchema'
 import { systemCollectionsGenericListOfSaBaiAPIEndpointsAnalyticsMedicationsGetIngredientUsageSchema } from './systemCollectionsGenericListOfSaBaiAPIEndpointsAnalyticsMedicationsGetIngredientUsageSchema'
 import { systemDateOnlySchema } from './systemDateOnlySchema'
 
@@ -11,5 +12,6 @@ export const saBaiAPIEndpointsAnalyticsMedicationsGetResponseSchema = z.object({
   from: systemDateOnlySchema,
   to: systemDateOnlySchema,
   utcOffsetMinutes: z.int32(),
+  age: saBaiAPIEndpointsAnalyticsAgeGroupSchema,
   ingredients: systemCollectionsGenericListOfSaBaiAPIEndpointsAnalyticsMedicationsGetIngredientUsageSchema,
 })

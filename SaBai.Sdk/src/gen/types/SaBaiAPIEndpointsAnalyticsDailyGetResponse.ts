@@ -3,6 +3,7 @@
 * Do not edit manually.
 */
 
+import type { SaBaiAPIEndpointsAnalyticsAgeGroupKey } from './SaBaiAPIEndpointsAnalyticsAgeGroup'
 import type { SaBaiAPIEndpointsAnalyticsDailyGetDayStats } from './SaBaiAPIEndpointsAnalyticsDailyGetDayStats'
 import type { SystemCollectionsGenericListOfSaBaiAPIEndpointsAnalyticsDailyGetDayStats } from './SystemCollectionsGenericListOfSaBaiAPIEndpointsAnalyticsDailyGetDayStats'
 import type { SystemCollectionsGenericListOfSaBaiAPIEndpointsAnalyticsDailyGetDiagnosisCategoryStats } from './SystemCollectionsGenericListOfSaBaiAPIEndpointsAnalyticsDailyGetDiagnosisCategoryStats'
@@ -27,6 +28,7 @@ export type SaBaiAPIEndpointsAnalyticsDailyGetResponse = {
    * @type integer
    */
   utcOffsetMinutes: number;
+  age: SaBaiAPIEndpointsAnalyticsAgeGroupKey;
   days: SystemCollectionsGenericListOfSaBaiAPIEndpointsAnalyticsDailyGetDayStats;
   totals: SaBaiAPIEndpointsAnalyticsDailyGetDayStats;
   diagnosisCategories: SystemCollectionsGenericListOfSaBaiAPIEndpointsAnalyticsDailyGetDiagnosisCategoryStats;

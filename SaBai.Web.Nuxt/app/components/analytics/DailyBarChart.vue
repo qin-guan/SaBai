@@ -2,8 +2,9 @@
 import { useElementSize } from '@vueuse/core'
 import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select'
 
-/** Narrowest slot (px) a number above a bar still fits in, and a day label under it. */
-const VALUE_FITS_AT = 26
+/** Width (px) of one digit above a bar plus the breathing room around the number, and the narrowest slot a day label fits in. */
+const DIGIT_WIDTH = 8
+const VALUE_PADDING = 6
 const DAY_FITS_AT = 20
 
 const props = defineProps<{
@@ -23,13 +24,21 @@ const max = computed(() => Math.max(0, ...pairs.value.flatMap(p => [p.day[metric
 const plot = ref<HTMLElement>()
 const { width } = useElementSize(plot)
 const slot = computed(() => (props.days.length > 0 && width.value > 0 ? width.value / props.days.length : 40))
-const showValues = computed(() => slot.value >= VALUE_FITS_AT)
+// The numbers are shown above the bars only when the longest of them fits its slot; otherwise they would run into each other.
+const fmt = (n: number) => n.toLocaleString('en-GB')
+const longest = computed(() => Math.max(1, ...props.days.map(d => fmt(d[metric.value]).length)))
+const showValues = computed(() => slot.value >= longest.value * DIGIT_WIDTH + VALUE_PADDING)
+
+// One day's exact figures are always readable under the chart: the latest day, or the bar last tapped or hovered.
+const picked = ref<number | null>(null)
+const shown = computed(() => pairs.value[Math.min(picked.value ?? pairs.value.length - 1, pairs.value.length - 1)] ?? null)
+watch(() => props.days.map(d => d.date).join(), () => (picked.value = null))
 const labelEvery = computed(() => Math.max(1, Math.ceil(DAY_FITS_AT / slot.value)))
 const showDay = (i: number) => i % labelEvery.value === 0
 
 function title(p: { day: DayStats, before: DayStats | null }) {
-  const now = `${longDayLabel(p.day.date)}: ${p.day[metric.value]}`
-  return p.before ? `${now} (${longDayLabel(p.before.date)}: ${p.before[metric.value]})` : now
+  const now = `${longDayLabel(p.day.date)}: ${fmt(p.day[metric.value])}`
+  return p.before ? `${now} (${longDayLabel(p.before.date)}: ${fmt(p.before[metric.value])})` : now
 }
 </script>
 
@@ -62,13 +71,16 @@ function title(p: { day: DayStats, before: DayStats | null }) {
     <!-- The table below has the same numbers, so the bars are hidden from screen readers. -->
     <div ref="plot" aria-hidden="true" class="flex h-56 items-end border-b border-band-border" data-chart-plot>
       <div
-        v-for="p in pairs"
+        v-for="(p, i) in pairs"
         :key="p.day.date"
         :title="title(p)"
-        class="flex h-full min-w-0 flex-1 flex-col justify-end px-px sm:px-1.5 lg:px-3"
+        class="flex h-full min-w-0 flex-1 cursor-pointer flex-col justify-end px-px sm:px-1.5 lg:px-3"
+        :class="shown === p && 'bg-accent'"
+        @click="picked = i"
+        @mouseenter="picked = i"
       >
-        <span class="mb-1 h-4 overflow-hidden text-center text-xs tabular-nums text-muted-foreground">
-          {{ showValues ? p.day[metric] : '' }}
+        <span class="mb-1 block h-4 text-center text-xs leading-4 whitespace-nowrap tabular-nums text-muted-foreground">
+          {{ showValues ? fmt(p.day[metric]) : '' }}
         </span>
         <div class="flex h-[80%] items-end gap-px">
           <div v-if="p.before" class="min-w-0 flex-1 bg-chrome/30" :style="{ height: `${barPercent(p.before[metric], max)}%` }" />
@@ -88,5 +100,10 @@ function title(p: { day: DayStats, before: DayStats | null }) {
         </template>
       </span>
     </div>
+    <!-- Hidden from screen readers with the rest of the chart: the table below has every figure. -->
+    <p v-if="shown" aria-hidden="true" class="mt-2 flex flex-wrap gap-x-2 border-t border-border pt-2 text-xs touch:text-sm" data-chart-readout>
+      <span class="font-semibold">{{ longDayLabel(shown.day.date) }}: <span class="tabular-nums">{{ fmt(shown.day[metric]) }}</span></span>
+      <span v-if="shown.before" class="text-muted-foreground">{{ longDayLabel(shown.before.date) }}: <span class="tabular-nums">{{ fmt(shown.before[metric]) }}</span></span>
+    </p>
   </AppPanel>
 </template>

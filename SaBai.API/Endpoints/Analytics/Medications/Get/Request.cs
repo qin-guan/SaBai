@@ -13,4 +13,10 @@ public sealed record Request
     /// Minutes east of UTC that define where a day starts and ends (Cambodia is 420). Defaults to 0 (UTC).
     /// </summary>
     public int? UtcOffsetMinutes { get; init; }
+
+    /// <summary>
+    /// Count only orders for patients under 18 (<c>under18</c>) or aged 18 and over (<c>adult</c>), by
+    /// their age when the order was placed. Stock figures are not affected. Defaults to everyone.
+    /// </summary>
+    public AgeGroup? Age { get; init; }
 }

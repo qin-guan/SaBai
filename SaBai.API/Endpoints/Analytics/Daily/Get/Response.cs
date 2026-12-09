@@ -39,6 +39,7 @@ public sealed record DayStats(
 /// <param name="ByDay">One count per entry of <c>days</c>, in the same order.</param>
 public sealed record DiagnosisCategoryStats(DiagnosisCategory? Category, int Total, List<int> ByDay);
 
+/// <param name="Age">The age group counted.</param>
 /// <param name="Days">One entry per day from <c>from</c> to <c>to</c>, oldest first.</param>
 /// <param name="Totals">
 /// Sums over the range. <c>patientsSeen</c> counts each patient once however many days they came,
@@ -49,6 +50,7 @@ public sealed record Response(
     DateOnly From,
     DateOnly To,
     int UtcOffsetMinutes,
+    AgeGroup Age,
     List<DayStats> Days,
     DayStats Totals,
     List<DiagnosisCategoryStats> DiagnosisCategories

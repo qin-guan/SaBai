@@ -5,6 +5,7 @@
 
 import type { SaBaiAPIEndpointsAnalyticsMedicationsGetEndpointQuery, SaBaiAPIEndpointsAnalyticsMedicationsGetEndpointResponse, SaBaiAPIEndpointsAnalyticsMedicationsGetEndpointStatus200, SaBaiAPIEndpointsAnalyticsMedicationsGetEndpointStatus400 } from '../types/SaBaiAPIEndpointsAnalyticsMedicationsGetEndpoint'
 import { createFastEndpointsProblemDetails } from './createFastEndpointsProblemDetails'
+import { createSaBaiAPIEndpointsAnalyticsAgeGroup } from './createSaBaiAPIEndpointsAnalyticsAgeGroup'
 import { createSaBaiAPIEndpointsAnalyticsMedicationsGetResponse } from './createSaBaiAPIEndpointsAnalyticsMedicationsGetResponse'
 import { fakerEN as faker } from '@faker-js/faker'
 
@@ -13,6 +14,7 @@ export function createSaBaiAPIEndpointsAnalyticsMedicationsGetEndpointQuery<TDat
     from: faker.date.anytime().toISOString().substring(0, 10),
     to: faker.date.anytime().toISOString().substring(0, 10),
     utcOffsetMinutes: faker.number.int(),
+    age: createSaBaiAPIEndpointsAnalyticsAgeGroup(),
   }
   return {
     ...defaultFakeData,

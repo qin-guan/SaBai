@@ -14,4 +14,10 @@ public sealed record Request
     /// Browsers can send <c>-new Date().getTimezoneOffset()</c>.
     /// </summary>
     public int? UtcOffsetMinutes { get; init; }
+
+    /// <summary>
+    /// Count only patients under 18 (<c>under18</c>) or aged 18 and over (<c>adult</c>), by their age
+    /// on the day of each record. Defaults to everyone.
+    /// </summary>
+    public AgeGroup? Age { get; init; }
 }

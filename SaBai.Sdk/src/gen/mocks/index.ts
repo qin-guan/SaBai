@@ -27,6 +27,7 @@ export { createSaBaiAPIDomainStockChangeField } from './createSaBaiAPIDomainStoc
 export { createSaBaiAPIDomainStockStatus } from './createSaBaiAPIDomainStockStatus'
 export { createSaBaiAPIDomainSugarConsumption } from './createSaBaiAPIDomainSugarConsumption'
 export { createSaBaiAPIDomainYesNoUnknown } from './createSaBaiAPIDomainYesNoUnknown'
+export { createSaBaiAPIEndpointsAnalyticsAgeGroup } from './createSaBaiAPIEndpointsAnalyticsAgeGroup'
 export { createSaBaiAPIEndpointsAnalyticsDailyGetDayStats } from './createSaBaiAPIEndpointsAnalyticsDailyGetDayStats'
 export { createSaBaiAPIEndpointsAnalyticsDailyGetDiagnosisCategoryStats } from './createSaBaiAPIEndpointsAnalyticsDailyGetDiagnosisCategoryStats'
 export { createSaBaiAPIEndpointsAnalyticsDailyGetEndpointQuery, createSaBaiAPIEndpointsAnalyticsDailyGetEndpointResponse, createSaBaiAPIEndpointsAnalyticsDailyGetEndpointStatus200, createSaBaiAPIEndpointsAnalyticsDailyGetEndpointStatus400, createSaBaiAPIEndpointsAnalyticsDailyGetEndpointStatus401, createSaBaiAPIEndpointsAnalyticsDailyGetEndpointStatus403 } from './createSaBaiAPIEndpointsAnalyticsDailyGetEndpoint'

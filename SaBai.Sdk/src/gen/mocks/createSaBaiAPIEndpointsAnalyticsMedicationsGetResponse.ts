@@ -4,6 +4,7 @@
 */
 
 import type { SaBaiAPIEndpointsAnalyticsMedicationsGetResponse } from '../types/SaBaiAPIEndpointsAnalyticsMedicationsGetResponse'
+import { createSaBaiAPIEndpointsAnalyticsAgeGroup } from './createSaBaiAPIEndpointsAnalyticsAgeGroup'
 import { createSystemCollectionsGenericListOfSaBaiAPIEndpointsAnalyticsMedicationsGetIngredientUsage } from './createSystemCollectionsGenericListOfSaBaiAPIEndpointsAnalyticsMedicationsGetIngredientUsage'
 import { createSystemDateOnly } from './createSystemDateOnly'
 import { fakerEN as faker } from '@faker-js/faker'
@@ -13,6 +14,7 @@ export function createSaBaiAPIEndpointsAnalyticsMedicationsGetResponse<TData ext
     from: createSystemDateOnly(),
     to: createSystemDateOnly(),
     utcOffsetMinutes: faker.number.int(),
+    age: createSaBaiAPIEndpointsAnalyticsAgeGroup(),
     ingredients: createSystemCollectionsGenericListOfSaBaiAPIEndpointsAnalyticsMedicationsGetIngredientUsage(),
   }
   return {

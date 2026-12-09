@@ -5,25 +5,26 @@ useHead({ title: "Analytics · Sa'Bai" })
 const range = ref<DateRange>(lastDays(7))
 const compareMode = ref<CompareMode>('previous')
 const compareFrom = ref('')
+const age = ref<AgeGroup>('All')
 const valid = computed(() => rangeError(range.value.from, range.value.to) === null)
 
-const { data, isLoading, isError, error, isFetching } = useDailyAnalytics(range, valid)
-const medications = useMedicationAnalytics(range, valid)
+const { data, isLoading, isError, error, isFetching } = useDailyAnalytics(range, valid, age)
+const medications = useMedicationAnalytics(range, valid, age)
 
 const comparison = computed(() => comparisonRange(range.value, compareMode.value, compareFrom.value))
 const comparing = computed(() => comparison.value !== null)
 // With nothing to compare the queries are off; the selected range only keeps their keys valid.
 const comparedRange = computed(() => comparison.value ?? range.value)
-const compared = useDailyAnalytics(comparedRange, comparing)
-const comparedMedications = useMedicationAnalytics(comparedRange, comparing)
+const compared = useDailyAnalytics(comparedRange, comparing, age)
+const comparedMedications = useMedicationAnalytics(comparedRange, comparing, age)
 /** The compared days' figures, once they are the ones asked for (not the last comparison still on screen). */
 const comparedData = computed(() => {
   const d = compared.data.value
-  return comparing.value && d && d.from === comparison.value!.from && d.to === comparison.value!.to ? d : null
+  return comparing.value && d && d.from === comparison.value!.from && d.to === comparison.value!.to && d.age === age.value ? d : null
 })
 const comparedIngredients = computed(() => {
   const d = comparedMedications.data.value
-  return comparing.value && d && d.from === comparison.value!.from && d.to === comparison.value!.to ? d.ingredients : null
+  return comparing.value && d && d.from === comparison.value!.from && d.to === comparison.value!.to && d.age === age.value ? d.ingredients : null
 })
 const comparedLabel = computed(() => (comparison.value ? rangeLabel(comparison.value) : undefined))
 </script>
@@ -36,8 +37,8 @@ const comparedLabel = computed(() => (comparison.value ? rangeLabel(comparison.v
       :breadcrumbs="[{ label: 'Home', to: '/' }, { label: 'Analytics' }]"
     />
 
-    <AppPanel title="Days" class="mb-3">
-      <RangePicker v-model="range" v-model:compare-mode="compareMode" v-model:compare-from="compareFrom" />
+    <AppPanel title="Days and patients" class="mb-3">
+      <RangePicker v-model="range" v-model:compare-mode="compareMode" v-model:compare-from="compareFrom" v-model:age="age" />
     </AppPanel>
 
     <StateMessage
@@ -49,6 +50,9 @@ const comparedLabel = computed(() => (comparison.value ? rangeLabel(comparison.v
     <div v-else :aria-busy="isFetching" :class="isFetching && 'opacity-60'">
       <p v-if="comparing && compared.isError.value && !comparedData" role="alert" class="mb-3 border border-border bg-card px-3 py-2 text-xs text-destructive touch:text-sm">
         {{ describeLoadError(compared.error.value, 'Couldn\'t load the days to compare with. Check the connection and reload.') }}
+      </p>
+      <p v-if="age !== 'All'" class="mb-3 border border-band-border bg-band px-3 py-2 text-xs font-semibold text-chrome touch:text-sm" data-age-note>
+        Showing patients {{ age === 'Under18' ? 'under 18' : 'aged 18 and over' }} only, by their age on the day of each record. Stock figures cover everyone.
       </p>
       <SummaryTiles :totals="data.totals" :compared="comparedData?.totals" />
       <DailyBarChart :days="data.days" :compared="comparedData?.days" :compared-label="comparedLabel" />

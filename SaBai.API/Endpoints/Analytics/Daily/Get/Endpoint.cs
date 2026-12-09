@@ -23,7 +23,8 @@ public sealed class Endpoint(AppDbContext db, TimeProvider clock)
                 "How many patients were registered, checked in, and handled at each station "
                 + "(vitals, vision, dental, consult, pharmacy, referrals) on each day, plus diagnoses "
                 + "by category. Counts only, no patient data. Days start and end at "
-                + "`utcOffsetMinutes` east of UTC.";
+                + "`utcOffsetMinutes` east of UTC. `age` narrows every count to patients under 18 or "
+                + "aged 18 and over on the day of the record.";
         });
     }
 
@@ -42,58 +43,123 @@ public sealed class Endpoint(AppDbContext db, TimeProvider clock)
         var b = new DayBuckets(from, to, offset);
         var (start, end) = (b.StartUtc, b.EndUtc);
 
-        var registrations = await db
-            .Patients.AsNoTracking()
-            .Where(x => x.CreatedAt >= start && x.CreatedAt < end)
-            .Select(x => x.CreatedAt)
-            .ToListAsync(ct);
-        var visits = await db
-            .Visits.AsNoTracking()
-            .Where(x => x.Date >= start && x.Date < end)
-            .Select(x => new { x.Date, x.PatientId })
-            .ToListAsync(ct);
-        var vitals = await RecordedAsync(db.Vitals.Select(x => x.RecordedAt), start, end, ct);
-        var eyesight = await RecordedAsync(db.Eyesights.Select(x => x.RecordedAt), start, end, ct);
-        var dental = await RecordedAsync(
-            db.DentalConsults.Select(x => x.RecordedAt),
-            start,
-            end,
-            ct
+        var age = req.Age ?? AgeGroup.All;
+        // Each row carries the patient's date of birth, so the age group is decided on the day of the record.
+        var registrations = Aged(
+            age,
+            await db
+                .Patients.AsNoTracking()
+                .Where(x => x.CreatedAt >= start && x.CreatedAt < end)
+                .Select(x => new Timed(x.CreatedAt, x.DateOfBirth))
+                .ToListAsync(ct)
         );
-        var consultDates = await db
-            .Consults.AsNoTracking()
-            .Where(x => x.Date >= start && x.Date < end)
+        var visits = (
+            await db
+                .Visits.AsNoTracking()
+                .Where(x => x.Date >= start && x.Date < end)
+                .Select(x => new { x.Date, x.PatientId, x.Patient.DateOfBirth })
+                .ToListAsync(ct)
+        )
+            .Where(x => age.Includes(x.DateOfBirth, x.Date))
+            .ToList();
+        var vitals = Aged(
+            age,
+            await db
+                .Vitals.AsNoTracking()
+                .Where(x => x.RecordedAt >= start && x.RecordedAt < end)
+                .Select(x => new Timed(x.RecordedAt!.Value, x.Visit.Patient.DateOfBirth))
+                .ToListAsync(ct)
+        );
+        var eyesight = Aged(
+            age,
+            await db
+                .Eyesights.AsNoTracking()
+                .Where(x => x.RecordedAt >= start && x.RecordedAt < end)
+                .Select(x => new Timed(x.RecordedAt!.Value, x.Visit.Patient.DateOfBirth))
+                .ToListAsync(ct)
+        );
+        var dental = Aged(
+            age,
+            await db
+                .DentalConsults.AsNoTracking()
+                .Where(x => x.RecordedAt >= start && x.RecordedAt < end)
+                .Select(x => new Timed(x.RecordedAt!.Value, x.Visit.Patient.DateOfBirth))
+                .ToListAsync(ct)
+        );
+        var consultDates = Aged(
+            age,
+            await db
+                .Consults.AsNoTracking()
+                .Where(x => x.Date >= start && x.Date < end)
+                .Select(x => new Timed(x.Date, x.Visit.Patient.DateOfBirth))
+                .ToListAsync(ct)
+        );
+        var diagnoses = (
+            await db
+                .Diagnoses.AsNoTracking()
+                .Where(x => x.Consult.Date >= start && x.Consult.Date < end)
+                .Select(x => new
+                {
+                    x.Consult.Date,
+                    x.Category,
+                    x.Consult.Visit.Patient.DateOfBirth,
+                })
+                .ToListAsync(ct)
+        )
+            .Where(x => age.Includes(x.DateOfBirth, x.Date))
+            .ToList();
+        var referralsCreated = Aged(
+            age,
+            await db
+                .Referrals.AsNoTracking()
+                .Where(x => x.CreatedAt >= start && x.CreatedAt < end)
+                .Select(x => new Timed(x.CreatedAt, x.Visit.Patient.DateOfBirth))
+                .ToListAsync(ct)
+        );
+        // A patient's age group on a bus run is the one they had when the referral was raised.
+        var referralsOut = (
+            await db
+                .Referrals.AsNoTracking()
+                .Where(x =>
+                    x.ReferralRun != null && x.ReferralRun.Date >= from && x.ReferralRun.Date <= to
+                )
+                .Select(x => new
+                {
+                    x.ReferralRun!.Date,
+                    x.CreatedAt,
+                    x.Visit.Patient.DateOfBirth,
+                })
+                .ToListAsync(ct)
+        )
+            .Where(x => age.Includes(x.DateOfBirth, x.CreatedAt))
             .Select(x => x.Date)
-            .ToListAsync(ct);
-        var diagnoses = await db
-            .Diagnoses.AsNoTracking()
-            .Where(x => x.Consult.Date >= start && x.Consult.Date < end)
-            .Select(x => new { x.Consult.Date, x.Category })
-            .ToListAsync(ct);
-        var referralsCreated = await db
-            .Referrals.AsNoTracking()
-            .Where(x => x.CreatedAt >= start && x.CreatedAt < end)
-            .Select(x => x.CreatedAt)
-            .ToListAsync(ct);
-        var referralsOut = await db
-            .Referrals.AsNoTracking()
-            .Where(x => x.ReferralRun != null && x.ReferralRun.Date >= from && x.ReferralRun.Date <= to)
-            .Select(x => x.ReferralRun!.Date)
-            .ToListAsync(ct);
-        var ordersPlaced = await db
-            .Orders.AsNoTracking()
-            .Where(x => x.CreatedAt >= start && x.CreatedAt < end)
-            .Select(x => x.CreatedAt)
-            .ToListAsync(ct);
-        var dispensed = await db
-            .Orders.AsNoTracking()
-            .Where(x =>
-                x.Status == OrderStatus.Dispensed
-                && x.DispensedAt >= start
-                && x.DispensedAt < end
-            )
-            .Select(x => new { At = x.DispensedAt!.Value, x.Quantity })
-            .ToListAsync(ct);
+            .ToList();
+        var ordersPlaced = Aged(
+            age,
+            await db
+                .Orders.AsNoTracking()
+                .Where(x => x.CreatedAt >= start && x.CreatedAt < end)
+                .Select(x => new Timed(x.CreatedAt, x.Consult.Visit.Patient.DateOfBirth))
+                .ToListAsync(ct)
+        );
+        var dispensed = (
+            await db
+                .Orders.AsNoTracking()
+                .Where(x =>
+                    x.Status == OrderStatus.Dispensed
+                    && x.DispensedAt >= start
+                    && x.DispensedAt < end
+                )
+                .Select(x => new
+                {
+                    At = x.DispensedAt!.Value,
+                    x.Quantity,
+                    x.Consult.Visit.Patient.DateOfBirth,
+                })
+                .ToListAsync(ct)
+        )
+            .Where(x => age.Includes(x.DateOfBirth, x.At))
+            .ToList();
 
         var n = b.Count;
         var diagnosesByDay = Count(b, diagnoses.Select(x => x.Date));
@@ -162,19 +228,14 @@ public sealed class Endpoint(AppDbContext db, TimeProvider clock)
             .ThenBy(x => x.Category)
             .ToList();
 
-        await Send.OkAsync(new Response(from, to, offset, days, totals, categories), ct);
+        await Send.OkAsync(new Response(from, to, offset, age, days, totals, categories), ct);
     }
 
-    private static async Task<List<DateTimeOffset>> RecordedAsync(
-        IQueryable<DateTimeOffset?> source,
-        DateTimeOffset start,
-        DateTimeOffset end,
-        CancellationToken ct
-    ) =>
-        await source
-            .Where(x => x >= start && x < end)
-            .Select(x => x!.Value)
-            .ToListAsync(ct);
+    /// <summary>When something happened, and the date of birth of the patient it happened to.</summary>
+    private sealed record Timed(DateTimeOffset At, DateTimeOffset DateOfBirth);
+
+    private static List<DateTimeOffset> Aged(AgeGroup age, List<Timed> rows) =>
+        rows.Where(x => age.Includes(x.DateOfBirth, x.At)).Select(x => x.At).ToList();
 
     private static int[] Count(DayBuckets b, IEnumerable<DateTimeOffset> times)
     {

@@ -3,6 +3,7 @@
 * Do not edit manually.
 */
 
+import type { SaBaiAPIEndpointsAnalyticsAgeGroupKey } from './SaBaiAPIEndpointsAnalyticsAgeGroup'
 import type { SystemCollectionsGenericListOfSaBaiAPIEndpointsAnalyticsMedicationsGetIngredientUsage } from './SystemCollectionsGenericListOfSaBaiAPIEndpointsAnalyticsMedicationsGetIngredientUsage'
 import type { SystemDateOnly } from './SystemDateOnly'
 
@@ -25,5 +26,6 @@ export type SaBaiAPIEndpointsAnalyticsMedicationsGetResponse = {
    * @type integer
    */
   utcOffsetMinutes: number;
+  age: SaBaiAPIEndpointsAnalyticsAgeGroupKey;
   ingredients: SystemCollectionsGenericListOfSaBaiAPIEndpointsAnalyticsMedicationsGetIngredientUsage;
 };

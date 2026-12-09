@@ -13,8 +13,8 @@ using SaBai.API.Data;
 namespace SaBai.API.Migrations;
 
 [DbContext(typeof(AppDbContext))]
-[Migration("20261209120000_StaffFeedback")]
-partial class StaffFeedback
+[Migration("20261209103939_StaffFeedback")]
+partial class _20261209103939_StaffFeedback
 {
     /// <inheritdoc />
     protected override void BuildTargetModel(ModelBuilder modelBuilder)

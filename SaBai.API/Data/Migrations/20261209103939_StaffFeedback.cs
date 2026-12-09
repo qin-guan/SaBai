@@ -6,7 +6,7 @@ using Microsoft.EntityFrameworkCore.Migrations;
 namespace SaBai.API.Migrations;
 
 /// <inheritdoc />
-public partial class StaffFeedback : Migration
+public partial class _20261209103939_StaffFeedback : Migration
 {
     /// <inheritdoc />
     protected override void Up(MigrationBuilder migrationBuilder)

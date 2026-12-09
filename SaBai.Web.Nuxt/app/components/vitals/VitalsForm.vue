@@ -7,7 +7,7 @@ import { Textarea } from '@/components/ui/textarea'
 import { FLAGGED_INPUT_CLASSES } from '~/components/app/FlagNote.vue'
 import { createVitals, updateVitals, type VitalsFields } from '~/offline/mutations/visitRecords'
 import type { FlagVitalsField } from '~/utils/clinicalFlags'
-import { clinicalFlags, CRITICAL_THRESHOLDS, DIABETES_THRESHOLDS, flagContextFor, flaggedVitalFields, lowHemoglobinLimit } from '~/utils/clinicalFlags'
+import { BLOOD_PRESSURE_FLAG_LABELS, clinicalFlags, CRITICAL_THRESHOLDS, DIABETES_THRESHOLDS, flagContextFor, flaggedVitalMarks, lowHemoglobinLimit } from '~/utils/clinicalFlags'
 
 const props = defineProps<{
   visitId: string
@@ -89,15 +89,15 @@ const chartGender = computed(() => (props.patient.gender === 'female' ? 'female'
 const patientAgeMonths = computed(() => ageInMonths(props.patient.dateOfBirth, props.visitDate))
 
 /*
- * Readings are flagged as they are typed by the same rules (and severities) as
- * the consult page's alert bands and vitals summary (utils/clinicalFlags), so a
- * value marked here is marked the same way there.
+ * Readings are flagged as they are typed by the same rules (severities and
+ * H / L directions) as the consult page's alert bands and vitals summary
+ * (utils/clinicalFlags), so a value marked here is marked the same way there.
  */
 const flagContext = computed(() => flagContextFor(props.patient, props.visitDate))
 const reading = (value: string) => (value === '' || Number.isNaN(Number(value)) ? null : Number(value))
 const flagged = computed(() => {
   const v = form.value
-  return flaggedVitalFields(clinicalFlags({
+  return flaggedVitalMarks(clinicalFlags({
     height: reading(v.height),
     weight: reading(v.weight),
     temperature: reading(v.temperature),
@@ -111,19 +111,19 @@ const flagged = computed(() => {
 })
 /** Input classes for a reading's flag, if any. */
 const flagClass = (field: FlagVitalsField) => {
-  const severity = flagged.value[field]
+  const severity = flagged.value[field]?.severity
   return severity ? FLAGGED_INPUT_CLASSES[severity] : undefined
 }
 
 /** Why each glucose reading or the haemoglobin is flagged, from the thresholds that flagged it. */
 const glucoseNote = (field: 'bloodGlucoseFasting' | 'bloodGlucoseNonFasting') =>
-  flagged.value[field] === 'critical'
+  flagged.value[field]?.severity === 'critical'
     ? `Very high (${CRITICAL_THRESHOLDS.glucose} mmol/L or more)`
     : `High (${field === 'bloodGlucoseFasting' ? DIABETES_THRESHOLDS.fasting : DIABETES_THRESHOLDS.nonFasting} mmol/L or more)`
 const hemoglobinNote = computed(() => {
   const { age } = flagContext.value
   const severe = age < 5 ? CRITICAL_THRESHOLDS.severeAnaemia.under5 : CRITICAL_THRESHOLDS.severeAnaemia.from5
-  return flagged.value.hemocueCount === 'critical'
+  return flagged.value.hemocueCount?.severity === 'critical'
     ? `Severely low (below ${severe} g/dL)`
     : `Low (below ${lowHemoglobinLimit(flagContext.value)} g/dL)`
 })
@@ -227,19 +227,19 @@ const CHART_ROWS = 5
       <div class="grid grid-cols-2 gap-x-4 gap-y-3 lg:grid-cols-4">
         <FormField v-slot="{ id }" label="Height">
           <NumericInput :id="id" v-model="form.height" size="lg" unit="cm" step="0.1" aria-label="Height (cm)" :class="flagClass('height')" />
-          <FlagNote v-if="flagged.height" :severity="flagged.height">
+          <FlagNote v-if="flagged.height" v-bind="flagged.height">
             Below 3rd percentile
           </FlagNote>
         </FormField>
         <FormField v-slot="{ id }" label="Weight">
           <NumericInput :id="id" v-model="form.weight" size="lg" unit="kg" step="0.01" aria-label="Weight (kg)" :class="flagClass('weight')" />
-          <FlagNote v-if="flagged.weight" :severity="flagged.weight">
+          <FlagNote v-if="flagged.weight" v-bind="flagged.weight">
             Below 3rd percentile
           </FlagNote>
         </FormField>
         <FormField v-slot="{ id }" label="Body temperature">
           <NumericInput :id="id" v-model="form.temperature" size="lg" unit="°C" step="0.1" aria-label="Body temperature (°C)" :class="flagClass('temperature')" />
-          <FlagNote v-if="flagged.temperature" :severity="flagged.temperature">
+          <FlagNote v-if="flagged.temperature" v-bind="flagged.temperature">
             Fever (above {{ FEVER_THRESHOLD_C }} °C)
           </FlagNote>
         </FormField>
@@ -267,11 +267,11 @@ const CHART_ROWS = 5
         </FormField>
         <FlagNote
           v-if="bloodPressureStatus && flagged.bloodPressure"
-          :severity="flagged.bloodPressure"
+          v-bind="flagged.bloodPressure"
           :detail="describeBloodPressureThreshold(bloodPressureStatus)"
           class="col-span-full"
         >
-          {{ bloodPressureStatus }}
+          {{ BLOOD_PRESSURE_FLAG_LABELS[bloodPressureStatus] }}
         </FlagNote>
       </div>
     </AppPanel>
@@ -281,25 +281,25 @@ const CHART_ROWS = 5
         <div class="grid grid-cols-1 gap-x-4 gap-y-3 sm:grid-cols-2">
           <FormField v-slot="{ id }" label="Fasting blood glucose">
             <NumericInput :id="id" v-model="form.bloodGlucoseFasting" size="lg" unit="mmol/L" step="0.01" aria-label="Fasting blood glucose (mmol/L)" :class="flagClass('bloodGlucoseFasting')" />
-            <FlagNote v-if="flagged.bloodGlucoseFasting" :severity="flagged.bloodGlucoseFasting">
+            <FlagNote v-if="flagged.bloodGlucoseFasting" v-bind="flagged.bloodGlucoseFasting">
               {{ glucoseNote('bloodGlucoseFasting') }}
             </FlagNote>
           </FormField>
           <FormField v-slot="{ id }" label="Non-fasting blood glucose">
             <NumericInput :id="id" v-model="form.bloodGlucoseNonFasting" size="lg" unit="mmol/L" step="0.01" aria-label="Non-fasting blood glucose (mmol/L)" :class="flagClass('bloodGlucoseNonFasting')" />
-            <FlagNote v-if="flagged.bloodGlucoseNonFasting" :severity="flagged.bloodGlucoseNonFasting">
+            <FlagNote v-if="flagged.bloodGlucoseNonFasting" v-bind="flagged.bloodGlucoseNonFasting">
               {{ glucoseNote('bloodGlucoseNonFasting') }}
             </FlagNote>
           </FormField>
           <FormField v-slot="{ id }" label="HbA1c level">
             <NumericInput :id="id" v-model="form.hba1c" size="lg" unit="%" step="0.01" aria-label="HbA1c level (%)" :class="flagClass('hba1c')" />
-            <FlagNote v-if="flagged.hba1c" :severity="flagged.hba1c">
+            <FlagNote v-if="flagged.hba1c" v-bind="flagged.hba1c">
               High ({{ DIABETES_THRESHOLDS.hba1c }}% or more)
             </FlagNote>
           </FormField>
           <FormField v-slot="{ id }" label="Hemocue hemoglobin count">
             <NumericInput :id="id" v-model="form.hemocueCount" size="lg" unit="g/dL" step="0.01" aria-label="Hemocue hemoglobin count (g/dL)" :class="flagClass('hemocueCount')" />
-            <FlagNote v-if="flagged.hemocueCount" :severity="flagged.hemocueCount">
+            <FlagNote v-if="flagged.hemocueCount" v-bind="flagged.hemocueCount">
               {{ hemoglobinNote }}
             </FlagNote>
           </FormField>

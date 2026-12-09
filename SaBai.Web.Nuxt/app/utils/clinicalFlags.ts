@@ -1,5 +1,5 @@
 import { ageInMonths, isBelowP3Months } from "./growthPercentile";
-import { classifyBloodPressure, FEVER_THRESHOLD_C, isFever } from "./vitals";
+import { type BloodPressureStatus, classifyBloodPressure, FEVER_THRESHOLD_C, isFever } from "./vitals";
 
 /*
  * Findings the doctor should not miss, gathered from the visit's vitals and
@@ -8,6 +8,16 @@ import { classifyBloodPressure, FEVER_THRESHOLD_C, isFever } from "./vitals";
  */
 
 export type FlagSeverity = "critical" | "warning";
+
+/** Which way a flagged reading is off its normal range, as Epic's H / L result flags. */
+export type FlagDirection = "high" | "low";
+
+/** How one vitals cell is flagged: its severity and, for a reading, which way it is off. */
+export interface FieldFlag {
+  severity: FlagSeverity;
+  /** Absent for findings that are not a reading off a range (diabetes history, low vision). */
+  direction?: FlagDirection;
+}
 
 /** Vitals-summary cells a flag can mark (the blood pressure cell shows both readings). */
 export type FlagVitalsField =
@@ -28,6 +38,12 @@ export interface ClinicalFlag {
   severity: FlagSeverity;
   /** Severity per vitals cell the flag points at, so the summary can mark exactly those. */
   fields?: Partial<Record<FlagVitalsField, FlagSeverity>>;
+  /**
+   * Which way the readings in `fields` are off (every rule flags one way only:
+   * high blood pressure, glucose and fever are high; hypotension, haemoglobin
+   * and growth are low). Absent for findings that are not a reading.
+   */
+  direction?: FlagDirection;
   /** Why it was flagged (the reading or note), shown beside the name. */
   detail?: string;
 }
@@ -107,16 +123,50 @@ export function flagContextFor(patient: { dateOfBirth: string; gender: string },
   };
 }
 
-/** Vitals cells to mark, with the worst severity among the flags that point at each. */
-export function flaggedVitalFields(flags: ClinicalFlag[]): Partial<Record<FlagVitalsField, FlagSeverity>> {
-  const marked: Partial<Record<FlagVitalsField, FlagSeverity>> = {};
+/**
+ * Vitals cells to mark, with the worst severity among the flags that point at
+ * each and the direction of that flag.
+ */
+export function flaggedVitalMarks(flags: ClinicalFlag[]): Partial<Record<FlagVitalsField, FieldFlag>> {
+  const marked: Partial<Record<FlagVitalsField, FieldFlag>> = {};
   for (const flag of flags) {
     for (const [field, severity] of Object.entries(flag.fields ?? {}) as [FlagVitalsField, FlagSeverity][]) {
-      if (marked[field] !== "critical") marked[field] = severity;
+      if (marked[field]?.severity === "critical") continue;
+      marked[field] = flag.direction ? { severity, direction: flag.direction } : { severity };
     }
   }
   return marked;
 }
+
+/** Vitals cells to mark, with the worst severity among the flags that point at each. */
+export function flaggedVitalFields(flags: ClinicalFlag[]): Partial<Record<FlagVitalsField, FlagSeverity>> {
+  const marks = flaggedVitalMarks(flags);
+  return Object.fromEntries(Object.entries(marks).map(([field, mark]) => [field, mark!.severity]));
+}
+
+/*
+ * Result flag notation (README "Status and flags"), after Epic: "H" / "L" for
+ * a reading above / below its range, doubled ("HH" / "LL") when critical.
+ * A finding with no direction (diabetes history, low vision) is "!", or "!!"
+ * when critical. Screen readers hear the words instead of the letters.
+ */
+export function flagMarkCode({ severity, direction }: FieldFlag): string {
+  const letter = direction === "high" ? "H" : direction === "low" ? "L" : "!";
+  return severity === "critical" ? letter + letter : letter;
+}
+
+/** The mark in words: "high", "critically low", "abnormal", "critically abnormal". */
+export function flagMarkSpoken({ severity, direction }: FieldFlag): string {
+  const word = direction ?? "abnormal";
+  return severity === "critical" ? `critically ${word}` : word;
+}
+
+/** What each blood pressure category is called on flags, notes and tags (one name everywhere). */
+export const BLOOD_PRESSURE_FLAG_LABELS: Record<NonNullable<BloodPressureStatus>, string> = {
+  HTN: "High blood pressure",
+  "Pre-HTN": "Raised blood pressure",
+  Hypotension: "Hypotension",
+};
 
 export function clinicalFlags(
   vitals: FlagVitals | null | undefined,
@@ -133,14 +183,15 @@ export function clinicalFlags(
     if (systolic != null && diastolic != null) {
       const status = classifyBloodPressure(systolic, diastolic);
       if (status) {
-        const label = { HTN: "High blood pressure", "Pre-HTN": "Raised blood pressure", Hypotension: "Hypotension" }[status];
+        const label = BLOOD_PRESSURE_FLAG_LABELS[status];
+        const direction: FlagDirection = status === "Hypotension" ? "low" : "high";
         const { hypertensiveCrisis, hypotensionSystolic } = CRITICAL_THRESHOLDS;
         const critical =
           status === "Hypotension"
             ? systolic <= hypotensionSystolic
             : systolic >= hypertensiveCrisis.systolic || diastolic >= hypertensiveCrisis.diastolic;
         const severity: FlagSeverity = critical ? "critical" : "warning";
-        flags.push({ label, severity, fields: { bloodPressure: severity }, detail: `${systolic}/${diastolic} mmHg` });
+        flags.push({ label, severity, fields: { bloodPressure: severity }, direction, detail: `${systolic}/${diastolic} mmHg` });
       }
     }
 
@@ -164,27 +215,27 @@ export function clinicalFlags(
     if (glucose.length) {
       // Only a glucose reading can make this critical; HbA1c alone stays a warning.
       const critical = Object.values(glucoseFields).includes("critical");
-      flags.push({ label: "High blood glucose", severity: critical ? "critical" : "warning", fields: glucoseFields, detail: glucose.join(", ") });
+      flags.push({ label: "High blood glucose", severity: critical ? "critical" : "warning", fields: glucoseFields, direction: "high", detail: glucose.join(", ") });
     }
 
     const hbLimit = lowHemoglobinLimit(context);
     if (vitals.hemocueCount != null && vitals.hemocueCount < hbLimit) {
       const severeLimit = context.age < 5 ? CRITICAL_THRESHOLDS.severeAnaemia.under5 : CRITICAL_THRESHOLDS.severeAnaemia.from5;
       const severity: FlagSeverity = vitals.hemocueCount < severeLimit ? "critical" : "warning";
-      flags.push({ label: "Low haemoglobin", severity, fields: { hemocueCount: severity }, detail: `${vitals.hemocueCount} g/dL (below ${hbLimit})` });
+      flags.push({ label: "Low haemoglobin", severity, fields: { hemocueCount: severity }, direction: "low", detail: `${vitals.hemocueCount} g/dL (below ${hbLimit})` });
     }
     if (isFever(vitals.temperature)) {
       const severity: FlagSeverity = vitals.temperature! >= CRITICAL_THRESHOLDS.fever ? "critical" : "warning";
-      flags.push({ label: "Fever", severity, fields: { temperature: severity }, detail: `${vitals.temperature} °C (above ${FEVER_THRESHOLD_C})` });
+      flags.push({ label: "Fever", severity, fields: { temperature: severity }, direction: "high", detail: `${vitals.temperature} °C (above ${FEVER_THRESHOLD_C})` });
     }
 
     // CDC 2000 3rd percentile for age and sex (children and teens only; sex is male or female on the chart).
     if (context.ageMonths !== undefined) {
       const sex = context.gender === "female" ? "female" : "male";
       if (isBelowP3Months("height", sex, context.ageMonths, vitals.height))
-        flags.push({ label: "Low height", severity: "warning", fields: { height: "warning" }, detail: `${vitals.height} cm, below CDC 3rd percentile` });
+        flags.push({ label: "Low height", severity: "warning", fields: { height: "warning" }, direction: "low", detail: `${vitals.height} cm, below CDC 3rd percentile` });
       if (isBelowP3Months("weight", sex, context.ageMonths, vitals.weight))
-        flags.push({ label: "Low weight", severity: "warning", fields: { weight: "warning" }, detail: `${vitals.weight} kg, below CDC 3rd percentile` });
+        flags.push({ label: "Low weight", severity: "warning", fields: { weight: "warning" }, direction: "low", detail: `${vitals.weight} kg, below CDC 3rd percentile` });
     }
   }
   return flags;

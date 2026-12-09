@@ -1,12 +1,14 @@
 <script setup lang="ts">
-import { PhWarning } from '@phosphor-icons/vue'
+import { FLAGGED_CELL_CLASSES, FLAGGED_TEXT_CLASSES } from '~/components/app/FlagNote.vue'
 
 /**
  * Every visit's vitals side by side, one column per visit (newest first) and
  * one row per measurement, like an EHR flowsheet: trends and the odd reading
  * out are visible at a glance. Ordinary readings are plain text, so readings
- * past the thresholds in `utils/vitals` stand out: bold red on a red tint with
- * a warning icon (and read "abnormal" to screen readers), as on entry. A grey
+ * the clinical flags (`utils/clinicalFlags`) mark at that visit stand out:
+ * bold on the severity's tint with a result flag after the value (H / L, HH /
+ * LL when critical, read "high", "critically low"… to screen readers), as on
+ * entry and in the consult summary. A grey
  * "reference" panel: history to glance at, not the screen's work. Hidden for
  * roles the API does not let read vitals, so they never see a failed request.
  */
@@ -28,9 +30,12 @@ const { data: vitals, isLoading: vitalsLoading, isError: vitalsError } = usePati
   { enabled: canRead },
 )
 
+// Haemoglobin and child growth limits depend on age and sex; usually cached by the page already.
+const { data: patient } = usePatient(() => props.patientId)
+
 const isLoading = computed(() => visitsLoading.value || vitalsLoading.value)
 const isError = computed(() => (visitsError.value && !visitsData.value) || (vitalsError.value && !vitals.value))
-const sheet = computed(() => buildVitalsFlowsheet(visitsData.value?.visits ?? [], vitals.value ?? []))
+const sheet = computed(() => buildVitalsFlowsheet(visitsData.value?.visits ?? [], vitals.value ?? [], patient.value ?? undefined))
 </script>
 
 <template>
@@ -60,7 +65,7 @@ const sheet = computed(() => buildVitalsFlowsheet(visitsData.value?.visits ?? []
     >
       <table class="w-full border-collapse text-sm tabular-nums touch:text-base">
         <caption class="sr-only">
-          Vitals recorded at each visit, newest visit first. Readings outside the normal range are marked abnormal.
+          Vitals recorded at each visit, newest visit first. Readings outside the normal range are marked high or low.
         </caption>
         <thead>
           <tr class="bg-muted text-foreground">
@@ -90,13 +95,12 @@ const sheet = computed(() => buildVitalsFlowsheet(visitsData.value?.visits ?? []
               v-for="(cell, index) in row.cells"
               :key="sheet.columns[index]!.visitId"
               class="whitespace-nowrap px-3 py-1.5 text-right"
-              :class="cell?.abnormal
-                ? 'bg-destructive-subtle font-bold text-destructive'
+              :class="cell?.flag
+                ? [FLAGGED_CELL_CLASSES[cell.flag.severity], FLAGGED_TEXT_CLASSES[cell.flag.severity]]
                 : sheet.columns[index]!.visitId === props.currentVisitId && 'bg-accent/40'"
             >
               <template v-if="cell">
-                <PhWarning v-if="cell.abnormal" class="mr-1 inline size-3.5 -translate-y-px align-middle" weight="bold" aria-hidden="true" />{{ cell.text }}
-                <span v-if="cell.abnormal" class="sr-only">(abnormal)</span>
+                {{ cell.text }}<FlagMark v-if="cell.flag" v-bind="cell.flag" class="ml-1" />
               </template>
               <template v-else>
                 <span aria-hidden="true" class="text-muted-foreground">-</span>

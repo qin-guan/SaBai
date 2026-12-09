@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { clinicalFlags, flaggedVitalFields, hasScoliosis } from '~/utils/clinicalFlags'
+import { BLOOD_PRESSURE_FLAG_LABELS, clinicalFlags, flaggedVitalFields, flaggedVitalMarks, flagMarkCode, flagMarkSpoken, hasScoliosis } from '~/utils/clinicalFlags'
 
 const adult = { age: 40, gender: 'female' }
 const labels = (...args: Parameters<typeof clinicalFlags>) => clinicalFlags(...args).map(f => f.label)
@@ -127,5 +127,72 @@ describe('clinical flags', () => {
       expect(flaggedVitalFields([])).toEqual({})
       expect(flaggedVitalFields(clinicalFlags({ systolic: 118, diastolic: 76 }, null, adult))).toEqual({})
     })
+  })
+
+  describe('direction', () => {
+    const marks = (vitals: Parameters<typeof clinicalFlags>[0], context: Parameters<typeof clinicalFlags>[2] = adult) =>
+      flaggedVitalMarks(clinicalFlags(vitals, null, context))
+
+    it('marks high and raised blood pressure high, hypotension low', () => {
+      expect(marks({ systolic: 150, diastolic: 95 })).toEqual({ bloodPressure: { severity: 'warning', direction: 'high' } })
+      expect(marks({ systolic: 132, diastolic: 78 })).toEqual({ bloodPressure: { severity: 'warning', direction: 'high' } })
+      expect(marks({ systolic: 185, diastolic: 90 })).toEqual({ bloodPressure: { severity: 'critical', direction: 'high' } })
+      expect(marks({ systolic: 100, diastolic: 60 })).toEqual({ bloodPressure: { severity: 'warning', direction: 'low' } })
+      expect(marks({ systolic: 85, diastolic: 55 })).toEqual({ bloodPressure: { severity: 'critical', direction: 'low' } })
+    })
+
+    it('marks glucose, HbA1c and fever high, haemoglobin low', () => {
+      expect(marks({ bloodGlucoseFasting: 17, bloodGlucoseNonFasting: 12, hba1c: 7, temperature: 38, hemocueCount: 7.5 })).toEqual({
+        bloodGlucoseFasting: { severity: 'critical', direction: 'high' },
+        bloodGlucoseNonFasting: { severity: 'warning', direction: 'high' },
+        hba1c: { severity: 'warning', direction: 'high' },
+        temperature: { severity: 'warning', direction: 'high' },
+        hemocueCount: { severity: 'critical', direction: 'low' },
+      })
+    })
+
+    it('marks a child below the 3rd percentile low', () => {
+      expect(marks({ height: 105, weight: 15 }, { age: 8, gender: 'male', ageMonths: 96 })).toEqual({
+        height: { severity: 'warning', direction: 'low' },
+        weight: { severity: 'warning', direction: 'low' },
+      })
+    })
+
+    it('gives no direction to findings that are not a reading', () => {
+      expect(marks({ diabetesMellitus: true })).toEqual({ diabetesMellitus: { severity: 'warning' } })
+      expect(clinicalFlags(null, { pallor: true, scoliosis: 'curve' }, adult).map(f => f.direction)).toEqual([undefined, undefined])
+    })
+
+    it('keeps the direction of the worst flag on a cell', () => {
+      expect(flaggedVitalMarks([
+        { label: 'a', severity: 'warning', fields: { height: 'warning' }, direction: 'high' },
+        { label: 'b', severity: 'critical', fields: { height: 'critical' }, direction: 'low' },
+        { label: 'c', severity: 'warning', fields: { height: 'warning' }, direction: 'high' },
+      ])).toEqual({ height: { severity: 'critical', direction: 'low' } })
+    })
+  })
+
+  describe('result flag notation', () => {
+    it('is H / L, doubled when critical, and ! without a direction', () => {
+      expect(flagMarkCode({ severity: 'warning', direction: 'high' })).toBe('H')
+      expect(flagMarkCode({ severity: 'warning', direction: 'low' })).toBe('L')
+      expect(flagMarkCode({ severity: 'critical', direction: 'high' })).toBe('HH')
+      expect(flagMarkCode({ severity: 'critical', direction: 'low' })).toBe('LL')
+      expect(flagMarkCode({ severity: 'warning' })).toBe('!')
+      expect(flagMarkCode({ severity: 'critical' })).toBe('!!')
+    })
+
+    it('is spoken in words', () => {
+      expect(flagMarkSpoken({ severity: 'warning', direction: 'high' })).toBe('high')
+      expect(flagMarkSpoken({ severity: 'critical', direction: 'low' })).toBe('critically low')
+      expect(flagMarkSpoken({ severity: 'warning' })).toBe('abnormal')
+      expect(flagMarkSpoken({ severity: 'critical' })).toBe('critically abnormal')
+    })
+  })
+
+  it('names each blood pressure category as the flags do', () => {
+    expect(clinicalFlags({ systolic: 150, diastolic: 95 }, null, adult)[0]!.label).toBe(BLOOD_PRESSURE_FLAG_LABELS.HTN)
+    expect(clinicalFlags({ systolic: 132, diastolic: 78 }, null, adult)[0]!.label).toBe(BLOOD_PRESSURE_FLAG_LABELS['Pre-HTN'])
+    expect(clinicalFlags({ systolic: 85, diastolic: 55 }, null, adult)[0]!.label).toBe(BLOOD_PRESSURE_FLAG_LABELS.Hypotension)
   })
 })

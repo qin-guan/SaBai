@@ -1,16 +1,16 @@
 <script setup lang="ts">
-import { PhWarning } from '@phosphor-icons/vue'
 import { FLAGGED_CELL_CLASSES, FLAGGED_TEXT_CLASSES } from '~/components/app/FlagNote.vue'
 import type { SaBaiAPIEndpointsPatientsGetResponse } from '@sabai/sdk/types'
 import type { FlagVitalsField } from '~/utils/clinicalFlags'
-import { clinicalFlags, flaggedVitalFields, flagContextFor } from '~/utils/clinicalFlags'
+import { clinicalFlags, flaggedVitalMarks, flagContextFor } from '~/utils/clinicalFlags'
 
 /**
  * Read-only vitals and vision for the visit, shown beside the consult form,
  * with the remarks entered at registration / check-in. Reference panels: they
  * step back from the form, and their values are lighter than its inputs.
  * Values flagged by the clinical alerts (ClinicalFlags, above the form) are
- * marked in the grid the same way the vitals and vision forms mark them on entry.
+ * marked in the grid the same way the vitals and vision forms mark them on entry:
+ * tinted, bold, with a result flag after the value (H / L, HH / LL when critical).
  */
 const props = defineProps<{
   patientId: string
@@ -30,7 +30,7 @@ const eyesight = computed(() => eyesightQuery.data.value ?? null)
 
 // Marks come from the same flags as the alert bands, so the thresholds live in one place.
 const { data: child } = useVitalsChildVitals(() => vitals.value?.id)
-const flagged = computed(() => flaggedVitalFields(clinicalFlags(vitals.value, child.value, flagContextFor(props.patient, props.visitDate))))
+const flagged = computed(() => flaggedVitalMarks(clinicalFlags(vitals.value, child.value, flagContextFor(props.patient, props.visitDate))))
 
 const show = (v: unknown) => (v === null || v === undefined || v === '' || v === '-' ? '-' : String(v))
 
@@ -41,7 +41,13 @@ const display = (row: SummaryRow) => {
   const text = show(row.value)
   return row.unit && text !== '-' ? `${text} ${row.unit}` : text
 }
-const severityOf = (row: SummaryRow) => (row.field ? flagged.value[row.field] : undefined)
+/** The text split before its last word, so a result flag wraps together with that word and never alone. */
+const splitLastWord = (text: string) => {
+  const at = text.lastIndexOf(' ') + 1
+  return [text.slice(0, at), text.slice(at)] as const
+}
+const flagOf = (row: SummaryRow) => (row.field ? flagged.value[row.field] : undefined)
+const severityOf = (row: SummaryRow) => flagOf(row)?.severity
 
 /** Vitals grouped as on the vitals form; flagged readings are marked by severity. */
 const vitalGroups = computed<{ title: string, rows: SummaryRow[] }[]>(() => {
@@ -145,9 +151,12 @@ const eyeRows = computed(() => {
                 class="text-sm font-semibold tabular-nums touch:text-base"
                 :class="severityOf(row) && FLAGGED_TEXT_CLASSES[severityOf(row)!]"
               >
-                <PhWarning v-if="severityOf(row)" class="mr-0.5 inline size-4 align-text-bottom" :weight="severityOf(row) === 'critical' ? 'fill' : 'bold'" aria-hidden="true" />
-                <span v-if="severityOf(row)" class="sr-only">{{ severityOf(row) === 'critical' ? 'critical' : 'abnormal' }}: </span>
-                {{ display(row) }}
+                <template v-if="flagOf(row)">
+                  {{ splitLastWord(display(row))[0] }}<span class="whitespace-nowrap">{{ splitLastWord(display(row))[1] }}<FlagMark v-bind="flagOf(row)!" class="ml-1" /></span>
+                </template>
+                <template v-else>
+                  {{ display(row) }}
+                </template>
               </dd>
             </div>
           </dl>
@@ -209,9 +218,8 @@ const eyeRows = computed(() => {
             {{ row.label }}
           </dt>
           <dd class="font-mono text-sm font-semibold touch:text-base" :class="row.flagged && FLAGGED_TEXT_CLASSES.critical">
-            <PhWarning v-if="row.flagged" class="mr-0.5 inline size-4 align-text-bottom" weight="fill" aria-hidden="true" />
-            <span v-if="row.flagged" class="sr-only">critical: </span>
-            {{ show(row.value) }}
+            <!-- Acuity is not high or low: the mark has no direction ("!!"). -->
+            <span class="whitespace-nowrap">{{ show(row.value) }}<FlagMark v-if="row.flagged" severity="critical" class="ml-1 font-sans" /></span>
           </dd>
         </div>
       </dl>

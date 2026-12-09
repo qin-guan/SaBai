@@ -86,10 +86,34 @@ describe('buildVitalsFlowsheet', () => {
     ])
     const bp = sheet.rows.find(r => r.key === 'bloodPressure')!
     expect(bp.cells).toEqual([
-      { text: '150 / 95', abnormal: true },
+      { text: '150 / 95', abnormal: true, flag: { severity: 'warning', direction: 'high' } },
       { text: '120 / -', abnormal: false },
       { text: '118 / 76', abnormal: false },
     ])
+  })
+
+  it('carries the clinical flag\'s severity and direction on each marked cell', () => {
+    const sheet = buildVitalsFlowsheet(visits, [
+      blank('v1', { systolic: 85, diastolic: 55, temperature: 39.2, bloodGlucoseFasting: 8, hba1c: 5 }),
+    ])
+    const flag = (key: string) => sheet.rows.find(r => r.key === key)!.cells[0]!.flag
+    expect(flag('bloodPressure')).toEqual({ severity: 'critical', direction: 'low' })
+    expect(flag('temperature')).toEqual({ severity: 'critical', direction: 'high' })
+    expect(flag('glucoseFasting')).toEqual({ severity: 'warning', direction: 'high' })
+    expect(flag('hba1c')).toBeUndefined()
+  })
+
+  it('marks haemoglobin and child growth only when the patient is known', () => {
+    const boy = { dateOfBirth: '2018-12-01', gender: 'male' }
+    const record = [blank('v3', { hemocueCount: 7.5, height: 105, weight: 15 })]
+    const flags = (patient?: typeof boy) =>
+      Object.fromEntries(buildVitalsFlowsheet(visits, record, patient).rows.map(r => [r.key, r.cells[0]!.flag]))
+    expect(flags(boy)).toMatchObject({
+      haemoglobin: { severity: 'critical', direction: 'low' },
+      height: { severity: 'warning', direction: 'low' },
+      weight: { severity: 'warning', direction: 'low' },
+    })
+    expect(flags()).toMatchObject({ haemoglobin: undefined, height: undefined, weight: undefined })
   })
 
   it('flags fever only above the threshold', () => {

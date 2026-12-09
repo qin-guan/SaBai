@@ -23,6 +23,18 @@ watch(
   },
   { immediate: true },
 )
+
+// The consult on screen goes into "Recent consults" (once a deep-linked consult has picked its visit).
+const { remember: rememberConsult } = useRecentConsults()
+watch(
+  [() => patient.value?.id, () => selectedVisit.value?.id, isConsultLoading],
+  ([patientId, visitId, loading]) => {
+    if (requestedConsultId.value && (loading || appliedConsultId.value === null))
+      return
+    rememberConsult(patientId, visitId, 'opened')
+  },
+  { immediate: true },
+)
 </script>
 
 <template>
@@ -44,6 +56,7 @@ watch(
           <VisitSummaryPanel :patient-id="p.id" :visit-id="visit.id" :registration-remarks="visit.registrationRemarks" :patient="p" :visit-date="visit.date" />
           <VitalsFlowsheet :patient-id="p.id" :current-visit-id="visit.id" collapsible collapse-key="consult-vitals-flowsheet" :default-open="false" />
           <PreviousConsults :visit-id="visit.id" :highlight-consult-id="requestedConsultId" :patient="p" :visit="visit" />
+          <RecentConsults :current-visit-id="visit.id" />
         </aside>
         <ConsultForm :key="visit.id" :visit-id="visit.id" :patient-name="p.name" :patient="p" :visit="visit" />
       </div>

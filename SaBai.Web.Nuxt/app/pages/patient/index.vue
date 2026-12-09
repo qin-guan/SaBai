@@ -353,6 +353,8 @@ const gridCols = computed(() => showJourney.value
       </NuxtLink>
     </nav>
 
+    <RecentConsults v-if="station === 'consults'" />
+
     <AppPanel
       v-for="(section, index) in sections"
       :key="section.key"

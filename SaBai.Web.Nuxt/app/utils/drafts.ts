@@ -5,6 +5,8 @@
  * DRAFT_TTL_MS. Drafts can hold patient data, so they are wiped on sign-out
  * (shared clinic devices) — see clearAllFormDrafts().
  */
+import { RECENT_CONSULTS_KEY } from './recentConsults'
+
 export const DRAFT_PREFIX = 'sabai:draft:'
 export const DRAFT_TTL_MS = 15 * 60 * 1000
 
@@ -63,6 +65,8 @@ export function clearAllFormDrafts() {
 
 export function clearRecentPatients() {
   try {
+    // The recent consults name the same patients.
+    window.localStorage.removeItem(RECENT_CONSULTS_KEY)
     window.sessionStorage.removeItem('sabai:recent-patients')
     window.localStorage.removeItem('sabai:recent-patients')
   }

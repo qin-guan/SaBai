@@ -59,7 +59,7 @@ describe("VisitSummaryPanel", () => {
     expect(await screen.findByText("Anthropometric")).toBeInTheDocument();
     expect(screen.getByText("Cardiovascular / General")).toBeInTheDocument();
     expect(screen.getByText("Metabolic")).toBeInTheDocument();
-    expect(screen.getByText("Urinalysis Diagnostics")).toBeInTheDocument();
+    expect(screen.queryByText("Urinalysis Diagnostics")).not.toBeInTheDocument();
     expect(screen.getByText("Additional Clinical Remarks")).toBeInTheDocument();
     expect(screen.getByText("Yes")).toHaveClass("text-red-600");
   });

@@ -44,14 +44,14 @@ function title(p: { day: DayStats, before: DayStats | null }) {
 
 <template>
   <AppPanel :title="`${info.label} per day`" :description="info.hint" class="mb-3">
-    <FormField v-slot="{ id }" label="Chart measure" hide-label class="mb-3 md:hidden">
+    <FormField v-slot="{ id }" label="What the chart shows" hide-label class="mb-3 md:hidden">
       <NativeSelect :id="id" v-model="metric">
         <NativeSelectOption v-for="m in METRICS" :key="m.key" :value="m.key">
           {{ m.label }}
         </NativeSelectOption>
       </NativeSelect>
     </FormField>
-    <div role="group" aria-label="Chart measure" class="mb-3 flex flex-wrap gap-1.5 max-md:hidden">
+    <div role="group" aria-label="What the chart shows" class="mb-3 flex flex-wrap gap-1.5 max-md:hidden">
       <button
         v-for="m in METRICS"
         :key="m.key"

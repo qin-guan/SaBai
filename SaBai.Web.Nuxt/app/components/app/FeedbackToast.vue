@@ -70,9 +70,9 @@ function sendComment() {
 
     <template v-if="!sent && rating === null">
       <p class="text-xs text-muted-foreground">
-        Optional. It helps improve the app.
+        You can skip this. Your answer helps us improve the app.
       </p>
-      <div role="group" aria-label="Rating, 1 very hard to 5 very easy" class="mt-2 grid grid-cols-5 gap-1.5">
+      <div role="group" aria-label="Rating from 1 (very hard) to 5 (very easy)" class="mt-2 grid grid-cols-5 gap-1.5">
         <button
           v-for="r in FEEDBACK_RATINGS"
           :key="r.value"
@@ -96,7 +96,7 @@ function sendComment() {
 
     <form v-else-if="!sent" class="mt-2 grid gap-2" @submit.prevent="sendComment">
       <p class="text-xs text-muted-foreground">
-        You rated it {{ rating }} of 5. A comment is optional; please leave out patient details.
+        You gave it {{ rating }} out of 5. Add a comment if you like, but please leave out patient details.
       </p>
       <label :for="commentId" class="sr-only">Comment (optional)</label>
       <Textarea :id="commentId" v-model="comment" rows="2" :maxlength="FEEDBACK_COMMENT_MAX" placeholder="What made it easy or hard? (optional)" data-feedback-comment />

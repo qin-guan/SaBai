@@ -11,10 +11,10 @@ export type UsageRankKey = "unitsDispensed" | "ordersDispensed" | "patientsDispe
  * bottles...), so "most units" compares unlike things; orders and patients compare like with like.
  */
 export const USAGE_RANKINGS: readonly { key: UsageRankKey; label: string; hint: string }[] = [
-  { key: "unitsDispensed", label: "Units dispensed", hint: "Units handed out, each in its own unit" },
+  { key: "unitsDispensed", label: "Units dispensed", hint: "Units handed out, counted in each medication's own unit" },
   { key: "ordersDispensed", label: "Orders dispensed", hint: "Orders handed out" },
-  { key: "patientsDispensedTo", label: "Patients", hint: "Distinct patients it was handed to" },
-  { key: "ordersPlaced", label: "Orders placed", hint: "Orders doctors placed, cancelled ones included" },
+  { key: "patientsDispensedTo", label: "Patients", hint: "Patients who received it, each counted once" },
+  { key: "ordersPlaced", label: "Orders placed", hint: "Orders doctors placed, including cancelled ones" },
 ];
 
 /** Whether anything was ordered or handed out in the range. */

@@ -33,7 +33,7 @@ const comparedLabel = computed(() => (comparison.value ? rangeLabel(comparison.v
   <div>
     <PageHeader
       title="Analytics"
-      description="How many patients came through each station, day by day, which medication was dispensed, and how that compares with the days before or an earlier clinic."
+      description="See how many patients each station saw each day and which medication went out. You can compare with the days before or an earlier clinic."
       :breadcrumbs="[{ label: 'Home', to: '/' }, { label: 'Analytics' }]"
     />
 
@@ -49,10 +49,10 @@ const comparedLabel = computed(() => (comparison.value ? rangeLabel(comparison.v
     <StateMessage v-else-if="isLoading || !data" kind="loading" message="Loading analytics..." />
     <div v-else :aria-busy="isFetching" :class="isFetching && 'opacity-60'">
       <p v-if="comparing && compared.isError.value && !comparedData" role="alert" class="mb-3 border border-border bg-card px-3 py-2 text-xs text-destructive touch:text-sm">
-        {{ describeLoadError(compared.error.value, 'Couldn\'t load the days to compare with. Check the connection and reload.') }}
+        {{ describeLoadError(compared.error.value, 'Couldn\'t load the days you\'re comparing with. Check the connection and reload.') }}
       </p>
       <p v-if="age !== 'All'" class="mb-3 border border-band-border bg-band px-3 py-2 text-xs font-semibold text-chrome touch:text-sm" data-age-note>
-        Showing patients {{ age === 'Under18' ? 'under 18' : 'aged 18 and over' }} only, by their age on the day of each record. Stock figures cover everyone.
+        Only counting patients who were {{ age === 'Under18' ? 'under 18' : '18 and over' }} on the day of each record. Stock numbers still include everyone.
       </p>
       <SummaryTiles :totals="data.totals" :compared="comparedData?.totals" />
       <DailyBarChart :days="data.days" :compared="comparedData?.days" :compared-label="comparedLabel" />
@@ -61,7 +61,7 @@ const comparedLabel = computed(() => (comparison.value ? rangeLabel(comparison.v
         v-if="medications.isError.value && !medications.data.value"
         kind="error"
         class="mb-3 border border-border bg-card"
-        :message="describeLoadError(medications.error.value, 'Couldn\'t load the medication figures. Check the connection and reload.')"
+        :message="describeLoadError(medications.error.value, 'Couldn\'t load the medication numbers. Check the connection and reload.')"
       />
       <MedicationUsage
         v-else-if="medications.data.value"

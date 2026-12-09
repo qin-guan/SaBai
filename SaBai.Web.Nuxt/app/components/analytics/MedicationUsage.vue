@@ -46,8 +46,8 @@ const summary = computed(() => {
     `${t.ordersDispensed} ${t.ordersDispensed === 1 ? 'order' : 'orders'} dispensed across ${t.ingredientsDispensed} ${t.ingredientsDispensed === 1 ? 'ingredient' : 'ingredients'}`,
   ]
   if (top.value)
-    parts.push(`most ${ranking.value.label.toLowerCase()}: ${top.value.name}`)
-  return `${parts.join('; ')}.`
+    parts.push(`Most ${ranking.value.label.toLowerCase()}: ${top.value.name}`)
+  return `${parts.join('. ')}.`
 })
 
 /** The ranked number as the row shows it (units carry the ingredient's unit). */
@@ -66,7 +66,7 @@ function stockLeft(item: IngredientUsage) {
   const days = clinicDaysOfStockLeft(item)
   if (days === null)
     return null
-  return days === 0 ? 'Under 1 clinic day left' : `About ${days} clinic ${days === 1 ? 'day' : 'days'} left`
+  return days === 0 ? 'Less than 1 clinic day left' : `About ${days} clinic ${days === 1 ? 'day' : 'days'} left`
 }
 
 function downloadCsv() {
@@ -107,7 +107,7 @@ function downloadCsv() {
       </div>
       <label v-if="unusedCount > 0" class="flex cursor-pointer items-center gap-2 text-xs font-semibold select-none sm:ml-auto touch:min-h-11 touch:text-sm">
         <input v-model="showUnused" type="checkbox" class="size-4 accent-primary touch:size-5">
-        Show {{ unusedCount }} not ordered on these days
+        Also show {{ unusedCount }} with no orders on these days
       </label>
     </div>
 
@@ -131,10 +131,10 @@ function downloadCsv() {
           <TableHead class="text-right">
             Patients
           </TableHead>
-          <TableHead class="text-right" title="Average on a day it was dispensed at all">
+          <TableHead class="text-right" title="Average per day, counting only the days it was dispensed">
             Per dispensing day
           </TableHead>
-          <TableHead class="text-right" title="In active, unexpired batches and not reserved for pending orders">
+          <TableHead class="text-right" title="Stock in active batches that hasn't expired and isn't set aside for pending orders">
             Can be ordered now
           </TableHead>
         </TableRow>
@@ -200,7 +200,7 @@ function downloadCsv() {
                   {{ item.availableNow <= 0 ? 'Out' : 'Low' }}
                 </span>
               </span>
-              <span v-if="stockLeft(item)" class="block text-xs text-muted-foreground" title="At the average dispensed per dispensing day on these days">{{ stockLeft(item) }}</span>
+              <span v-if="stockLeft(item)" class="block text-xs text-muted-foreground" title="If it keeps going out at the same daily rate as on these days">{{ stockLeft(item) }}</span>
             </div>
           </TableCell>
         </TableRow>

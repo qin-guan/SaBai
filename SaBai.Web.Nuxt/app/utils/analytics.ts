@@ -39,17 +39,17 @@ export const METRICS: readonly MetricInfo[] = [
   {
     key: "patientsSeen",
     label: "Patients seen",
-    hint: "Distinct patients with a visit",
+    hint: "Patients with a visit, each counted once",
   },
-  { key: "vitals", label: "Vitals", hint: "Vitals station records" },
-  { key: "eyesight", label: "Vision", hint: "Vision station records" },
-  { key: "dental", label: "Dental", hint: "Dental station records" },
-  { key: "consults", label: "Consults", hint: "Doctor consults" },
+  { key: "vitals", label: "Vitals", hint: "Vitals records saved" },
+  { key: "eyesight", label: "Vision", hint: "Vision records saved" },
+  { key: "dental", label: "Dental", hint: "Dental records saved" },
+  { key: "consults", label: "Consults", hint: "Consults with a doctor" },
   { key: "diagnoses", label: "Diagnoses", hint: "Diagnoses recorded" },
   {
     key: "referralsCreated",
     label: "Referrals made",
-    hint: "Referrals raised by doctors",
+    hint: "Referrals doctors made",
   },
   {
     key: "referralsOut",

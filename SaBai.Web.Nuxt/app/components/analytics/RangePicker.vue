@@ -109,14 +109,14 @@ const segmentState = (on: boolean) => (on ? 'bg-chrome text-white' : 'text-chrom
           </button>
         </div>
       </div>
-      <FormField v-if="compareMode === 'custom'" v-slot="{ id }" label="Earlier days start on" class="w-full sm:w-auto">
+      <FormField v-if="compareMode === 'custom'" v-slot="{ id }" label="Earlier clinic started on" class="w-full sm:w-auto">
         <Input :id="id" v-model="compareFrom" type="date" :max="today" />
       </FormField>
       <p v-if="comparison" class="w-full text-xs text-muted-foreground sm:w-auto sm:pb-1.5 touch:text-sm" data-compare-range>
-        Against {{ rangeLabel(comparison) }}
+        Comparing with {{ rangeLabel(comparison) }}
       </p>
       <p v-else-if="compareMode === 'custom' && !error" class="w-full text-xs text-muted-foreground sm:w-auto sm:pb-1.5 touch:text-sm">
-        Choose the first day of the earlier clinic.
+        Pick the day the earlier clinic started.
       </p>
     </div>
   </div>

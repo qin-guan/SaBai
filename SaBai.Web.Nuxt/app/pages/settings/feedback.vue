@@ -18,7 +18,7 @@ const when = (iso: string) =>
   <div>
     <PageHeader
       title="App feedback"
-      description="After a main action, staff can say how easy it was, from 1 (very hard) to 5 (very easy), and add a comment. Both are optional."
+      description="After saving, staff are asked how easy it was, from 1 (very hard) to 5 (very easy), and can add a comment. They can skip both."
       :breadcrumbs="[{ label: 'Home', to: '/' }, { label: 'Settings', to: '/settings' }, { label: 'App feedback' }]"
     >
       <template #actions>
@@ -30,9 +30,9 @@ const when = (iso: string) =>
 
     <StateMessage v-if="isError && !data" kind="error" :message="describeLoadError(error, 'Couldn\'t load the feedback.')" />
     <StateMessage v-else-if="isLoading || !data" kind="loading" message="Loading feedback..." />
-    <StateMessage v-else-if="data.total === 0" class="border border-border bg-card" message="No ratings yet. They appear here once staff answer the question shown after saving." />
+    <StateMessage v-else-if="data.total === 0" class="border border-border bg-card" message="No ratings yet. They'll show up here once staff answer the question that appears after saving." />
     <template v-else>
-      <AppPanel title="By action" :description="`${data.total.toLocaleString('en-GB')} ${data.total === 1 ? 'rating' : 'ratings'}. The hardest action is first.`" class="mb-3" flush>
+      <AppPanel title="By action" :description="`${data.total.toLocaleString('en-GB')} ${data.total === 1 ? 'rating' : 'ratings'}, hardest action first.`" class="mb-3" flush>
         <Table class="grid-table stack-table">
           <TableHeader>
             <TableRow>
@@ -80,17 +80,17 @@ const when = (iso: string) =>
         </Table>
       </AppPanel>
 
-      <AppPanel title="Newest ratings" description="The latest 200." flush>
+      <AppPanel title="Newest ratings" description="Showing the latest 200." flush>
         <div class="border-b border-border p-2">
           <label class="flex cursor-pointer items-center gap-2 text-xs font-semibold select-none touch:min-h-11 touch:text-sm">
             <input v-model="onlyComments" type="checkbox" class="size-4 accent-primary touch:size-5">
-            Only ratings with a comment
+            Only show ratings with a comment
           </label>
         </div>
         <StateMessage v-if="entries.length === 0" message="No comments yet." />
         <ul v-else class="divide-y divide-border">
           <li v-for="e in entries" :key="e.id" class="grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 px-3 py-2">
-            <span class="flex size-8 items-center justify-center border border-band-border bg-band text-sm font-bold tabular-nums text-chrome" :aria-label="`Rated ${e.rating} of 5`">{{ e.rating }}</span>
+            <span class="flex size-8 items-center justify-center border border-band-border bg-band text-sm font-bold tabular-nums text-chrome" :aria-label="`Rated ${e.rating} out of 5`">{{ e.rating }}</span>
             <div class="min-w-0">
               <p class="text-xs font-semibold break-words touch:text-sm">
                 {{ feedbackActionLabel(e.action) }}

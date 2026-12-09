@@ -10,7 +10,8 @@ import { collectUniqueTags, hasTagSelected, toggleTagSelection } from '~/utils/p
 
 /**
  * Everything that narrows or dresses the patient list, behind one button:
- * the tag and status filters and the "arrival time & tags" row option. It
+ * the tag and status filters and the row options (arrival time & tags, clinic
+ * journey). It
  * sits in the list's own header, so the list needs no toolbar above it. The
  * button counts the filters in force, so a filtered list is never silent.
  */
@@ -23,8 +24,16 @@ const props = defineProps<{
   availableTags: readonly string[]
   /** Whether rows show arrival time, time in clinic and tags. */
   showDetails: boolean
+  /** Whether rows show the clinic journey (the station steps). */
+  showJourney: boolean
 }>()
-const emit = defineEmits<{ toggleDetails: [] }>()
+const emit = defineEmits<{ toggleDetails: [], toggleJourney: [] }>()
+
+/** The row options, each a switch. */
+const rowOptions = computed(() => [
+  { key: 'details', label: 'Show arrival time & tags', on: props.showDetails, toggle: () => emit('toggleDetails') },
+  { key: 'journey', label: 'Show clinic journey', on: props.showJourney, toggle: () => emit('toggleJourney') },
+])
 
 const { data: knownTags } = useTags()
 const allTags = computed(() => collectUniqueTags([knownTags.value, props.availableTags, tags.value]))
@@ -138,21 +147,23 @@ const chipState = (on: boolean) =>
         </div>
       </section>
 
-      <section class="border-t border-border pt-2.5">
+      <section class="flex flex-col gap-2 border-t border-border pt-2.5" aria-label="Row options">
         <button
+          v-for="opt in rowOptions"
+          :key="opt.key"
           type="button"
           role="switch"
-          :aria-checked="props.showDetails"
+          :aria-checked="opt.on"
           class="flex w-full items-center justify-between gap-3 text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring touch:min-h-11"
-          @click="emit('toggleDetails')"
+          @click="opt.toggle()"
         >
           <span class="flex flex-col">
-            <span class="text-xs font-bold text-chrome">Show arrival time &amp; tags</span>
+            <span class="text-xs font-bold text-chrome">{{ opt.label }}</span>
             <span class="text-xs text-muted-foreground">On every row</span>
           </span>
           <span
             class="flex h-5 w-9 shrink-0 items-center border p-0.5 transition-colors motion-reduce:transition-none"
-            :class="props.showDetails ? 'justify-end border-primary bg-primary' : 'justify-start border-input bg-muted'"
+            :class="opt.on ? 'justify-end border-primary bg-primary' : 'justify-start border-input bg-muted'"
             aria-hidden="true"
           >
             <span class="size-3.5 bg-card shadow-sm" />

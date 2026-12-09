@@ -283,9 +283,12 @@ const dateOf = (date: string) => (isRecentVisit(date, now.value) ? timeOf(date) 
  * the list's "Filter & view" menu (remembered on this device), which reveals
  * them on every row as plain text. Rows carry no control of their own for it, so a row's only
  * targets are the row itself (opens the patient) and the journey steps; tags
- * are filtered from that menu, not from each row.
+ * are filtered from that menu, not from each row. The journey shows by
+ * default; "Show clinic journey" in the same menu hides it (also remembered),
+ * for a station that only needs the names.
  */
 const { open: showDetails, toggle: toggleDetails } = usePersistedToggle('patient-list-details', false)
+const { open: showJourney, toggle: toggleJourney } = usePersistedToggle('patient-list-journey', true)
 
 /** Time in clinic so far ("42 min", "1 h 05"), for visits within the last 12 hours. */
 function waited(date: string | null) {
@@ -299,8 +302,11 @@ function waited(date: string | null) {
  * One grid for the heading and every row, so columns line up:
  *   phone   photo | patient (meta below) | ›     journey on its own line
  *   tablet+ photo | patient (meta below) | journey | ›
+ * With the journey hidden, its column (and line on phones) goes.
  */
-const gridCols = 'md:grid-cols-[2.5rem_minmax(0,1fr)_minmax(16rem,24rem)_auto]'
+const gridCols = computed(() => showJourney.value
+  ? 'md:grid-cols-[2.5rem_minmax(0,1fr)_minmax(16rem,24rem)_auto]'
+  : 'md:grid-cols-[2.5rem_minmax(0,1fr)_auto]')
 </script>
 
 <template>
@@ -367,7 +373,9 @@ const gridCols = 'md:grid-cols-[2.5rem_minmax(0,1fr)_minmax(16rem,24rem)_auto]'
           v-model:statuses="selectedStatuses"
           :available-tags="availablePatientTags"
           :show-details="showDetails"
+          :show-journey="showJourney"
           @toggle-details="toggleDetails"
+          @toggle-journey="toggleJourney"
         />
       </template>
       <StateMessage v-if="isError" kind="error" :message="describeLoadError(error, 'Couldn\'t load patients.')" />
@@ -381,7 +389,7 @@ const gridCols = 'md:grid-cols-[2.5rem_minmax(0,1fr)_minmax(16rem,24rem)_auto]'
         >
           <span />
           <span>Patient</span>
-          <span>Journey</span>
+          <span v-if="showJourney">Journey</span>
           <span />
         </div>
 
@@ -445,7 +453,7 @@ const gridCols = 'md:grid-cols-[2.5rem_minmax(0,1fr)_minmax(16rem,24rem)_auto]'
                 </p>
               </div>
 
-              <div class="relative z-[1] col-span-3 min-w-0 md:col-span-1 md:col-start-3 md:row-start-1">
+              <div v-if="showJourney" class="relative z-[1] col-span-3 min-w-0 md:col-span-1 md:col-start-3 md:row-start-1">
                 <JourneyTracker
                   v-if="patient.lastVisitJourney && patient.lastVisitId"
                   :journey="patient.lastVisitJourney"
@@ -457,7 +465,7 @@ const gridCols = 'md:grid-cols-[2.5rem_minmax(0,1fr)_minmax(16rem,24rem)_auto]'
                 <span v-else class="text-xs text-muted-foreground">No visit yet</span>
               </div>
 
-              <PhCaretRight class="col-start-3 row-start-1 size-5 text-muted-foreground group-hover:text-primary md:col-start-4" aria-hidden="true" />
+              <PhCaretRight class="col-start-3 row-start-1 size-5 text-muted-foreground group-hover:text-primary" :class="showJourney && 'md:col-start-4'" aria-hidden="true" />
             </div>
           </li>
         </ul>

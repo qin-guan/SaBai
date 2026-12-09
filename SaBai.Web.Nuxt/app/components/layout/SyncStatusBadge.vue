@@ -13,7 +13,8 @@ const tone = computed(() => {
 
 const toneClass = computed(() => ({
   attention: 'bg-amber-400 text-slate-950 border-amber-300',
-  offline: 'bg-amber-500/20 text-amber-100 border-amber-400/40',
+  // Dark on the yellow app bar (offline remaps chrome to Sa'Bai yellow).
+  offline: 'bg-black/10 text-slate-950 border-black/20',
   pending: 'bg-sky-500/20 text-sky-100 border-sky-400/40',
   synced: 'bg-emerald-500/20 text-emerald-100 border-emerald-400/40',
 })[tone.value])

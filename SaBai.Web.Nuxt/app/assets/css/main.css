@@ -146,6 +146,10 @@
   --chrome: #1f3a5f;
   --chrome-foreground: #e8eef6;
   --chrome-hover: #2c4f7c;
+  /* Sa'Bai brand yellow (classic primary) — app bar uses this while offline. */
+  --sabai-yellow: oklch(0.879 0.169 91.605);
+  --sabai-yellow-foreground: oklch(0.15 0 85);
+  --sabai-yellow-hover: oklch(0.8 0.169 91.605);
   --band: #e6eef8;
   --band-border: #b9cce3;
   --banner: #dde8f4;

@@ -29,7 +29,7 @@ the dev server adds Vue dev-mode checks and the DevTools modules.
 | Path | What |
 | --- | --- |
 | `app/pages` | One page per SaBai.Web route (same URLs). |
-| `app/layouts/default.vue` | App shell: navy app bar, activity sidebar, global keyboard shortcuts. |
+| `app/layouts/default.vue` | App shell: navy app bar (Sa'Bai yellow while offline), activity sidebar, global keyboard shortcuts. |
 | `app/components/ui` | shadcn-vue components (Lyra). Imported explicitly. |
 | `app/components/app` | Building blocks: `AppPanel`, `PageHeader`, `FormField`, `ChoiceGroup`, `AppDialog`, `SaveBar`, `InfiniteListSentinel`… |
 | `app/components/patient` | Patient banner, journey tracker, visit selector, station page frame, inline details form and edit dialog. |
@@ -119,16 +119,18 @@ The REST API is the only read and write path; offline support is in the client
   `502/503/504` from the proxy), not `navigator.onLine`, plus a probe of
   `/api/healthcheck` while offline or while writes are waiting.
 - **Warnings**: the user is told at once when a change of theirs is not on
-  the server. `SyncWarningBanner` stays under the app bar while there is no
-  connection (amber when nothing is waiting: reading saved data is fine; red
-  when writes are waiting), while a write is in conflict or was refused, and
-  when waiting writes have not gone out for 8 seconds while online. A toast
-  announces losing and regaining the connection and each write that fails to
-  sync (that one stays until dismissed). A save that is queued shows a
-  warning ("Not sent yet"), never the success message. To notice a lost
-  connection before a save fails, the healthcheck is also probed every 15
-  seconds while the app is on screen, and when it comes back on screen. The
-  rules are in `app/offline/syncWarning.ts`.
+  the server. While offline, the app bar turns Sa'Bai yellow (brand primary)
+  so the whole bar — not only the sync badge — shows there is no connection.
+  `SyncWarningBanner` stays under the app bar while there is no connection
+  (amber when nothing is waiting: reading saved data is fine; red when writes
+  are waiting), while a write is in conflict or was refused, and when waiting
+  writes have not gone out for 8 seconds while online. A toast announces
+  losing and regaining the connection and each write that fails to sync (that
+  one stays until dismissed). A save that is queued shows a warning ("Not
+  sent yet"), never the success message. To notice a lost connection before a
+  save fails, the healthcheck is also probed every 15 seconds while the app is
+  on screen, and when it comes back on screen. The rules are in
+  `app/offline/syncWarning.ts`.
 - **Sign-out** warns about the user's unsent writes, then deletes them, the
   saved cache and cached patient photos (they hold patient data), in every
   open tab. Other users' parked writes stay.

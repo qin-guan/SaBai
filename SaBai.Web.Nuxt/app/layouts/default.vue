@@ -5,8 +5,9 @@ import { Button } from '@/components/ui/button'
 import { SidebarInset, SidebarProvider, SidebarTrigger } from '@/components/ui/sidebar'
 
 /**
- * Application shell: navy app bar (sidebar toggle, patient search, village)
- * with the connection warning beneath it, activity sidebar (a drawer on phones) and the main work area.
+ * Application shell: navy app bar (Sa'Bai yellow while offline; sidebar toggle,
+ * patient search, village) with the connection warning beneath it, activity
+ * sidebar (a drawer on phones) and the main work area.
  */
 const header = ref<HTMLElement>()
 
@@ -19,6 +20,7 @@ const showShortcuts = ref(false)
 const showSearch = ref(false)
 const showFaceSearch = ref(false)
 const route = useRoute()
+const { isOffline } = useSyncState()
 useLiveStream()
 useFeedbackPrompts()
 useSyncAlerts()
@@ -27,6 +29,22 @@ useSyncAlerts()
 const sectionName = computed(() =>
   [...SUB_PAGES, ...ALL_NAV_ITEMS].find(item => isNavItemActive(item, route))?.name ?? "Sa'Bai",
 )
+
+/**
+ * While offline, remap chrome tokens to Sa'Bai yellow so the whole app bar
+ * (not only the sync badge) shows there is no connection.
+ */
+const offlineChromeStyle = computed(() => {
+  if (!isOffline.value) return undefined
+  return {
+    '--chrome': 'var(--sabai-yellow)',
+    '--chrome-foreground': 'var(--sabai-yellow-foreground)',
+    '--chrome-hover': 'var(--sabai-yellow-hover)',
+    '--color-chrome': 'var(--sabai-yellow)',
+    '--color-chrome-foreground': 'var(--sabai-yellow-foreground)',
+    '--color-chrome-hover': 'var(--sabai-yellow-hover)',
+  }
+})
 
 function onKeydown(event: KeyboardEvent) {
   const mod = event.ctrlKey || event.metaKey
@@ -95,14 +113,17 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
       <div ref="header" class="sticky top-0 z-30">
         <header
           class="flex items-center gap-2 bg-chrome px-2 py-1.5 pt-[max(0.375rem,env(safe-area-inset-top))] text-chrome-foreground shadow-sm"
+          :class="isOffline && 'border-b border-black/10'"
+          :style="offlineChromeStyle"
+          :data-offline="isOffline || undefined"
         >
           <SidebarTrigger
-            class="size-8 text-chrome-foreground hover:bg-chrome-hover hover:text-white touch:size-11"
+            class="size-8 text-chrome-foreground hover:bg-chrome-hover hover:text-chrome-foreground touch:size-11"
             aria-keyshortcuts="Control+B"
           />
           <div class="min-w-0 flex-1">
             <SearchTrigger class="max-sm:hidden" @open="showSearch = true" />
-            <p class="truncate text-base font-semibold text-white sm:hidden" aria-hidden="true">
+            <p class="truncate text-base font-semibold text-chrome-foreground sm:hidden" aria-hidden="true">
               {{ sectionName }}
             </p>
           </div>
@@ -112,7 +133,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
           <Button
             variant="ghost"
             size="icon"
-            class="text-chrome-foreground hover:bg-chrome-hover hover:text-white touch:size-11 sm:hidden"
+            class="text-chrome-foreground hover:bg-chrome-hover hover:text-chrome-foreground touch:size-11 sm:hidden"
             aria-label="Search patients and sections"
             aria-haspopup="dialog"
             @click="showSearch = true"
@@ -123,7 +144,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
             v-if="route.path !== paths.scanFace()"
             variant="ghost"
             size="icon"
-            class="text-chrome-foreground hover:bg-chrome-hover hover:text-white touch:size-11"
+            class="text-chrome-foreground hover:bg-chrome-hover hover:text-chrome-foreground touch:size-11"
             aria-label="Find patient by face"
             aria-keyshortcuts="F"
             title="Find patient by face (F)"
@@ -138,7 +159,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
           <Button
             variant="ghost"
             size="icon"
-            class="text-chrome-foreground hover:bg-chrome-hover hover:text-white touch:hidden"
+            class="text-chrome-foreground hover:bg-chrome-hover hover:text-chrome-foreground touch:hidden"
             aria-label="Keyboard shortcuts"
             aria-keyshortcuts="?"
             @click="showShortcuts = true"

@@ -18,7 +18,7 @@ async function onRestore(id: string, name: string) {
   restoringId.value = id
   try {
     await restore.mutateAsync(id)
-    toast.success(`${name} restored.`)
+    toast.success(`${formatPatientName(name)} restored.`)
   }
   catch (err) {
     toast.error(getApiErrorMessage(err, 'Couldn\'t restore the patient. You need to be online to restore.'))

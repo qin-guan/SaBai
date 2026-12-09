@@ -56,7 +56,7 @@ const matches = computed(() => search.data.value ?? [])
             <NuxtLink
               :to="paths.patientDetail(match.id)"
               class="block truncate text-sm font-semibold hover:text-primary hover:underline"
-              :title="`Open ${match.name}'s record`"
+              :title="`Open ${formatPatientName(match.name)}'s record`"
             >
               {{ formatPatientName(match.name) }}
             </NuxtLink>

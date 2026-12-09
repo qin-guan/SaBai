@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { formatPatientName } from '~/utils/patient'
 import PatientPhoto from '~/classic/components/PatientPhoto.vue'
 
 /**
@@ -25,7 +26,7 @@ defineProps<{
       :hasPhoto="hasPhoto"
       :height="64"
       :width="64"
-      :alt="patientName"
+      :alt="formatPatientName(patientName)"
       className="h-16 w-16 max-w-none shrink-0 rounded-lg border border-slate-200 object-cover"
     />
     <div class="min-w-0 flex-1">

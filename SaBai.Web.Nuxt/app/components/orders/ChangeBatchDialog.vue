@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { formatPatientName } from '~/utils/patient'
 import { PhArrowCounterClockwise, PhCheck, PhFloppyDisk } from '@phosphor-icons/vue'
 import { Button } from '@/components/ui/button'
 import { setOrderAllocations } from '~/offline/mutations/medication'
@@ -95,7 +96,7 @@ function chosenAllocations() {
   })
 }
 
-const forPatient = computed(() => (props.patientName ? ` for ${props.patientName}` : ''))
+const forPatient = computed(() => (props.patientName ? ` for ${formatPatientName(props.patientName)}` : ''))
 
 async function save(dispense: boolean) {
   if (busy.value || !options.value)

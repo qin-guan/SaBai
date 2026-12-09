@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { formatPatientName } from '~/utils/patient'
 import { PhFunnel, PhMagnifyingGlass, PhX } from '@phosphor-icons/vue'
 import { toast } from 'vue-sonner'
 import { Button } from '@/components/ui/button'
@@ -196,7 +197,7 @@ async function dispense(orderId: string, before: OrderSnapshot, visitId?: string
       dispensedById: user.value?.id ?? null,
       dispensedAt: new Date().toISOString(),
     })
-    notifySaved(outcome, `Dispensed ${formatQuantity(before.quantity, before.unit)} of ${before.ingredientName}${patientName ? ` for ${patientName}` : ''}.`)
+    notifySaved(outcome, `Dispensed ${formatQuantity(before.quantity, before.unit)} of ${before.ingredientName}${patientName ? ` for ${formatPatientName(patientName)}` : ''}.`)
     return true
   }
   catch (err) {

@@ -506,7 +506,7 @@ const gridCols = 'md:grid-cols-[2rem_minmax(9rem,1fr)_minmax(0,2fr)_5.5rem_11rem
               <span class="hidden text-xs text-muted-foreground tabular-nums md:block">{{ shortDate(r.createdAt) }}</span>
 
               <div class="relative z-[1] col-start-2 flex min-w-0 flex-col items-start gap-1 md:col-start-auto">
-                <ReferralStateDropdown v-model="r.referralState" :referral-id="r.id" :patient-name="r.patientName" :label="`Status for ${r.patientName}`" class="w-full! min-w-0!" />
+                <ReferralStateDropdown v-model="r.referralState" :referral-id="r.id" :patient-name="r.patientName" :label="`Status for ${formatPatientName(r.patientName)}`" class="w-full! min-w-0!" />
                 <ReferralPdfLink :referral-id="r.id" :patient-name="r.patientName" variant="ghost" size="sm" label="PDF" />
               </div>
             </div>

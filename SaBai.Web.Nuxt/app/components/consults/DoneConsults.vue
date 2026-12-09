@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { formatPatientName } from '~/utils/patient'
 import { useIntervalFn } from '@vueuse/core'
 
 /**
@@ -39,7 +40,7 @@ const rows = computed(() =>
         >
           <PatientPhoto :patient-id="row.entry.patientId" :has-photo="row.patient?.hasPhoto ?? false" :size="32" alt="" />
           <span class="min-w-0 flex-1">
-            <span class="block truncate text-sm font-semibold touch:text-base">{{ row.patient?.name ?? 'Patient' }}</span>
+            <span class="block truncate text-sm font-semibold touch:text-base">{{ row.patient ? formatPatientName(row.patient.name) : 'Patient' }}</span>
             <span class="block truncate font-mono text-xs text-muted-foreground touch:text-sm">{{ row.patient?.displayId }}</span>
           </span>
           <span class="shrink-0 text-xs text-muted-foreground tabular-nums touch:text-sm">{{ row.time }}</span>

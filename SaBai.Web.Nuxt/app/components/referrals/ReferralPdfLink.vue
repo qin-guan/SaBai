@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { formatPatientName } from '~/utils/patient'
 import { PhFilePdf } from '@phosphor-icons/vue'
 import { toast } from 'vue-sonner'
 import { Button } from '@/components/ui/button'
@@ -28,7 +29,7 @@ const props = withDefaults(
 
 const { isOnline } = useSyncState()
 
-const accessibleName = computed(() => (props.patientName ? `Download referral PDF for ${props.patientName}` : 'Download referral PDF'))
+const accessibleName = computed(() => (props.patientName ? `Download referral PDF for ${formatPatientName(props.patientName)}` : 'Download referral PDF'))
 
 function onClick(event: MouseEvent) {
   if (!isOnline.value) {

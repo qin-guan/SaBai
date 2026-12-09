@@ -610,7 +610,7 @@ function exportCsv() {
                       :to="paths.referralsDetail(e.referralId)"
                       class="font-medium text-primary hover:underline"
                     >
-                      {{ e.patientName || 'View referral' }}
+                      {{ e.patientName ? formatPatientName(e.patientName) : 'View referral' }}
                     </NuxtLink>
                     <span v-if="e.notes">{{ e.referralId ? '—' : '' }} {{ e.notes }}</span>
                     <Badge v-if="e.isReversed" variant="outline" class="text-[0.8125rem]">Reversed</Badge>
@@ -666,7 +666,7 @@ function exportCsv() {
           <NativeSelect v-model="filters.referredToId" aria-label="Filter by clinic" class="w-40">
             <NativeSelectOption value="">All clinics</NativeSelectOption>
             <NativeSelectOption v-for="p in partners ?? []" :key="p.id" :value="p.id">
-              {{ formatPatientName(p.name) }}
+              {{ p.name }}
             </NativeSelectOption>
           </NativeSelect>
 

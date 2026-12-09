@@ -63,7 +63,7 @@ async function open(patientId: string | number, target: PatientLinkTarget | unde
               <NuxtLink
                 :to="paths.patientDetail(match.id)"
                 class="block truncate text-sm font-semibold hover:text-primary hover:underline"
-                :title="`Open ${match.name}'s record`"
+                :title="`Open ${formatPatientName(match.name)}'s record`"
                 @click="emit('close')"
               >
                 {{ formatPatientName(match.name) }}

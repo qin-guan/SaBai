@@ -8,7 +8,6 @@ export function formatPatientName(name: string): string {
   );
 }
 
-
 /** Formats a patient id/number as a zero-padded, 4-digit string, e.g. 12 → "0012". */
 export function formatPatientId(id: string | number) {
   if (typeof id === "number") return id.toString().padStart(4, "0");

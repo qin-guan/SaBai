@@ -15,6 +15,7 @@ export type PatientForm = {
 </script>
 
 <script setup lang="ts">
+import { formatPatientName } from '~/utils/patient'
 import { ref } from 'vue'
 import { useForm, FormProvider } from '~/classic/lib/form'
 import toast from '~/classic/lib/toast'
@@ -251,7 +252,7 @@ const genderOptions = [
     ]"
   >
     <p>
-      <span class="font-semibold">Patient created: {{ lastCreated.displayId }} {{ lastCreated.name }}.</span>
+      <span class="font-semibold">Patient created: {{ lastCreated.displayId }} {{ formatPatientName(lastCreated.name) }}.</span>
       Do not register this patient again.
       <NuxtLink :to="paths.patientDetail(lastCreated.id)" class="underline">Open patient</NuxtLink>
     </p>

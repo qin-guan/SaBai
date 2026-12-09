@@ -284,7 +284,7 @@ const dateOf = (date: string) => (isRecentVisit(date, now.value) ? timeOf(date) 
  * them on every row as plain text. Rows carry no control of their own for it, so a row's only
  * targets are the row itself (opens the patient) and the journey steps; tags
  * are filtered from that menu, not from each row. The journey shows by
- * default; "Show clinic journey" in the same menu hides it (also remembered),
+ * default; "Clinic journey" in the same menu hides it (also remembered),
  * for a station that only needs the names.
  */
 const { open: showDetails, toggle: toggleDetails } = usePersistedToggle('patient-list-details', false)

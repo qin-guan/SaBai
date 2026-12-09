@@ -303,7 +303,7 @@ function applyGuide(values: Partial<GuideResults>) {
               size="sm"
               @click="openGuide(true)"
             >
-              <PhEye aria-hidden="true" /> Guided test after glasses
+              <PhEye aria-hidden="true" /> Guided test
             </Button>
           </div>
           <div v-for="field in section.fields" :key="field.name" class="min-w-0">

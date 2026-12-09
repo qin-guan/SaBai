@@ -350,7 +350,7 @@ const onSubmit = (data: EyesightFormValues) => {
       <h2 class="text-sm font-semibold text-slate-700">{{ section.title }}</h2>
       <Button
         v-if="section.title === 'Visual Acuity After Glasses'"
-        title="Guided test after glasses"
+        title="Guided test"
         colour="white"
         variant="outline"
         size="small"

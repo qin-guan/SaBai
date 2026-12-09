@@ -51,7 +51,7 @@ test("switching visits closes an unfinished after-glasses guide and clears its m
   );
   await user.selectOptions(await screen.findByRole("combobox"), "v1");
   await user.click(
-    await screen.findByRole("button", { name: "Guided test after glasses" }),
+    (await screen.findAllByRole("button", { name: "Guided test" }))[1],
   );
   await user.click(
     await screen.findByRole("button", { name: "Start with the right eye" }),
@@ -72,7 +72,7 @@ test("switching visits closes an unfinished after-glasses guide and clears its m
   await user.click(screen.getByRole("button", { name: "Fill in the form" }));
   expect(screen.getByLabelText("Right Eye After Glasses")).toHaveValue("CF");
   await user.click(
-    screen.getByRole("button", { name: "Guided test after glasses" }),
+    screen.getAllByRole("button", { name: "Guided test" })[1],
   );
   await user.selectOptions(screen.getByRole("combobox"), "v2");
   expect(screen.queryByRole("dialog")).not.toBeInTheDocument();

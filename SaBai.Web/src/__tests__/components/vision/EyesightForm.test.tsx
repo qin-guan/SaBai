@@ -68,7 +68,7 @@ describe("EyesightForm guided test", () => {
     );
 
     await user.click(
-      await screen.findByRole("button", { name: "Guided test" }),
+      (await screen.findAllByRole("button", { name: "Guided test" }))[0],
     );
     await user.click(
       await screen.findByRole("button", { name: "Start with the right eye" }),
@@ -97,7 +97,7 @@ describe("EyesightForm guided test", () => {
     );
 
     await user.click(
-      await screen.findByRole("button", { name: "Guided test" }),
+      (await screen.findAllByRole("button", { name: "Guided test" }))[0],
     );
     await user.click(
       await screen.findByRole("button", { name: "Start with the right eye" }),
@@ -133,7 +133,7 @@ describe("EyesightForm guided test", () => {
     );
 
     await user.click(
-      await screen.findByRole("button", { name: "Guided test" }),
+      (await screen.findAllByRole("button", { name: "Guided test" }))[0],
     );
     await user.click(
       await screen.findByRole("button", { name: "Start with the right eye" }),
@@ -180,7 +180,7 @@ describe("EyesightForm guided test", () => {
         </Wrapper>,
       );
       await user.click(
-        await screen.findByRole("button", { name: "Guided test" }),
+        (await screen.findAllByRole("button", { name: "Guided test" }))[0],
       );
       await user.click(
         await screen.findByRole("button", { name: "Start with the right eye" }),
@@ -244,7 +244,7 @@ describe("EyesightForm guided test", () => {
       </Wrapper>,
     );
     await user.click(
-      await screen.findByRole("button", { name: "Guided test" }),
+      (await screen.findAllByRole("button", { name: "Guided test" }))[0],
     );
     expect(screen.getByText("3 metres", { exact: true })).toBeInTheDocument();
     expect(
@@ -261,7 +261,7 @@ describe("EyesightForm guided test", () => {
       </Wrapper>,
     );
     await user.click(
-      await screen.findByRole("button", { name: "Guided test" }),
+      (await screen.findAllByRole("button", { name: "Guided test" }))[0],
     );
     await user.click(
       await screen.findByRole("button", { name: "Start with the right eye" }),
@@ -295,7 +295,7 @@ describe("EyesightForm guided test", () => {
       </Wrapper>,
     );
     await user.click(
-      await screen.findByRole("button", { name: "Guided test after glasses" }),
+      (await screen.findAllByRole("button", { name: "Guided test" }))[1],
     );
     expect(
       await screen.findByRole("heading", {
@@ -494,9 +494,9 @@ describe("EyesightForm guided test", () => {
         const user = userEvent.setup();
         renderForm();
         await user.click(
-          await screen.findByRole("button", {
-            name: afterGlasses ? "Guided test after glasses" : "Guided test",
-          }),
+          (await screen.findAllByRole("button", { name: "Guided test" }))[
+            afterGlasses ? 1 : 0
+          ],
         );
         await user.click(
           await screen.findByRole("button", {

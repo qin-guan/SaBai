@@ -103,7 +103,7 @@ async function save() {
         remarks,
         context: props.context,
       })
-      notifySaved(outcome, `Ordered ${ingredientName}: ${formatQuantity(quantity, selected.value?.unit)}.`)
+      notifySaved(outcome, `Ordered ${ingredientName}: ${formatQuantity(quantity, selected.value?.unit)}.`, 'order.place')
     }
     emit('close')
   }

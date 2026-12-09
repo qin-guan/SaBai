@@ -88,7 +88,7 @@ async function save() {
         referralNotes: values.referralNotes,
         recommendedFacility: values.recommendedFacility,
       })
-      notifySaved(outcome, 'Dental referral saved.')
+      notifySaved(outcome, 'Dental referral saved.', 'referral.save')
     }
     else {
       const outcome = await update.mutateAsync({

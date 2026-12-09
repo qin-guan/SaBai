@@ -91,7 +91,7 @@ async function submit() {
       remarks: f.remarks.trim() || null,
     })
     emit('close')
-    notifySaved(outcome, `Added ${formatQuantity(Number(f.quantity), chosen.unitOfMeasurement)} of ${brand.name} at ${f.location.trim()}.`)
+    notifySaved(outcome, `Added ${formatQuantity(Number(f.quantity), chosen.unitOfMeasurement)} of ${brand.name} at ${f.location.trim()}.`, 'stock.add')
   }
   catch (err) {
     console.error(err)

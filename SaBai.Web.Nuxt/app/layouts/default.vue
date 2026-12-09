@@ -20,6 +20,7 @@ const showSearch = ref(false)
 const showFaceSearch = ref(false)
 const route = useRoute()
 useLiveStream()
+useFeedbackPrompts()
 useSyncAlerts()
 
 /** The section you are in, named in the app bar on phones (where the search box shrinks to an icon). */

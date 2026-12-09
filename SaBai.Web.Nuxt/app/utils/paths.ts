@@ -51,6 +51,7 @@ export const paths = {
   settingsFaceIndex: () => "/settings/face-index",
   settingsDeletedPatients: () => "/settings/deleted-patients",
   /** The audit log, optionally filtered to one record's or one staff user's history. */
+  settingsFeedback: () => "/settings/feedback",
   settingsAuditLog: (filter?: { entityType?: string; entityId?: string | number; userId?: string }) => {
     const query = new URLSearchParams();
     if (filter?.entityType) query.set("entityType", filter.entityType);

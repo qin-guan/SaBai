@@ -64,6 +64,8 @@ export { saBaiAPIEndpointsFacesIdentifyPostEndpoint } from './saBaiAPIEndpointsF
 export { saBaiAPIEndpointsFacesReindexGetEndpoint } from './saBaiAPIEndpointsFacesReindexGetEndpoint'
 export { saBaiAPIEndpointsFacesReindexPostEndpoint } from './saBaiAPIEndpointsFacesReindexPostEndpoint'
 export { saBaiAPIEndpointsFacesVerifyPostEndpoint } from './saBaiAPIEndpointsFacesVerifyPostEndpoint'
+export { saBaiAPIEndpointsFeedbackListGetEndpoint } from './saBaiAPIEndpointsFeedbackListGetEndpoint'
+export { saBaiAPIEndpointsFeedbackSavePutEndpoint } from './saBaiAPIEndpointsFeedbackSavePutEndpoint'
 export { saBaiAPIEndpointsFhirMetadataGetEndpoint } from './saBaiAPIEndpointsFhirMetadataGetEndpoint'
 export { saBaiAPIEndpointsFhirPatientsEverythingEndpoint } from './saBaiAPIEndpointsFhirPatientsEverythingEndpoint'
 export { saBaiAPIEndpointsFhirPatientsGetEndpoint } from './saBaiAPIEndpointsFhirPatientsGetEndpoint'

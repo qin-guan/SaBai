@@ -120,7 +120,7 @@ async function save(dispense: boolean) {
         dispensedById: user.value?.id ?? null,
         dispensedAt: new Date().toISOString(),
       })
-      notifySaved(outcome, `Dispensed ${formatQuantity(quantity.value, unit.value)} of ${props.order.medicationName}${forPatient.value}.`)
+      notifySaved(outcome, `Dispensed ${formatQuantity(quantity.value, unit.value)} of ${props.order.medicationName}${forPatient.value}.`, 'order.dispense')
     }
     else if (!isUnchanged.value) {
       const outcome = await saveChoice.mutateAsync({

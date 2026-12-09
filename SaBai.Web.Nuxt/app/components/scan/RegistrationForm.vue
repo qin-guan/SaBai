@@ -197,7 +197,7 @@ async function submit() {
       }
     }
 
-    notifySaved(outcome, 'Patient created.')
+    notifySaved(outcome, 'Patient created.', 'patient.register')
     image.value = null
     form.value = blankRegistration()
     draft.clear(form.value)

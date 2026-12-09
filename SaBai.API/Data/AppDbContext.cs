@@ -73,6 +73,8 @@ public class AppDbContext(DbContextOptions<AppDbContext> options)
 
     public DbSet<Broadcast> Broadcasts => Set<Broadcast>();
 
+    public DbSet<Feedback> FeedbackEntries => Set<Feedback>();
+
     public DbSet<StaffPushSubscription> PushSubscriptions => Set<StaffPushSubscription>();
 
     public DbSet<AuditLogEntry> AuditLogs => Set<AuditLogEntry>();
@@ -776,6 +778,16 @@ public class AppDbContext(DbContextOptions<AppDbContext> options)
             entity.Property(x => x.Title).HasMaxLength(255);
             entity.Property(x => x.CreatedBy).HasMaxLength(255);
             entity.Property(x => x.Severity).HasConversion<string>().HasMaxLength(16);
+        });
+
+        modelBuilder.Entity<Feedback>(entity =>
+        {
+            entity.ToTable("Feedback");
+            entity.Property(x => x.Id).ValueGeneratedNever();
+            entity.Property(x => x.Action).HasMaxLength(Feedback.MaxActionLength);
+            entity.Property(x => x.Comment).HasMaxLength(Feedback.MaxCommentLength);
+            entity.Property(x => x.CreatedBy).HasMaxLength(255);
+            entity.HasIndex(x => x.CreatedAt);
         });
 
         modelBuilder.Entity<StaffPushSubscription>(entity =>

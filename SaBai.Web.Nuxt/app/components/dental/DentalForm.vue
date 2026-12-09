@@ -83,7 +83,7 @@ async function submit() {
     serviceTimer.saved()
     load(values)
     draft.clear(values)
-    notifySaved(outcome, 'Dental consult saved.')
+    notifySaved(outcome, 'Dental consult saved.', 'dental.save')
   }
   catch (error) {
     toast.error(getApiErrorMessage(error, "Couldn't save the dental consult."))

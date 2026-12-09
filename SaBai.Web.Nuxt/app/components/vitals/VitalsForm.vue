@@ -152,7 +152,7 @@ async function submit() {
     saved.value = JSON.parse(JSON.stringify(data))
     draft.clear(JSON.parse(JSON.stringify(saved.value)))
     serviceTimer.saved()
-    notifySaved(outcome, 'Vitals saved.')
+    notifySaved(outcome, 'Vitals saved.', 'vitals.save')
   }
   finally {
     submitting.value = false

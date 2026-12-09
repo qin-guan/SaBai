@@ -69,6 +69,8 @@ import { saBaiAPIEndpointsFacesIdentifyPostEndpointHandler } from './saBaiAPIEnd
 import { saBaiAPIEndpointsFacesReindexGetEndpointHandler } from './saBaiAPIEndpointsFacesReindexGetEndpoint'
 import { saBaiAPIEndpointsFacesReindexPostEndpointHandler } from './saBaiAPIEndpointsFacesReindexPostEndpoint'
 import { saBaiAPIEndpointsFacesVerifyPostEndpointHandler } from './saBaiAPIEndpointsFacesVerifyPostEndpoint'
+import { saBaiAPIEndpointsFeedbackListGetEndpointHandler } from './saBaiAPIEndpointsFeedbackListGetEndpoint'
+import { saBaiAPIEndpointsFeedbackSavePutEndpointHandler } from './saBaiAPIEndpointsFeedbackSavePutEndpoint'
 import { saBaiAPIEndpointsFhirMetadataGetEndpointHandler } from './saBaiAPIEndpointsFhirMetadataGetEndpoint'
 import { saBaiAPIEndpointsFhirPatientsEverythingEndpointHandler } from './saBaiAPIEndpointsFhirPatientsEverythingEndpoint'
 import { saBaiAPIEndpointsFhirPatientsGetEndpointHandler } from './saBaiAPIEndpointsFhirPatientsGetEndpoint'
@@ -259,6 +261,8 @@ import { saBaiAPIEndpointsFacesIdentifyPostEndpointBodySchema, saBaiAPIEndpoints
 import { saBaiAPIEndpointsFacesReindexGetEndpointStatus200Schema } from '../zod/saBaiAPIEndpointsFacesReindexGetEndpointSchema'
 import { saBaiAPIEndpointsFacesReindexPostEndpointStatus200Schema } from '../zod/saBaiAPIEndpointsFacesReindexPostEndpointSchema'
 import { saBaiAPIEndpointsFacesVerifyPostEndpointBodySchema, saBaiAPIEndpointsFacesVerifyPostEndpointStatus200Schema } from '../zod/saBaiAPIEndpointsFacesVerifyPostEndpointSchema'
+import { saBaiAPIEndpointsFeedbackListGetEndpointQueryFromSchema, saBaiAPIEndpointsFeedbackListGetEndpointQueryLimitSchema, saBaiAPIEndpointsFeedbackListGetEndpointStatus200Schema } from '../zod/saBaiAPIEndpointsFeedbackListGetEndpointSchema'
+import { saBaiAPIEndpointsFeedbackSavePutEndpointBodySchema, saBaiAPIEndpointsFeedbackSavePutEndpointPathIdSchema, saBaiAPIEndpointsFeedbackSavePutEndpointStatus204Schema } from '../zod/saBaiAPIEndpointsFeedbackSavePutEndpointSchema'
 import { saBaiAPIEndpointsFhirMetadataGetEndpointStatus204Schema } from '../zod/saBaiAPIEndpointsFhirMetadataGetEndpointSchema'
 import { saBaiAPIEndpointsFhirPatientsEverythingEndpointPathIdSchema, saBaiAPIEndpointsFhirPatientsEverythingEndpointStatus204Schema } from '../zod/saBaiAPIEndpointsFhirPatientsEverythingEndpointSchema'
 import { saBaiAPIEndpointsFhirPatientsGetEndpointPathIdSchema, saBaiAPIEndpointsFhirPatientsGetEndpointStatus204Schema } from '../zod/saBaiAPIEndpointsFhirPatientsGetEndpointSchema'
@@ -931,6 +935,26 @@ export function getServer() {
     inputSchema: z.object({ path: z.object({ "faceId": saBaiAPIEndpointsFacesDeleteEndpointPathFaceIdSchema }) }),
   }, async ({ path }, ctx) => {
     return saBaiAPIEndpointsFacesDeleteEndpointHandler({ path }, ctx)
+  })
+
+
+  server.registerTool("SaBaiAPIEndpointsFeedbackListGetEndpoint", {
+    title: "Ratings staff gave the app",
+    description: "A summary per action (how many ratings, the average, how many of each) and the newest ratings with their comments.",
+    outputSchema: z.object({ data: saBaiAPIEndpointsFeedbackListGetEndpointStatus200Schema }),
+    inputSchema: z.object({ query: z.object({ "from": saBaiAPIEndpointsFeedbackListGetEndpointQueryFromSchema, "limit": saBaiAPIEndpointsFeedbackListGetEndpointQueryLimitSchema }) }),
+  }, async ({ query }, ctx) => {
+    return saBaiAPIEndpointsFeedbackListGetEndpointHandler({ query }, ctx)
+  })
+
+
+  server.registerTool("SaBaiAPIEndpointsFeedbackSavePutEndpoint", {
+    title: "Rate something just done in the app",
+    description: "Stores a 1 to 5 rating of an action (saving vitals, dispensing an order…) with an optional comment. The id is chosen by the device: sending it again updates the same rating, which is how a comment is added after the rating. Only the person who gave a rating can change it.",
+    outputSchema: z.object({ data: saBaiAPIEndpointsFeedbackSavePutEndpointStatus204Schema }),
+    inputSchema: z.object({ path: z.object({ "id": saBaiAPIEndpointsFeedbackSavePutEndpointPathIdSchema }), body: saBaiAPIEndpointsFeedbackSavePutEndpointBodySchema }),
+  }, async ({ path, body }, ctx) => {
+    return saBaiAPIEndpointsFeedbackSavePutEndpointHandler({ path, body }, ctx)
   })
 
 

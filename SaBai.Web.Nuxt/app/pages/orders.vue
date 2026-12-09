@@ -196,7 +196,7 @@ async function dispense(orderId: string, before: OrderSnapshot, visitId?: string
       dispensedById: user.value?.id ?? null,
       dispensedAt: new Date().toISOString(),
     })
-    notifySaved(outcome, `Dispensed ${formatQuantity(before.quantity, before.unit)} of ${before.ingredientName}${patientName ? ` for ${patientName}` : ''}.`)
+    notifySaved(outcome, `Dispensed ${formatQuantity(before.quantity, before.unit)} of ${before.ingredientName}${patientName ? ` for ${patientName}` : ''}.`, 'order.dispense')
     return true
   }
   catch (err) {

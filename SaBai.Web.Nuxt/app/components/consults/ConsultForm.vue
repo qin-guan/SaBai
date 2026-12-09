@@ -323,7 +323,7 @@ async function submit() {
   }
   // Before the form is cleared for the next consult.
   serviceTimer.saved()
-  notifySaved(outcome, 'Consult saved.')
+  notifySaved(outcome, 'Consult saved.', 'consult.save')
   rememberConsult(user.value?.id, props.patient?.id, props.visitId)
 
   if (hasReferral) {
@@ -418,7 +418,7 @@ async function submitAmend(consultId: string, data: ConsultFormValues) {
     toast.error(getApiErrorMessage(error, "Couldn't save the changes."))
     return
   }
-  notifySaved(outcome, 'Consult changes saved.')
+  notifySaved(outcome, 'Consult changes saved.', 'consult.save')
   leaveAmend(false)
 }
 

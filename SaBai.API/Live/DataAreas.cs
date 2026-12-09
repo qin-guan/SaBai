@@ -65,6 +65,7 @@ public static class DataAreas
     private static readonly HashSet<Type> Silent =
     [
         typeof(Broadcast),
+        typeof(Feedback),
         typeof(StaffPushSubscription),
         typeof(AuditLogEntry),
         typeof(AuditFieldChange),

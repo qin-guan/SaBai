@@ -1,14 +1,16 @@
 <script setup lang="ts">
-import { PhPencilSimple, PhPlus, PhX } from '@phosphor-icons/vue'
+import { PhLockSimple, PhPencilSimple, PhPlus, PhX } from '@phosphor-icons/vue'
 import { Button } from '@/components/ui/button'
 import type { SaBaiAPIEndpointsPatientsVisitsGetItem } from '@sabai/sdk/types'
 import type { PatientDetail } from '~/composables/usePatientData'
 import type { CreateOrderContext, MedicationOrder } from '~/offline/mutations/medication'
 import { ORDER_ROLES } from '~/offline/mutations/medication'
+import type { VisitConsult } from '~/offline/mutations/visitRecords'
 
 /**
- * Consults already saved for this visit (a visit can accumulate several),
- * shown alongside the form for recording a new one, with their medication
+ * The consults already saved for this visit (a visit can accumulate several),
+ * shown beside the consult form. This is the one place a saved consult is shown:
+ * each has its Amend action here (the form loads it), and its medication
  * orders. A pending order can still be changed or cancelled, and an order can
  * be added to a saved consult; dispensed and cancelled orders are read-only.
  */
@@ -17,7 +19,14 @@ const props = defineProps<{
   highlightConsultId?: string | null
   patient?: PatientDetail
   visit?: SaBaiAPIEndpointsPatientsVisitsGetItem
+  /** The consult the form is amending, if any. */
+  amendingId?: string | null
+  /** False while the form holds unsaved input, so an amend cannot replace it. */
+  canAmend?: boolean
+  /** Opens the panel even when it was collapsed (the form is pointing to it). */
+  forceOpen?: boolean
 }>()
+const emit = defineEmits<{ amend: [consult: VisitConsult] }>()
 const { data, isLoading } = useVisitConsults(() => props.visitId)
 const consults = computed(() => data.value ?? [])
 
@@ -80,6 +89,9 @@ watch(
   { immediate: true },
 )
 
+const anyAmendable = computed(() => consults.value.some(c => !c.isEditLocked && c.id !== props.amendingId))
+const amendBlockedId = useId()
+
 const fields = [
   { key: 'pastMedicalHistory', label: 'Past medical history' },
   { key: 'consultation', label: 'Consultation' },
@@ -91,43 +103,85 @@ const trailing = [
 </script>
 
 <template>
-  <StateMessage v-if="isLoading" kind="loading" message="Loading previous consults..." />
+  <StateMessage v-if="isLoading" kind="loading" message="Loading this visit's consults..." />
   <AppPanel
     v-else-if="consults.length > 0"
-    :title="`Previous consults from this visit (${consults.length})`"
-    description="Earlier notes for this visit"
+    id="visit-consults"
+    :title="`This visit's consults (${consults.length})`"
     collapsible
     default-open
-    :force-open="hasHighlightedConsult"
+    :force-open="hasHighlightedConsult || props.forceOpen"
     collapse-key="previous-consults"
     flush
   >
+    <p
+      v-if="props.canAmend === false && anyAmendable"
+      :id="amendBlockedId"
+      class="border-b border-border bg-stripe px-3 py-1.5 text-xs text-muted-foreground touch:text-sm"
+    >
+      Save or discard what you are writing in the form before amending a consult.
+    </p>
     <article
       v-for="consult in consults"
       :id="`consult-${consult.id}`"
       :key="consult.id"
       :ref="(el) => setConsultRef(consult.id, el)"
+      :aria-label="`Consult from ${formatVisitDate(consult.date)}`"
       class="flex flex-col gap-2 border-b border-border px-3 py-2 last:border-b-0 scroll-mt-28 transition-colors"
-      :class="consult.id === props.highlightConsultId && 'border-l-4 border-l-primary bg-accent/40'"
+      :class="[
+        consult.id === props.amendingId && 'border-l-4 border-l-warning bg-warning-subtle/60',
+        consult.id !== props.amendingId && consult.id === props.highlightConsultId && 'border-l-4 border-l-primary bg-accent/40',
+      ]"
     >
-      <div class="flex items-center justify-between gap-2">
-        <div>
-          <div class="flex flex-wrap items-center gap-1.5">
-            <p class="text-xs font-semibold text-muted-foreground touch:text-sm">
-              {{ formatVisitDate(consult.date) }}
-            </p>
+      <div class="flex flex-wrap items-start justify-between gap-2">
+        <div class="min-w-0">
+          <p class="text-sm font-semibold">
+            {{ formatVisitDate(consult.date) }}
+          </p>
+          <p v-if="consult.doctorNickname" class="text-xs text-muted-foreground touch:text-sm">
+            Dr. {{ consult.doctorNickname }}
+          </p>
+          <div
+            v-if="consult.id === props.amendingId || consult.id === props.highlightConsultId || consult.isEditLocked"
+            class="mt-1 flex flex-wrap items-center gap-1.5"
+          >
+            <span
+              v-if="consult.id === props.amendingId"
+              class="border border-warning-border bg-warning-subtle px-1.5 py-0.5 text-[0.8125rem] font-semibold text-warning"
+            >
+              Being amended in the form
+            </span>
             <span
               v-if="consult.id === props.highlightConsultId"
               class="border border-band-border bg-banner px-1.5 py-0.5 text-[0.8125rem] font-semibold text-chrome"
             >
               Referred consult
             </span>
+            <span
+              v-if="consult.isEditLocked"
+              :id="`consult-locked-${consult.id}`"
+              class="inline-flex items-center gap-1 text-xs text-muted-foreground touch:text-sm"
+            >
+              <PhLockSimple aria-hidden="true" /> Saved over 24 hours ago, so it can no longer be amended
+            </span>
           </div>
-          <p v-if="consult.doctorNickname" class="text-xs text-muted-foreground">
-            Dr. {{ consult.doctorNickname }}
-          </p>
         </div>
-        <ConsultPdfLink :consult-id="consult.id" size="sm" />
+        <div class="flex shrink-0 items-center gap-2">
+          <Button
+            v-if="!consult.isEditLocked && consult.id !== props.amendingId"
+            size="sm"
+            variant="outline"
+            type="button"
+            class="touch:h-9"
+            :disabled="props.canAmend === false"
+            :aria-label="`Amend the consult from ${formatVisitDate(consult.date)}`"
+            :aria-describedby="props.canAmend === false ? amendBlockedId : undefined"
+            @click="emit('amend', consult)"
+          >
+            <PhPencilSimple aria-hidden="true" /> Amend
+          </Button>
+          <ConsultPdfLink :consult-id="consult.id" size="sm" />
+        </div>
       </div>
       <template v-for="f in fields" :key="f.key">
         <div v-if="consult[f.key]">

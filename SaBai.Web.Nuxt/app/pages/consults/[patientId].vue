@@ -1,4 +1,7 @@
 <script setup lang="ts">
+import type { ConsultFormState } from '~/components/consults/ConsultForm.vue'
+import type { VisitConsult } from '~/offline/mutations/visitRecords'
+
 definePageMeta({ patientLink: 'consults' })
 const { patient, visits, selectedVisitId, selectedVisit, isLoading } = usePatientStation('patientId', 'latest')
 
@@ -23,6 +26,10 @@ watch(
   },
   { immediate: true },
 )
+
+// The saved consults are listed once, beside the form; their Amend action loads one into the form.
+const consultForm = ref<{ startAmend: (consult: VisitConsult) => void } | null>(null)
+const formState = ref<ConsultFormState>({ amendingId: null, dirty: false, choosing: false })
 </script>
 
 <template>
@@ -40,12 +47,29 @@ watch(
     <template #default="{ visit, patient: p }">
       <ClinicalFlags :visit-id="visit.id" :visit-date="visit.date" :patient="p" class="mb-3" />
       <div class="grid grid-cols-1 gap-3 lg:grid-cols-2 lg:items-start">
-        <aside class="flex min-w-0 flex-col gap-3 lg:sticky lg:top-16 lg:max-h-[calc(100dvh-5rem)] lg:overflow-y-auto" aria-label="This visit's vitals, vision and previous consults">
+        <aside class="flex min-w-0 flex-col gap-3 lg:sticky lg:top-16 lg:max-h-[calc(100dvh-5rem)] lg:overflow-y-auto" aria-label="This visit's vitals, vision and saved consults">
           <VisitSummaryPanel :patient-id="p.id" :visit-id="visit.id" :registration-remarks="visit.registrationRemarks" :patient="p" :visit-date="visit.date" />
           <VitalsFlowsheet :patient-id="p.id" :current-visit-id="visit.id" collapsible collapse-key="consult-vitals-flowsheet" :default-open="false" />
-          <PreviousConsults :visit-id="visit.id" :highlight-consult-id="requestedConsultId" :patient="p" :visit="visit" />
+          <PreviousConsults
+            :visit-id="visit.id"
+            :highlight-consult-id="requestedConsultId"
+            :patient="p"
+            :visit="visit"
+            :amending-id="formState.amendingId"
+            :can-amend="!formState.dirty"
+            :force-open="formState.choosing || formState.amendingId !== null"
+            @amend="consultForm?.startAmend($event)"
+          />
         </aside>
-        <ConsultForm :key="visit.id" :visit-id="visit.id" :patient-name="p.name" :patient="p" :visit="visit" />
+        <ConsultForm
+          :key="visit.id"
+          ref="consultForm"
+          :visit-id="visit.id"
+          :patient-name="p.name"
+          :patient="p"
+          :visit="visit"
+          @state="formState = $event"
+        />
       </div>
     </template>
   </StationPage>

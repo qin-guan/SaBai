@@ -45,6 +45,10 @@ bucket are enough. Storage connection-string values cannot contain `;`.
 
 ## Coolify without downtime
 
+For a single VM, the Swarm stack in [`deploy/`](../deploy/README.md) is the simpler
+route and is what the deploy workflow uses. The notes below are for staying on
+Coolify.
+
 Coolify replaces a container without a gap (start the new one, wait until it is
 healthy, then stop the old one) only for single-container applications. A
 **Docker Compose** application is always stopped and started, and so is any

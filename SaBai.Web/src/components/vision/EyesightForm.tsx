@@ -100,13 +100,13 @@ const EYE_SECTIONS: {
     title: "Visual Acuity After Glasses",
     fields: [
       {
-        name: "rightEyeDegreeAfterGlasses",
-        label: "Right Eye After Glasses",
+        name: "leftEyeDegreeAfterGlasses",
+        label: "Left Eye After Glasses",
         registerOptions: { validate: validateVisualAcuity },
       },
       {
-        name: "leftEyeDegreeAfterGlasses",
-        label: "Left Eye After Glasses",
+        name: "rightEyeDegreeAfterGlasses",
+        label: "Right Eye After Glasses",
         registerOptions: { validate: validateVisualAcuity },
       },
     ],

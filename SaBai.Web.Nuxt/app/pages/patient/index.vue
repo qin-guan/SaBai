@@ -478,7 +478,7 @@ const gridCols = computed(() => showJourney.value
         </template>
       </AppPanel>
       <!-- Under the waiting list: the next patient comes first, going back to one already seen second. -->
-      <RecentConsults v-if="index === 0 && station === 'consults'" />
+      <DoneConsults v-if="index === 0 && station === 'consults'" />
     </template>
   </div>
 </template>

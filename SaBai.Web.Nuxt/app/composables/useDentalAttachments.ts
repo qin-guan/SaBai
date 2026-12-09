@@ -77,7 +77,10 @@ export function useAttachDentalFile(visitId: MaybeRefOrGetter<string>, patientId
         throw error
       }
     },
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: queryKeys.dentalAttachments(toValue(visitId)) }),
+    onSuccess: () => Promise.all([
+      queryClient.invalidateQueries({ queryKey: queryKeys.dentalAttachments(toValue(visitId)) }),
+      queryClient.invalidateQueries({ queryKey: queryKeys.patientFiles(toValue(patientId) ?? '') }),
+    ]),
   })
 }
 

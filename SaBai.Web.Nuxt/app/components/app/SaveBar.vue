@@ -8,7 +8,7 @@
 
 <template>
   <div
-    class="save-bar sticky bottom-0 z-10 mt-3 flex flex-wrap items-center justify-end gap-2 border border-border bg-card/95 px-3 py-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] backdrop-blur max-sm:-mx-3 max-sm:border-x-0 max-sm:[&>[data-slot=button]]:flex-1 max-sm:[&>span]:basis-full max-sm:[&>span]:text-center"
+    class="save-bar sticky bottom-0 z-10 mt-3 flex flex-wrap items-center justify-end gap-2 border border-border bg-card/95 px-3 py-1.5 pb-[max(0.375rem,env(safe-area-inset-bottom))] backdrop-blur max-sm:-mx-3 max-sm:border-x-0 max-sm:[&>[data-slot=button]]:flex-1 max-sm:[&>span]:basis-full max-sm:[&>span]:text-center"
   >
     <span class="mr-auto hidden text-xs text-muted-foreground kb:inline touch:text-sm">
       <slot name="hint">

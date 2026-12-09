@@ -328,6 +328,7 @@ describe("VitalsForm", () => {
     ["130", "80"],
     ["120", "85"],
     ["135", "75"],
+    ["150", "80"],
   ])("shows Pre-HTN warning symbol", async (systolic, diastolic) => {
     renderPage();
     await typeBloodPressure(systolic, diastolic);
@@ -336,8 +337,8 @@ describe("VitalsForm", () => {
   });
 
   test.each([
+    ["160", "80"],
     ["140", "90"],
-    ["150", "80"],
     ["135", "100"],
   ])("shows HTN warning symbol", async (systolic, diastolic) => {
     renderPage();

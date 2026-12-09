@@ -568,6 +568,7 @@ public static class UpstreamTables
                 {
                     null => null,
                     BrushingFrequency.MoreThanTwiceADay => "more than twice a day",
+                    BrushingFrequency.TwiceADay => "twice a day",
                     BrushingFrequency.OnceADay => "once a day",
                     BrushingFrequency.LessThanOnceADay => "less than once a day",
                     BrushingFrequency.Never => "never",

@@ -173,3 +173,12 @@ SELECT "EntityType", "EntityId", "Attempts", "LastError" FROM "SyncOutbox" WHERE
 ```
 
 An empty `SyncOutbox` means upstream is up to date.
+
+### Twice-daily brushing
+
+Before deploying the `TwiceADay` option with upstream sync enabled, apply
+[`sql/add-twice-daily-brushing.sql`](sql/add-twice-daily-brushing.sql) to the legacy
+database. Its enum must accept `twice a day`, which the sync now writes. The SQL
+is additive and changes no historical answers. The legacy app also needs to
+recognize the new label if dental records are still edited there. SaBai's own
+Postgres column stores enum names as text and needs no schema migration.

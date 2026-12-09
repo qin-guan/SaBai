@@ -9,6 +9,21 @@ namespace SaBai.Tests.Records;
 public sealed class DentalTests(AppFixture fixture)
 {
     [Test]
+    public async Task Put_TwiceADay_RoundTripsWithoutBecomingOnceADay()
+    {
+        var client = fixture.CreateApiClient();
+        await client.LoginAsync();
+        var (_, visitId) = await RegisterAsync(client);
+        var saved = await client.PutAsJsonAsync(
+            $"/visits/{visitId}/dental", new { brushingFrequency = "TwiceADay" }, ApiJson.Options);
+        await Assert.That(saved.StatusCode).IsEqualTo(HttpStatusCode.OK);
+        var fetched = await client.GetAsync($"/visits/{visitId}/dental");
+        await Assert.That(fetched.StatusCode).IsEqualTo(HttpStatusCode.OK);
+        var body = await fetched.Content.ReadFromJsonAsync<JsonElement>(ApiJson.Options);
+        await Assert.That(body.GetProperty("brushingFrequency").GetString()).IsEqualTo("TwiceADay");
+    }
+
+    [Test]
     public async Task Put_CreatesThenReturnsConsultation()
     {
         // Arrange

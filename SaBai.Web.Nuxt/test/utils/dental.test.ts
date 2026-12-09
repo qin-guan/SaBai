@@ -103,8 +103,8 @@ describe("dental form mapping", () => {
 
 describe("brushing frequency", () => {
   it("offers only the per-day options", () => {
-    expect(BRUSHING_FREQUENCY.map((o) => o.value)).toEqual(["MoreThanTwiceADay", "OnceADay", "LessThanOnceADay", "Never"]);
-    expect(BRUSHING_FREQUENCY.map((o) => o.label)).toEqual(["More than twice a day", "Once a day", "Less than once a day", "Never"]);
+    expect(BRUSHING_FREQUENCY.map((o) => o.value)).toEqual(["MoreThanTwiceADay", "TwiceADay", "OnceADay", "LessThanOnceADay", "Never"]);
+    expect(BRUSHING_FREQUENCY.map((o) => o.label)).toEqual(["More than twice a day", "Twice a day", "Once a day", "Less than once a day", "Never"]);
   });
 
   it.each([
@@ -114,6 +114,7 @@ describe("brushing frequency", () => {
     ["Occasionally", "LessThanOnceADay"],
     ["Never", "Never"],
     ["OnceADay", "OnceADay"],
+    ["TwiceADay", "TwiceADay"],
     ["", ""],
   ])("shows a saved or cached %s as %s", (saved, shown) => {
     expect(currentBrushingFrequency(saved)).toBe(shown);
@@ -134,3 +135,9 @@ describe("brushing frequency", () => {
     expect((toDentalRequest(toDentalFormValues(null)) as Record<string, unknown>).brushingFrequency).toBeNull();
   });
 });
+
+ it("keeps twice-daily brushing in drafts and save requests", () => {
+   const values = { ...toDentalFormValues(null), brushingFrequency: "TwiceADay" };
+   expect(normalizeDentalDraft(values).brushingFrequency).toBe("TwiceADay");
+   expect((toDentalRequest(values) as Record<string, unknown>).brushingFrequency).toBe("TwiceADay");
+ });

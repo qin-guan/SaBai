@@ -184,6 +184,7 @@ public enum BrushingFrequency
     Twice,
     ThreeOrMore,
     Occasionally,
+    TwiceADay,
 }
 
 public static class BrushingFrequencies

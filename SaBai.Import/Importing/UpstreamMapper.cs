@@ -132,6 +132,7 @@ public static class UpstreamMapper
         target.BrushingFrequency = BrushingFrequencies.Current(Label(up.BrushingFrequency, "brushing_frequency", new Dictionary<string, BrushingFrequency>
         {
             ["more than twice a day"] = BrushingFrequency.MoreThanTwiceADay,
+            ["twice a day"] = BrushingFrequency.TwiceADay,
             ["once a day"] = BrushingFrequency.OnceADay,
             ["less than once a day"] = BrushingFrequency.LessThanOnceADay,
             ["never"] = BrushingFrequency.Never,

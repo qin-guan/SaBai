@@ -279,6 +279,8 @@ public sealed class UpstreamMappingTests
         var twice = new DentalConsult();
         UpstreamMapper.Apply(up with { BrushingFrequency = "twice" }, twice, null);
         await Assert.That(twice.BrushingFrequency).IsEqualTo(BrushingFrequency.OnceADay);
+        UpstreamMapper.Apply(up with { BrushingFrequency = "twice a day" }, twice, null);
+        await Assert.That(twice.BrushingFrequency).IsEqualTo(BrushingFrequency.TwiceADay);
         await Assert.That(dental.FluorideDone).IsEqualTo(true);
         await Assert.That(dental.FluorideOperator).IsEqualTo("Dr Alice");
         await Assert.That(dental.SdfDone).IsEqualTo(false);

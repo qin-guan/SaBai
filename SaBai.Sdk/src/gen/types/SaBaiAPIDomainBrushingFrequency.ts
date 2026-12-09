@@ -5,6 +5,7 @@
 
 export const saBaiAPIDomainBrushingFrequency = {
   MoreThanTwiceADay: 'MoreThanTwiceADay',
+  TwiceADay: 'TwiceADay',
   OnceADay: 'OnceADay',
   LessThanOnceADay: 'LessThanOnceADay',
   Never: 'Never',

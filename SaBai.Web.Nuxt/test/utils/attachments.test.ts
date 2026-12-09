@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { formatFileSize, imageFileError, MAX_UPLOAD_BYTES, readPickedFile, uploadFileError } from '~/utils/attachments'
+import { formatFileSize, imageFileError, MAX_UPLOAD_BYTES, photoFileName, readPickedFile, uploadFileError } from '~/utils/attachments'
 
 describe('uploadFileError', () => {
   it('accepts PDF, JPEG, PNG and DOCX up to 25 MB', () => {
@@ -68,5 +68,13 @@ describe('readPickedFile', () => {
   it('rejects when the file can no longer be read', async () => {
     const gone = { name: 'gone.jpg', size: 10, arrayBuffer: () => Promise.reject(new Error('gone')) } as unknown as File
     await expect(readPickedFile(gone)).rejects.toThrow('gone')
+  })
+})
+
+describe('photoFileName', () => {
+  it('names a photo by when it was taken, as an accepted upload', () => {
+    const name = photoFileName(new Date(2026, 11, 2, 14, 30, 5))
+    expect(name).toBe('photo-20261202-143005.jpg')
+    expect(uploadFileError({ name, size: 1 })).toBeNull()
   })
 })

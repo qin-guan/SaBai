@@ -128,8 +128,8 @@ public static class UpstreamMapper
         target.ToothSensitivity = up.ToothSensitivity;
         target.BleedingGums = up.BleedingGums;
         // Upstream migration 0045 (#539) replaced the options with daily ones; an older database still has the old
-        // labels, which become the daily option upstream's migration moved them to.
-        target.BrushingFrequency = BrushingFrequencies.Current(Label(up.BrushingFrequency, "brushing_frequency", new Dictionary<string, BrushingFrequency>
+        // labels, which become the daily option upstream's migration moved them to ("twice" becomes SaBai's twice a day).
+        var brushing = BrushingFrequencies.Current(Label(up.BrushingFrequency, "brushing_frequency", new Dictionary<string, BrushingFrequency>
         {
             ["more than twice a day"] = BrushingFrequency.MoreThanTwiceADay,
             ["once a day"] = BrushingFrequency.OnceADay,
@@ -140,6 +140,10 @@ public static class UpstreamMapper
             ["3+ times"] = BrushingFrequency.ThreeOrMore,
             ["occasionally"] = BrushingFrequency.Occasionally,
         }));
+        // SaBai's twice a day is written upstream as "once a day" (upstream has no such option): reading that
+        // back must not undo it.
+        if (!(target.BrushingFrequency == BrushingFrequency.TwiceADay && brushing == BrushingFrequency.OnceADay))
+            target.BrushingFrequency = brushing;
         target.FluorideToothpaste = YesNo(up.FluorideToothpaste, "fluoride_toothpaste");
         target.SugarConsumption = Label(up.SugarConsumption, "sugar_consumption", new Dictionary<string, SugarConsumption>
         {

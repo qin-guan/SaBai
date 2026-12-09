@@ -1,5 +1,5 @@
 <script lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 
 /*
  * In SaBai.Web this component is part of the page's layout (`getLayout`), so
@@ -37,7 +37,13 @@ const setSearchText = (text: string) => {
   searchText.value = text
 }
 const debouncedSearchText = useDebounce(searchText, 300)
-const { patientsById, isLoading, isRefetching } = usePatients()
+const { patientsById, isLoading, isRefetching, isError, refreshIfOlderThan } = usePatients()
+
+// A search is most often for a patient another device has just registered:
+// starting one fetches the list again unless it is only seconds old.
+watch(searchText, (text, previous) => {
+  if (text.trim() !== '' && previous.trim() === '') refreshIfOlderThan(3000)
+})
 
 const search = computed(() =>
   createPatientSearch(Object.values(patientsById.value)),
@@ -57,6 +63,7 @@ const filteredPatients = computed(() => search.value(debouncedSearchText.value))
           :filtered-patients="filteredPatients"
           :is-loading="isLoading"
           :is-refetching="isRefetching"
+          :is-error="isError"
           :on-select="() => setSearchText('')"
           :get-patient-link="getPatientLink"
         />

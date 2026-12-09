@@ -23,7 +23,10 @@ import { apiConfig } from "~/classic/lib/api/config";
  *   usePatientDisplayIds(): (patientId: string | null | undefined) => string | undefined
  *
  * PatientsContextType = { patientsById: ComputedRef<Record<string, Patient>>,
- * isLoading: Ref<boolean>, isRefetching: Ref<boolean> }
+ * isLoading: Ref<boolean>, isRefetching: Ref<boolean>, isError: Ref<boolean>,
+ * refreshIfOlderThan: (maxAgeMs: number) => void }
+ *
+ *   livePatientListOptions – query options that keep a patient list up to date
  */
 type PatientsById = Record<string, SaBaiAPIEndpointsPatientsListGetItem>;
 
@@ -31,18 +34,42 @@ interface PatientsContextType {
   patientsById: ComputedRef<PatientsById>;
   isLoading: Ref<boolean>;
   isRefetching: Ref<boolean>;
+  isError: Ref<boolean>;
+  /** Fetches the list again unless it was fetched within the last `maxAgeMs`. */
+  refreshIfOlderThan: (maxAgeMs: number) => void;
 }
+
+/**
+ * Patients are registered and edited on other devices all the time, so a
+ * patient list is fetched again every few seconds while the page is visible,
+ * when the user comes back to the tab and when the connection returns. Spread
+ * into the options of every query whose rows are searched or picked from.
+ */
+export const livePatientListOptions = {
+  refetchInterval: 15_000,
+  refetchOnWindowFocus: true,
+  refetchOnReconnect: true,
+} as const;
 
 const PatientsContext: InjectionKey<PatientsContextType> =
   Symbol("PatientsContext");
 
 export function providePatients(): PatientsContextType {
-  const { data, isLoading, isRefetching } = useQuery(
-    saBaiAPIEndpointsPatientsListGetEndpointQueryOptions({}, apiConfig),
+  const { data, isLoading, isRefetching, isError, dataUpdatedAt, refetch } =
+    useQuery(
+      {
+        ...saBaiAPIEndpointsPatientsListGetEndpointQueryOptions({}, apiConfig),
+        ...livePatientListOptions,
+      },
     // Named explicitly: the layout that calls this also provides the client,
     // and a component cannot inject what it provides itself.
-    getClassicQueryClient(),
-  );
+      getClassicQueryClient(),
+    );
+
+  const refreshIfOlderThan = (maxAgeMs: number) => {
+    if (isRefetching.value) return;
+    if (Date.now() - dataUpdatedAt.value > maxAgeMs) void refetch();
+  };
 
   // put patients into object for quick access and mutation by id
   const patientsById = computed<PatientsById>(() => {
@@ -55,7 +82,13 @@ export function providePatients(): PatientsContextType {
     );
   });
 
-  const context: PatientsContextType = { patientsById, isLoading, isRefetching };
+  const context: PatientsContextType = {
+    patientsById,
+    isLoading,
+    isRefetching,
+    isError,
+    refreshIfOlderThan,
+  };
   provide(PatientsContext, context);
   return context;
 }

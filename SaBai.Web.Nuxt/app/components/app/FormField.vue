@@ -27,7 +27,7 @@ const describedby = computed(
 </script>
 
 <template>
-  <div class="flex min-w-0 flex-col gap-1">
+  <div class="flex min-w-0 flex-col gap-1.5">
     <Label v-if="props.label" :for="fieldId" class="font-semibold" :class="props.hideLabel && 'sr-only'">
       {{ props.label }}
       <span v-if="props.required" class="text-destructive" aria-hidden="true">*</span>

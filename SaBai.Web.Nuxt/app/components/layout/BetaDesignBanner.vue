@@ -44,7 +44,7 @@ async function switchBack() {
   <div
     v-if="show"
     role="status"
-    class="flex flex-wrap items-center justify-between gap-2 border-b bg-amber-50 px-3 py-2 text-xs text-amber-950"
+    class="flex flex-wrap items-center justify-between gap-2 border-b border-band-border bg-accent px-3 py-2 text-sm text-accent-foreground"
   >
     <span>New Sa'Bai design (beta). Switch to the old design from the sidebar anytime.</span>
     <div class="flex items-center gap-2">

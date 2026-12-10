@@ -70,6 +70,10 @@ const SECTIONS: { title: string, fields: { name: TextKey, label: string, side: '
 ]
 
 const { data: eyesight, isLoading } = useVisitEyesight(() => props.visitId)
+const loaded = ref(false)
+// Only the first load shows the loading message. A visit with no record yet has no data, so a live refresh
+// puts its query back to loading: swapping the form out then would remount it and restart an open guided test.
+const showLoading = computed(() => !loaded.value && isLoading.value)
 const form = ref<EyesightFormValues>({ ...BLANK_EYESIGHT })
 const draft = useFormDraft(() => `eyesight:${props.visitId}`, form)
 const baseline = ref('')
@@ -104,6 +108,7 @@ watch([eyesight, isLoading], () => {
   values.lowVisionResults = normalizeLowVisionResults(data.lowVisionResults)
   load(values)
   form.value = complete(draft.resume(values))
+  loaded.value = true
 }, { immediate: true })
 
 /** Set once a save was tried, so incomplete low-vision checks are only flagged then. */
@@ -305,7 +310,7 @@ function applyGuide(values: Partial<GuideResults>) {
 </script>
 
 <template>
-  <StateMessage v-if="isLoading" kind="loading" message="Loading vision record…" />
+  <StateMessage v-if="showLoading" kind="loading" message="Loading vision record…" />
   <form v-else ref="formEl" novalidate aria-label="Vision record" @submit.prevent="submit"
     @keydown.enter="enterMovesToNextField">
     <DraftNotice :restored-at="draft.restoredAt.value" @discard="form = draft.discard()" />

@@ -30,6 +30,9 @@ const SECTIONS = [
 ] as const
 
 const { data, isLoading } = useVisitDental(() => props.visitId)
+const loaded = ref(false)
+// Only the first load shows the loading message: a live refresh of a visit with no record yet must not remount the form.
+const showLoading = computed(() => !loaded.value && isLoading.value)
 // The same cached list DentalAttachments shows: its panel opens when there are files.
 const { data: attachments } = useDentalAttachments(() => props.visitId)
 const form = ref<DentalFormValues>(toDentalFormValues(null))
@@ -59,6 +62,7 @@ watch([data, isLoading], () => {
   // A draft that only differed in the removed referral fields is no draft at all.
   if (JSON.stringify(form.value) === JSON.stringify(values))
     draft.clear(values)
+  loaded.value = true
 }, { immediate: true })
 
 function addDiagnosis() {
@@ -102,7 +106,7 @@ const guard = useUnsavedChangesGuard(isDirty, { save: submit, discard: () => { f
 </script>
 
 <template>
-  <StateMessage v-if="isLoading" kind="loading" message="Loading dental consult…" />
+  <StateMessage v-if="showLoading" kind="loading" message="Loading dental consult…" />
   <form v-else ref="formEl" novalidate aria-label="Dental consult" @submit.prevent="submit"
     @keydown.enter="enterMovesToNextField">
     <!-- Section jump bar: sticks under the app bar and the pinned patient strip; scrolls sideways on phones. Only the steps of the consult are numbered. -->

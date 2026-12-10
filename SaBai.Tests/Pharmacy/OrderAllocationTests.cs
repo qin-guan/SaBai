@@ -473,15 +473,17 @@ public sealed class OrderAllocationTests(AppFixture fixture)
         // Arrange
         var pharmacist = fixture.CreateApiClient();
         await pharmacist.LoginAsync(ClinicApi.PharmacistEmail);
+        var admin = fixture.CreateApiClient();
+        await admin.LoginAsync();
         var doctor = fixture.CreateApiClient();
         await doctor.LoginAsync(ClinicApi.DoctorEmail);
         var suffix = ClinicSetup.Suffix();
         var ingredientId = await CreateIngredientAsync(pharmacist, suffix);
         var brandId = await CreateBrandForAsync(pharmacist, ingredientId, $"P-{suffix}");
         var stockId = await CreateStockAsync(pharmacist, brandId, 20, $"prep-{suffix}");
-        var consultId = await CreateConsultIdAsync(doctor);
-        var olderId = await CreateOrderAsync(doctor, consultId, ingredientId, 2);
-        var newerId = await CreateOrderAsync(doctor, consultId, ingredientId, 3);
+        var consultId = await CreateConsultIdAsync(admin);
+        var olderId = await CreateOrderAsync(admin, consultId, ingredientId, 2);
+        var newerId = await CreateOrderAsync(admin, consultId, ingredientId, 3);
         var before = await BatchAsync(pharmacist, stockId);
 
         // Act

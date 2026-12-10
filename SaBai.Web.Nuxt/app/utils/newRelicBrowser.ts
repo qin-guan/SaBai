@@ -6,7 +6,7 @@
  * (Copy/Paste snippet → `NREUM.init` / `info` / `loader_config`).
  *
  * Analytics go through the same-origin `/nr` Nitro proxy (see
- * `server/routes/nr/[[...]].ts`) so ad blockers that block `*.nr-data.net` still
+ * `server/routes/nr/[...path].ts`) so ad blockers that block `*.nr-data.net` still
  * let RUM through — same idea as the `/api` proxy for SaBai.API.
  */
 

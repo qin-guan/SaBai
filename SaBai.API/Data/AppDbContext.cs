@@ -1,3 +1,4 @@
+using System.Reflection;
 using Microsoft.AspNetCore.DataProtection.EntityFrameworkCore;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
@@ -161,21 +162,17 @@ public class AppDbContext(DbContextOptions<AppDbContext> options)
                     entry.Metadata.FindPrimaryKey()
                         is not { Properties: [{ Name: "Id", ClrType: var type }] }
                     || type != typeof(Guid)
-                    || entry.Metadata.GetTableName() is not { } table
+                    || entry.Metadata.IsOwned()
                 )
                 {
                     continue;
                 }
 
                 var id = (Guid)entry.Property("Id").CurrentValue!;
-                var schema = entry.Metadata.GetSchema();
-                var name = schema is null ? $"\"{table}\"" : $"\"{schema}\".\"{table}\"";
-                var exists = await Database
-                    .SqlQueryRaw<bool>(
-                        $"SELECT EXISTS (SELECT 1 FROM {name} WHERE \"Id\" = @p0) AS \"Value\"",
-                        new NpgsqlParameter("p0", id)
-                    )
-                    .SingleAsync(ct);
+                var exists = await (Task<bool>)
+                    ExistsByIdMethod
+                        .MakeGenericMethod(entry.Metadata.ClrType)
+                        .Invoke(this, [entry.Metadata, id, ct])!;
                 if (exists)
                 {
                     return true;
@@ -188,6 +185,22 @@ public class AppDbContext(DbContextOptions<AppDbContext> options)
         }
 
         return false;
+    }
+
+    private static readonly MethodInfo ExistsByIdMethod = typeof(AppDbContext).GetMethod(
+        nameof(ExistsByIdAsync),
+        BindingFlags.Instance | BindingFlags.NonPublic
+    )!;
+
+    /// <summary>
+    /// Whether a row of this entity type exists by id, soft-deleted rows included: the row
+    /// holds the key whether or not a query filter hides it.
+    /// </summary>
+    private Task<bool> ExistsByIdAsync<T>(IEntityType entityType, Guid id, CancellationToken ct)
+        where T : class
+    {
+        var set = entityType.HasSharedClrType ? Set<T>(entityType.Name) : Set<T>();
+        return set.IgnoreQueryFilters().AnyAsync(x => EF.Property<Guid>(x, "Id") == id, ct);
     }
 
     /// <summary>

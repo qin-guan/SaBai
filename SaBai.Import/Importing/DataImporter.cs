@@ -678,18 +678,19 @@ public sealed class DataImporter(IServiceProvider services, ImportReport report,
     /// </summary>
     private async Task AdvancePatientNumberSequenceAsync(CancellationToken ct)
     {
-        const string sql =
-            """
+        await using var scope = services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        await db.Database.ExecuteSqlAsync(
+            $"""
             SELECT setval(x.seq, x.max_number)
             FROM (
                 SELECT pg_get_serial_sequence('"Patients"', 'Number')::regclass AS seq,
                        (SELECT MAX("Number") FROM "Patients") AS max_number
             ) AS x
             WHERE x.max_number > COALESCE(pg_sequence_last_value(x.seq), 0)
-            """;
-        await using var scope = services.CreateAsyncScope();
-        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
-        await db.Database.ExecuteSqlRawAsync(sql, ct);
+            """,
+            ct
+        );
     }
 
     /// <summary>

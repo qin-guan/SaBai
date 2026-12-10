@@ -11,6 +11,7 @@ import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import { isLateClinicHour, LATE_NIGHT_NOTE } from '~/utils/easterEggs'
 
 definePageMeta({ layout: 'blank' })
 useHead({ title: "Sign in · Sa'Bai" })
@@ -18,6 +19,12 @@ useHead({ title: "Sign in · Sa'Bai" })
 const route = useRoute()
 const queryClient = useQueryClient()
 const { $pwa } = useNuxtApp()
+// Set after mount so SSR HTML matches the first client paint.
+const lateNightNote = ref<string | null>(null)
+onMounted(() => {
+  if (isLateClinicHour())
+    lateNightNote.value = LATE_NIGHT_NOTE
+})
 
 /** `password` first; `code` when the account has two-factor on. */
 const step = ref<'password' | 'code'>('password')
@@ -209,6 +216,13 @@ function backToPassword() {
           </div>
           <p v-else class="text-xs text-muted-foreground touch:text-sm">
             Forgot your password? Ask a clinic admin to set a new one.
+          </p>
+          <p
+            v-if="lateNightNote"
+            class="text-xs text-muted-foreground/80 touch:text-sm"
+            data-testid="late-night-note"
+          >
+            {{ lateNightNote }}
           </p>
         </form>
       </div>

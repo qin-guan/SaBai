@@ -85,5 +85,8 @@ const groups = [
         </dl>
       </section>
     </div>
+    <p class="mt-4 text-[10px] leading-snug text-muted-foreground/70">
+      Loading bars sometimes have a passenger. The classic code still works.
+    </p>
   </AppDialog>
 </template>

@@ -22,11 +22,13 @@ async function waitForShow() {
 describe('QueryLoadingBar', () => {
   beforeEach(() => {
     fetching.value = 0
+    sessionStorage.clear()
     vi.useFakeTimers()
   })
 
   afterEach(() => {
     document.body.innerHTML = ''
+    sessionStorage.clear()
     vi.useRealTimers()
     vi.restoreAllMocks()
   })
@@ -68,5 +70,17 @@ describe('QueryLoadingBar', () => {
     expect(bar?.getAttribute('data-nyan')).toBeNull()
     expect(bar?.querySelector('.query-loading-bar-fill')).not.toBeNull()
     expect(bar?.querySelector('.query-loading-nyan-cat')).toBeNull()
+  })
+
+  it('forces the nyan cat when the session flag is on', async () => {
+    sessionStorage.setItem('sabai.easter.nyan', '1')
+    vi.spyOn(Math, 'random').mockReturnValue(0.99)
+    mountBar()
+    fetching.value = 1
+    await waitForShow()
+
+    const bar = document.querySelector('[data-query-loading-bar]')
+    expect(bar?.getAttribute('data-nyan')).toBe('true')
+    expect(bar?.querySelector('.query-loading-nyan-cat')).not.toBeNull()
   })
 })

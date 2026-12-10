@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { PhCaretRight, PhNewspaper, PhSignOut, PhUserCircle } from '@phosphor-icons/vue'
+import { toast } from 'vue-sonner'
 import {
   Sidebar,
   SidebarContent,
@@ -17,6 +18,7 @@ import {
   SidebarMenuSubItem,
   useSidebar,
 } from '@/components/ui/sidebar'
+import { createClickBurst, versionWhisperFor } from '~/utils/easterEggs'
 
 const route = useRoute()
 
@@ -55,6 +57,28 @@ watch(() => route.fullPath, () => {
 const signOut = useSignOut()
 
 const versionConfig = useRuntimeConfig().public
+
+// Quiet easter eggs: brand taps whisper "សបាយ"; version taps thank the volunteer.
+const showSabaiWhisper = ref(false)
+let sabaiWhisperTimer: ReturnType<typeof setTimeout> | undefined
+const brandBurst = createClickBurst(7, 2500)
+const versionBurst = createClickBurst(5, 2500)
+
+function onBrandClick() {
+  if (!brandBurst()) return
+  showSabaiWhisper.value = true
+  clearTimeout(sabaiWhisperTimer)
+  sabaiWhisperTimer = setTimeout(() => {
+    showSabaiWhisper.value = false
+  }, 3200)
+}
+
+function onVersionClick() {
+  if (!versionBurst()) return
+  toast.message(versionWhisperFor(), { duration: 3500 })
+}
+
+onBeforeUnmount(() => clearTimeout(sabaiWhisperTimer))
 </script>
 
 <template>
@@ -63,9 +87,19 @@ const versionConfig = useRuntimeConfig().public
       <NuxtLink
         :to="paths.home()"
         class="flex items-center gap-2 px-1 py-1 font-bold group-data-[collapsible=icon]:justify-center"
+        data-testid="sidebar-brand"
+        @click="onBrandClick"
       >
         <img src="/favicon.ico" alt="" class="size-7 shrink-0 bg-chrome p-1">
-        <span class="truncate text-sm group-data-[collapsible=icon]:hidden">Project Sa'bai</span>
+        <span class="min-w-0 truncate text-sm group-data-[collapsible=icon]:hidden">
+          Project Sa'bai
+          <span
+            v-if="showSabaiWhisper"
+            class="mt-0.5 block truncate text-[10px] font-normal tracking-wide text-muted-foreground"
+            data-testid="sabai-whisper"
+            aria-hidden="true"
+          >សបាយ · take it easy</span>
+        </span>
       </NuxtLink>
     </SidebarHeader>
     <SidebarContent>
@@ -164,6 +198,7 @@ const versionConfig = useRuntimeConfig().public
         class="px-2 pb-1 text-xs leading-none text-muted-foreground select-all group-data-[collapsible=icon]:hidden"
         :title="appVersionTitle(versionConfig)"
         data-testid="app-version"
+        @click="onVersionClick"
       >
         {{ appVersionLabel(versionConfig) }}
       </p>

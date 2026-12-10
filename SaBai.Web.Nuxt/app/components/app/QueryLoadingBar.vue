@@ -9,6 +9,7 @@ import { useIsFetching } from '@tanstack/vue-query'
  *
  * About one in three appearances swaps the sky-blue slide for the plugin
  * Nyan Cat sprite (native 32×32) on a JetBrains-style seven-band streak.
+ * Completing the Konami code forces the cat for the rest of the tab session.
  */
 const SHOW_AFTER_MS = 250
 const NYAN_CHANCE = 1 / 3
@@ -21,7 +22,7 @@ let timer: ReturnType<typeof setTimeout> | undefined
 watch(() => fetching.value > 0, (busy) => {
   clearTimeout(timer)
   if (busy) {
-    nyan.value = Math.random() < NYAN_CHANCE
+    nyan.value = isNyanForced() || Math.random() < NYAN_CHANCE
     timer = setTimeout(() => (visible.value = true), SHOW_AFTER_MS)
   }
   else {

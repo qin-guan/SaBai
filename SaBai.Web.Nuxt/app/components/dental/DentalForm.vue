@@ -10,22 +10,28 @@ import { saveDental } from '~/offline/mutations/visitRecords'
 /**
  * The dental station's consultation for one visit. Loads any saved
  * consultation and saves the whole form back with a single PUT.
+ *
+ * The numbered panels are the consult in the order it is done (complaint and
+ * history, examination, diagnosis, treatment, referral). Remarks, the mouth
+ * photo and attachments are optional extras: unnumbered and collapsed, but
+ * open whenever they already hold something, so nothing saved is hidden.
  */
 const props = defineProps<{ visitId: string, patientId?: string, patientName?: string }>()
 
 const SECTIONS = [
-  { id: 'dental-history', title: 'Dental history', tab: 'Dental history' },
-  { id: 'chief-complaint', title: 'Chief complaint', tab: 'Complaint' },
-  { id: 'clinical-examination', title: 'Clinical examination', tab: 'Clinical examination' },
-  { id: 'dental-diagnosis', title: 'Dental diagnosis', tab: 'Diagnosis' },
-  { id: 'treatment-provided', title: 'Treatment provided', tab: 'Treatment provided' },
-  { id: 'referral', title: 'Referral', tab: 'Referral' },
+  { id: 'dental-history', title: 'Complaint & dental history', tab: 'Complaint & history', step: 1 },
+  { id: 'clinical-examination', title: 'Clinical examination', tab: 'Clinical examination', step: 2 },
+  { id: 'dental-diagnosis', title: 'Dental diagnosis', tab: 'Diagnosis', step: 3 },
+  { id: 'treatment-provided', title: 'Treatment provided', tab: 'Treatment provided', step: 4 },
+  { id: 'referral', title: 'Referral', tab: 'Referral', step: 5 },
   { id: 'remarks', title: 'Remarks', tab: 'Remarks' },
   { id: 'mouth-photo', title: 'Mouth photo', tab: 'Mouth photo' },
   { id: 'attachments', title: 'Attachments', tab: 'Attachments' },
 ] as const
 
 const { data, isLoading } = useVisitDental(() => props.visitId)
+// The same cached list DentalAttachments shows: its panel opens when there are files.
+const { data: attachments } = useDentalAttachments(() => props.visitId)
 const form = ref<DentalFormValues>(toDentalFormValues(null))
 const draft = useFormDraft(() => `dental:${props.visitId}`, form)
 const baseline = ref('')
@@ -93,106 +99,97 @@ async function submit() {
 useSaveShortcut(submit)
 const guard = useUnsavedChangesGuard(isDirty, { save: submit, discard: () => { form.value = draft.discard() } })
 
-const ids = Object.fromEntries(
-  [...HISTORY_YES_NO_UNKNOWN, ...HISTORY_YES_NO].map(q => [q.name, useId()]),
-) as Record<string, string>
-const extraIds = { brushingFrequency: useId(), sugarConsumption: useId() }
 </script>
 
 <template>
   <StateMessage v-if="isLoading" kind="loading" message="Loading dental consult…" />
   <form v-else ref="formEl" novalidate aria-label="Dental consult" @submit.prevent="submit"
     @keydown.enter="enterMovesToNextField">
-    <!-- Section jump bar: sticks under the app bar; scrolls sideways on phones. -->
+    <!-- Section jump bar: sticks under the app bar and the pinned patient strip; scrolls sideways on phones. Only the steps of the consult are numbered. -->
     <nav
       aria-label="Dental consult sections"
-      class="sticky z-20 mb-3 flex gap-px overflow-x-auto border border-border bg-band"
-      :style="{ top: 'var(--app-header-h)' }"
+      class="sticky z-20 mb-4 flex gap-px overflow-x-auto border border-border bg-band"
+      :style="{ top: 'calc(var(--app-header-h) + var(--patient-strip-h, 0px))' }"
     >
       <a
-        v-for="(section, index) in SECTIONS"
+        v-for="section in SECTIONS"
         :key="section.id"
         :href="`#${section.id}`"
         class="flex shrink-0 items-center gap-1.5 px-3 py-2 text-xs font-semibold whitespace-nowrap text-chrome hover:bg-accent focus-visible:bg-accent touch:py-3 touch:text-sm"
       >
-        <span class="text-muted-foreground" aria-hidden="true">{{ index + 1 }}</span>
+        <span v-if="'step' in section" class="text-muted-foreground" aria-hidden="true">{{ section.step }}</span>
         {{ section.tab }}
       </a>
     </nav>
 
     <DraftNotice :restored-at="draft.restoredAt.value" @discard="form = draft.discard()" />
-    <div class="flex flex-col gap-3">
-      <AppPanel :id="SECTIONS[0].id" :step="1" :title="SECTIONS[0].title">
-        <div class="grid grid-cols-1 gap-x-4 gap-y-3 sm:grid-cols-2 lg:grid-cols-3">
-          <div v-for="q in HISTORY_YES_NO_UNKNOWN.slice(0, 2)" :key="q.name" class="flex flex-col gap-1">
-            <span :id="ids[q.name]" class="text-xs font-semibold touch:text-sm">{{ q.label }}</span>
-            <ChoiceGroup v-model="form[q.name]" :labelledby="ids[q.name]" :options="YES_NO_UNKNOWN" />
-          </div>
-          <div v-for="q in HISTORY_YES_NO" :key="q.name" class="flex flex-col gap-1">
-            <span :id="ids[q.name]" class="text-xs font-semibold touch:text-sm">{{ q.label }}</span>
-            <ChoiceGroup v-model="form[q.name]" :labelledby="ids[q.name]" :options="YES_NO" />
-          </div>
-          <div class="flex flex-col gap-1">
-            <span :id="extraIds.brushingFrequency" class="text-xs font-semibold touch:text-sm">{{ BRUSHING_FREQUENCY_LABEL }}</span>
-            <ChoiceGroup v-model="form.brushingFrequency" :labelledby="extraIds.brushingFrequency" :options="BRUSHING_FREQUENCY" />
-          </div>
-          <div class="flex flex-col gap-1">
-            <span :id="ids.fluorideToothpaste" class="text-xs font-semibold touch:text-sm">Fluoride toothpaste</span>
-            <ChoiceGroup v-model="form.fluorideToothpaste" :labelledby="ids.fluorideToothpaste" :options="YES_NO_UNKNOWN" />
-          </div>
-          <div class="flex flex-col gap-1">
-            <span :id="extraIds.sugarConsumption" class="text-xs font-semibold touch:text-sm">Sugar consumption</span>
-            <ChoiceGroup v-model="form.sugarConsumption" :labelledby="extraIds.sugarConsumption" :options="SUGAR_CONSUMPTION" />
-          </div>
-        </div>
-        <div class="mt-3">
-          <FormField v-slot="{ id }" label="Other dental history (optional)">
-            <Input :id="id" v-model="form.otherDentalHistory" placeholder="e.g. Braces, previous filling" />
+    <div class="flex flex-col gap-4">
+      <AppPanel :id="SECTIONS[0].id" :step="SECTIONS[0].step" :title="SECTIONS[0].title">
+        <div class="flex flex-col gap-5">
+          <!-- Why the patient came: first, since the history and examination follow from it. -->
+          <FormField v-slot="{ id }" label="Chief complaint">
+            <Input :id="id" v-model="form.chiefComplaint" placeholder="e.g. Toothache, lower left, 3 days" />
           </FormField>
+          <FormSection title="Dental history">
+            <div class="grid grid-cols-1 gap-x-4 gap-y-3 sm:grid-cols-2 lg:grid-cols-3">
+              <ChoiceField v-for="q in HISTORY_YES_NO_UNKNOWN.slice(0, 2)" :key="q.name" v-slot="{ labelledby }" :label="q.label">
+                <ChoiceGroup v-model="form[q.name]" :labelledby="labelledby" :options="YES_NO_UNKNOWN" />
+              </ChoiceField>
+              <ChoiceField v-for="q in HISTORY_YES_NO" :key="q.name" v-slot="{ labelledby }" :label="q.label">
+                <ChoiceGroup v-model="form[q.name]" :labelledby="labelledby" :options="YES_NO" />
+              </ChoiceField>
+              <ChoiceField v-slot="{ labelledby }" :label="BRUSHING_FREQUENCY_LABEL">
+                <ChoiceGroup v-model="form.brushingFrequency" :labelledby="labelledby" :options="BRUSHING_FREQUENCY" />
+              </ChoiceField>
+              <ChoiceField v-slot="{ labelledby }" label="Fluoride toothpaste">
+                <ChoiceGroup v-model="form.fluorideToothpaste" :labelledby="labelledby" :options="YES_NO_UNKNOWN" />
+              </ChoiceField>
+              <ChoiceField v-slot="{ labelledby }" label="Sugar consumption">
+                <ChoiceGroup v-model="form.sugarConsumption" :labelledby="labelledby" :options="SUGAR_CONSUMPTION" />
+              </ChoiceField>
+            </div>
+            <FormField v-slot="{ id }" label="Other dental history (optional)">
+              <Input :id="id" v-model="form.otherDentalHistory" placeholder="e.g. Braces, previous filling" />
+            </FormField>
+          </FormSection>
         </div>
       </AppPanel>
 
-      <AppPanel :id="SECTIONS[1].id" :step="2" :title="SECTIONS[1].title">
-        <FormField v-slot="{ id }" label="Chief complaint" hide-label>
-          <Input :id="id" v-model="form.chiefComplaint" placeholder="e.g. Toothache, lower left, 3 days" />
-        </FormField>
-      </AppPanel>
-
-      <AppPanel :id="SECTIONS[2].id" :step="3" :title="SECTIONS[2].title">
-        <h3 class="mb-2 text-xs font-semibold text-muted-foreground touch:text-sm">
-          A. Extraoral examination
-        </h3>
-        <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          <FormField v-for="q in EXTRAORAL_EXAM" :key="q.name" v-slot="{ id }" :label="q.label">
-            <NativeSelect :id="id" v-model="form[q.name]">
-              <NativeSelectOption value="">
-                Select...
-              </NativeSelectOption>
-              <NativeSelectOption v-for="o in q.options" :key="o.value" :value="o.value">
-                {{ o.label }}
-              </NativeSelectOption>
-            </NativeSelect>
-          </FormField>
-        </div>
-        <h3 class="mt-4 mb-2 text-xs font-semibold text-muted-foreground touch:text-sm">
-          B. Intraoral examination
-        </h3>
-        <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          <FormField v-for="q in INTRAORAL_EXAM" :key="q.name" v-slot="{ id }" :label="q.label">
-            <NativeSelect :id="id" v-model="form[q.name]">
-              <NativeSelectOption value="">
-                Select...
-              </NativeSelectOption>
-              <NativeSelectOption v-for="o in q.options" :key="o.value" :value="o.value">
-                {{ o.label }}
-              </NativeSelectOption>
-            </NativeSelect>
-          </FormField>
+      <AppPanel :id="SECTIONS[1].id" :step="SECTIONS[1].step" :title="SECTIONS[1].title">
+        <div class="flex flex-col gap-5">
+          <FormSection title="A. Extraoral examination">
+            <div class="grid grid-cols-1 gap-x-4 gap-y-3 sm:grid-cols-2 lg:grid-cols-4">
+              <FormField v-for="q in EXTRAORAL_EXAM" :key="q.name" v-slot="{ id }" :label="q.label">
+                <NativeSelect :id="id" v-model="form[q.name]">
+                  <NativeSelectOption value="">
+                    Select...
+                  </NativeSelectOption>
+                  <NativeSelectOption v-for="o in q.options" :key="o.value" :value="o.value">
+                    {{ o.label }}
+                  </NativeSelectOption>
+                </NativeSelect>
+              </FormField>
+            </div>
+          </FormSection>
+          <FormSection title="B. Intraoral examination">
+            <div class="grid grid-cols-1 gap-x-4 gap-y-3 sm:grid-cols-2 lg:grid-cols-3">
+              <FormField v-for="q in INTRAORAL_EXAM" :key="q.name" v-slot="{ id }" :label="q.label">
+                <NativeSelect :id="id" v-model="form[q.name]">
+                  <NativeSelectOption value="">
+                    Select...
+                  </NativeSelectOption>
+                  <NativeSelectOption v-for="o in q.options" :key="o.value" :value="o.value">
+                    {{ o.label }}
+                  </NativeSelectOption>
+                </NativeSelect>
+              </FormField>
+            </div>
+          </FormSection>
         </div>
       </AppPanel>
 
-      <AppPanel :id="SECTIONS[3].id" :step="4" :title="SECTIONS[3].title">
-        <div class="flex flex-col gap-2">
+      <AppPanel :id="SECTIONS[2].id" :step="SECTIONS[2].step" :title="SECTIONS[2].title">
+        <div class="flex flex-col gap-3">
           <div v-for="(diagnosis, index) in form.diagnoses" :key="index" class="flex gap-2">
             <Input
               v-model="diagnosis.value"
@@ -205,14 +202,15 @@ const extraIds = { brushingFrequency: useId(), sugarConsumption: useId() }
               <PhTrash aria-hidden="true" /> <span class="hidden sm:inline">Remove</span>
             </Button>
           </div>
-          <Button variant="add" class="w-full" @click="addDiagnosis">
+          <!-- Full width on phones (easy to hit); its own width above, so it does not read as a section band. -->
+          <Button variant="add" class="w-full sm:w-auto sm:self-start" @click="addDiagnosis">
             <PhPlus aria-hidden="true" /> Add diagnosis
           </Button>
         </div>
       </AppPanel>
 
-      <AppPanel :id="SECTIONS[4].id" :step="5" :title="SECTIONS[4].title" flush>
-        <div class="hidden grid-cols-[6rem_11rem_1fr_1fr_1fr] gap-2 border-b border-border bg-stripe px-3 py-1 text-xs touch:text-xs font-semibold text-muted-foreground md:grid" aria-hidden="true">
+      <AppPanel :id="SECTIONS[3].id" :step="SECTIONS[3].step" :title="SECTIONS[3].title" flush>
+        <div class="hidden grid-cols-[6rem_11rem_1fr_1fr_1fr] gap-2 border-b border-border bg-stripe px-3 py-1 text-xs font-semibold text-muted-foreground touch:text-sm md:grid" aria-hidden="true">
           <span>Treatment</span><span>Status</span><span>Date</span><span>Operator</span><span>Tooth no.</span>
         </div>
         <div
@@ -230,7 +228,7 @@ const extraIds = { brushingFrequency: useId(), sugarConsumption: useId() }
         </div>
       </AppPanel>
 
-      <AppPanel :id="SECTIONS[5].id" :step="6" :title="SECTIONS[5].title">
+      <AppPanel :id="SECTIONS[4].id" :step="SECTIONS[4].step" :title="SECTIONS[4].title">
         <DentalReferrals
           :visit-id="props.visitId"
           :dental-consult-id="data?.id"
@@ -239,17 +237,25 @@ const extraIds = { brushingFrequency: useId(), sugarConsumption: useId() }
         />
       </AppPanel>
 
-      <AppPanel :id="SECTIONS[6].id" :step="7" :title="SECTIONS[6].title">
+      <!-- Optional extras: collapsed until used, open when they hold something (typed, saved or attached). -->
+      <AppPanel :id="SECTIONS[5].id" :title="SECTIONS[5].title" collapsible :default-open="!!form.remarks">
         <FormField v-slot="{ id }" label="Remarks" hide-label>
           <Textarea :id="id" v-model="form.remarks" :rows="3" />
         </FormField>
       </AppPanel>
 
-      <AppPanel :id="SECTIONS[7].id" :step="8" :title="SECTIONS[7].title">
+      <AppPanel :id="SECTIONS[6].id" :title="SECTIONS[6].title" tone="reference" collapsible :default-open="!!form.imageFileId">
         <MouthPhotoSection v-model="form.imageFileId" :patient-id="props.patientId" :saved-file-id="data?.imageFileId" />
       </AppPanel>
 
-      <AppPanel :id="SECTIONS[8].id" :step="9" :title="SECTIONS[8].title" description="X-rays, photos and reports for this consult.">
+      <AppPanel
+        :id="SECTIONS[7].id"
+        :title="SECTIONS[7].title"
+        tone="reference"
+        description="X-rays, photos and reports for this consult."
+        collapsible
+        :default-open="!!attachments?.length"
+      >
         <DentalAttachments :visit-id="props.visitId" :patient-id="props.patientId" :saved="!!data?.id" />
       </AppPanel>
     </div>

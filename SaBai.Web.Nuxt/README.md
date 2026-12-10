@@ -289,6 +289,87 @@ steps dashed), each a link to that station for the visit. On station screens
 and the patient record it starts collapsed to a one-line summary ("Next:
 Vision · 1 of 3 done").
 
+## Visual hierarchy
+
+Every screen reads in the same order: what you are looking at (page title,
+patient banner), where to work (the form or the queue), then what to glance
+at (history, summaries). Size, weight and colour step down in fixed levels,
+and space between groups is always larger than space within them.
+
+**Type levels.** Each level is one step bigger or heavier than the one below,
+so no heading is quieter than the text it introduces.
+
+| Level | Classes | Where |
+| --- | --- | --- |
+| Patient name | `text-2xl font-bold` | `PatientBanner` |
+| Page title | `text-xl font-bold` | `PageHeader` h1, visible on every screen (station screens too) |
+| Section | `text-base font-bold text-chrome` | `AppPanel` title in the blue band |
+| Subsection | `text-sm font-bold text-foreground` | `FormSection` h3: parts of a form or panel. Never muted, never uppercase |
+| Body, values | `text-sm`, key values `font-semibold` | |
+| Field label | `text-xs font-semibold` | `FormField`/`Label` only |
+| Meta, hint | `text-xs text-muted-foreground` | dates, counts, hints. Never headings or safety information |
+| Status | `StatusBadge` (`text-xs font-semibold`) | |
+
+On phones and touch screens, body text grows to 19px, so section titles step
+up to `text-lg` and subsections to `text-base` (`touch:`). That keeps every
+heading bigger than the text under it. Don't use arbitrary sizes
+(`text-[0.875rem]`…); use the scale.
+
+**Panel tones** (`<AppPanel tone>`). They say how much a panel asks for attention.
+- `primary`: the one place to work on the screen (the consult form, the
+  orders queue, the current visit). It has a navy header like the app bar.
+  Use it at most once per screen.
+- `default`: a section of the work. It has the blue band.
+- `reference`: context to glance at (previous consults, files, privacy,
+  summaries). It has a grey header and a plain-weight title, so it steps back
+  from the form. Collapse it when it is optional.
+- `warning`: something needs fixing first (sync problems).
+
+**Spacing rhythm** (4px base):
+
+| Space | Value |
+| --- | --- |
+| Label to control | `gap-1.5` (`FormField`) |
+| Fields within a group | `gap-3`, columns `gap-x-4` |
+| Groups within a panel | `gap-5`, divided by a rule (`FormSection` in a `flex flex-col gap-5`) |
+| Panel body padding | `p-3 sm:p-4` (`AppPanel`) |
+| Panels and page regions | `gap-4`. The page root is `flex flex-col gap-4`; `PageHeader`, `PatientBanner` and panels have no outer margins |
+| Table and list rows | `px-3 py-2` |
+
+**Actions.** A screen has one solid primary button (Save in the `SaveBar`,
+Dispense all, Start visit). Other actions are `outline`, and minor or per-row
+actions are `ghost` or `link`. Destructive and rare row actions go in a menu.
+`success` green is only for the action that completes the step.
+
+**Status and flags.** `StatusBadge` tones mean the same thing everywhere.
+- success: done
+- warning: waiting or needs a look
+- danger: failed, out or critical
+- info: in progress
+- neutral: ordinary
+
+The ordinary state of a row (Active, Open) is neutral or not shown, so the
+exceptions stand out. Abnormal clinical values are bold and in the severity's
+colour (destructive for critical, warning otherwise), on a tint, and they look
+the same on entry and in summaries. Like Epic's result flags, a `FlagMark`
+after the value says which way it is off: `H` / `L` for high / low, doubled
+(`HH` / `LL`) when critical, and `!` / `!!` for a finding with no direction
+(diabetes history, low vision). Critical marks are filled red and warnings
+outlined amber, so neither severity nor direction depends on colour, and
+screen readers hear "high", "critically low"… (`utils/clinicalFlags.ts`).
+
+**Pinned patient strip.** When the patient banner scrolls under the app bar,
+a one-line strip (`PatientStickyStrip`, part of `PatientBanner`) pins under it
+with the name, ID, age/sex, visit and drug allergy tag, like Epic's Storyboard,
+so the patient never leaves the screen. It is out of flow and `aria-hidden`
+(the banner stays the accessible source), and publishes its height as
+`--patient-strip-h`: sticky bars under the app bar use
+`top: calc(var(--app-header-h) + var(--patient-strip-h, 0px))`.
+
+**Filters** sit in a `FilterBar`, a grey strip attached to the top of the list
+they filter. Never use a panel with a band header for filters. **Key figures**
+use `StatTile`.
+
 ## Collapsed sections
 
 Reference and good-to-have sections start collapsed so screens show the work

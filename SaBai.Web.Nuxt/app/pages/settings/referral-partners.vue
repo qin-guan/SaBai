@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { PhPencilSimple, PhPlus, PhTrash } from '@phosphor-icons/vue'
 import { toast } from 'vue-sonner'
-import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
+import { DropdownMenuItem } from '@/components/ui/dropdown-menu'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import type { ReferralPartner } from '@/composables/useReferralPartners'
 
@@ -47,7 +47,7 @@ async function confirmDelete() {
 </script>
 
 <template>
-  <div>
+  <div class="flex flex-col gap-4">
     <PageHeader
       title="Referral partners"
       description="Clinics and hospitals you refer patients to."
@@ -60,11 +60,20 @@ async function confirmDelete() {
       </template>
     </PageHeader>
 
-    <AppPanel title="Referral partners" flush>
-      <StateMessage v-if="isLoading" kind="loading" message="Loading referral partners..." />
+    <!-- The page title already names the list, so it has no band title of its own. -->
+    <section aria-label="Referral partners" class="border border-border bg-card">
+      <StateMessage v-if="isLoading" kind="loading" message="Loading referral partners…" />
       <StateMessage v-else-if="isError && !partners" kind="error" :message="describeLoadError(error, 'Couldn\'t load referral partners.')" />
-      <div v-else-if="!partners || partners.length === 0" class="px-3 py-10 text-center text-xs text-muted-foreground touch:text-sm" role="status">
-        No referral partners yet. Add a clinic or hospital.
+      <div v-else-if="!partners || partners.length === 0" class="flex flex-col items-center gap-2 px-3 py-10 text-center" role="status">
+        <p class="font-semibold">
+          No referral partners yet
+        </p>
+        <p class="text-xs text-muted-foreground touch:text-sm">
+          Add a clinic or hospital.
+        </p>
+        <Button size="sm" @click="openEdit(null)">
+          <PhPlus aria-hidden="true" /> New referral partner
+        </Button>
       </div>
       <Table v-else class="grid-table stack-table">
         <TableHeader>
@@ -72,39 +81,42 @@ async function confirmDelete() {
             <TableHead>Name</TableHead>
             <TableHead>Remarks</TableHead>
             <TableHead>Status</TableHead>
-            <TableHead class="text-right">Actions</TableHead>
+            <TableHead class="text-right">
+              <span class="sr-only">Actions</span>
+            </TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
           <TableRow v-for="partner in partners" :key="partner.id">
-            <TableCell data-label="Name" class="font-semibold">
+            <TableCell data-stack="title" class="font-semibold">
               {{ partner.name }}
             </TableCell>
             <TableCell data-label="Remarks" class="max-w-xs whitespace-normal text-muted-foreground [overflow-wrap:anywhere]">
               {{ partner.remarks || '—' }}
             </TableCell>
+            <!-- Active is the ordinary state (plain text); an inactive partner is the exception (a chip). -->
             <TableCell data-label="Status">
-              <Badge v-if="partner.isActive" variant="outline" class="border-success/40 bg-success-subtle text-success">
-                Active
-              </Badge>
-              <Badge v-else variant="outline">
+              <span v-if="partner.isActive" class="text-xs text-muted-foreground touch:text-sm">Active</span>
+              <StatusBadge v-else tone="neutral">
                 Inactive
-              </Badge>
+              </StatusBadge>
             </TableCell>
             <TableCell data-stack="actions">
-              <div class="flex justify-end gap-1">
-                <Button variant="outline" size="sm" :aria-label="`Edit ${partner.name}`" @click="openEdit(partner)">
+              <div class="flex items-center justify-end gap-1">
+                <Button variant="ghost" size="sm" :aria-label="`Edit ${partner.name}`" @click="openEdit(partner)">
                   <PhPencilSimple aria-hidden="true" /> Edit
                 </Button>
-                <Button variant="destructive" size="sm" :aria-label="`Delete ${partner.name}`" @click="openDelete(partner)">
-                  <PhTrash aria-hidden="true" /> Delete
-                </Button>
+                <RowActionsMenu :label="`More actions for ${partner.name}`">
+                  <DropdownMenuItem variant="destructive" class="touch:min-h-11 touch:text-sm" @select="openDelete(partner)">
+                    <PhTrash aria-hidden="true" /> Delete
+                  </DropdownMenuItem>
+                </RowActionsMenu>
               </div>
             </TableCell>
           </TableRow>
         </TableBody>
       </Table>
-    </AppPanel>
+    </section>
 
     <ReferralPartnerDialog v-if="mode === 'editing'" :partner="active" @close="close" />
 
@@ -123,7 +135,7 @@ async function confirmDelete() {
       <template #footer>
         <Button variant="outline" @click="close">Cancel</Button>
         <Button variant="destructive" :disabled="deletePartner.isPending.value" @click="confirmDelete">
-          <PhTrash aria-hidden="true" /> {{ deletePartner.isPending.value ? 'Deleting...' : 'Delete partner' }}
+          <PhTrash aria-hidden="true" /> {{ deletePartner.isPending.value ? 'Deleting…' : 'Delete partner' }}
         </Button>
       </template>
     </AppDialog>

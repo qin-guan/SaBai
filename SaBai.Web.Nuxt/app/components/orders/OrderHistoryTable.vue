@@ -1,13 +1,14 @@
 <script setup lang="ts">
 import { PhArrowsLeftRight, PhCheck, PhPencilSimple, PhTrash, PhX } from '@phosphor-icons/vue'
 import { Button } from '@/components/ui/button'
+import { DropdownMenuItem } from '@/components/ui/dropdown-menu'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import type { MedicationOrder } from '~/offline/mutations/medication'
 
 /**
  * The order log: dispensed and cancelled orders (read-only; a cancelled one
- * can be deleted by the doctor roles) and, in "All orders", pending ones with
- * the same actions as in the queue.
+ * can be deleted by the doctor roles, from the row's "⋯" menu) and, in "All
+ * orders", pending ones with the same actions as in the queue.
  */
 const props = withDefaults(defineProps<{
   orders: readonly MedicationOrder[]
@@ -60,7 +61,7 @@ const hasActions = computed(() => props.hasActions ?? props.orders.some(o => o.s
             for {{ props.patientNames.get(order.id) }}
           </p>
         </TableCell>
-        <TableCell data-label="Quantity" class="text-right font-semibold whitespace-nowrap tabular-nums">
+        <TableCell data-label="Quantity" class="text-right font-bold whitespace-nowrap tabular-nums">
           {{ formatQuantity(order.quantity, order.unitOfMeasurement) }}
         </TableCell>
         <!-- From tablet width the times sit under the status, so the table fits without an Ordered column. -->
@@ -92,32 +93,28 @@ const hasActions = computed(() => props.hasActions ?? props.orders.some(o => o.s
           <time :datetime="order.createdAt">{{ formatLogTime(order.createdAt) }}</time>
         </TableCell>
         <TableCell v-if="hasActions" data-stack="actions" class="text-right" :class="order.status === 'DISPENSED' || (order.status === 'CANCELLED' && !props.canDelete) ? 'max-md:hidden!' : ''">
-          <div class="flex items-center justify-end gap-1" :class="order.status === 'PENDING' && 'max-md:flex-wrap md:ml-auto md:grid md:w-max md:grid-cols-2'">
+          <div class="flex items-center justify-end gap-1">
             <template v-if="order.status === 'PENDING'">
-              <Button
-                v-if="order.allocations.length > 0"
-                variant="ghost"
-                size="sm"
-                :aria-label="`Change batch for ${order.activeIngredientName}`"
-                @click="emit('changeBatch', order)"
-              >
-                <PhArrowsLeftRight aria-hidden="true" /> Batch
-              </Button>
               <Button variant="ghost" size="sm" :aria-label="`Change order ${order.activeIngredientName}`" @click="emit('change', order)">
                 <PhPencilSimple aria-hidden="true" /> Change
               </Button>
+              <RowActionsMenu :label="`More actions for ${order.activeIngredientName}`">
+                <DropdownMenuItem
+                  v-if="order.allocations.length > 0"
+                  class="touch:min-h-11 touch:text-sm"
+                  @select="emit('changeBatch', order)"
+                >
+                  <PhArrowsLeftRight aria-hidden="true" /> Change batch
+                </DropdownMenuItem>
+                <DropdownMenuItem variant="destructive" class="touch:min-h-11 touch:text-sm" @select="emit('cancel', order)">
+                  <PhX aria-hidden="true" /> Cancel order
+                </DropdownMenuItem>
+              </RowActionsMenu>
+              <!-- Outlined: in a log many rows can be pending, and a column of solid buttons would drown the data. -->
               <Button
-                variant="ghost"
+                variant="outline"
                 size="sm"
-                class="text-destructive hover:text-destructive"
-                :aria-label="`Cancel order ${order.activeIngredientName}`"
-                @click="emit('cancel', order)"
-              >
-                <PhX aria-hidden="true" /> Cancel
-              </Button>
-              <Button
-                variant="success"
-                size="sm"
+                class="border-success/40 text-success hover:bg-success-subtle hover:text-success"
                 :disabled="props.dispensing.has(order.id)"
                 :aria-label="`Dispense ${formatQuantity(order.quantity, order.unitOfMeasurement)} of ${order.activeIngredientName}`"
                 @click="emit('dispense', order)"
@@ -125,16 +122,14 @@ const hasActions = computed(() => props.hasActions ?? props.orders.some(o => o.s
                 <PhCheck aria-hidden="true" /> Dispense
               </Button>
             </template>
-            <Button
+            <RowActionsMenu
               v-else-if="order.status === 'CANCELLED' && props.canDelete"
-              variant="ghost"
-              size="sm"
-              class="text-destructive hover:text-destructive"
-              :aria-label="`Delete cancelled order ${order.activeIngredientName}`"
-              @click="emit('delete', order)"
+              :label="`More actions for cancelled order ${order.activeIngredientName}`"
             >
-              <PhTrash aria-hidden="true" /> Delete
-            </Button>
+              <DropdownMenuItem variant="destructive" class="touch:min-h-11 touch:text-sm" @select="emit('delete', order)">
+                <PhTrash aria-hidden="true" /> Delete cancelled order
+              </DropdownMenuItem>
+            </RowActionsMenu>
           </div>
         </TableCell>
       </TableRow>

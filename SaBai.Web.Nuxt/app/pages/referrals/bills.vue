@@ -6,11 +6,8 @@ import {
   PhMagnifyingGlass,
   PhPencilSimple,
   PhPlus,
-  PhWarning,
-  PhX,
 } from '@phosphor-icons/vue'
 import { toast } from 'vue-sonner'
-import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import {
   Dialog,
@@ -20,6 +17,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog'
+import { DropdownMenuItem } from '@/components/ui/dropdown-menu'
 import { Input } from '@/components/ui/input'
 import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
@@ -194,6 +192,13 @@ function togglePersonFilter(memberId: string) {
 
 function formatBalanceBadge(usd: number, riels: number): { label: string, tone: string } {
   return formatBalanceStatus(usd, riels)
+}
+
+/** Colour of a balance: owed to the PN needs paying (warning), settled is done (success), credit is ordinary. */
+function balanceTone(usd: number, riels: number): 'warning' | 'success' | 'default' {
+  if (usd > 0 || riels > 0)
+    return 'warning'
+  return usd === 0 && riels === 0 ? 'success' : 'default'
 }
 
 // ── Repay by person dialog ───────────────────────────────────────────────
@@ -383,7 +388,7 @@ function exportCsv() {
 </script>
 
 <template>
-  <div class="flex flex-col gap-3">
+  <div class="flex flex-col gap-4">
     <PageHeader
       title="PN bills and ledger"
       description="Referral bills paid by PNs, and repayments made to each PN."
@@ -422,67 +427,49 @@ function exportCsv() {
     />
 
     <template v-else>
-      <!-- Summary strip -->
+      <!-- The key figures, in the app's one key-figure look. What is owed to PNs leads. -->
       <section aria-label="Ledger totals" class="grid grid-cols-2 gap-px border border-border bg-border md:grid-cols-4">
-        <div class="bg-card px-3 py-2.5">
-          <p class="text-[0.875rem] font-bold uppercase tracking-[0.06em] text-muted-foreground">
-            Owed to PNs
-          </p>
-          <p class="mt-0.5 text-base font-bold tabular-nums text-warning">
-            {{ formatBillAmount(ledgerTotals.owedUsd, ledgerTotals.owedRiels) }}
-          </p>
-          <p class="text-xs text-muted-foreground tabular-nums">
-            {{ ledgerTotals.owedPeople }} {{ ledgerTotals.owedPeople === 1 ? 'person' : 'people' }}
-          </p>
+        <div class="bg-card px-3 py-2">
+          <StatTile
+            label="Owed to PNs"
+            :value="formatBillAmount(ledgerTotals.owedUsd, ledgerTotals.owedRiels)"
+            :detail="`${ledgerTotals.owedPeople} ${ledgerTotals.owedPeople === 1 ? 'person' : 'people'}`"
+            :tone="ledgerTotals.owedPeople ? 'warning' : 'default'"
+          />
         </div>
-
-        <div class="bg-card px-3 py-2.5">
-          <p class="text-[0.875rem] font-bold uppercase tracking-[0.06em] text-muted-foreground">
-            Overpaid (credit)
-          </p>
-          <p class="mt-0.5 text-base font-bold tabular-nums text-chrome">
-            {{ formatBillAmount(ledgerTotals.overpaidUsd, ledgerTotals.overpaidRiels) }}
-          </p>
-          <p class="text-xs text-muted-foreground tabular-nums">
-            {{ ledgerTotals.overpaidPeople }} {{ ledgerTotals.overpaidPeople === 1 ? 'person' : 'people' }}
-          </p>
+        <div class="bg-card px-3 py-2">
+          <StatTile
+            label="Overpaid (credit)"
+            :value="formatBillAmount(ledgerTotals.overpaidUsd, ledgerTotals.overpaidRiels)"
+            :detail="`${ledgerTotals.overpaidPeople} ${ledgerTotals.overpaidPeople === 1 ? 'person' : 'people'}`"
+          />
         </div>
-
-        <div class="bg-card px-3 py-2.5">
-          <p class="text-[0.875rem] font-bold uppercase tracking-[0.06em] text-muted-foreground">
-            Total referral bills
-          </p>
-          <p class="mt-0.5 text-base font-bold tabular-nums text-foreground">
-            {{ formatBillAmount(billsSummary.totalUsd, billsSummary.totalRiels) }}
-          </p>
-          <p class="text-xs text-muted-foreground tabular-nums">
-            {{ billsSummary.totalCount }} {{ billsSummary.totalCount === 1 ? 'bill' : 'bills' }}
-          </p>
+        <div class="bg-card px-3 py-2">
+          <StatTile
+            label="Total referral bills"
+            :value="formatBillAmount(billsSummary.totalUsd, billsSummary.totalRiels)"
+            :detail="`${billsSummary.totalCount} ${billsSummary.totalCount === 1 ? 'bill' : 'bills'}`"
+          />
         </div>
-
         <button
           type="button"
-          class="bg-card px-3 py-2.5 text-left transition-colors hover:bg-accent/50"
+          class="bg-card px-3 py-2 text-left transition-colors hover:bg-accent focus-visible:bg-accent focus-visible:outline-none"
+          :class="filters.unattributedOnly && 'bg-accent shadow-[inset_0_-3px_0_var(--color-primary)]'"
+          :aria-pressed="filters.unattributedOnly"
           @click="() => { activeTab = 'bills'; filters.unattributedOnly = !filters.unattributedOnly; filters.memberWhoPaidId = '' }"
         >
-          <p class="flex items-center gap-1 text-[0.875rem] font-bold uppercase tracking-[0.06em] text-muted-foreground">
-            <PhWarning v-if="billsSummary.unattributedCount" class="size-3.5 text-destructive" aria-hidden="true" />
-            Bills with no PN
-          </p>
-          <p class="mt-0.5 text-base font-bold tabular-nums" :class="billsSummary.unattributedCount ? 'text-destructive' : 'text-muted-foreground'">
-            {{ formatBillAmount(billsSummary.unattributedUsd, billsSummary.unattributedRiels) }}
-          </p>
-          <p class="text-xs text-muted-foreground tabular-nums">
-            {{ billsSummary.unattributedCount }} {{ billsSummary.unattributedCount === 1 ? 'needs' : 'need' }} a PN
-          </p>
+          <StatTile
+            label="Bills with no PN"
+            :value="formatBillAmount(billsSummary.unattributedUsd, billsSummary.unattributedRiels)"
+            :detail="`${billsSummary.unattributedCount} ${billsSummary.unattributedCount === 1 ? 'needs' : 'need'} a PN`"
+            :tone="billsSummary.unattributedCount ? 'warning' : 'muted'"
+          />
         </button>
       </section>
 
-      <!-- Per-person balances -->
+      <!-- Per-person balances: each card's balance is its key figure; the name says whose it is. -->
       <AppPanel title="Balances by person" description="Pay back each PN here. If you pay less, the rest stays owed. If you pay more, the extra is credit against their future bills.">
-        <div v-if="!balances.length" class="py-4 text-center text-xs text-muted-foreground">
-          No ledger entries yet. They appear when a PN pays a referral bill or you record a repayment.
-        </div>
+        <StateMessage v-if="!balances.length" message="No ledger entries yet. They appear when a PN pays a referral bill or you record a repayment." />
         <div v-else class="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
           <div
             v-for="b in balances"
@@ -490,28 +477,25 @@ function exportCsv() {
             class="flex flex-col justify-between gap-2 border p-3 transition-colors"
             :class="filters.memberWhoPaidId === b.memberId ? 'border-primary bg-accent/40' : 'border-border bg-card'"
           >
-            <div class="flex items-start justify-between gap-2">
-              <button type="button" class="min-w-0 text-left" @click="togglePersonFilter(b.memberId)">
-                <p class="truncate text-sm font-bold text-chrome hover:underline">
-                  {{ b.memberName }}
-                </p>
-                <p class="text-xs text-muted-foreground tabular-nums">
-                  {{ b.entryCount }} ledger {{ b.entryCount === 1 ? 'entry' : 'entries' }}
-                </p>
-              </button>
-              <Badge variant="outline" :class="formatBalanceBadge(b.balanceUsd, b.balanceRiels).tone">
-                {{ formatBalanceBadge(b.balanceUsd, b.balanceRiels).label }}
-              </Badge>
-            </div>
+            <button type="button" class="min-w-0 text-left" @click="togglePersonFilter(b.memberId)">
+              <p class="truncate text-sm font-bold text-chrome hover:underline">
+                {{ b.memberName }}
+              </p>
+              <p class="text-xs text-muted-foreground tabular-nums">
+                {{ b.entryCount }} ledger {{ b.entryCount === 1 ? 'entry' : 'entries' }}
+              </p>
+            </button>
+
+            <StatTile label="Balance" :value="formatBalanceBadge(b.balanceUsd, b.balanceRiels).label" :tone="balanceTone(b.balanceUsd, b.balanceRiels)" />
 
             <dl class="grid grid-cols-2 gap-1 text-xs tabular-nums">
               <div>
                 <dt class="text-muted-foreground">Bills paid</dt>
-                <dd class="font-medium text-foreground">{{ formatBillAmount(b.totalBillsUsd, b.totalBillsRiels) }}</dd>
+                <dd class="font-semibold text-foreground">{{ formatBillAmount(b.totalBillsUsd, b.totalBillsRiels) }}</dd>
               </div>
               <div>
                 <dt class="text-muted-foreground">Repaid</dt>
-                <dd class="font-medium text-foreground">{{ formatBillAmount(b.totalRepaidUsd, b.totalRepaidRiels) }}</dd>
+                <dd class="font-semibold text-foreground">{{ formatBillAmount(b.totalRepaidUsd, b.totalRepaidRiels) }}</dd>
               </div>
             </dl>
 
@@ -519,7 +503,7 @@ function exportCsv() {
               <Button type="button" size="sm" variant="ghost" @click="togglePersonFilter(b.memberId)">
                 {{ filters.memberWhoPaidId === b.memberId ? 'Show all' : 'Filter' }}
               </Button>
-              <Button type="button" size="sm" variant="outline" @click="openRepayDialog(b.memberId)">
+              <Button type="button" size="sm" variant="outline" :aria-label="`Record repayment to ${b.memberName}`" @click="openRepayDialog(b.memberId)">
                 Repay
               </Button>
             </div>
@@ -527,47 +511,47 @@ function exportCsv() {
         </div>
       </AppPanel>
 
-      <!-- Tabs: Ledger vs Referral Bills -->
-      <div class="flex flex-wrap items-center justify-between gap-2">
-        <div class="inline-flex border border-border bg-card p-0.5">
-          <button
-            type="button"
-            class="px-3 py-1.5 text-xs font-semibold transition-colors"
-            :class="activeTab === 'ledger' ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:text-foreground'"
-            @click="activeTab = 'ledger'"
-          >
-            Ledger ({{ ledgerEntries.length }})
-          </button>
-          <button
-            type="button"
-            class="px-3 py-1.5 text-xs font-semibold transition-colors"
-            :class="activeTab === 'bills' ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:text-foreground'"
-            @click="activeTab = 'bills'"
-          >
-            Referral bills ({{ filteredBills.length }})
-          </button>
+      <div class="flex flex-col">
+        <!-- Ledger or bills: the app's one segmented look, with what each one holds. -->
+        <div class="mb-2 flex flex-wrap items-center justify-between gap-2">
+          <div role="group" aria-label="Show" class="flex border border-band-border bg-card max-sm:w-full">
+            <button
+              type="button"
+              class="flex h-7 items-center justify-center px-2.5 text-xs font-semibold whitespace-nowrap max-sm:flex-1 touch:h-11 touch:px-3 touch:text-sm"
+              :class="activeTab === 'ledger' ? 'bg-chrome text-white' : 'text-chrome hover:bg-accent'"
+              :aria-pressed="activeTab === 'ledger'"
+              @click="activeTab = 'ledger'"
+            >
+              Ledger ({{ ledgerEntries.length }})
+            </button>
+            <button
+              type="button"
+              class="flex h-7 items-center justify-center px-2.5 text-xs font-semibold whitespace-nowrap max-sm:flex-1 touch:h-11 touch:px-3 touch:text-sm"
+              :class="activeTab === 'bills' ? 'bg-chrome text-white' : 'text-chrome hover:bg-accent'"
+              :aria-pressed="activeTab === 'bills'"
+              @click="activeTab = 'bills'"
+            >
+              Referral bills ({{ filteredBills.length }})
+            </button>
+          </div>
+
+          <div v-if="filters.memberWhoPaidId || filters.unattributedOnly" class="flex items-center gap-2 text-xs touch:text-sm">
+            <span class="text-muted-foreground">
+              Filtered by:
+              <strong class="text-foreground">
+                {{ filters.unattributedOnly ? 'Bills with no PN' : lookup.memberName(filters.memberWhoPaidId) ?? 'Selected PN' }}
+              </strong>
+            </span>
+            <Button type="button" size="sm" variant="ghost" @click="clearFilters">
+              Reset
+            </Button>
+          </div>
         </div>
 
-        <div v-if="filters.memberWhoPaidId || filters.unattributedOnly" class="flex items-center gap-2 text-xs">
-          <span class="text-muted-foreground">
-            Filtered by:
-            <strong class="text-foreground">
-              {{ filters.unattributedOnly ? 'Bills with no PN' : lookup.memberName(filters.memberWhoPaidId) ?? 'Selected PN' }}
-            </strong>
-          </span>
-          <Button type="button" size="sm" variant="ghost" @click="clearFilters">
-            <PhX aria-hidden="true" /> Clear
-          </Button>
-        </div>
-      </div>
-
-      <!-- Tab 1: Double-entry ledger -->
-      <AppPanel v-if="activeTab === 'ledger'" title="Ledger" flush>
-        <div v-if="!ledgerEntries.length" class="px-3 py-10 text-center text-xs text-muted-foreground">
-          No ledger entries match the current filter.
-        </div>
-        <div v-else class="overflow-x-auto">
-          <Table>
+        <!-- Tab 1: Double-entry ledger -->
+        <section v-if="activeTab === 'ledger'" aria-label="Ledger" class="border border-border bg-card">
+          <StateMessage v-if="!ledgerEntries.length" message="No ledger entries match the current filter." />
+          <Table v-else class="grid-table stack-table">
             <TableHeader>
               <TableRow>
                 <TableHead>Date</TableHead>
@@ -576,180 +560,185 @@ function exportCsv() {
                 <TableHead>Debit → credit</TableHead>
                 <TableHead class="text-right">Amount</TableHead>
                 <TableHead>Notes / referral</TableHead>
-                <TableHead class="text-right">Action</TableHead>
+                <TableHead class="text-right">
+                  <span class="sr-only">Actions</span>
+                </TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               <TableRow v-for="e in visibleLedgerEntries" :key="e.id" :class="e.isReversed ? 'opacity-60' : ''">
-                <TableCell class="whitespace-nowrap text-xs tabular-nums text-muted-foreground">
+                <TableCell data-label="Date" class="whitespace-nowrap text-xs tabular-nums text-muted-foreground">
                   {{ shortDate(e.createdAt) }}
                 </TableCell>
-                <TableCell class="text-xs font-medium text-foreground">
+                <TableCell data-stack="title" class="font-semibold text-foreground">
                   {{ e.memberName }}
                 </TableCell>
-                <TableCell>
-                  <Badge
-                    variant="outline"
-                    class="text-[0.875rem]"
-                    :class="e.entryType === 'Repayment' ? 'border-success/40 bg-success-subtle text-success' : e.entryType === 'Adjustment' ? 'border-band-border bg-accent text-accent-foreground' : 'border-border text-foreground'"
-                  >
+                <TableCell data-label="Type">
+                  <StatusBadge :tone="e.entryType === 'Repayment' ? 'success' : e.entryType === 'Adjustment' ? 'info' : 'neutral'">
                     {{ e.entryType }}
-                  </Badge>
+                  </StatusBadge>
                 </TableCell>
-                <TableCell class="whitespace-nowrap font-mono text-[0.875rem] text-muted-foreground">
+                <TableCell data-label="Debit → credit" class="whitespace-nowrap font-mono text-xs text-muted-foreground">
                   {{ e.debitAccount }} → {{ e.creditAccount }}
                 </TableCell>
-                <TableCell class="whitespace-nowrap text-right text-xs font-semibold tabular-nums" :class="e.amountUsd < 0 || e.amountRiels < 0 ? 'text-success' : 'text-foreground'">
+                <TableCell data-label="Amount" class="whitespace-nowrap text-right text-sm font-bold tabular-nums" :class="e.amountUsd < 0 || e.amountRiels < 0 ? 'text-success' : 'text-foreground'">
                   {{ formatSignedBillAmount(e.amountUsd, e.amountRiels) }}
                 </TableCell>
-                <TableCell class="max-w-xs text-xs text-muted-foreground">
+                <TableCell data-label="Notes / referral" class="max-w-xs whitespace-normal text-muted-foreground" :class="!e.referralId && !e.notes && !e.isReversed && 'max-md:hidden!'">
                   <div class="flex flex-wrap items-center gap-1.5">
                     <NuxtLink
                       v-if="e.referralId"
                       :to="paths.referralsDetail(e.referralId)"
-                      class="font-medium text-primary hover:underline"
+                      class="font-semibold text-primary hover:underline"
                     >
                       {{ e.patientName || 'View referral' }}
                     </NuxtLink>
                     <span v-if="e.notes">{{ e.referralId ? '—' : '' }} {{ e.notes }}</span>
-                    <Badge v-if="e.isReversed" variant="outline" class="text-[0.8125rem]">Reversed</Badge>
+                    <StatusBadge v-if="e.isReversed" tone="neutral">Reversed</StatusBadge>
                   </div>
                 </TableCell>
-                <TableCell class="text-right">
-                  <Button
-                    v-if="e.entryType !== 'Bill' && !e.isReversed && !e.reversedEntryId"
-                    type="button"
-                    size="sm"
-                    variant="ghost"
-                    @click="openReverseDialog(e)"
-                  >
-                    <PhArrowCounterClockwise aria-hidden="true" /> Reverse
-                  </Button>
+                <TableCell data-stack="actions" class="text-right" :class="!(e.entryType !== 'Bill' && !e.isReversed && !e.reversedEntryId) && 'max-md:hidden!'">
+                  <div class="flex justify-end">
+                    <!-- Reversing is rare and undoes money, so it waits in the row's menu. -->
+                    <RowActionsMenu
+                      v-if="e.entryType !== 'Bill' && !e.isReversed && !e.reversedEntryId"
+                      :label="`More actions for ${e.entryType.toLowerCase()} of ${formatSignedBillAmount(e.amountUsd, e.amountRiels)} for ${e.memberName}`"
+                    >
+                      <DropdownMenuItem variant="destructive" class="touch:min-h-11 touch:text-sm" @select="openReverseDialog(e)">
+                        <PhArrowCounterClockwise aria-hidden="true" /> Reverse entry
+                      </DropdownMenuItem>
+                    </RowActionsMenu>
+                  </div>
                 </TableCell>
               </TableRow>
             </TableBody>
           </Table>
-        </div>
-        <InfiniteListSentinel
-          v-if="ledgerEntries.length > 0"
-          :has-more="ledgerList.hasMore.value"
-          :shown="visibleLedgerEntries.length"
-          :total="ledgerEntries.length"
-          noun="entries"
-          @more="ledgerList.showMore()"
-        />
-      </AppPanel>
+          <InfiniteListSentinel
+            v-if="ledgerEntries.length > 0"
+            :has-more="ledgerList.hasMore.value"
+            :shown="visibleLedgerEntries.length"
+            :total="ledgerEntries.length"
+            noun="entries"
+            @more="ledgerList.showMore()"
+          />
+        </section>
 
-      <!-- Tab 2: Referral bills -->
-      <AppPanel v-else title="Referral bills" flush>
-        <div class="flex flex-wrap items-end gap-2 border-b border-border p-3">
-          <div class="relative min-w-48 flex-1">
-            <PhMagnifyingGlass class="pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
-            <Input
-              v-model="filters.search"
-              type="search"
-              placeholder="Patient, ID, clinic or PN"
-              class="pl-8"
-              aria-label="Search referral bills"
+        <!-- Tab 2: Referral bills, with their filters on top of the list. -->
+        <div v-else>
+          <FilterBar>
+            <div class="relative w-full sm:w-64">
+              <PhMagnifyingGlass class="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
+              <Input
+                v-model="filters.search"
+                type="search"
+                placeholder="Patient, ID, clinic or PN"
+                class="bg-card pl-8"
+                aria-label="Search referral bills"
+              />
+            </div>
+
+            <NativeSelect v-model="filters.memberWhoPaidId" aria-label="Filter by PN" class="bg-card max-sm:w-full sm:w-40">
+              <NativeSelectOption value="">All PNs</NativeSelectOption>
+              <NativeSelectOption :value="UNASSIGNED_PAYER_KEY">Unassigned</NativeSelectOption>
+              <NativeSelectOption v-for="u in staffOptions" :key="u.id" :value="u.id">
+                {{ u.nickname || u.userName }}
+              </NativeSelectOption>
+            </NativeSelect>
+
+            <NativeSelect v-model="filters.referredToId" aria-label="Filter by clinic" class="bg-card max-sm:w-full sm:w-40">
+              <NativeSelectOption value="">All clinics</NativeSelectOption>
+              <NativeSelectOption v-for="p in partners ?? []" :key="p.id" :value="p.id">
+                {{ p.name }}
+              </NativeSelectOption>
+            </NativeSelect>
+
+            <NativeSelect v-model="filters.villageId" aria-label="Filter by village" class="bg-card max-sm:w-full sm:w-32">
+              <NativeSelectOption value="">All villages</NativeSelectOption>
+              <NativeSelectOption v-for="v in villageCodes" :key="v.id" :value="v.id">
+                {{ v.code }}
+              </NativeSelectOption>
+            </NativeSelect>
+
+            <Input v-model="filters.dateFrom" type="date" aria-label="From date" class="w-36 bg-card" />
+            <Input v-model="filters.dateTo" type="date" aria-label="To date" class="w-36 bg-card" />
+
+            <Button v-if="hasFilters" type="button" size="sm" variant="ghost" class="text-xs touch:h-10" @click="clearFilters">
+              Reset
+            </Button>
+            <template #count>
+              <span role="status">{{ filteredBills.length }} {{ filteredBills.length === 1 ? 'bill' : 'bills' }}</span>
+            </template>
+          </FilterBar>
+
+          <section aria-label="Referral bills" class="border border-border bg-card">
+            <StateMessage v-if="!filteredBills.length" message="No referral bills match these filters." />
+            <Table v-else class="grid-table stack-table">
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Date</TableHead>
+                  <TableHead>Patient</TableHead>
+                  <TableHead>Clinic / referred for</TableHead>
+                  <TableHead>PN who paid</TableHead>
+                  <TableHead class="text-right">Amount</TableHead>
+                  <TableHead class="text-right">
+                    <span class="sr-only">Actions</span>
+                  </TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                <TableRow v-for="item in visibleBills" :key="item.id">
+                  <TableCell data-label="Date" class="whitespace-nowrap text-xs tabular-nums text-muted-foreground">
+                    {{ shortDate(item.createdAt) }}
+                  </TableCell>
+                  <TableCell data-stack="title">
+                    <NuxtLink :to="paths.referralsDetail(item.id)" class="font-bold text-primary hover:underline">
+                      {{ item.patientName }}
+                    </NuxtLink>
+                    <div class="text-xs font-normal text-muted-foreground">
+                      <PatientCode
+                        :village-code="item.villageCode"
+                        :village-color-hex="item.villageColorHex"
+                        :id="item.patientId"
+                        :display-id="item.patientDisplayId ?? item.villageCode"
+                      />
+                    </div>
+                  </TableCell>
+                  <TableCell data-label="Clinic / referred for" class="whitespace-normal">
+                    <p class="font-semibold text-foreground">{{ lookup.partnerName(item.referredToId) ?? '—' }}</p>
+                    <p class="text-muted-foreground">{{ item.referredFor }}</p>
+                  </TableCell>
+                  <TableCell data-label="PN who paid">
+                    <span v-if="item.memberWhoPaidId" class="font-semibold text-foreground">
+                      {{ lookup.memberName(item.memberWhoPaidId) ?? 'Staff' }}
+                    </span>
+                    <StatusBadge v-else tone="warning">
+                      Unassigned
+                    </StatusBadge>
+                  </TableCell>
+                  <TableCell data-label="Amount" class="whitespace-nowrap text-right text-sm font-bold tabular-nums text-foreground">
+                    {{ formatBillAmount(item.amountPaidUsd, item.amountPaidRiels) }}
+                  </TableCell>
+                  <TableCell data-stack="actions" class="text-right">
+                    <div class="flex justify-end">
+                      <Button type="button" size="sm" variant="ghost" :aria-label="`Edit payment for ${item.patientName}`" @click="openEditBill(item)">
+                        <PhPencilSimple aria-hidden="true" /> Edit
+                      </Button>
+                    </div>
+                  </TableCell>
+                </TableRow>
+              </TableBody>
+            </Table>
+            <InfiniteListSentinel
+              v-if="filteredBills.length > 0"
+              :has-more="billsList.hasMore.value"
+              :shown="visibleBills.length"
+              :total="filteredBills.length"
+              noun="bills"
+              @more="billsList.showMore()"
             />
-          </div>
-
-          <NativeSelect v-model="filters.memberWhoPaidId" aria-label="Filter by PN" class="w-40">
-            <NativeSelectOption value="">All PNs</NativeSelectOption>
-            <NativeSelectOption :value="UNASSIGNED_PAYER_KEY">Unassigned</NativeSelectOption>
-            <NativeSelectOption v-for="u in staffOptions" :key="u.id" :value="u.id">
-              {{ u.nickname || u.userName }}
-            </NativeSelectOption>
-          </NativeSelect>
-
-          <NativeSelect v-model="filters.referredToId" aria-label="Filter by clinic" class="w-40">
-            <NativeSelectOption value="">All clinics</NativeSelectOption>
-            <NativeSelectOption v-for="p in partners ?? []" :key="p.id" :value="p.id">
-              {{ p.name }}
-            </NativeSelectOption>
-          </NativeSelect>
-
-          <NativeSelect v-model="filters.villageId" aria-label="Filter by village" class="w-32">
-            <NativeSelectOption value="">All villages</NativeSelectOption>
-            <NativeSelectOption v-for="v in villageCodes" :key="v.id" :value="v.id">
-              {{ v.code }}
-            </NativeSelectOption>
-          </NativeSelect>
-
-          <Input v-model="filters.dateFrom" type="date" aria-label="From date" class="w-36" />
-          <Input v-model="filters.dateTo" type="date" aria-label="To date" class="w-36" />
-
-          <Button v-if="hasFilters" type="button" size="sm" variant="ghost" @click="clearFilters">
-            Clear
-          </Button>
+          </section>
         </div>
-
-        <div v-if="!filteredBills.length" class="px-3 py-10 text-center text-xs text-muted-foreground">
-          No referral bills match these filters.
-        </div>
-        <div v-else class="overflow-x-auto">
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Date</TableHead>
-                <TableHead>Patient</TableHead>
-                <TableHead>Clinic / referred for</TableHead>
-                <TableHead>PN who paid</TableHead>
-                <TableHead class="text-right">Amount</TableHead>
-                <TableHead class="text-right">Edit</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              <TableRow v-for="item in visibleBills" :key="item.id">
-                <TableCell class="whitespace-nowrap text-xs tabular-nums text-muted-foreground">
-                  {{ shortDate(item.createdAt) }}
-                </TableCell>
-                <TableCell class="text-xs">
-                  <NuxtLink :to="paths.referralsDetail(item.id)" class="font-semibold text-primary hover:underline">
-                    {{ item.patientName }}
-                  </NuxtLink>
-                  <div class="text-muted-foreground">
-                    <PatientCode
-                      :village-code="item.villageCode"
-                      :village-color-hex="item.villageColorHex"
-                      :id="item.patientId"
-                      :display-id="item.patientDisplayId ?? item.villageCode"
-                    />
-                  </div>
-                </TableCell>
-                <TableCell class="text-xs">
-                  <p class="font-medium text-foreground">{{ lookup.partnerName(item.referredToId) ?? '—' }}</p>
-                  <p class="text-muted-foreground">{{ item.referredFor }}</p>
-                </TableCell>
-                <TableCell class="text-xs">
-                  <span v-if="item.memberWhoPaidId" class="font-medium text-foreground">
-                    {{ lookup.memberName(item.memberWhoPaidId) ?? 'Staff' }}
-                  </span>
-                  <Badge v-else variant="outline" class="border-destructive/40 text-destructive">
-                    Unassigned
-                  </Badge>
-                </TableCell>
-                <TableCell class="whitespace-nowrap text-right text-xs font-semibold tabular-nums text-foreground">
-                  {{ formatBillAmount(item.amountPaidUsd, item.amountPaidRiels) }}
-                </TableCell>
-                <TableCell class="text-right">
-                  <Button type="button" size="sm" variant="ghost" @click="openEditBill(item)">
-                    <PhPencilSimple aria-hidden="true" /> Edit
-                  </Button>
-                </TableCell>
-              </TableRow>
-            </TableBody>
-          </Table>
-        </div>
-        <InfiniteListSentinel
-          v-if="filteredBills.length > 0"
-          :has-more="billsList.hasMore.value"
-          :shown="visibleBills.length"
-          :total="filteredBills.length"
-          noun="bills"
-          @more="billsList.showMore()"
-        />
-      </AppPanel>
+      </div>
     </template>
 
     <!-- Record repayment dialog -->

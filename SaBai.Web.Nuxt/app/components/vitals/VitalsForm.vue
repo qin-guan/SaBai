@@ -1,9 +1,13 @@
 <script setup lang="ts">
-import { PhFloppyDisk, PhWarning } from '@phosphor-icons/vue'
+import { PhFloppyDisk } from '@phosphor-icons/vue'
 import { toast } from 'vue-sonner'
 import { Button } from '@/components/ui/button'
+import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
+import { FLAGGED_INPUT_CLASSES } from '~/components/app/FlagNote.vue'
 import { createVitals, updateVitals, type VitalsFields } from '~/offline/mutations/visitRecords'
+import type { FlagVitalsField } from '~/utils/clinicalFlags'
+import { BLOOD_PRESSURE_FLAG_LABELS, clinicalFlags, CRITICAL_THRESHOLDS, DIABETES_THRESHOLDS, flagContextFor, flaggedVitalMarks, lowHemoglobinLimit } from '~/utils/clinicalFlags'
 
 const props = defineProps<{
   visitId: string
@@ -71,8 +75,6 @@ watch(
   { immediate: true },
 )
 
-const FLAG_FIELD_CLASS = 'border-destructive bg-destructive-subtle text-destructive font-semibold'
-
 const patientAge = computed(() => {
   const atDate = new Date(props.visitDate)
   const dob = new Date(props.patient.dateOfBirth)
@@ -84,11 +86,47 @@ const chartHeight = computed(() => (form.value.height ? Number.parseFloat(form.v
 const chartWeight = computed(() => (form.value.weight ? Number.parseFloat(form.value.weight) : null))
 
 const chartGender = computed(() => (props.patient.gender === 'female' ? 'female' : 'male'))
-// Highlighted when below the 3rd percentile of the CDC chart for the patient's age and gender.
 const patientAgeMonths = computed(() => ageInMonths(props.patient.dateOfBirth, props.visitDate))
-const heightBelowP3 = computed(() => isBelowP3Months('height', chartGender.value, patientAgeMonths.value, chartHeight.value))
-const weightBelowP3 = computed(() => isBelowP3Months('weight', chartGender.value, patientAgeMonths.value, chartWeight.value))
-const fever = computed(() => isFever(form.value.temperature === '' ? null : Number(form.value.temperature)))
+
+/*
+ * Readings are flagged as they are typed by the same rules (severities and
+ * H / L directions) as the consult page's alert bands and vitals summary
+ * (utils/clinicalFlags), so a value marked here is marked the same way there.
+ */
+const flagContext = computed(() => flagContextFor(props.patient, props.visitDate))
+const reading = (value: string) => (value === '' || Number.isNaN(Number(value)) ? null : Number(value))
+const flagged = computed(() => {
+  const v = form.value
+  return flaggedVitalMarks(clinicalFlags({
+    height: reading(v.height),
+    weight: reading(v.weight),
+    temperature: reading(v.temperature),
+    systolic: reading(v.systolic),
+    diastolic: reading(v.diastolic),
+    hemocueCount: reading(v.hemocueCount),
+    bloodGlucoseFasting: reading(v.bloodGlucoseFasting),
+    bloodGlucoseNonFasting: reading(v.bloodGlucoseNonFasting),
+    hba1c: reading(v.hba1c),
+  }, null, flagContext.value))
+})
+/** Input classes for a reading's flag, if any. */
+const flagClass = (field: FlagVitalsField) => {
+  const severity = flagged.value[field]?.severity
+  return severity ? FLAGGED_INPUT_CLASSES[severity] : undefined
+}
+
+/** Why each glucose reading or the haemoglobin is flagged, from the thresholds that flagged it. */
+const glucoseNote = (field: 'bloodGlucoseFasting' | 'bloodGlucoseNonFasting') =>
+  flagged.value[field]?.severity === 'critical'
+    ? `Very high (${CRITICAL_THRESHOLDS.glucose} mmol/L or more)`
+    : `High (${field === 'bloodGlucoseFasting' ? DIABETES_THRESHOLDS.fasting : DIABETES_THRESHOLDS.nonFasting} mmol/L or more)`
+const hemoglobinNote = computed(() => {
+  const { age } = flagContext.value
+  const severe = age < 5 ? CRITICAL_THRESHOLDS.severeAnaemia.under5 : CRITICAL_THRESHOLDS.severeAnaemia.from5
+  return flagged.value.hemocueCount?.severity === 'critical'
+    ? `Severely low (below ${severe} g/dL)`
+    : `Low (below ${lowHemoglobinLimit(flagContext.value)} g/dL)`
+})
 
 const bloodPressureStatus = computed(() =>
   form.value.systolic !== '' && form.value.diastolic !== ''
@@ -162,8 +200,6 @@ async function submit() {
 useSaveShortcut(submit)
 const guard = useUnsavedChangesGuard(isDirty, { save: submit, discard: () => { form.value = draft.discard() } })
 
-const diabetesLabelId = useId()
-
 // The growth chart sits beside the panels on wide screens and spans their rows.
 const CHART_ROWS = 5
 </script>
@@ -174,7 +210,7 @@ const CHART_ROWS = 5
     v-else
     ref="formEl"
     novalidate
-    class="grid grid-cols-1 gap-3"
+    class="grid grid-cols-1 gap-4"
     :class="showChart && 'min-[1128px]:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)]'"
     aria-label="Vitals"
     @submit.prevent="submit"
@@ -182,26 +218,35 @@ const CHART_ROWS = 5
   >
     <DraftNotice
       :restored-at="draft.restoredAt.value"
+      class="mb-0!"
       :class="showChart && 'min-[1128px]:col-start-1'"
       @discard="form = draft.discard()"
     />
+    <!-- Units are shown inside each field, so the visible labels leave them out; the accessible name keeps them. -->
     <AppPanel title="Body measurements">
-      <div class="grid grid-cols-2 items-end gap-3 lg:grid-cols-4">
-        <FormField v-slot="{ id }" label="Height (cm)">
-          <NumericInput :id="id" size="lg" v-model="form.height" unit="cm" step="0.1" :class="heightBelowP3 && FLAG_FIELD_CLASS" />
-          <p v-if="heightBelowP3" class="text-xs font-semibold text-destructive touch:text-sm" role="status">Below 3rd percentile</p>
+      <div class="grid grid-cols-2 gap-x-4 gap-y-3 lg:grid-cols-4">
+        <FormField v-slot="{ id }" label="Height">
+          <NumericInput :id="id" v-model="form.height" size="lg" unit="cm" step="0.1" aria-label="Height (cm)" :class="flagClass('height')" />
+          <FlagNote v-if="flagged.height" v-bind="flagged.height">
+            Below 3rd percentile
+          </FlagNote>
         </FormField>
-        <FormField v-slot="{ id }" label="Weight (kg)">
-          <NumericInput :id="id" size="lg" v-model="form.weight" unit="kg" step="0.01" :class="weightBelowP3 && FLAG_FIELD_CLASS" />
-          <p v-if="weightBelowP3" class="text-xs font-semibold text-destructive touch:text-sm" role="status">Below 3rd percentile</p>
+        <FormField v-slot="{ id }" label="Weight">
+          <NumericInput :id="id" v-model="form.weight" size="lg" unit="kg" step="0.01" aria-label="Weight (kg)" :class="flagClass('weight')" />
+          <FlagNote v-if="flagged.weight" v-bind="flagged.weight">
+            Below 3rd percentile
+          </FlagNote>
         </FormField>
-        <FormField v-slot="{ id }" label="Body temperature (°C)">
-          <NumericInput :id="id" size="lg" v-model="form.temperature" unit="°C" step="0.1" :class="fever && FLAG_FIELD_CLASS" />
-          <p v-if="fever" class="text-xs font-semibold text-destructive touch:text-sm" role="status">Fever (above {{ FEVER_THRESHOLD_C }} °C)</p>
+        <FormField v-slot="{ id }" label="Body temperature">
+          <NumericInput :id="id" v-model="form.temperature" size="lg" unit="°C" step="0.1" aria-label="Body temperature (°C)" :class="flagClass('temperature')" />
+          <FlagNote v-if="flagged.temperature" v-bind="flagged.temperature">
+            Fever (above {{ FEVER_THRESHOLD_C }} °C)
+          </FlagNote>
         </FormField>
-        <div class="flex flex-col gap-1">
-          <span class="text-xs font-semibold touch:text-sm">BMI</span>
-          <output class="flex h-10 items-center touch:h-12 touch:text-lg border border-dashed border-border bg-muted px-2.5 text-base font-semibold tabular-nums" aria-live="polite">
+        <!-- Worked out, not typed: a dashed, grey box so it does not read as a field to fill. -->
+        <div class="flex flex-col gap-1.5">
+          <Label as="span" class="font-semibold">BMI</Label>
+          <output class="flex h-10 items-center border border-dashed border-border bg-muted px-2.5 text-base font-semibold tabular-nums touch:h-12 touch:text-lg" aria-live="polite">
             {{ bmi }}
           </output>
         </div>
@@ -209,54 +254,64 @@ const CHART_ROWS = 5
     </AppPanel>
 
     <AppPanel title="Cardiovascular">
-      <div class="grid grid-cols-2 items-end gap-3 md:grid-cols-3">
-        <FormField v-slot="{ id }" label="Systolic blood pressure (mmHg)">
-          <NumericInput :id="id" size="lg" v-model="form.systolic" unit="mmHg" />
+      <div class="grid grid-cols-2 gap-x-4 gap-y-3 md:grid-cols-3">
+        <!-- Both readings make the one blood pressure flag, so both fields carry it. -->
+        <FormField v-slot="{ id }" label="Systolic blood pressure">
+          <NumericInput :id="id" v-model="form.systolic" size="lg" unit="mmHg" aria-label="Systolic blood pressure (mmHg)" :class="flagClass('bloodPressure')" />
         </FormField>
-        <FormField v-slot="{ id }" label="Diastolic blood pressure (mmHg)">
-          <NumericInput :id="id" size="lg" v-model="form.diastolic" unit="mmHg" />
+        <FormField v-slot="{ id }" label="Diastolic blood pressure">
+          <NumericInput :id="id" v-model="form.diastolic" size="lg" unit="mmHg" aria-label="Diastolic blood pressure (mmHg)" :class="flagClass('bloodPressure')" />
         </FormField>
-        <FormField v-slot="{ id }" label="Heart rate (BPM)">
-          <NumericInput :id="id" size="lg" v-model="form.heartRate" unit="BPM" />
+        <FormField v-slot="{ id }" label="Heart rate">
+          <NumericInput :id="id" v-model="form.heartRate" size="lg" unit="BPM" aria-label="Heart rate (BPM)" />
         </FormField>
-      </div>
-      <div v-if="bloodPressureStatus" class="mt-3 flex flex-wrap items-center gap-2" role="status">
-        <span
-          class="inline-flex items-center gap-1 border px-2 py-0.5 text-xs font-bold touch:text-sm"
-          :class="bloodPressureStatus === 'Pre-HTN'
-            ? 'border-warning-border bg-warning-subtle text-warning'
-            : 'border-destructive/40 bg-destructive-subtle text-destructive'"
+        <FlagNote
+          v-if="bloodPressureStatus && flagged.bloodPressure"
+          v-bind="flagged.bloodPressure"
+          :detail="describeBloodPressureThreshold(bloodPressureStatus)"
+          class="col-span-full"
         >
-          <PhWarning class="size-4" aria-hidden="true" />
-          {{ bloodPressureStatus }}
-        </span>
-        <span class="text-xs text-muted-foreground touch:text-sm">{{ describeBloodPressureThreshold(bloodPressureStatus) }}</span>
+          {{ BLOOD_PRESSURE_FLAG_LABELS[bloodPressureStatus] }}
+        </FlagNote>
       </div>
     </AppPanel>
 
     <AppPanel title="Blood & metabolic">
-      <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
-        <FormField v-slot="{ id }" label="Fasting blood glucose (mmol/L)">
-          <NumericInput :id="id" size="lg" v-model="form.bloodGlucoseFasting" unit="mmol/L" step="0.01" />
-        </FormField>
-        <FormField v-slot="{ id }" label="Non-fasting blood glucose (mmol/L)">
-          <NumericInput :id="id" size="lg" v-model="form.bloodGlucoseNonFasting" unit="mmol/L" step="0.01" />
-        </FormField>
-        <FormField v-slot="{ id }" label="HbA1c level (%)">
-          <NumericInput :id="id" size="lg" v-model="form.hba1c" unit="%" step="0.01" />
-        </FormField>
-        <FormField v-slot="{ id }" label="Hemocue hemoglobin count (g/dL)">
-          <NumericInput :id="id" size="lg" v-model="form.hemocueCount" unit="g/dL" step="0.01" />
-        </FormField>
-      </div>
-      <div class="mt-3 flex flex-col gap-1">
-        <span :id="diabetesLabelId" class="text-xs font-semibold touch:text-sm">History of diabetes mellitus?</span>
-        <ChoiceGroup
-          v-model="form.diabetesMellitus"
-          :labelledby="diabetesLabelId"
-          size="default"
-          :options="[{ label: 'Yes', value: 'true' }, { label: 'No', value: 'false' }]"
-        />
+      <div class="flex flex-col gap-3">
+        <div class="grid grid-cols-1 gap-x-4 gap-y-3 sm:grid-cols-2">
+          <FormField v-slot="{ id }" label="Fasting blood glucose">
+            <NumericInput :id="id" v-model="form.bloodGlucoseFasting" size="lg" unit="mmol/L" step="0.01" aria-label="Fasting blood glucose (mmol/L)" :class="flagClass('bloodGlucoseFasting')" />
+            <FlagNote v-if="flagged.bloodGlucoseFasting" v-bind="flagged.bloodGlucoseFasting">
+              {{ glucoseNote('bloodGlucoseFasting') }}
+            </FlagNote>
+          </FormField>
+          <FormField v-slot="{ id }" label="Non-fasting blood glucose">
+            <NumericInput :id="id" v-model="form.bloodGlucoseNonFasting" size="lg" unit="mmol/L" step="0.01" aria-label="Non-fasting blood glucose (mmol/L)" :class="flagClass('bloodGlucoseNonFasting')" />
+            <FlagNote v-if="flagged.bloodGlucoseNonFasting" v-bind="flagged.bloodGlucoseNonFasting">
+              {{ glucoseNote('bloodGlucoseNonFasting') }}
+            </FlagNote>
+          </FormField>
+          <FormField v-slot="{ id }" label="HbA1c level">
+            <NumericInput :id="id" v-model="form.hba1c" size="lg" unit="%" step="0.01" aria-label="HbA1c level (%)" :class="flagClass('hba1c')" />
+            <FlagNote v-if="flagged.hba1c" v-bind="flagged.hba1c">
+              High ({{ DIABETES_THRESHOLDS.hba1c }}% or more)
+            </FlagNote>
+          </FormField>
+          <FormField v-slot="{ id }" label="Hemocue hemoglobin count">
+            <NumericInput :id="id" v-model="form.hemocueCount" size="lg" unit="g/dL" step="0.01" aria-label="Hemocue hemoglobin count (g/dL)" :class="flagClass('hemocueCount')" />
+            <FlagNote v-if="flagged.hemocueCount" v-bind="flagged.hemocueCount">
+              {{ hemoglobinNote }}
+            </FlagNote>
+          </FormField>
+        </div>
+        <ChoiceField v-slot="{ labelledby }" label="History of diabetes mellitus?">
+          <ChoiceGroup
+            v-model="form.diabetesMellitus"
+            :labelledby="labelledby"
+            size="default"
+            :options="[{ label: 'Yes', value: 'true' }, { label: 'No', value: 'false' }]"
+          />
+        </ChoiceField>
       </div>
     </AppPanel>
 
@@ -266,15 +321,16 @@ const CHART_ROWS = 5
       </FormField>
     </AppPanel>
 
-    <!-- Growth chart: after the fields on narrow screens (so opening it never pushes a field away), pinned in a side column on wide screens. -->
+    <!-- Growth chart: after the fields on narrow screens (so opening it never pushes a field away), pinned in a side column on wide screens. Reference, so it steps back from the fields. -->
     <div
       v-if="showChart"
-      class="self-start min-[1128px]:sticky min-[1128px]:top-16 min-[1128px]:col-start-2 min-[1128px]:row-span-(--chart-rows) min-[1128px]:row-start-1"
+      class="self-start min-[1128px]:sticky min-[1128px]:top-[calc(var(--app-header-h)+var(--patient-strip-h,0px)+1rem)] min-[1128px]:col-start-2 min-[1128px]:row-span-(--chart-rows) min-[1128px]:row-start-1"
       :style="{ '--chart-rows': CHART_ROWS }"
     >
       <AppPanel
         title="Growth charts"
         description="Height (blue) and weight (red) on the NCHS chart for age and gender."
+        tone="reference"
         collapsible
         collapse-key="growth-chart"
       >
@@ -282,7 +338,7 @@ const CHART_ROWS = 5
       </AppPanel>
     </div>
 
-    <SaveBar :class="showChart && 'min-[1128px]:col-start-1'">
+    <SaveBar class="mt-0!" :class="showChart && 'min-[1128px]:col-start-1'">
       <span v-if="isDirty" class="text-xs font-semibold text-warning touch:text-sm">Unsaved changes</span>
       <Button type="submit" variant="success" :disabled="saving">
         <PhFloppyDisk aria-hidden="true" />

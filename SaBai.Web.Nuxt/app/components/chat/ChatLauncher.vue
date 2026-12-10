@@ -32,7 +32,7 @@ const label = computed(() =>
     <PhChatsCircle :weight="isOpen ? 'fill' : 'regular'" aria-hidden="true" />
     <span
       v-if="total"
-      class="absolute top-0.5 right-0.5 h-4 min-w-4 bg-destructive px-1 text-[10px] leading-4 font-bold text-white tabular-nums touch:top-1.5 touch:right-1.5"
+      class="absolute -top-1 -right-1 h-5 min-w-5 bg-destructive px-1 text-center text-xs leading-5 font-bold text-white tabular-nums touch:top-0.5 touch:right-0.5"
       aria-hidden="true"
     >{{ total > 99 ? '99+' : total }}</span>
   </Button>

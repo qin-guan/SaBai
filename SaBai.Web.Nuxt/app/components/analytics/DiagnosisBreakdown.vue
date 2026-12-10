@@ -19,7 +19,7 @@ const max = computed(() => Math.max(0, ...rows.value.flatMap(r => [r.total, r.wa
 </script>
 
 <template>
-  <AppPanel title="Diagnoses by category" class="mb-3" flush>
+  <AppPanel title="Diagnoses by category" flush>
     <StateMessage v-if="rows.length === 0" message="No diagnoses recorded on these days." />
     <ul v-else class="divide-y divide-border">
       <li v-for="r in rows" :key="r.category ?? 'uncategorised'" class="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 px-3 py-2 sm:grid-cols-[11rem_minmax(0,1fr)_auto]">

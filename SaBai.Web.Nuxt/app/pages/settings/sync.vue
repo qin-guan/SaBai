@@ -12,7 +12,6 @@ import {
 import { toast } from 'vue-sonner'
 import type { OutboxItem } from '~/offline/outbox'
 import { getStartupTimings, subscribeStartupTimings, type StartupTiming } from '~/offline/startupTiming'
-import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 
 useHead({ title: "Sync · Sa'Bai" })
@@ -140,12 +139,13 @@ const prefetchPercent = computed(() =>
     <!-- Connection status -->
     <div class="flex flex-wrap items-center justify-between gap-3 border border-border bg-card p-3 text-sm" role="status">
       <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
-        <Badge v-if="isOffline" variant="outline" class="border-warning/40 bg-warning-subtle text-warning">
-          <PhCloudSlash aria-hidden="true" /> Offline
-        </Badge>
-        <Badge v-else variant="outline" class="border-success/40 bg-success-subtle text-success">
-          <PhCloudCheck aria-hidden="true" /> Connected
-        </Badge>
+        <!-- Being connected is the ordinary state (neutral); offline needs a look. -->
+        <StatusBadge v-if="isOffline" tone="warning">
+          <PhCloudSlash class="size-3.5" aria-hidden="true" /> Offline
+        </StatusBadge>
+        <StatusBadge v-else tone="neutral">
+          <PhCloudCheck class="size-3.5" aria-hidden="true" /> Connected
+        </StatusBadge>
         <span class="font-semibold">{{ statusLabel }}</span>
         <span class="text-xs text-muted-foreground touch:text-sm">Last synced: {{ formatTime(lastSyncedAt) }}</span>
       </div>
@@ -155,8 +155,8 @@ const prefetchPercent = computed(() =>
       </Button>
     </div>
 
-    <!-- Conflicts and rejections -->
-    <AppPanel v-if="attentionItems.length > 0" :title="`Needs attention (${attentionItems.length})`" flush>
+    <!-- Conflicts and rejections: to sort out before anything behind them is sent, so the panel says so. -->
+    <AppPanel v-if="attentionItems.length > 0" :title="`Needs attention (${attentionItems.length})`" tone="warning" flush>
       <template v-if="attentionItems.length > 1" #actions>
         <Button size="sm" variant="outline" :disabled="retryingAll || isOffline" @click="onRetryAll">
           <PhArrowClockwise aria-hidden="true" /> Retry all
@@ -173,12 +173,12 @@ const prefetchPercent = computed(() =>
             <p class="flex flex-wrap items-center gap-2 font-semibold">
               <PhWarning class="size-4 shrink-0 text-warning" aria-hidden="true" />
               {{ item.label }}
-              <Badge v-if="item.status === 'conflict'" variant="outline" class="border-warning/40 bg-warning-subtle text-warning">
+              <StatusBadge v-if="item.status === 'conflict'" tone="warning">
                 Changed by someone else
-              </Badge>
-              <Badge v-else variant="outline" class="border-destructive/40 bg-destructive-subtle text-destructive">
+              </StatusBadge>
+              <StatusBadge v-else tone="danger">
                 Not accepted
-              </Badge>
+              </StatusBadge>
             </p>
             <p class="text-xs text-muted-foreground touch:text-sm">
               Saved {{ formatTime(item.queuedAt) }}
@@ -203,7 +203,8 @@ const prefetchPercent = computed(() =>
             <Button size="sm" variant="outline" :disabled="busyId === item.id" @click="act(item, retry)">
               <PhArrowClockwise aria-hidden="true" /> Retry
             </Button>
-            <Button size="sm" variant="destructive" :disabled="busyId === item.id" @click="discarding = item">
+            <!-- One of the choices the text above explains, so it stays visible; ghost red, as for every destructive action left in a row. -->
+            <Button size="sm" variant="ghost" class="text-destructive hover:text-destructive" :disabled="busyId === item.id" @click="discarding = item">
               <PhTrash aria-hidden="true" /> Discard
             </Button>
           </div>
@@ -234,7 +235,8 @@ const prefetchPercent = computed(() =>
           <Button
             v-if="isAdmin"
             size="sm"
-            variant="destructive"
+            variant="ghost"
+            class="text-destructive hover:text-destructive"
             :disabled="busyId === item.id"
             @click="discarding = item"
           >
@@ -292,7 +294,7 @@ const prefetchPercent = computed(() =>
     </AppPanel>
 
     <!-- Start-up timings -->
-    <AppPanel v-if="startupTimings.length" title="Opening the app">
+    <AppPanel v-if="startupTimings.length" title="Opening the app" tone="reference">
       <div class="flex flex-col gap-2 text-sm">
         <p class="text-muted-foreground">
           How long each step took the last time this device opened or reloaded the app. Useful to report when the app is slow to open.
@@ -308,8 +310,8 @@ const prefetchPercent = computed(() =>
       </div>
     </AppPanel>
 
-    <!-- Explanation -->
-    <AppPanel title="Working offline">
+    <!-- Explanation: reference, so it steps back from the changes above. -->
+    <AppPanel title="Working offline" tone="reference">
       <ul class="list-disc space-y-1 pl-5 text-sm text-muted-foreground">
         <li>You can open anything this device has already opened or downloaded.</li>
         <li>You can save patient records, visits and station forms. The change shows straight away and is sent when the server can be reached.</li>

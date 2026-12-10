@@ -88,7 +88,7 @@ function clear() {
           <Badge
             v-if="model.length > 0"
             variant="default"
-            class="h-5 min-w-5 px-1 text-[0.8125rem] leading-none"
+            class="h-5 min-w-5 px-1 text-xs leading-none"
           >
             {{ model.length }}
           </Badge>
@@ -108,7 +108,7 @@ function clear() {
           <Badge
             v-if="model.length > 0"
             variant="default"
-            class="h-5 px-1 text-[0.8125rem] leading-none"
+            class="h-5 px-1 text-xs leading-none"
           >
             {{ model.length }}{{ model.length > 1 ? ` · ${matchMode === 'all' ? 'All' : 'Any'}` : '' }}
           </Badge>
@@ -120,14 +120,14 @@ function clear() {
         <div class="flex items-center justify-between gap-2">
           <span class="text-xs font-bold text-chrome">Filter by tag</span>
           <div
-            class="inline-flex border border-border bg-muted/40 p-0.5 text-[0.875rem]"
+            class="inline-flex border border-band-border bg-card text-xs"
             role="group"
             aria-label="Tag match mode"
           >
             <button
               type="button"
-              class="px-1.5 py-0.5 font-semibold transition-colors"
-              :class="matchMode === 'any' ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:text-foreground'"
+              class="px-1.5 py-0.5 font-semibold whitespace-nowrap touch:min-h-11 touch:px-2.5"
+              :class="matchMode === 'any' ? 'bg-chrome text-white' : 'text-chrome hover:bg-accent'"
               :aria-pressed="matchMode === 'any'"
               title="Match rows with any selected tag (OR)"
               @click="matchMode = 'any'"
@@ -136,8 +136,8 @@ function clear() {
             </button>
             <button
               type="button"
-              class="px-1.5 py-0.5 font-semibold transition-colors"
-              :class="matchMode === 'all' ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:text-foreground'"
+              class="px-1.5 py-0.5 font-semibold whitespace-nowrap touch:min-h-11 touch:px-2.5"
+              :class="matchMode === 'all' ? 'bg-chrome text-white' : 'text-chrome hover:bg-accent'"
               :aria-pressed="matchMode === 'all'"
               title="Match rows with all selected tags (AND)"
               @click="matchMode = 'all'"
@@ -192,7 +192,7 @@ function clear() {
         </ul>
 
         <div v-if="model.length > 0" class="flex items-center justify-between border-t border-border pt-1.5">
-          <span class="text-[0.875rem] text-muted-foreground">
+          <span class="text-xs text-muted-foreground">
             {{ model.length }} selected ({{ matchMode === 'all' ? 'all' : 'any' }})
           </span>
           <button

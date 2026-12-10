@@ -1,10 +1,9 @@
 <script setup lang="ts">
 import { PhBus, PhCalendarBlank, PhCurrencyCircleDollar, PhUser } from '@phosphor-icons/vue'
-import { Badge } from '@/components/ui/badge'
 import {
   isDentalReferral,
   REFERRAL_PRIORITY_LABELS,
-  referralPriorityBadgeClass,
+  referralPriorityTone,
   type ReferralListItem,
 } from '@/utils/referral'
 import { formatBillAmount, hasReferralBill } from '@/utils/referralBills'
@@ -76,12 +75,12 @@ const priorityEdge = computed(() => {
 
     <div class="min-w-0 text-xs touch:text-sm">
       <p class="flex flex-wrap items-center gap-x-1.5 gap-y-1 font-bold text-chrome">
-        <Badge v-if="isDentalReferral(r)" variant="outline" class="border-primary/40 text-primary">
+        <StatusBadge v-if="isDentalReferral(r)" tone="info">
           Dental
-        </Badge>
-        <Badge v-if="r.priority" variant="outline" :class="referralPriorityBadgeClass(r.priority)">
+        </StatusBadge>
+        <StatusBadge v-if="r.priority" :tone="referralPriorityTone(r.priority)">
           {{ REFERRAL_PRIORITY_LABELS[r.priority] ?? r.priority }}
-        </Badge>
+        </StatusBadge>
         <span class="break-words">{{ r.referredFor }}</span>
       </p>
       <p v-if="r.recommendedFacility" class="mt-0.5 break-words">

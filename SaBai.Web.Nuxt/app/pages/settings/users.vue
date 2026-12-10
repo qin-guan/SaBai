@@ -19,8 +19,8 @@ import {
 } from '@sabai/sdk/clients'
 import type { StaffUserStatus } from '~/composables/useStaffUsers'
 import type { TagMatchMode } from '~/utils/patient'
-import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
+import { DropdownMenuItem } from '@/components/ui/dropdown-menu'
 import { Input } from '@/components/ui/input'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 
@@ -116,15 +116,13 @@ function lockedLabel(user: StaffUser) {
 </script>
 
 <template>
-  <div class="flex flex-col gap-3">
+  <div class="flex flex-col gap-4">
     <PageHeader
       title="Staff users"
       description="Everyone who can sign in to the app."
       :breadcrumbs="[{ label: 'Home', to: '/' }, { label: 'Settings', to: paths.settings() }, { label: 'Staff users' }]"
-      class="mb-0!"
     >
       <template #actions>
-        <Input v-model="filter" type="search" placeholder="Filter by name, username, role, tag…" aria-label="Filter staff users" class="w-56 max-sm:w-full" />
         <Button variant="outline" @click="open('bulk', null)">
           <PhUsersThree aria-hidden="true" /> Add many
         </Button>
@@ -134,8 +132,10 @@ function lockedLabel(user: StaffUser) {
       </template>
     </PageHeader>
 
-    <div class="flex flex-wrap items-center justify-between gap-2 border border-border bg-card p-2">
-      <div class="flex flex-wrap items-center gap-2">
+    <!-- One set of filters, on top of the table they filter (the column headings stay plain). -->
+    <div>
+      <FilterBar>
+        <Input v-model="filter" type="search" placeholder="Filter by name, username, role, tag…" aria-label="Filter staff users" class="w-full bg-card sm:w-64" />
         <TagFilter
           v-model="selectedTags"
           v-model:match-mode="tagMatchMode"
@@ -146,153 +146,156 @@ function lockedLabel(user: StaffUser) {
           :options="STAFF_USER_STATUS_OPTIONS"
           label="Status"
         />
-      </div>
-      <Button
-        v-if="hasActiveFilters"
-        variant="ghost"
-        size="sm"
-        class="text-xs touch:h-10"
-        @click="clearFilters"
-      >
-        Reset
-      </Button>
-    </div>
+        <Button
+          v-if="hasActiveFilters"
+          variant="ghost"
+          size="sm"
+          class="text-xs touch:h-10"
+          @click="clearFilters"
+        >
+          Reset
+        </Button>
+        <template v-if="data" #count>
+          <span role="status">{{ users.length }} {{ users.length === 1 ? 'user' : 'users' }}</span>
+        </template>
+      </FilterBar>
 
-    <AppPanel title="Staff" flush>
-      <StateMessage v-if="isLoading" kind="loading" message="Loading staff users..." />
-      <StateMessage v-else-if="isError" kind="error" :message="describeLoadError(loadError, 'Couldn\'t load staff users.')" />
-      <template v-else>
-        <Table class="grid-table stack-table">
-          <TableHeader>
-            <TableRow>
-              <TableHead>Name</TableHead>
-              <TableHead>Username</TableHead>
-              <TableHead>Email</TableHead>
-              <TableHead>Roles</TableHead>
-              <TableHead>
-                <TagFilter
-                  v-model="selectedTags"
-                  v-model:match-mode="tagMatchMode"
-                  :available-tags="availableStaffTags"
-                  variant="header"
-                  label="Tags"
-                />
-              </TableHead>
-              <TableHead>
-                <StatusFilter
-                  v-model="selectedStatuses"
-                  :options="STAFF_USER_STATUS_OPTIONS"
-                  variant="header"
-                  label="Status"
-                />
-              </TableHead>
-              <TableHead class="text-right">
-                Actions
-              </TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody v-if="users.length > 0">
-            <TableRow v-for="user in users" :key="user.id">
-              <TableCell data-label="Name" class="font-semibold">
-                {{ user.nickname }}
-                <span v-if="user.id === me?.id" class="font-normal text-muted-foreground">(you)</span>
-              </TableCell>
-              <TableCell data-label="Username" class="font-mono">
-                {{ user.userName }}
-              </TableCell>
-              <TableCell data-label="Email">
-                {{ user.email ?? '—' }}
-              </TableCell>
-              <TableCell data-label="Roles">
-                <span class="flex flex-wrap gap-1">
-                  <Badge
-                    v-for="role in user.roles"
-                    :key="role"
-                    variant="outline"
-                    :class="role === ADMIN_ROLE && 'border-chrome/40 bg-band text-chrome'"
-                  >
-                    {{ role }}
-                  </Badge>
-                </span>
-              </TableCell>
-              <TableCell data-label="Tags">
-                <PatientTagBadges
-                  v-model:selected-tags="selectedTags"
-                  :tags="user.tags"
-                  show-empty
-                />
-              </TableCell>
-              <TableCell data-label="Status">
-                <span class="flex flex-wrap gap-1">
-                  <Badge v-if="user.isLocked" variant="outline" class="border-destructive/40 bg-destructive-subtle text-destructive">
-                    <PhLock aria-hidden="true" /> {{ lockedLabel(user) }}
-                  </Badge>
-                  <Badge v-else-if="!user.hasPassword" variant="outline" class="border-warning-border bg-warning-subtle text-warning">
-                    Needs password
-                  </Badge>
-                  <Badge v-else variant="outline" class="border-success/40 bg-success-subtle text-success">
-                    Active
-                  </Badge>
-                  <Badge v-if="user.twoFactorEnabled" variant="outline" title="Two-factor authentication is on">
-                    <PhShieldCheck aria-hidden="true" /> 2FA
-                  </Badge>
-                </span>
-              </TableCell>
-              <TableCell data-stack="actions">
-                <div class="flex flex-wrap justify-end gap-1">
-                  <Button size="sm" variant="outline" as-child>
-                    <NuxtLink :to="paths.settingsAuditLog({ userId: user.id })" :aria-label="`Audit log for ${user.nickname}`">
-                      <PhClockCounterClockwise aria-hidden="true" /> Audit log
-                    </NuxtLink>
-                  </Button>
-                  <Button size="sm" variant="outline" :aria-label="`Edit ${user.nickname}`" @click="open('edit', user)">
-                    <PhPencilSimple aria-hidden="true" /> Edit
-                  </Button>
-                  <Button size="sm" variant="outline" :aria-label="`Set password for ${user.nickname}`" @click="open('password', user)">
-                    <PhKey aria-hidden="true" /> Password
-                  </Button>
-                  <Button
-                    v-if="user.twoFactorEnabled"
-                    size="sm"
-                    variant="outline"
-                    :aria-label="`Reset two-factor for ${user.nickname}`"
-                    @click="open('reset-2fa', user)"
-                  >
-                    <PhShieldSlash aria-hidden="true" /> Reset 2FA
-                  </Button>
-                  <Button
-                    v-if="user.isLocked"
-                    size="sm"
-                    variant="outline"
-                    :aria-label="`Unlock ${user.nickname}`"
-                    @click="open('unlock', user)"
-                  >
-                    <PhLockOpen aria-hidden="true" /> Unlock
-                  </Button>
-                  <Button
-                    v-else-if="user.id !== me?.id"
-                    size="sm"
-                    variant="destructive"
-                    :aria-label="`Lock ${user.nickname}`"
-                    @click="open('lock', user)"
-                  >
-                    <PhLock aria-hidden="true" /> Lock
-                  </Button>
-                </div>
-              </TableCell>
-            </TableRow>
-          </TableBody>
-        </Table>
-        <div v-if="users.length === 0" class="flex flex-col items-center gap-2 px-3 py-10 text-center">
-          <p class="text-xs text-muted-foreground touch:text-sm" role="status">
-            No staff users match.
-          </p>
-          <Button v-if="hasActiveFilters" size="sm" variant="outline" @click="clearFilters">
-            Clear filters
-          </Button>
-        </div>
-      </template>
-    </AppPanel>
+      <section aria-label="Staff" class="border border-border bg-card">
+        <StateMessage v-if="isLoading" kind="loading" message="Loading staff users…" />
+        <StateMessage v-else-if="isError" kind="error" :message="describeLoadError(loadError, 'Couldn\'t load staff users.')" />
+        <template v-else>
+          <Table class="grid-table stack-table">
+            <TableHeader>
+              <TableRow>
+                <TableHead>Name</TableHead>
+                <TableHead>Username</TableHead>
+                <TableHead>Email</TableHead>
+                <TableHead>Roles</TableHead>
+                <TableHead>Tags</TableHead>
+                <TableHead>Status</TableHead>
+                <TableHead class="text-right">
+                  <span class="sr-only">Actions</span>
+                </TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody v-if="users.length > 0">
+              <TableRow v-for="user in users" :key="user.id">
+                <TableCell data-stack="title" class="font-semibold">
+                  {{ user.nickname }}
+                  <span v-if="user.id === me?.id" class="font-normal text-muted-foreground">(you)</span>
+                </TableCell>
+                <TableCell data-label="Username" class="font-mono">
+                  {{ user.userName }}
+                </TableCell>
+                <TableCell data-label="Email">
+                  {{ user.email ?? '—' }}
+                </TableCell>
+                <TableCell data-label="Roles">
+                  <span class="flex flex-wrap gap-1">
+                    <StatusBadge
+                      v-for="role in user.roles"
+                      :key="role"
+                      :tone="role === ADMIN_ROLE ? 'info' : 'neutral'"
+                    >
+                      {{ role }}
+                    </StatusBadge>
+                  </span>
+                </TableCell>
+                <TableCell data-label="Tags">
+                  <PatientTagBadges
+                    v-model:selected-tags="selectedTags"
+                    :tags="user.tags"
+                    show-empty
+                  />
+                </TableCell>
+                <!-- Only the exceptions are chips (locked, needs a password); an active account is plain text. -->
+                <TableCell data-label="Status">
+                  <span class="flex flex-wrap items-center gap-1">
+                    <StatusBadge v-if="user.isLocked" tone="danger">
+                      <PhLock class="size-3.5" aria-hidden="true" /> {{ lockedLabel(user) }}
+                    </StatusBadge>
+                    <StatusBadge v-else-if="!user.hasPassword" tone="warning">
+                      Needs password
+                    </StatusBadge>
+                    <span v-else class="text-xs text-muted-foreground touch:text-sm">Active</span>
+                    <StatusBadge v-if="user.twoFactorEnabled" tone="neutral" title="Two-factor authentication is on">
+                      <PhShieldCheck class="size-3.5" aria-hidden="true" /> 2FA
+                    </StatusBadge>
+                  </span>
+                </TableCell>
+                <!--
+                  Edit, plus the account's next step when it has one (unlock it, give it a password). Everything else,
+                  and locking, is in the "⋯" menu, so a column of rows is not a wall of buttons.
+                -->
+                <TableCell data-stack="actions">
+                  <div class="flex items-center justify-end gap-1">
+                    <Button
+                      v-if="user.isLocked"
+                      size="sm"
+                      variant="outline"
+                      :aria-label="`Unlock ${user.nickname}`"
+                      @click="open('unlock', user)"
+                    >
+                      <PhLockOpen aria-hidden="true" /> Unlock
+                    </Button>
+                    <Button
+                      v-else-if="!user.hasPassword"
+                      size="sm"
+                      variant="outline"
+                      :aria-label="`Set password for ${user.nickname}`"
+                      @click="open('password', user)"
+                    >
+                      <PhKey aria-hidden="true" /> Set password
+                    </Button>
+                    <Button size="sm" variant="ghost" :aria-label="`Edit ${user.nickname}`" @click="open('edit', user)">
+                      <PhPencilSimple aria-hidden="true" /> Edit
+                    </Button>
+                    <RowActionsMenu :label="`More actions for ${user.nickname}`">
+                      <DropdownMenuItem as-child class="touch:min-h-11 touch:text-sm">
+                        <NuxtLink :to="paths.settingsAuditLog({ userId: user.id })">
+                          <PhClockCounterClockwise aria-hidden="true" /> Audit log
+                        </NuxtLink>
+                      </DropdownMenuItem>
+                      <DropdownMenuItem
+                        v-if="user.isLocked || user.hasPassword"
+                        class="touch:min-h-11 touch:text-sm"
+                        @select="open('password', user)"
+                      >
+                        <PhKey aria-hidden="true" /> Set password
+                      </DropdownMenuItem>
+                      <DropdownMenuItem
+                        v-if="user.twoFactorEnabled"
+                        variant="destructive"
+                        class="touch:min-h-11 touch:text-sm"
+                        @select="open('reset-2fa', user)"
+                      >
+                        <PhShieldSlash aria-hidden="true" /> Reset two-factor
+                      </DropdownMenuItem>
+                      <DropdownMenuItem
+                        v-if="!user.isLocked && user.id !== me?.id"
+                        variant="destructive"
+                        class="touch:min-h-11 touch:text-sm"
+                        @select="open('lock', user)"
+                      >
+                        <PhLock aria-hidden="true" /> Lock account
+                      </DropdownMenuItem>
+                    </RowActionsMenu>
+                  </div>
+                </TableCell>
+              </TableRow>
+            </TableBody>
+          </Table>
+          <div v-if="users.length === 0" class="flex flex-col items-center gap-2 px-3 py-10 text-center">
+            <p class="text-xs text-muted-foreground touch:text-sm" role="status">
+              No staff users match.
+            </p>
+            <Button v-if="hasActiveFilters" size="sm" variant="outline" @click="clearFilters">
+              Clear filters
+            </Button>
+          </div>
+        </template>
+      </section>
+    </div>
 
     <StaffUserDialog v-if="mode === 'edit'" :user="active" @close="close" />
     <StaffBulkCreateDialog v-if="mode === 'bulk'" @close="close" />

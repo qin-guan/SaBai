@@ -51,7 +51,7 @@ function submit() {
     </FormField>
     <div>
       <Button type="submit" :disabled="change.isPending.value">
-        <PhFloppyDisk aria-hidden="true" /> {{ change.isPending.value ? 'Saving...' : 'Change password' }}
+        <PhFloppyDisk aria-hidden="true" /> {{ change.isPending.value ? 'Saving…' : 'Change password' }}
       </Button>
     </div>
   </form>

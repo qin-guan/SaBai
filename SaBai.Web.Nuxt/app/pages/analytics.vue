@@ -30,28 +30,29 @@ const comparedLabel = computed(() => (comparison.value ? rangeLabel(comparison.v
 </script>
 
 <template>
-  <div>
+  <div class="flex flex-col gap-4">
     <PageHeader
       title="Analytics"
       description="Patient flow by station, medication dispensed, and comparison with earlier days or another clinic."
       :breadcrumbs="[{ label: 'Home', to: '/' }, { label: 'Analytics' }]"
     />
 
-    <AppPanel title="Days and patients" class="mb-3">
+    <!-- What the whole page shows: a quiet grey strip (not a band panel), so the figures below lead. -->
+    <FilterBar standalone role="group" aria-label="Days and patients">
       <RangePicker v-model="range" v-model:compare-mode="compareMode" v-model:compare-from="compareFrom" v-model:age="age" />
-    </AppPanel>
+    </FilterBar>
 
     <StateMessage
       v-if="isError && !data"
       kind="error"
       :message="describeLoadError(error, 'Couldn\'t load analytics. Only admin, member, doctor and auditor accounts can open this page.')"
     />
-    <StateMessage v-else-if="isLoading || !data" kind="loading" message="Loading analytics..." />
-    <div v-else :aria-busy="isFetching" :class="isFetching && 'opacity-60'">
-      <p v-if="comparing && compared.isError.value && !comparedData" role="alert" class="mb-3 border border-border bg-card px-3 py-2 text-xs text-destructive touch:text-sm">
+    <StateMessage v-else-if="isLoading || !data" kind="loading" message="Loading analytics…" class="border border-border bg-card" />
+    <div v-else class="flex flex-col gap-4" :aria-busy="isFetching" :class="isFetching && 'opacity-60'">
+      <p v-if="comparing && compared.isError.value && !comparedData" role="alert" class="border border-border bg-card px-3 py-2 text-xs text-destructive touch:text-sm">
         {{ describeLoadError(compared.error.value, 'Couldn\'t load the days to compare with. Check the connection and reload.') }}
       </p>
-      <p v-if="age !== 'All'" class="mb-3 border border-band-border bg-band px-3 py-2 text-xs font-semibold text-chrome touch:text-sm" data-age-note>
+      <p v-if="age !== 'All'" class="border border-band-border bg-accent px-3 py-2 text-xs font-semibold text-accent-foreground touch:text-sm" data-age-note>
         {{ age === 'Under18' ? 'Under 18' : 'Aged 18 and over' }} only, by age on the day of each record. Stock covers all ages.
       </p>
       <SummaryTiles :totals="data.totals" :compared="comparedData?.totals" />
@@ -60,7 +61,6 @@ const comparedLabel = computed(() => (comparison.value ? rangeLabel(comparison.v
       <StateMessage
         v-if="medications.isError.value && !medications.data.value"
         kind="error"
-        class="mb-3 border border-border bg-card"
         :message="describeLoadError(medications.error.value, 'Couldn\'t load the medication figures. Check the connection and reload.')"
       />
       <MedicationUsage

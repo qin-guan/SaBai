@@ -1,13 +1,16 @@
 <script setup lang="ts">
-import { PhWarning } from '@phosphor-icons/vue'
+import { FLAGGED_CELL_CLASSES, FLAGGED_TEXT_CLASSES } from '~/components/app/FlagNote.vue'
 import type { SaBaiAPIEndpointsPatientsGetResponse } from '@sabai/sdk/types'
 import type { FlagVitalsField } from '~/utils/clinicalFlags'
-import { clinicalFlags, flaggedVitalFields, flagContextFor } from '~/utils/clinicalFlags'
+import { clinicalFlags, flaggedVitalMarks, flagContextFor } from '~/utils/clinicalFlags'
 
 /**
  * Read-only vitals and vision for the visit, shown beside the consult form,
- * with the remarks entered at registration / check-in. Values flagged by the
- * clinical alerts are marked in the grid too.
+ * with the remarks entered at registration / check-in. Reference panels: they
+ * step back from the form, and their values are lighter than its inputs.
+ * Values flagged by the clinical alerts (ClinicalFlags, above the form) are
+ * marked in the grid the same way the vitals and vision forms mark them on entry:
+ * tinted, bold, with a result flag after the value (H / L, HH / LL when critical).
  */
 const props = defineProps<{
   patientId: string
@@ -27,7 +30,7 @@ const eyesight = computed(() => eyesightQuery.data.value ?? null)
 
 // Marks come from the same flags as the alert bands, so the thresholds live in one place.
 const { data: child } = useVitalsChildVitals(() => vitals.value?.id)
-const flagged = computed(() => flaggedVitalFields(clinicalFlags(vitals.value, child.value, flagContextFor(props.patient, props.visitDate))))
+const flagged = computed(() => flaggedVitalMarks(clinicalFlags(vitals.value, child.value, flagContextFor(props.patient, props.visitDate))))
 
 const show = (v: unknown) => (v === null || v === undefined || v === '' || v === '-' ? '-' : String(v))
 
@@ -38,7 +41,13 @@ const display = (row: SummaryRow) => {
   const text = show(row.value)
   return row.unit && text !== '-' ? `${text} ${row.unit}` : text
 }
-const severityOf = (row: SummaryRow) => (row.field ? flagged.value[row.field] : undefined)
+/** The text split before its last word, so a result flag wraps together with that word and never alone. */
+const splitLastWord = (text: string) => {
+  const at = text.lastIndexOf(' ') + 1
+  return [text.slice(0, at), text.slice(at)] as const
+}
+const flagOf = (row: SummaryRow) => (row.field ? flagged.value[row.field] : undefined)
+const severityOf = (row: SummaryRow) => flagOf(row)?.severity
 
 /** Vitals grouped as on the vitals form; flagged readings are marked by severity. */
 const vitalGroups = computed<{ title: string, rows: SummaryRow[] }[]>(() => {
@@ -75,12 +84,6 @@ const vitalGroups = computed<{ title: string, rows: SummaryRow[] }[]>(() => {
   ]
 })
 
-// Readings with recorded low-vision answers are judged by those answers, older ones by their code.
-const findings = computed(() => lowVisionFindings(eyesight.value))
-const nlpEyes = computed(() => findings.value.nlp)
-const hmEyes = computed(() => findings.value.hm)
-const noCfEyes = computed(() => findings.value.noCf)
-const noHmEyes = computed(() => findings.value.noHm)
 // A failed vision read must not look like "no findings"; a visit with no vision record (404) is not a failure.
 const eyesightFailed = computed(() =>
   eyesightQuery.isError.value && !eyesight.value && !isNoRecordError(eyesightQuery.error.value),
@@ -90,40 +93,35 @@ const eyeRows = computed(() => {
   const e = eyesight.value
   if (!e)
     return []
-  return [
-    { label: 'Right eye', value: e.rightEyeDegree },
-    { label: 'Left eye', value: e.leftEyeDegree },
-    { label: 'Right eye after glasses', value: e.rightEyeDegreeAfterGlasses },
-    { label: 'Left eye after glasses', value: e.leftEyeDegreeAfterGlasses },
-    { label: 'Right eye pinhole', value: e.rightEyePinhole },
-    { label: 'Left eye pinhole', value: e.leftEyePinhole },
-  ]
+  const results = normalizeLowVisionResults(e.lowVisionResults)
+  /*
+   * A reading is marked when the low-vision findings (the alert band's NLP / HM /
+   * failed checks) come from it alone: judged by its answers when recorded,
+   * else by its code, exactly as for the whole record.
+   */
+  const marked = (field: AcuityField | 'rightEyePinhole' | 'leftEyePinhole') => {
+    const found = lowVisionFindings(
+      field.endsWith('Pinhole')
+        ? { [field]: e[field] }
+        : { [field]: e[field], lowVisionResults: { [field]: results[field as AcuityField] } },
+    )
+    return Object.values(found).some(eyes => eyes.length > 0)
+  }
+  return ([
+    ['Right eye', 'rightEyeDegree'],
+    ['Left eye', 'leftEyeDegree'],
+    ['Right eye after glasses', 'rightEyeDegreeAfterGlasses'],
+    ['Left eye after glasses', 'leftEyeDegreeAfterGlasses'],
+    ['Right eye pinhole', 'rightEyePinhole'],
+    ['Left eye pinhole', 'leftEyePinhole'],
+  ] as const).map(([label, field]) => ({ label, value: e[field], flagged: marked(field) }))
 })
 </script>
 
 <template>
   <StateMessage v-if="vitalsQuery.isLoading.value || eyesightQuery.isLoading.value" kind="loading" message="Loading vitals..." />
   <template v-else>
-    <div
-      v-if="nlpEyes.length || hmEyes.length || noCfEyes.length || noHmEyes.length"
-      role="alert"
-      data-testid="low-vision-alert"
-      class="border border-destructive/40 bg-destructive/10 px-3 py-2 font-semibold text-destructive"
-    >
-      <p v-if="nlpEyes.length">
-        No light perception (NLP): {{ nlpEyes.join(' and ') }}.
-      </p>
-      <p v-if="noCfEyes.length">
-        Unable to count fingers: {{ noCfEyes.join(' and ') }}.
-      </p>
-      <p v-if="noHmEyes.length">
-        No hand movement detected: {{ noHmEyes.join(' and ') }}.
-      </p>
-      <p v-if="hmEyes.length">
-        Hand movement only (HM): {{ hmEyes.join(' and ') }}.
-      </p>
-    </div>
-    <AppPanel title="Vitals" flush>
+    <AppPanel title="Vitals" tone="reference" flush>
       <template #actions>
         <NuxtLink
           :to="paths.vitalsDetail(props.patientId, props.visitId)"
@@ -135,27 +133,36 @@ const eyeRows = computed(() => {
       <StateMessage v-if="!vitals" message="No vitals recorded for this visit." />
       <template v-else>
         <section v-for="group in vitalGroups" :key="group.title" :aria-label="group.title">
-          <h3 class="border-b border-border bg-muted/40 px-2 py-1 text-xs touch:text-xs font-semibold uppercase tracking-wide text-foreground">
+          <!-- Group strips of a read-only grid: a table-header step, below the panel title. -->
+          <h3 class="border-b border-border bg-stripe px-2 py-1 text-xs font-bold text-foreground touch:text-sm">
             {{ group.title }}
           </h3>
           <dl class="grid grid-cols-2 sm:grid-cols-4">
-            <div v-for="row in group.rows" :key="row.label" class="border-r border-b border-border px-2 py-1.5">
-              <dt class="text-xs touch:text-xs font-semibold text-muted-foreground">
+            <div
+              v-for="row in group.rows"
+              :key="row.label"
+              class="border-r border-b border-border px-2 py-1.5"
+              :class="severityOf(row) && FLAGGED_CELL_CLASSES[severityOf(row)!]"
+            >
+              <dt class="text-xs font-semibold text-muted-foreground touch:text-sm">
                 {{ row.label }}
               </dt>
               <dd
-                class="text-base font-semibold tabular-nums touch:text-lg"
-                :class="{ 'font-bold text-destructive': severityOf(row) === 'critical', 'font-bold text-warning': severityOf(row) === 'warning' }"
+                class="text-sm font-semibold tabular-nums touch:text-base"
+                :class="severityOf(row) && FLAGGED_TEXT_CLASSES[severityOf(row)!]"
               >
-                <PhWarning v-if="severityOf(row)" class="mr-0.5 inline size-4 align-text-bottom" weight="bold" aria-hidden="true" />
-                <span v-if="severityOf(row)" class="sr-only">{{ severityOf(row) === 'critical' ? 'critical' : 'abnormal' }}: </span>
-                {{ display(row) }}
+                <template v-if="flagOf(row)">
+                  {{ splitLastWord(display(row))[0] }}<span class="whitespace-nowrap">{{ splitLastWord(display(row))[1] }}<FlagMark v-bind="flagOf(row)!" class="ml-1" /></span>
+                </template>
+                <template v-else>
+                  {{ display(row) }}
+                </template>
               </dd>
             </div>
           </dl>
         </section>
         <div class="border-b border-border px-2 py-1.5" data-testid="registration-remarks">
-          <p class="text-xs touch:text-xs font-semibold text-muted-foreground">
+          <p class="text-xs font-semibold text-muted-foreground touch:text-sm">
             Registration remarks
           </p>
           <p class="whitespace-pre-wrap">
@@ -163,7 +170,7 @@ const eyeRows = computed(() => {
           </p>
         </div>
         <div class="px-2 py-1.5">
-          <p class="text-xs touch:text-xs font-semibold text-muted-foreground">
+          <p class="text-xs font-semibold text-muted-foreground touch:text-sm">
             Additional clinical remarks
           </p>
           <p class="whitespace-pre-wrap">
@@ -172,7 +179,7 @@ const eyeRows = computed(() => {
         </div>
       </template>
       <div v-if="!vitals && registrationRemarks" class="border-t border-border px-2 py-1.5" data-testid="registration-remarks">
-        <p class="text-xs touch:text-xs font-semibold text-muted-foreground">
+        <p class="text-xs font-semibold text-muted-foreground touch:text-sm">
           Registration remarks
         </p>
         <p class="whitespace-pre-wrap">
@@ -180,7 +187,7 @@ const eyeRows = computed(() => {
         </p>
       </div>
     </AppPanel>
-    <AppPanel title="Vision" flush>
+    <AppPanel title="Vision" tone="reference" flush>
       <template #actions>
         <NuxtLink
           :to="paths.visionUpdateGlasses(props.patientId, props.visitId)"
@@ -192,12 +199,19 @@ const eyeRows = computed(() => {
       <StateMessage v-if="eyesightFailed" kind="error" message="Couldn't load the vision record, so HM and NLP findings can't be checked." />
       <StateMessage v-else-if="!eyesight" message="No vision recorded for this visit." />
       <dl v-else class="grid grid-cols-2 sm:grid-cols-4">
-        <div v-for="row in eyeRows" :key="row.label" class="border-r border-b border-border px-2 py-1.5">
-          <dt class="text-xs touch:text-xs font-semibold text-muted-foreground">
+        <!-- Low-vision findings are always critical (they share the red alert band). -->
+        <div
+          v-for="row in eyeRows"
+          :key="row.label"
+          class="border-r border-b border-border px-2 py-1.5"
+          :class="row.flagged && FLAGGED_CELL_CLASSES.critical"
+        >
+          <dt class="text-xs font-semibold text-muted-foreground touch:text-sm">
             {{ row.label }}
           </dt>
-          <dd class="font-mono text-base font-semibold touch:text-lg">
-            {{ show(row.value) }}
+          <dd class="font-mono text-sm font-semibold touch:text-base" :class="row.flagged && FLAGGED_TEXT_CLASSES.critical">
+            <!-- Acuity is not high or low: the mark has no direction ("!!"). -->
+            <span class="whitespace-nowrap">{{ show(row.value) }}<FlagMark v-if="row.flagged" severity="critical" class="ml-1 font-sans" /></span>
           </dd>
         </div>
       </dl>

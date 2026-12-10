@@ -1,7 +1,13 @@
 <script setup lang="ts">
-import { PhArrowRight, PhClockCounterClockwise, PhTrash } from '@phosphor-icons/vue'
-import { Badge } from '@/components/ui/badge'
+import { PhArrowRight, PhClockCounterClockwise, PhDotsThreeVertical, PhTrash } from '@phosphor-icons/vue'
 import { Button } from '@/components/ui/button'
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu'
 import { Skeleton } from '@/components/ui/skeleton'
 
 /**
@@ -9,6 +15,10 @@ import { Skeleton } from '@/components/ui/skeleton'
  * (vitals → vision → consult → dental → pharmacy, each step opens that
  * station), every past visit's journey, and their details — edited in place
  * like the station forms.
+ *
+ * Reading order: the banner (who), the current visit (the one place to act,
+ * navy "primary" panel), then the chart for reference (grey panels) beside
+ * the editable details.
  */
 const patientId = useRouteId('id')
 const { data: patient, isLoading, isError, error } = usePatient(patientId)
@@ -17,6 +27,12 @@ const visits = computed(() => visitsData.value?.visits ?? [])
 const current = computed(() => visits.value[0])
 const next = computed(() => (current.value ? nextStep(current.value.journey) : null))
 const progress = computed(() => (current.value ? requiredProgress(current.value.journey) : null))
+/*
+ * One solid main action per screen: while today's visit has a station to go
+ * to, that is "Next: …"; otherwise (no visit, all done, or an old unfinished
+ * one) it is starting a new visit.
+ */
+const nextIsMain = computed(() => !!next.value && !!current.value && isRecentVisit(current.value.date))
 useRememberPatient(patientId)
 const { isAdmin } = useCurrentUser()
 const confirmingDelete = ref(false)
@@ -31,34 +47,50 @@ useHead({ title: "Patient · Sa'Bai" })
 </script>
 
 <template>
-  <div>
+  <div class="flex flex-col gap-4">
     <div v-if="!patientId || isLoading" class="flex flex-col gap-2" role="status" aria-label="Loading patient">
       <Skeleton class="h-16 w-full" />
       <Skeleton class="h-48 w-full" />
     </div>
-    <AppPanel v-else-if="!patient && isError" title="Couldn't load patient">
+    <AppPanel v-else-if="!patient && isError" title="Couldn't load patient" tone="warning">
       <p>{{ describeLoadError(error, 'Couldn\'t load the patient.') }}</p>
     </AppPanel>
-    <AppPanel v-else-if="!patient" title="Patient not found">
+    <AppPanel v-else-if="!patient" title="Patient not found" tone="warning">
       <p>No patient with ID {{ patientId }}.</p>
     </AppPanel>
     <template v-else>
+      <!-- The page title names the view; the banner right below names the patient. -->
       <PageHeader
-        :title="formatPatientNameWithId(patient.name, patient.displayId)"
+        title="Patient record"
         :breadcrumbs="[{ label: 'Home', to: '/' }, { label: 'Patients', to: paths.patient() }, { label: formatPatientNameWithId(patient.name, patient.displayId) }]"
-        hide-title
       />
       <PatientBanner :patient="patient">
         <template #actions>
-          <Button v-if="isAdmin" as-child variant="ghost">
-            <NuxtLink :to="paths.settingsAuditLog({ entityType: 'Patient', entityId: patient.id })">
-              <PhClockCounterClockwise aria-hidden="true" /> Audit log
-            </NuxtLink>
-          </Button>
-          <Button v-if="isAdmin" variant="ghost" class="text-destructive" @click="confirmingDelete = true">
-            <PhTrash aria-hidden="true" /> Delete
-          </Button>
-          <StartVisitButton :patient-id="patient.id" :name="patient.name" size="lg" />
+          <StartVisitButton
+            :patient-id="patient.id"
+            :name="patient.name"
+            :size="nextIsMain ? 'default' : 'lg'"
+            :variant="nextIsMain ? 'outline' : 'success'"
+          />
+          <!-- Rare admin actions (the destructive one included) sit in a menu, away from the main action. -->
+          <DropdownMenu v-if="isAdmin">
+            <DropdownMenuTrigger as-child>
+              <Button variant="ghost" size="icon" class="touch:size-11 max-sm:flex-none!" aria-label="More actions for this patient">
+                <PhDotsThreeVertical weight="bold" aria-hidden="true" />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" class="min-w-44">
+              <DropdownMenuItem as-child class="touch:min-h-11 touch:text-sm">
+                <NuxtLink :to="paths.settingsAuditLog({ entityType: 'Patient', entityId: patient.id })">
+                  <PhClockCounterClockwise aria-hidden="true" /> Audit log
+                </NuxtLink>
+              </DropdownMenuItem>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem variant="destructive" class="touch:min-h-11 touch:text-sm" @select="confirmingDelete = true">
+                <PhTrash aria-hidden="true" /> Delete patient
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
         </template>
       </PatientBanner>
       <DeletePatientDialog
@@ -69,47 +101,33 @@ useHead({ title: "Patient · Sa'Bai" })
         @deleted="onDeleted"
       />
 
-      <div class="grid grid-cols-1 gap-3 xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] xl:items-start">
-        <div class="flex min-w-0 flex-col gap-3">
-          <AppPanel
-            title="Current visit"
-            collapsible
-            collapse-key="current-visit"
-            :default-open="!visitsLoading && !current"
-          >
+      <div class="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] xl:items-start">
+        <div class="flex min-w-0 flex-col gap-4">
+          <!-- The one place to act on this screen: always open, navy header. -->
+          <AppPanel title="Current visit" tone="primary">
             <template #headerActions>
-              <!-- The record's main action: open the station the patient goes to next. -->
-              <Button v-if="next && current" as-child size="sm">
-                <NuxtLink :to="patientLinkFor(next.key, patient.id, current.id)">
-                  Next: {{ next.label }} <PhArrowRight aria-hidden="true" />
-                </NuxtLink>
-              </Button>
-              <Badge
-                v-else-if="current"
-                variant="outline"
-                class="border-success/40 bg-success-subtle font-semibold text-success"
-              >
+              <StatusBadge v-if="current && !next" tone="success" icon>
                 Complete
-              </Badge>
+              </StatusBadge>
             </template>
 
             <template #description>
               <span v-if="visitsLoading">Loading visits…</span>
               <span v-else-if="!current">No visits yet</span>
               <div v-else class="flex flex-wrap items-center gap-x-2 gap-y-0.5">
-                <span class="inline-flex items-center gap-1.5 font-medium text-foreground">
+                <span class="inline-flex items-center gap-1.5 font-semibold">
                   <span
-                    class="size-2.5 shrink-0"
+                    class="size-2.5 shrink-0 outline outline-white/60"
                     :style="{ backgroundColor: current.villageColorHex }"
                     :title="`Village: ${current.villageName}`"
                     aria-hidden="true"
                   />
                   <span>{{ current.villageName }}</span>
                 </span>
-                <span>·</span>
+                <span aria-hidden="true">·</span>
                 <span>{{ formatVisitDate(current.date) }}</span>
                 <template v-if="progress">
-                  <span>·</span>
+                  <span aria-hidden="true">·</span>
                   <span>{{ progress.done }} of {{ progress.total }} done</span>
                 </template>
               </div>
@@ -119,12 +137,18 @@ useHead({ title: "Patient · Sa'Bai" })
             <p v-else-if="!current" class="text-xs text-muted-foreground touch:text-sm">
               No visits yet. Start one with New visit above.
             </p>
-            <template v-else>
+            <div v-else class="flex flex-col gap-3">
+              <!-- The record's main action: open the station the patient goes to next. -->
+              <Button v-if="next" as-child :size="nextIsMain ? 'lg' : 'default'" :variant="nextIsMain ? 'default' : 'outline'" class="self-start max-sm:w-full">
+                <NuxtLink :to="patientLinkFor(next.key, patient.id, current.id)">
+                  Next: {{ next.label }} <PhArrowRight aria-hidden="true" />
+                </NuxtLink>
+              </Button>
               <JourneyTracker :journey="current.journey" :patient-id="patient.id" :visit-id="current.id" />
-              <p class="mt-2 text-xs text-muted-foreground touch:text-sm">
+              <p class="text-xs text-muted-foreground touch:text-sm">
                 Tap a station to open it for this visit.
               </p>
-            </template>
+            </div>
           </AppPanel>
 
           <ChartSnapshot :patient-id="patient.id" />
@@ -134,6 +158,7 @@ useHead({ title: "Patient · Sa'Bai" })
           <AppPanel
             title="Visit history"
             :description="visitsLoading ? undefined : `${visits.length} ${visits.length === 1 ? 'visit' : 'visits'}`"
+            tone="reference"
             collapsible
             collapse-key="visit-history"
             flush

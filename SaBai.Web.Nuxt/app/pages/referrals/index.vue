@@ -346,12 +346,11 @@ watch(matching, async () => {
 </script>
 
 <template>
-  <div class="flex flex-col gap-3">
+  <div class="flex flex-col gap-4">
     <PageHeader
       title="Referrals"
       description="Patients referred to partner clinics, from booth to outcome."
       :breadcrumbs="[{ label: 'Home', to: '/' }, { label: 'Referrals' }]"
-      class="mb-0!"
     >
       <template #actions>
         <Button as-child variant="outline">
@@ -367,8 +366,8 @@ watch(matching, async () => {
       </template>
     </PageHeader>
 
-    <!-- Search, then the other filters (folded away on phones until asked for). -->
-    <div class="flex flex-col gap-2 border border-border bg-band p-2 sm:flex-row sm:flex-wrap sm:items-center">
+    <!-- Search, then the other filters (folded away on phones until asked for). A quiet grey strip like FilterBar: the band colour is for headers. -->
+    <div class="flex flex-col gap-2 border border-border bg-muted p-2 sm:flex-row sm:flex-wrap sm:items-center [&_[data-slot=input]]:bg-card [&_[data-slot=native-select]]:bg-card [&_[data-slot=select-trigger]]:bg-card">
       <div class="flex gap-2">
         <div ref="searchWrap" class="relative min-w-0 flex-1 sm:w-64 sm:flex-none">
           <PhMagnifyingGlass class="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />

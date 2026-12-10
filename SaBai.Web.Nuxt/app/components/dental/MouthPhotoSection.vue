@@ -114,24 +114,23 @@ function openCamera() {
 </script>
 
 <template>
-  <div class="flex flex-col gap-3">
-    <div class="flex flex-col items-center gap-2">
-      <div
-        v-if="src && !failedToShow"
-        class="flex w-full max-w-sm items-center justify-center border border-border bg-muted"
-      >
-        <img :src="src" alt="Mouth photo" class="max-h-72 w-full object-contain" data-mouth-photo @error="failedToShow = true">
-      </div>
-      <p v-else-if="src" class="text-sm text-muted-foreground touch:text-sm" role="status">
-        A photo is attached but can't be shown right now.
-      </p>
-      <p v-else class="text-sm text-muted-foreground" data-mouth-photo-empty>
-        No photo yet.
-      </p>
-      <p v-if="unsaved" class="text-xs text-warning touch:text-sm" role="status">
-        Save the dental consult to attach this photo.
-      </p>
+  <!-- Left-aligned like the rest of the form; the buttons are outline, so the green Save stays the one strong action. -->
+  <div class="flex flex-col items-start gap-3">
+    <div
+      v-if="src && !failedToShow"
+      class="flex w-full max-w-sm items-center justify-center border border-border bg-muted"
+    >
+      <img :src="src" alt="Mouth photo" class="max-h-72 w-full object-contain" data-mouth-photo @error="failedToShow = true">
     </div>
+    <p v-else-if="src" class="text-sm text-muted-foreground touch:text-sm" role="status">
+      A photo is attached but can't be shown right now.
+    </p>
+    <p v-else class="text-sm text-muted-foreground" data-mouth-photo-empty>
+      No photo yet.
+    </p>
+    <p v-if="unsaved" class="text-xs font-semibold text-warning touch:text-sm" role="status">
+      Save the dental consult to attach this photo.
+    </p>
 
     <WebcamCapture
       v-if="showCamera"
@@ -142,31 +141,33 @@ function openCamera() {
       :size="320"
     />
 
-    <div class="flex flex-wrap justify-center gap-2">
-      <Button v-if="!showCamera" type="button" variant="success" :disabled="uploading" @click="openCamera">
-        <PhCamera aria-hidden="true" /> {{ imageFileId ? 'Retake photo' : 'Take photo' }}
-      </Button>
-      <Button v-else type="button" variant="outline" :disabled="uploading" @click="showCamera = false; captured = null">
-        Cancel camera
-      </Button>
-      <input
-        ref="fileInput"
-        type="file"
-        class="sr-only"
-        tabindex="-1"
-        :accept="IMAGE_ACCEPT"
-        aria-label="Choose an image for the mouth photo"
-        @change="onPick"
-      >
-      <Button type="button" variant="outline" :disabled="uploading" @click="blockedReason ? toast.warning(blockedReason) : fileInput?.click()">
-        <PhUploadSimple aria-hidden="true" /> {{ uploading ? 'Uploading…' : 'Upload image' }}
-      </Button>
+    <div class="flex flex-col gap-1.5">
+      <div class="flex flex-wrap gap-2">
+        <Button v-if="!showCamera" type="button" variant="outline" :disabled="uploading" @click="openCamera">
+          <PhCamera aria-hidden="true" /> {{ imageFileId ? 'Retake photo' : 'Take photo' }}
+        </Button>
+        <Button v-else type="button" variant="outline" :disabled="uploading" @click="showCamera = false; captured = null">
+          Cancel camera
+        </Button>
+        <input
+          ref="fileInput"
+          type="file"
+          class="sr-only"
+          tabindex="-1"
+          :accept="IMAGE_ACCEPT"
+          aria-label="Choose an image for the mouth photo"
+          @change="onPick"
+        >
+        <Button type="button" variant="outline" :disabled="uploading" @click="blockedReason ? toast.warning(blockedReason) : fileInput?.click()">
+          <PhUploadSimple aria-hidden="true" /> {{ uploading ? 'Uploading…' : 'Upload image' }}
+        </Button>
+      </div>
+      <p class="text-xs text-muted-foreground touch:text-sm">
+        Take one with the camera or upload an image ({{ IMAGE_TYPES_HINT }}). It's also saved to the patient's files.
+      </p>
+      <p v-if="blockedReason" class="text-xs text-muted-foreground touch:text-sm" role="status">
+        {{ blockedReason }}
+      </p>
     </div>
-    <p class="text-center text-xs text-muted-foreground touch:text-sm">
-      Take one with the camera or upload an image ({{ IMAGE_TYPES_HINT }}). It's also saved to the patient's files.
-    </p>
-    <p v-if="blockedReason" class="text-center text-xs text-muted-foreground touch:text-sm" role="status">
-      {{ blockedReason }}
-    </p>
   </div>
 </template>

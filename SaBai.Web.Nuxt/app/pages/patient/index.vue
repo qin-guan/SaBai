@@ -64,6 +64,12 @@ function clearFilters() {
   selectedStatuses.value = []
 }
 
+/** The filters in force, named in the filter bar so a filtered list is never silent. */
+const activeFilterSummary = computed(() => [
+  ...selectedTags.value,
+  ...selectedStatuses.value.map(s => PATIENT_JOURNEY_STATUS_OPTIONS.find(o => o.value === s)?.label ?? s),
+].join(', '))
+
 const filteredPatients = computed(() =>
   allPatients.value.filter(
     p =>
@@ -280,7 +286,7 @@ const dateOf = (date: string) => (isRecentVisit(date, now.value) ? timeOf(date) 
  * Rows show only what a station needs to pick the next patient: name, ID,
  * age/sex, allergy and the journey. Arrival time, time in clinic and tags
  * stay hidden until asked for with the "Show arrival time & tags" switch in
- * the list's "Filter & view" menu (remembered on this device), which reveals
+ * the "Filter & view" menu of the filter bar (remembered on this device), which reveals
  * them on every row as plain text. Rows carry no control of their own for it, so a row's only
  * targets are the row itself (opens the patient) and the journey steps; tags
  * are filtered from that menu, not from each row. The journey shows by
@@ -310,13 +316,12 @@ const gridCols = computed(() => showJourney.value
 </script>
 
 <template>
-  <div class="flex flex-col gap-3">
+  <div class="flex flex-col gap-4">
     <PageHeader
       :title="station ? stationLabel(station) : 'Patients'"
       :breadcrumbs="station
         ? [{ label: 'Home', to: '/' }, { label: 'Patients', to: paths.patient() }, { label: stationLabel(station) }]
         : [{ label: 'Home', to: '/' }, { label: 'Patients' }]"
-      class="mb-0!"
     >
       <template #actions>
         <Button as-child size="lg">
@@ -342,9 +347,10 @@ const gridCols = computed(() => showJourney.value
         :aria-current="station === card.key ? 'page' : undefined"
         :title="card.note"
       >
+        <!-- Station name, then its key figure; the figure stays below the page title's size. -->
         <span class="flex items-baseline justify-between gap-2">
-          <span class="truncate text-sm font-bold text-chrome">{{ card.label }}</span>
-          <span class="text-xl leading-tight font-bold tabular-nums" :class="card.count === 0 && 'text-muted-foreground'">
+          <span class="truncate text-sm font-semibold text-chrome">{{ card.label }}</span>
+          <span class="text-lg leading-tight font-bold tabular-nums" :class="card.count === 0 && 'text-muted-foreground'">
             {{ isLoading ? '–' : card.count }}
           </span>
         </span>
@@ -354,18 +360,9 @@ const gridCols = computed(() => showJourney.value
     </nav>
 
     <template v-for="(section, index) in sections" :key="section.key">
-      <AppPanel
-        :title="section.title"
-        :description="section.description"
-        :collapsible="section.collapsible"
-        :default-open="section.defaultOpen"
-        flush
-      >
-        <!--
-          Filters and row options live behind one button in the list's own
-          header (the first section's), so no toolbar sits above the list.
-        -->
-        <template v-if="index === 0" #actions>
+      <!-- The filter bar is attached (no gap) to the top of the list it filters. -->
+      <div class="flex min-w-0 flex-col">
+        <FilterBar v-if="index === 0">
           <PatientListOptions
             v-model:tags="selectedTags"
             v-model:match-mode="tagMatchMode"
@@ -376,107 +373,128 @@ const gridCols = computed(() => showJourney.value
             @toggle-details="toggleDetails"
             @toggle-journey="toggleJourney"
           />
-        </template>
-        <StateMessage v-if="isError" kind="error" :message="describeLoadError(error, 'Couldn\'t load patients.')" />
-        <StateMessage v-else-if="isLoading" kind="loading" message="Loading patients…" />
-        <template v-else>
-          <!-- Column headings (tablet and up); filters are in the header menu. -->
-          <div
-            v-if="section.rows.length > 0"
-            class="sticky top-[var(--app-header-h)] z-[2] hidden items-center gap-x-3 border-b border-input bg-band px-3 py-1.5 text-xs font-semibold text-chrome md:grid"
-            :class="gridCols"
-          >
-            <span />
-            <span>Patient</span>
-            <span v-if="showJourney">Journey</span>
-            <span />
-          </div>
-
-          <div v-if="section.rows.length === 0" class="flex flex-col items-center gap-2 px-3 py-10 text-center">
-            <p class="text-xs text-muted-foreground touch:text-sm" role="status">
-              {{ section.emptyMessage }}
-            </p>
-            <div v-if="hasActiveFilters" class="flex flex-wrap justify-center gap-2">
-              <Button size="sm" variant="outline" @click="clearFilters">
-                Clear filters
-              </Button>
+          <template v-if="hasActiveFilters">
+            <span class="min-w-0 truncate text-xs text-muted-foreground touch:text-sm">
+              Filtered by <span class="font-semibold text-foreground">{{ activeFilterSummary }}</span>
+            </span>
+            <Button variant="link" size="sm" class="px-1" @click="clearFilters">
+              Clear filters
+            </Button>
+          </template>
+          <template v-if="hasActiveFilters && !isLoading" #count>
+            {{ filteredPatients.length }} of {{ allPatients.length }}
+          </template>
+        </FilterBar>
+        <!-- The first list is the station's queue (the place to work); the rest is for reference. -->
+        <AppPanel
+          :title="section.title"
+          :description="section.description"
+          :tone="index === 0 ? 'primary' : 'reference'"
+          :collapsible="section.collapsible"
+          :default-open="section.defaultOpen"
+          flush
+        >
+          <StateMessage v-if="isError" kind="error" :message="describeLoadError(error, 'Couldn\'t load patients.')" />
+          <StateMessage v-else-if="isLoading" kind="loading" message="Loading patients…" />
+          <template v-else>
+            <!-- Column headings (tablet and up): grey, a step below the panel header above them. -->
+            <div
+              v-if="section.rows.length > 0"
+              class="sticky top-[var(--app-header-h)] z-[2] hidden items-center gap-x-3 border-b border-border bg-muted px-3 py-1.5 text-xs font-semibold text-muted-foreground md:grid"
+              :class="gridCols"
+            >
+              <span />
+              <span>Patient</span>
+              <span v-if="showJourney">Journey</span>
+              <span />
             </div>
-            <div v-else-if="section.showScanFaceEmptyAction" class="flex flex-wrap justify-center gap-2">
-              <Button as-child size="sm" variant="outline">
-                <NuxtLink :to="paths.scanFace()">
-                  <PhScan aria-hidden="true" /> Open Scan Face
-                </NuxtLink>
-              </Button>
-            </div>
-          </div>
 
-          <ul v-else class="divide-y divide-border">
-            <li v-for="patient in section.rows" :key="patient.id">
-              <!--
-                The whole row opens the patient (the name's link stretches over
-                it); only the journey steps sit above that (z-[1]).
-              -->
-              <div
-                class="group relative grid grid-cols-[2.5rem_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2 px-3 py-2.5 hover:bg-accent/60 has-[a.row-link:focus-visible]:bg-accent"
-                :class="gridCols"
-              >
-                <span class="flex size-10 overflow-hidden [&>*]:size-full!">
-                  <PatientPhoto :patient-id="patient.id" :has-photo="patient.hasPhoto" :size="40" alt="" />
-                </span>
-
-                <div class="min-w-0">
-                  <p class="flex min-w-0 items-center gap-2">
-                    <NuxtLink
-                      :to="rowLink(patient)"
-                      class="row-link min-w-0 shrink truncate text-lg font-semibold group-hover:text-primary after:absolute after:inset-0 focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 focus-visible:after:outline-ring"
-                    >
-                      <span class="sr-only">{{ station ? `Open ${stationLabel(station)}:` : 'Open record:' }}</span>
-                      {{ patient.name }}
-                    </NuxtLink>
-                    <AllergyFlag :allergy="patient.drugAllergy" class="max-w-[50%] shrink-0" />
-                  </p>
-                  <p class="flex flex-wrap items-center gap-x-2 text-sm text-muted-foreground">
-                    <PatientCode class="font-semibold text-foreground" :village-code="patient.villageCode" :village-color-hex="patient.villageColorHex" :id="patient.id" :display-id="patient.displayId" />
-                    <span>{{ calculateAge(patient.dateOfBirth) }} y <span class="capitalize">{{ patient.gender }}</span></span>
-                    <span v-if="showDetails && patient.lastVisitDate" class="tabular-nums">
-                      {{ section.arrivedLabel }} <span class="text-foreground">{{ dateOf(patient.lastVisitDate) }}</span><template v-if="waited(patient.lastVisitDate)">
-                        · in clinic <span class="text-foreground">{{ waited(patient.lastVisitDate) }}</span>
-                      </template>
-                    </span>
-                  </p>
-                  <p v-if="showDetails && patient.tags?.length" class="mt-1 flex flex-wrap items-center gap-1">
-                    <span class="sr-only">Tags:</span>
-                    <Badge v-for="tag in patient.tags" :key="tag" variant="secondary" class="max-w-full min-w-0">
-                      <span class="truncate">{{ tag }}</span>
-                    </Badge>
-                  </p>
-                </div>
-
-                <div v-if="showJourney" class="relative z-[1] col-span-3 min-w-0 md:col-span-1 md:col-start-3 md:row-start-1">
-                  <JourneyTracker
-                    v-if="patient.lastVisitJourney && patient.lastVisitId"
-                    :journey="patient.lastVisitJourney"
-                    :patient-id="patient.id"
-                    :visit-id="patient.lastVisitId"
-                    :active="station"
-                    size="compact"
-                  />
-                  <span v-else class="text-xs text-muted-foreground">No visit yet</span>
-                </div>
-
-                <PhCaretRight class="col-start-3 row-start-1 size-5 text-muted-foreground group-hover:text-primary" :class="showJourney && 'md:col-start-4'" aria-hidden="true" />
+            <div v-if="section.rows.length === 0" class="flex flex-col items-center gap-2 px-3 py-10 text-center">
+              <p class="text-xs text-muted-foreground touch:text-sm" role="status">
+                {{ section.emptyMessage }}
+              </p>
+              <div v-if="hasActiveFilters" class="flex flex-wrap justify-center gap-2">
+                <Button size="sm" variant="outline" @click="clearFilters">
+                  Clear filters
+                </Button>
               </div>
-            </li>
-          </ul>
-          <InfiniteListSentinel
-            :has-more="section.hasMore"
-            :shown="section.rows.length"
-            :total="section.total"
-            noun="patients"
-            @more="section.showMore()"
-          />
-        </template>
-      </AppPanel>
+              <div v-else-if="section.showScanFaceEmptyAction" class="flex flex-wrap justify-center gap-2">
+                <Button as-child size="sm" variant="outline">
+                  <NuxtLink :to="paths.scanFace()">
+                    <PhScan aria-hidden="true" /> Open Scan Face
+                  </NuxtLink>
+                </Button>
+              </div>
+            </div>
+
+            <ul v-else class="divide-y divide-border">
+              <li v-for="patient in section.rows" :key="patient.id">
+                <!--
+                  The whole row opens the patient (the name's link stretches over
+                  it); only the journey steps sit above that (z-[1]).
+                -->
+                <div
+                  class="group relative grid grid-cols-[2.5rem_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2 px-3 py-2 hover:bg-accent/60 has-[a.row-link:focus-visible]:bg-accent"
+                  :class="gridCols"
+                >
+                  <span class="flex size-10 overflow-hidden [&>*]:size-full!">
+                    <PatientPhoto :patient-id="patient.id" :has-photo="patient.hasPhoto" :size="40" alt="" />
+                  </span>
+
+                  <div class="min-w-0">
+                    <p class="flex min-w-0 items-center gap-2">
+                      <NuxtLink
+                        :to="rowLink(patient)"
+                        class="row-link min-w-0 shrink truncate text-base font-bold group-hover:text-primary after:absolute after:inset-0 focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 focus-visible:after:outline-ring"
+                      >
+                        <span class="sr-only">{{ station ? `Open ${stationLabel(station)}:` : 'Open record:' }}</span>
+                        {{ patient.name }}
+                      </NuxtLink>
+                      <AllergyFlag :allergy="patient.drugAllergy" class="max-w-[50%] shrink-0" />
+                    </p>
+                    <p class="flex flex-wrap items-center gap-x-2 text-sm text-muted-foreground">
+                      <PatientCode class="font-semibold text-foreground" :village-code="patient.villageCode" :village-color-hex="patient.villageColorHex" :id="patient.id" :display-id="patient.displayId" />
+                      <span>{{ calculateAge(patient.dateOfBirth) }} y <span class="capitalize">{{ patient.gender }}</span></span>
+                      <span v-if="showDetails && patient.lastVisitDate" class="tabular-nums">
+                        {{ section.arrivedLabel }} <span class="text-foreground">{{ dateOf(patient.lastVisitDate) }}</span><template v-if="waited(patient.lastVisitDate)">
+                          · in clinic <span class="text-foreground">{{ waited(patient.lastVisitDate) }}</span>
+                        </template>
+                      </span>
+                    </p>
+                    <p v-if="showDetails && patient.tags?.length" class="mt-1 flex flex-wrap items-center gap-1">
+                      <span class="sr-only">Tags:</span>
+                      <Badge v-for="tag in patient.tags" :key="tag" variant="secondary" class="max-w-full min-w-0">
+                        <span class="truncate">{{ tag }}</span>
+                      </Badge>
+                    </p>
+                  </div>
+
+                  <div v-if="showJourney" class="relative z-[1] col-span-3 min-w-0 md:col-span-1 md:col-start-3 md:row-start-1">
+                    <JourneyTracker
+                      v-if="patient.lastVisitJourney && patient.lastVisitId"
+                      :journey="patient.lastVisitJourney"
+                      :patient-id="patient.id"
+                      :visit-id="patient.lastVisitId"
+                      :active="station"
+                      size="compact"
+                    />
+                    <span v-else class="text-xs text-muted-foreground">No visit yet</span>
+                  </div>
+
+                  <PhCaretRight class="col-start-3 row-start-1 size-5 text-muted-foreground group-hover:text-primary" :class="showJourney && 'md:col-start-4'" aria-hidden="true" />
+                </div>
+              </li>
+            </ul>
+            <InfiniteListSentinel
+              :has-more="section.hasMore"
+              :shown="section.rows.length"
+              :total="section.total"
+              noun="patients"
+              @more="section.showMore()"
+            />
+          </template>
+        </AppPanel>
+      </div>
       <!-- Under the waiting list: the next patient comes first, going back to one already seen second. -->
       <DoneConsults v-if="index === 0 && station === 'consults'" />
     </template>

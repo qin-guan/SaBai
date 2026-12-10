@@ -1,10 +1,16 @@
 <script setup lang="ts">
+import { FLAGGED_CELL_CLASSES, FLAGGED_TEXT_CLASSES } from '~/components/app/FlagNote.vue'
+
 /**
  * Every visit's vitals side by side, one column per visit (newest first) and
  * one row per measurement, like an EHR flowsheet: trends and the odd reading
- * out are visible at a glance. Readings past the thresholds in `utils/vitals`
- * are bold red (and read "abnormal" to screen readers). Hidden for roles the
- * API does not let read vitals, so they never see a failed request.
+ * out are visible at a glance. Ordinary readings are plain text, so readings
+ * the clinical flags (`utils/clinicalFlags`) mark at that visit stand out:
+ * bold on the severity's tint with a result flag after the value (H / L, HH /
+ * LL when critical, read "high", "critically low"… to screen readers), as on
+ * entry and in the consult summary. A grey
+ * "reference" panel: history to glance at, not the screen's work. Hidden for
+ * roles the API does not let read vitals, so they never see a failed request.
  */
 const props = withDefaults(defineProps<{
   patientId: string
@@ -24,15 +30,19 @@ const { data: vitals, isLoading: vitalsLoading, isError: vitalsError } = usePati
   { enabled: canRead },
 )
 
+// Haemoglobin and child growth limits depend on age and sex; usually cached by the page already.
+const { data: patient } = usePatient(() => props.patientId)
+
 const isLoading = computed(() => visitsLoading.value || vitalsLoading.value)
 const isError = computed(() => (visitsError.value && !visitsData.value) || (vitalsError.value && !vitals.value))
-const sheet = computed(() => buildVitalsFlowsheet(visitsData.value?.visits ?? [], vitals.value ?? []))
+const sheet = computed(() => buildVitalsFlowsheet(visitsData.value?.visits ?? [], vitals.value ?? [], patient.value ?? undefined))
 </script>
 
 <template>
   <AppPanel
     v-if="canRead"
     title="Vitals over time"
+    tone="reference"
     :collapsible="props.collapsible"
     :collapse-key="props.collapseKey"
     :default-open="props.defaultOpen"
@@ -41,33 +51,37 @@ const sheet = computed(() => buildVitalsFlowsheet(visitsData.value?.visits ?? []
     <StateMessage v-if="isLoading" kind="loading" message="Loading vitals…" />
     <StateMessage v-else-if="isError" kind="error" message="Couldn't load the vitals." />
     <StateMessage v-else-if="sheet.rows.length === 0" message="No vitals recorded yet." />
-    <!-- Scrolls inside the panel so a long history never widens the page; focusable so the keyboard can scroll it. -->
+    <!--
+      Scrolls inside the panel so a long history never widens the page; focusable so the keyboard can scroll it.
+      `relative` makes it the containing block of the cells' sr-only text (absolutely positioned), which
+      otherwise escapes the scroller and widens the page on phones.
+    -->
     <div
       v-else
-      class="overflow-x-auto"
+      class="relative overflow-x-auto"
       role="region"
       aria-label="Vitals over time, scrolls sideways"
       tabindex="0"
     >
       <table class="w-full border-collapse text-sm tabular-nums touch:text-base">
         <caption class="sr-only">
-          Vitals recorded at each visit, newest visit first. Readings outside the normal range are marked abnormal.
+          Vitals recorded at each visit, newest visit first. Readings outside the normal range are marked high or low.
         </caption>
         <thead>
-          <tr class="bg-band text-chrome">
-            <th scope="col" class="sticky left-0 z-[1] min-w-28 border-b border-input bg-band px-3 py-2 text-left font-semibold">
+          <tr class="bg-muted text-foreground">
+            <th scope="col" class="sticky left-0 z-[1] min-w-28 border-b border-border bg-muted px-3 py-2 text-left font-semibold">
               Measurement
             </th>
             <th
               v-for="column in sheet.columns"
               :key="column.visitId"
               scope="col"
-              class="whitespace-nowrap border-b border-input px-3 py-2 text-right font-semibold"
+              class="whitespace-nowrap border-b border-border px-3 py-2 text-right font-semibold"
               :class="column.visitId === props.currentVisitId && 'bg-accent text-accent-foreground'"
               :aria-current="column.visitId === props.currentVisitId ? 'true' : undefined"
             >
               {{ column.label }}
-              <span v-if="column.visitId === props.currentVisitId" class="block text-[0.875rem] font-bold">This visit</span>
+              <span v-if="column.visitId === props.currentVisitId" class="block text-xs font-bold">This visit</span>
             </th>
           </tr>
         </thead>
@@ -80,15 +94,13 @@ const sheet = computed(() => buildVitalsFlowsheet(visitsData.value?.visits ?? []
             <td
               v-for="(cell, index) in row.cells"
               :key="sheet.columns[index]!.visitId"
-              class="whitespace-nowrap px-3 py-1.5 text-right text-base font-semibold touch:text-lg"
-              :class="[
-                cell?.abnormal && 'font-extrabold text-destructive',
-                sheet.columns[index]!.visitId === props.currentVisitId && 'bg-accent/40',
-              ]"
+              class="whitespace-nowrap px-3 py-1.5 text-right"
+              :class="cell?.flag
+                ? [FLAGGED_CELL_CLASSES[cell.flag.severity], FLAGGED_TEXT_CLASSES[cell.flag.severity]]
+                : sheet.columns[index]!.visitId === props.currentVisitId && 'bg-accent/40'"
             >
               <template v-if="cell">
-                {{ cell.text }}
-                <span v-if="cell.abnormal" class="sr-only">(abnormal)</span>
+                {{ cell.text }}<FlagMark v-if="cell.flag" v-bind="cell.flag" class="ml-1" />
               </template>
               <template v-else>
                 <span aria-hidden="true" class="text-muted-foreground">-</span>

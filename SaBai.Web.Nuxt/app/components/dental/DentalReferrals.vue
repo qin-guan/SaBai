@@ -41,7 +41,6 @@ const editing = ref<string | null>(null)
 const draft = ref<Draft>(emptyDraft())
 const error = ref<string | null>(null)
 const saving = computed(() => create.isPending.value || update.isPending.value)
-const ids = { referredFor: useId(), priority: useId() }
 
 const priorityOf = (value: string) => (value || null) as SaBaiAPIDomainReferralPriorityKey | null
 
@@ -111,22 +110,16 @@ async function save() {
 
 <template>
   <div class="flex flex-col gap-3">
-    <p v-if="!props.dentalConsultId" class="text-xs text-muted-foreground touch:text-sm">
-      Save the dental consult first, then add referrals.
-    </p>
+    <StateMessage v-if="!props.dentalConsultId" message="Save the dental consult first, then add referrals." class="px-0! py-0!" />
 
     <template v-else>
-      <p v-if="isLoading" class="text-xs text-muted-foreground touch:text-sm">
-        Loading referrals…
-      </p>
-      <p v-else-if="!referrals?.length && editing !== 'new'" class="text-xs text-muted-foreground touch:text-sm">
-        No referrals for this visit.
-      </p>
+      <StateMessage v-if="isLoading" kind="loading" message="Loading referrals…" class="px-0! py-0!" />
+      <StateMessage v-else-if="!referrals?.length && editing !== 'new'" message="No referrals for this visit." class="px-0! py-0!" />
 
       <ul v-if="referrals?.length" class="flex flex-col divide-y divide-border border border-border" aria-label="Dental referrals">
         <li v-for="referral in referrals" :key="referral.id" class="flex flex-col gap-1 px-3 py-2">
           <div class="flex flex-wrap items-center gap-x-2 gap-y-1">
-            <span class="text-sm font-bold text-chrome touch:text-base">{{ referral.referredFor }}</span>
+            <span class="text-sm font-bold text-foreground">{{ referral.referredFor }}</span>
             <Badge v-if="referral.priority" variant="outline" :class="referralPriorityBadgeClass(referral.priority)">
               {{ REFERRAL_PRIORITY_LABELS[referral.priority] ?? referral.priority }}
             </Badge>
@@ -153,19 +146,18 @@ async function save() {
         </li>
       </ul>
 
-      <div v-if="editing" class="flex flex-col gap-3 border border-border bg-band p-3" role="group" :aria-label="editing === 'new' ? 'New dental referral' : 'Edit dental referral'">
-        <div class="grid grid-cols-1 gap-3 md:grid-cols-2">
-          <div class="flex flex-col gap-1">
-            <span :id="ids.referredFor" class="text-xs font-semibold touch:text-sm">Referred for</span>
-            <ChoiceGroup v-model="draft.referredFor" class="max-w-full" :labelledby="ids.referredFor" :options="REFERRED_FOR" :invalid="!!error" />
-            <p v-if="error" class="text-xs text-destructive" role="alert">
-              {{ error }}
-            </p>
-          </div>
-          <div class="flex flex-col gap-1">
-            <span :id="ids.priority" class="text-xs font-semibold touch:text-sm">Priority</span>
-            <ChoiceGroup v-model="draft.priority" class="max-w-full" :labelledby="ids.priority" :options="REFERRAL_PRIORITY" />
-          </div>
+      <!-- The editor is a repeated-item box like the consult form's diagnoses (band blue is kept for headers). -->
+      <div v-if="editing" class="flex flex-col gap-3 border border-border bg-stripe p-3" role="group" :aria-label="editing === 'new' ? 'New dental referral' : 'Edit dental referral'">
+        <p class="text-xs font-bold text-foreground touch:text-sm" aria-hidden="true">
+          {{ editing === 'new' ? 'New referral' : 'Edit referral' }}
+        </p>
+        <div class="grid grid-cols-1 gap-x-4 gap-y-3 md:grid-cols-2">
+          <ChoiceField v-slot="{ labelledby, describedby, invalid }" label="Referred for" :error="error">
+            <ChoiceGroup v-model="draft.referredFor" class="max-w-full" :labelledby="labelledby" :aria-describedby="describedby" :options="REFERRED_FOR" :invalid="invalid" />
+          </ChoiceField>
+          <ChoiceField v-slot="{ labelledby }" label="Priority">
+            <ChoiceGroup v-model="draft.priority" class="max-w-full" :labelledby="labelledby" :options="REFERRAL_PRIORITY" />
+          </ChoiceField>
           <FormField v-slot="{ id }" label="Referral notes" class="md:col-span-2">
             <Textarea :id="id" v-model="draft.referralNotes" :rows="4" class="w-full" placeholder="e.g. Deep caries, needs restorative treatment" />
           </FormField>
@@ -173,8 +165,9 @@ async function save() {
             <Input :id="id" v-model="draft.recommendedFacility" placeholder="e.g. Provincial Dental Clinic" />
           </FormField>
         </div>
-        <div class="flex gap-2">
-          <Button type="button" variant="success" :disabled="saving" @click="save">
+        <!-- Saves this referral straight away; solid blue, so it does not look like the green Save of the whole consult. -->
+        <div class="flex flex-wrap gap-2">
+          <Button type="button" :disabled="saving" @click="save">
             {{ saving ? 'Saving…' : editing === 'new' ? 'Add referral' : 'Save referral' }}
           </Button>
           <Button type="button" variant="outline" :disabled="saving" @click="cancel">
@@ -183,7 +176,8 @@ async function save() {
         </div>
       </div>
 
-      <Button v-else variant="add" class="w-full" @click="startAdd">
+      <!-- Full width on phones (easy to hit); its own width above, so it does not read as a section band. -->
+      <Button v-else variant="add" class="w-full sm:w-auto sm:self-start" @click="startAdd">
         <PhPlus aria-hidden="true" /> Add referral
       </Button>
     </template>

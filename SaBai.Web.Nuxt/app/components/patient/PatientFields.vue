@@ -89,7 +89,7 @@ const cards = [
       </NativeSelect>
     </FormField>
     <!-- Full width, so both answers fit on one row and the list of drugs has room. -->
-    <div class="flex min-w-0 flex-col gap-1 sm:col-span-2" data-field-group="drugAllergy">
+    <div class="flex min-w-0 flex-col gap-1.5 sm:col-span-2" data-field-group="drugAllergy">
       <p :id="allergyLabelId" class="text-xs font-semibold touch:text-sm">
         Drug allergy
         <span class="text-destructive" aria-hidden="true">*</span>

@@ -5,8 +5,6 @@ import { YES_NO_TEXT_OPTIONS, type ChildVitalsValues } from '~/utils/childVitals
 /** The child health assessment (pallor, scoliosis and the examination findings), recorded at registration. */
 const model = defineModel<ChildVitalsValues>({ required: true })
 
-const pallorLabelId = useId()
-
 const CHILD_FINDINGS = [
   { key: 'grossMotor', label: 'Gross motor' },
   { key: 'redReflex', label: 'Red reflex' },
@@ -20,11 +18,10 @@ const CHILD_FINDINGS = [
 
 <template>
   <div class="flex flex-col gap-3">
-    <div class="flex flex-col gap-1">
-      <span :id="pallorLabelId" class="text-xs font-semibold touch:text-sm">Pallor present?</span>
-      <ChoiceGroup v-model="model.pallor" :labelledby="pallorLabelId" size="default" :options="YES_NO_TEXT_OPTIONS" />
-    </div>
-    <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+    <ChoiceField v-slot="{ labelledby }" label="Pallor present?">
+      <ChoiceGroup v-model="model.pallor" :labelledby="labelledby" size="default" :options="YES_NO_TEXT_OPTIONS" />
+    </ChoiceField>
+    <div class="grid grid-cols-1 gap-x-4 gap-y-3 sm:grid-cols-2">
       <FormField v-slot="{ id }" label="Scoliosis" hint="e.g. None, or the curve seen">
         <Input :id="id" v-model="model.scoliosis" />
       </FormField>

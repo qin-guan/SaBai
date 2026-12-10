@@ -109,7 +109,7 @@ watch(isOpen, (now) => {
             {{ t.label }}
             <span
               v-if="t.count"
-              class="h-4 min-w-4 bg-destructive px-1 text-[10px] leading-4 font-bold text-white tabular-nums"
+              class="h-5 min-w-5 bg-destructive px-1 text-center text-xs leading-5 font-bold text-white tabular-nums"
             >{{ t.count > 99 ? '99+' : t.count }}<span class="sr-only"> unread</span></span>
           </button>
         </div>

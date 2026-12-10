@@ -39,29 +39,34 @@ const formatTime = (value: string | null | undefined) => (value ? timeFormat.for
       :breadcrumbs="[{ label: 'Home', to: '/' }, { label: 'Settings', to: paths.settings() }, { label: 'Deleted patients' }]"
     />
 
-    <AppPanel title="Deleted patients" flush>
+    <!-- The page title already names the list, so it has no band title of its own. -->
+    <section aria-label="Deleted patients" class="border border-border bg-card">
       <StateMessage v-if="!patients && isError" kind="error" :message="describeLoadError(error, 'Couldn\'t load deleted patients.')" />
-      <StateMessage v-else-if="isPending" kind="loading" message="Loading deleted patients..." />
+      <StateMessage v-else-if="isPending" kind="loading" message="Loading deleted patients…" />
       <StateMessage v-else-if="!patients?.length" message="No deleted patients." />
-      <Table v-else>
+      <Table v-else class="grid-table stack-table">
         <TableHeader>
           <TableRow>
             <TableHead>Patient</TableHead>
             <TableHead>ID</TableHead>
             <TableHead>Deleted</TableHead>
-            <TableHead class="w-0" />
+            <TableHead class="w-0">
+              <span class="sr-only">Actions</span>
+            </TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
           <TableRow v-for="patient in patients" :key="patient.id">
-            <TableCell class="font-semibold">
+            <TableCell data-stack="title" class="font-semibold">
               {{ patient.name }}
             </TableCell>
-            <TableCell class="tabular-nums">
+            <TableCell data-label="ID" class="tabular-nums">
               {{ patient.displayId }}
             </TableCell>
-            <TableCell>{{ formatTime(patient.deletedAt) }}</TableCell>
-            <TableCell>
+            <TableCell data-label="Deleted">
+              {{ formatTime(patient.deletedAt) }}
+            </TableCell>
+            <TableCell data-stack="actions">
               <Button
                 variant="outline"
                 size="sm"
@@ -75,6 +80,6 @@ const formatTime = (value: string | null | undefined) => (value ? timeFormat.for
           </TableRow>
         </TableBody>
       </Table>
-    </AppPanel>
+    </section>
   </div>
 </template>

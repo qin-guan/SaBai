@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { PhCalendarPlus, PhPencilSimple, PhPlus, PhTrash } from '@phosphor-icons/vue'
 import { toast } from 'vue-sonner'
-import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
+import { DropdownMenuItem } from '@/components/ui/dropdown-menu'
 import { Input } from '@/components/ui/input'
 import type { ReferralRun } from '@/composables/useReferralRuns'
 import { formatRunDate, formatRunLabel, formatRunTime, groupRunsByDay, missingDefaultTimes, todayIsoDate } from '@/utils/referralRun'
@@ -103,7 +103,7 @@ async function submitDay() {
 </script>
 
 <template>
-  <div>
+  <div class="flex flex-col gap-4">
     <PageHeader
       title="Referral runs"
       description="Trips that take referred patients. Doctors and PNs put each referral on a run."
@@ -119,17 +119,27 @@ async function submitDay() {
       </template>
     </PageHeader>
 
-    <StateMessage v-if="isLoading" kind="loading" message="Loading referral runs..." />
+    <StateMessage v-if="isLoading" kind="loading" message="Loading referral runs…" class="border border-border bg-card" />
     <StateMessage v-else-if="isError && !runs" kind="error" :message="describeLoadError(error, 'Couldn\'t load referral runs.')" />
-    <div v-else-if="days.length === 0" class="border border-border bg-card px-3 py-10 text-center text-xs text-muted-foreground touch:text-sm" role="status">
-      No referral runs yet. Add a day to create its 9:00 AM and 1:00 PM runs.
+    <div v-else-if="days.length === 0" class="flex flex-col items-center gap-2 border border-border bg-card px-3 py-10 text-center" role="status">
+      <p class="font-semibold">
+        No referral runs yet
+      </p>
+      <p class="text-xs text-muted-foreground touch:text-sm">
+        Add a day to create its 9:00 AM and 1:00 PM runs.
+      </p>
+      <Button size="sm" variant="outline" @click="openAddDay">
+        <PhCalendarPlus aria-hidden="true" /> Add a day
+      </Button>
     </div>
-    <div v-else class="flex flex-col gap-3">
+    <template v-else>
+      <!-- Past days step back (reference tone, faded runs); today and the days ahead are the ones to plan. -->
       <AppPanel
         v-for="day in days"
         :key="day.date"
         :title="formatRunDate(day.date)"
         :description="day.date < today ? 'Past' : day.date === today ? 'Today' : undefined"
+        :tone="day.date < today ? 'reference' : 'default'"
         flush
       >
         <ul class="divide-y divide-border">
@@ -141,19 +151,17 @@ async function submitDay() {
           >
             <div class="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
               <span class="text-sm font-bold tabular-nums">{{ formatRunTime(run.time) }}</span>
-              <Badge v-if="run.isAcceptingNewReferrals" variant="outline" class="border-success/40 bg-success-subtle text-success">
-                Accepting referrals
-              </Badge>
-              <Badge v-else variant="outline">
-                Closed to new referrals
-              </Badge>
               <span class="text-xs text-muted-foreground tabular-nums touch:text-sm">
                 {{ run.referralCount === 1 ? '1 referral' : `${run.referralCount} referrals` }}
               </span>
+              <!-- Accepting is the ordinary state; only a closed run gets a chip. -->
+              <StatusBadge v-if="!run.isAcceptingNewReferrals" tone="neutral">
+                Closed to new referrals
+              </StatusBadge>
             </div>
-            <div class="flex flex-wrap justify-end gap-1">
+            <div class="flex flex-wrap items-center justify-end gap-1">
               <Button
-                variant="outline"
+                variant="ghost"
                 size="sm"
                 :disabled="pendingToggle === run.id"
                 :aria-label="`${run.isAcceptingNewReferrals ? 'Stop accepting new referrals on' : 'Accept new referrals on'} ${formatRunLabel(run)}`"
@@ -161,24 +169,28 @@ async function submitDay() {
               >
                 {{ run.isAcceptingNewReferrals ? 'Stop accepting' : 'Accept again' }}
               </Button>
-              <Button variant="outline" size="sm" :aria-label="`Edit ${formatRunLabel(run)}`" @click="openEdit(run)">
+              <Button variant="ghost" size="sm" :aria-label="`Edit ${formatRunLabel(run)}`" @click="openEdit(run)">
                 <PhPencilSimple aria-hidden="true" /> Edit
               </Button>
-              <Button
-                variant="destructive"
-                size="sm"
-                :disabled="run.referralCount > 0"
-                :title="run.referralCount > 0 ? 'This run has referrals, so you can\'t delete it. Stop accepting new referrals instead.' : undefined"
-                :aria-label="`Delete ${formatRunLabel(run)}`"
-                @click="openDelete(run)"
-              >
-                <PhTrash aria-hidden="true" /> Delete
-              </Button>
+              <RowActionsMenu :label="`More actions for ${formatRunLabel(run)}`">
+                <DropdownMenuItem
+                  variant="destructive"
+                  class="touch:min-h-11 touch:text-sm"
+                  :disabled="run.referralCount > 0"
+                  @select="openDelete(run)"
+                >
+                  <PhTrash aria-hidden="true" />
+                  <span class="flex flex-col">
+                    <span>Delete</span>
+                    <span v-if="run.referralCount > 0" class="text-xs text-muted-foreground">Has referrals: stop accepting instead</span>
+                  </span>
+                </DropdownMenuItem>
+              </RowActionsMenu>
             </div>
           </li>
         </ul>
       </AppPanel>
-    </div>
+    </template>
 
     <ReferralRunDialog v-if="mode === 'editing'" :run="active" @close="close" />
 
@@ -224,7 +236,7 @@ async function submitDay() {
           Cancel
         </Button>
         <Button variant="destructive" :disabled="deleteRun.isPending.value" @click="confirmDelete">
-          <PhTrash aria-hidden="true" /> {{ deleteRun.isPending.value ? 'Deleting...' : 'Delete run' }}
+          <PhTrash aria-hidden="true" /> {{ deleteRun.isPending.value ? 'Deleting…' : 'Delete run' }}
         </Button>
       </template>
     </AppDialog>

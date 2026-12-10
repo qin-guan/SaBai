@@ -96,7 +96,8 @@ describe('referral constants & options', () => {
     }
     expect(referralStateBadgeClass('New')).toContain('text-warning')
     expect(referralStateBadgeClass('Seen')).toContain('bg-accent')
-    expect(referralStateBadgeClass('Outgoing')).toContain('text-chrome')
+    // In progress, like Seen: the band-blue look is kept for panel headers.
+    expect(referralStateBadgeClass('Outgoing')).toContain('bg-accent')
     expect(referralStateBadgeClass('Completed')).toContain('text-success')
     expect(referralStateBadgeClass('CompletedSuccess')).toContain('text-success')
     expect(referralStateBadgeClass('CompletedFailure')).toContain('text-destructive')

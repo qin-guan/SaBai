@@ -1,4 +1,5 @@
-import { classifyBloodPressure, computeBmi, formatBloodPressure, isFever } from "./vitals";
+import { clinicalFlags, flagContextFor, flaggedVitalMarks, type FieldFlag, type FlagVitalsField } from "./clinicalFlags";
+import { computeBmi, formatBloodPressure } from "./vitals";
 import type { SaBaiAPIDomainDiagnosisCategoryKey as DiagnosisCategoryKey } from "@sabai/sdk/types";
 
 /*
@@ -53,8 +54,16 @@ export interface FlowsheetColumn {
 
 export interface FlowsheetCell {
   text: string;
-  /** Beyond a threshold in `utils/vitals.ts` (blood pressure category, fever). */
+  /** Flagged by the consult page's clinical flags (`utils/clinicalFlags.ts`) for that visit. */
   abnormal: boolean;
+  /** Severity and direction of the flag (H / L), present when `abnormal`. */
+  flag?: FieldFlag;
+}
+
+/** The patient the flowsheet is for: haemoglobin and growth limits depend on age and sex. */
+export interface FlowsheetPatient {
+  dateOfBirth: string;
+  gender: string;
 }
 
 export interface FlowsheetRow {
@@ -83,33 +92,43 @@ function bmiCell(v: FlowsheetVitals): FlowsheetCell | null {
 
 function bloodPressureCell(v: FlowsheetVitals): FlowsheetCell | null {
   if (v.systolic == null && v.diastolic == null) return null;
-  const abnormal =
-    v.systolic != null && v.diastolic != null && classifyBloodPressure(v.systolic, v.diastolic) !== null;
-  return { text: formatBloodPressure(v.systolic, v.diastolic), abnormal };
+  return { text: formatBloodPressure(v.systolic, v.diastolic), abnormal: false };
 }
 
-function temperatureCell(v: FlowsheetVitals): FlowsheetCell | null {
-  const cell = num(v.temperature);
-  return cell && { ...cell, abnormal: isFever(v.temperature) };
-}
-
+/** Rows in display order; `field` is the clinical flag cell whose mark the row's cells carry. */
 const ROW_DEFS: {
   key: string;
   label: string;
   unit: string;
+  field?: FlagVitalsField;
   cell: (v: FlowsheetVitals) => FlowsheetCell | null;
 }[] = [
-  { key: "height", label: "Height", unit: "cm", cell: (v) => num(v.height) },
-  { key: "weight", label: "Weight", unit: "kg", cell: (v) => num(v.weight) },
+  { key: "height", label: "Height", unit: "cm", field: "height", cell: (v) => num(v.height) },
+  { key: "weight", label: "Weight", unit: "kg", field: "weight", cell: (v) => num(v.weight) },
   { key: "bmi", label: "BMI", unit: "kg/m²", cell: bmiCell },
-  { key: "bloodPressure", label: "Blood pressure", unit: "mmHg", cell: bloodPressureCell },
+  { key: "bloodPressure", label: "Blood pressure", unit: "mmHg", field: "bloodPressure", cell: bloodPressureCell },
   { key: "heartRate", label: "Heart rate", unit: "bpm", cell: (v) => num(v.heartRate) },
-  { key: "temperature", label: "Temperature", unit: "°C", cell: temperatureCell },
-  { key: "haemoglobin", label: "Haemoglobin", unit: "g/dL", cell: (v) => num(v.hemocueCount) },
-  { key: "glucoseFasting", label: "Fasting glucose", unit: "mmol/L", cell: (v) => num(v.bloodGlucoseFasting) },
-  { key: "glucoseNonFasting", label: "Non-fasting glucose", unit: "mmol/L", cell: (v) => num(v.bloodGlucoseNonFasting) },
-  { key: "hba1c", label: "HbA1c", unit: "%", cell: (v) => num(v.hba1c) },
+  { key: "temperature", label: "Temperature", unit: "°C", field: "temperature", cell: (v) => num(v.temperature) },
+  { key: "haemoglobin", label: "Haemoglobin", unit: "g/dL", field: "hemocueCount", cell: (v) => num(v.hemocueCount) },
+  { key: "glucoseFasting", label: "Fasting glucose", unit: "mmol/L", field: "bloodGlucoseFasting", cell: (v) => num(v.bloodGlucoseFasting) },
+  { key: "glucoseNonFasting", label: "Non-fasting glucose", unit: "mmol/L", field: "bloodGlucoseNonFasting", cell: (v) => num(v.bloodGlucoseNonFasting) },
+  { key: "hba1c", label: "HbA1c", unit: "%", field: "hba1c", cell: (v) => num(v.hba1c) },
 ];
+
+/** Flags that depend on the patient's age and sex; left out while the patient is unknown. */
+const PATIENT_DEPENDENT_FIELDS: readonly FlagVitalsField[] = ["hemocueCount", "height", "weight"];
+
+/**
+ * The flag marks of one visit's vitals, by the same rules as the consult
+ * page's alert bands and vitals summary. Without the patient, the haemoglobin
+ * and growth limits are unknown, so those readings are not marked.
+ */
+function visitMarks(v: FlowsheetVitals, date: string, patient?: FlowsheetPatient): Partial<Record<FlagVitalsField, FieldFlag>> {
+  const context = patient ? flagContextFor(patient, date) : { age: 99, gender: "" };
+  const marks = flaggedVitalMarks(clinicalFlags(v, null, context));
+  if (!patient) for (const field of PATIENT_DEPENDENT_FIELDS) delete marks[field];
+  return marks;
+}
 
 /** Newest first, whatever order the API gave them in. */
 const byDateDesc = (a: { date: string }, b: { date: string }) =>
@@ -119,11 +138,14 @@ const byDateDesc = (a: { date: string }, b: { date: string }) =>
  * Turns a patient's visits and vitals into flowsheet columns (visits with a
  * vitals record, newest first) and rows (measurements with a value in at least
  * one column). Vitals carry no date, so they are joined to the visits by id;
- * vitals of an unknown visit are left out.
+ * vitals of an unknown visit are left out. Readings the clinical flags mark
+ * carry the flag's severity and direction; pass the patient to mark
+ * haemoglobin and child growth, whose limits depend on age and sex.
  */
 export function buildVitalsFlowsheet(
   visits: readonly FlowsheetVisit[],
   vitals: readonly FlowsheetVitals[],
+  patient?: FlowsheetPatient,
 ): Flowsheet {
   const vitalsByVisit = new Map<string, FlowsheetVitals>();
   for (const v of vitals) if (!vitalsByVisit.has(v.visitId)) vitalsByVisit.set(v.visitId, v);
@@ -131,12 +153,17 @@ export function buildVitalsFlowsheet(
   const dated = visits.filter((visit) => vitalsByVisit.has(visit.id)).sort(byDateDesc);
   const columns = dated.map((visit) => ({ visitId: visit.id, date: visit.date, label: formatChartDate(visit.date) }));
   const records = dated.map((visit) => vitalsByVisit.get(visit.id)!);
+  const marks = dated.map((visit, i) => visitMarks(records[i]!, visit.date, patient));
 
   const rows = ROW_DEFS.map((def) => ({
     key: def.key,
     label: def.label,
     unit: def.unit,
-    cells: records.map(def.cell),
+    cells: records.map((record, i) => {
+      const cell = def.cell(record);
+      const flag = def.field && marks[i]![def.field];
+      return cell && flag ? { ...cell, abnormal: true, flag } : cell;
+    }),
   })).filter((row) => row.cells.some((cell) => cell !== null));
 
   return { columns, rows };

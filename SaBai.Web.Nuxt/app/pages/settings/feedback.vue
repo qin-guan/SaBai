@@ -15,7 +15,7 @@ const when = (iso: string) =>
 </script>
 
 <template>
-  <div>
+  <div class="flex flex-col gap-4">
     <PageHeader
       title="App feedback"
       description="Staff ratings after registration, visits, vitals, vision, dental, consults, pharmacy and stock. 1 is difficult, 5 is straightforward. Comments are optional."
@@ -29,10 +29,10 @@ const when = (iso: string) =>
     </PageHeader>
 
     <StateMessage v-if="isError && !data" kind="error" :message="describeLoadError(error, 'Couldn\'t load the feedback.')" />
-    <StateMessage v-else-if="isLoading || !data" kind="loading" message="Loading feedback..." />
+    <StateMessage v-else-if="isLoading || !data" kind="loading" message="Loading feedback…" class="border border-border bg-card" />
     <StateMessage v-else-if="data.total === 0" class="border border-border bg-card" message="No ratings yet." />
     <template v-else>
-      <AppPanel title="By action" :description="`${data.total.toLocaleString('en-GB')} ${data.total === 1 ? 'rating' : 'ratings'}, lowest average first.`" class="mb-3" flush>
+      <AppPanel title="By action" :description="`${data.total.toLocaleString('en-GB')} ${data.total === 1 ? 'rating' : 'ratings'}, lowest average first.`" flush>
         <Table class="grid-table stack-table">
           <TableHeader>
             <TableRow>
@@ -81,7 +81,7 @@ const when = (iso: string) =>
       </AppPanel>
 
       <AppPanel title="Recent ratings" description="Latest 200." flush>
-        <div class="border-b border-border p-2">
+        <div class="border-b border-border bg-muted px-2 py-1.5 sm:px-3">
           <label class="flex cursor-pointer items-center gap-2 text-xs font-semibold select-none touch:min-h-11 touch:text-sm">
             <input v-model="onlyComments" type="checkbox" class="size-4 accent-primary touch:size-5">
             Only ratings with a comment

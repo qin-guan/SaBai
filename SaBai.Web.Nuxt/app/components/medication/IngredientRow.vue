@@ -4,11 +4,12 @@ import { toast } from 'vue-sonner'
 import { deleteMedicationIngredient, updateMedicationIngredient } from '~/offline/mutations/medication'
 import type { MedicationIngredient } from '~/offline/mutations/medication'
 import { Button } from '@/components/ui/button'
+import { DropdownMenuItem } from '@/components/ui/dropdown-menu'
 import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
 import { TableCell, TableRow } from '@/components/ui/table'
 
-/** One active ingredient; inline edit (Esc cancels, Enter saves) and delete with confirmation. */
+/** One active ingredient; inline edit (Esc cancels, Enter saves) and delete (in the row's "⋯" menu) with confirmation. */
 const props = defineProps<{
   ingredient: MedicationIngredient
   /** What can be ordered now (active batches), when the stock list is loaded. */
@@ -18,6 +19,7 @@ const props = defineProps<{
 }>()
 
 const isLow = computed(() => props.available !== undefined && props.available <= props.ingredient.fallBelow)
+const isOut = computed(() => props.available !== undefined && props.available <= 0)
 
 const isEditing = ref(false)
 const isDeleting = ref(false)
@@ -150,11 +152,10 @@ function onKeydown(event: KeyboardEvent) {
     </TableCell>
     <TableCell data-label="Available now" class="text-right whitespace-nowrap tabular-nums">
       <template v-if="props.available !== undefined">
-        <span class="font-semibold" :class="isLow && 'text-destructive'">{{ formatQuantity(props.available, ingredient.unitOfMeasurement) }}</span>
-        <span
-          v-if="isLow"
-          class="ml-1.5 inline-flex items-center border border-destructive/40 bg-destructive-subtle px-1.5 py-0.5 text-[0.875rem] font-semibold text-destructive"
-        >{{ props.available <= 0 ? 'Out' : 'Low' }}</span>
+        <span class="inline-flex flex-wrap items-center justify-end gap-1.5">
+          <span class="font-semibold" :class="isOut ? 'text-destructive' : isLow && 'text-warning'">{{ formatQuantity(props.available, ingredient.unitOfMeasurement) }}</span>
+          <StockLevelBadge :low="isLow" :out="isOut" short />
+        </span>
       </template>
     </TableCell>
     <TableCell data-label="Brands" class="max-w-64 min-w-32 break-words whitespace-normal">
@@ -180,12 +181,14 @@ function onKeydown(event: KeyboardEvent) {
           </Button>
         </template>
         <template v-else>
-          <Button size="sm" variant="outline" :aria-label="`Edit ${ingredient.name}`" @click="startEditing">
+          <Button size="sm" variant="ghost" :aria-label="`Edit ${ingredient.name}`" @click="startEditing">
             <PhPencilSimple aria-hidden="true" /> Edit
           </Button>
-          <Button size="sm" variant="outline" class="text-destructive hover:text-destructive" :aria-label="`Delete ${ingredient.name}`" @click="isDeleting = true; deleteError = null">
-            <PhTrash aria-hidden="true" /> Delete
-          </Button>
+          <RowActionsMenu :label="`More actions for ${ingredient.name}`">
+            <DropdownMenuItem variant="destructive" class="touch:min-h-11 touch:text-sm" @select="isDeleting = true; deleteError = null">
+              <PhTrash aria-hidden="true" /> Delete
+            </DropdownMenuItem>
+          </RowActionsMenu>
         </template>
       </div>
       <AppDialog v-if="isDeleting" title="Delete this active ingredient?" size="sm" @close="isDeleting = false">

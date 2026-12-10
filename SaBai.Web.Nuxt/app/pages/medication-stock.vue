@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { PhPlus, PhWarning } from '@phosphor-icons/vue'
+import { PhPlus } from '@phosphor-icons/vue'
 import { Button } from '@/components/ui/button'
 import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
@@ -37,7 +37,7 @@ const visibleBatches = computed(() => visibleGroups.value.reduce((n, g) => n + g
 
 const flags = computed<{ key: StockFlag, label: string, count?: number, tone?: string }[]>(() => [
   { key: 'all', label: 'All' },
-  { key: 'low', label: 'Low stock', count: counts.value.lowIngredients, tone: 'text-destructive' },
+  { key: 'low', label: 'Low stock', count: counts.value.lowIngredients, tone: 'text-warning' },
   { key: 'soon', label: 'Expiring soon', count: counts.value.expiringSoon, tone: 'text-warning' },
   { key: 'expired', label: 'Expired', count: counts.value.expired, tone: 'text-destructive' },
 ])
@@ -76,7 +76,7 @@ const live = (item: MedicationStockRow | null) => (item && stock.value?.find(row
           v-for="f in flags"
           :key="f.key"
           type="button"
-          class="flex h-8 items-center justify-center gap-1.5 border-r border-band-border px-2.5 text-xs font-semibold whitespace-nowrap last:border-r-0 max-sm:flex-1 max-sm:px-1 touch:h-11 touch:text-xs"
+          class="flex h-7 items-center justify-center gap-1.5 px-2.5 text-xs font-semibold whitespace-nowrap max-sm:flex-1 max-sm:px-1 touch:h-11 touch:text-xs"
           :class="flag === f.key ? 'bg-chrome text-white' : 'text-chrome hover:bg-accent'"
           :aria-pressed="flag === f.key"
           :data-stock-flag="f.key"
@@ -90,7 +90,7 @@ const live = (item: MedicationStockRow | null) => (item && stock.value?.find(row
           >{{ f.count }}</span>
         </button>
       </div>
-      <NativeSelect v-model="status" aria-label="Batch status" class="sm:w-40">
+      <NativeSelect v-model="status" aria-label="Batch status" class="bg-card max-sm:w-full sm:w-40">
         <NativeSelectOption value="">
           All statuses
         </NativeSelectOption>
@@ -101,9 +101,11 @@ const live = (item: MedicationStockRow | null) => (item && stock.value?.find(row
       <Button v-if="hasFilters" variant="ghost" size="sm" class="text-xs touch:h-10" @click="clearFilters">
         Reset
       </Button>
-      <p v-if="stock" class="text-xs text-muted-foreground sm:ml-auto touch:text-sm" role="status">
+    </template>
+    <template #count>
+      <template v-if="stock">
         {{ shownBatches }} {{ shownBatches === 1 ? 'batch' : 'batches' }} of {{ shown.length }} {{ shown.length === 1 ? 'ingredient' : 'ingredients' }}
-      </p>
+      </template>
     </template>
 
     <!-- A container, so each ingredient's heading can stay as wide as what is visible (see below). -->
@@ -151,31 +153,28 @@ const live = (item: MedicationStockRow | null) => (item && stock.value?.find(row
           </TableRow>
         </TableHeader>
         <TableBody v-for="group in visibleGroups" :key="group.ingredientId" :data-ingredient-group="group.ingredientName">
-          <!-- The ingredient: its name, what can be ordered and where the low-stock level is. -->
-          <TableRow class="stock-group-row bg-band! hover:bg-band!">
+          <!--
+            The ingredient: its name, what can be ordered and where the low-stock level is. A heading row on white
+            under a navy rule, so it is not mistaken for the blue column header; what can be ordered is its key figure.
+          -->
+          <TableRow class="stock-group-row bg-card! hover:bg-card!">
             <TableCell
               colspan="8"
-              class="border-y border-band-border py-1.5!"
-              :class="group.isLow && 'shadow-[inset_3px_0_0_var(--color-destructive)]'"
+              class="border-t-2 border-b border-t-chrome border-b-border py-2!"
+              :class="group.isOut ? 'shadow-[inset_3px_0_0_var(--color-destructive)]' : group.isLow && 'shadow-[inset_3px_0_0_var(--color-warning)]'"
             >
               <!-- Pinned to the visible width: when the table scrolls sideways the totals stay in view. -->
               <div class="flex flex-wrap items-center gap-x-3 gap-y-1 whitespace-normal md:sticky md:left-2 md:max-w-[calc(100cqw-1rem)]">
-                <h2 class="min-w-0 text-xs font-bold break-words text-chrome touch:text-sm">
+                <h2 class="min-w-0 text-sm font-bold break-words text-chrome">
                   {{ group.ingredientName }}
                 </h2>
-                <span
-                  v-if="group.isLow"
-                  class="inline-flex items-center gap-1 border border-destructive/40 bg-destructive-subtle px-1.5 py-0.5 text-[0.875rem] font-semibold text-destructive"
-                >
-                  <PhWarning class="size-3" weight="fill" aria-hidden="true" />
-                  {{ group.isOut ? 'Out of stock' : 'Low stock' }}
-                </span>
+                <StockLevelBadge :low="group.isLow" :out="group.isOut" />
                 <dl class="flex flex-wrap items-baseline gap-x-4 gap-y-0.5 text-xs tabular-nums sm:ml-auto touch:text-xs">
-                  <div class="flex gap-1.5">
+                  <div class="flex items-baseline gap-1.5">
                     <dt class="text-muted-foreground">
                       Available
                     </dt>
-                    <dd class="font-bold" :class="group.isLow ? 'text-destructive' : 'text-foreground'">
+                    <dd class="text-sm font-bold" :class="group.isOut ? 'text-destructive' : group.isLow ? 'text-warning' : 'text-foreground'">
                       {{ formatQuantity(group.available, group.unit) }}
                     </dd>
                   </div>
@@ -183,7 +182,7 @@ const live = (item: MedicationStockRow | null) => (item && stock.value?.find(row
                     <dt class="text-muted-foreground">
                       Reserved
                     </dt>
-                    <dd class="font-semibold">
+                    <dd>
                       {{ formatQuantity(group.reserved, group.unit) }}
                     </dd>
                   </div>
@@ -191,7 +190,7 @@ const live = (item: MedicationStockRow | null) => (item && stock.value?.find(row
                     <dt class="text-muted-foreground">
                       On hand
                     </dt>
-                    <dd class="font-semibold">
+                    <dd>
                       {{ formatQuantity(group.onHand, group.unit) }}
                     </dd>
                   </div>
@@ -199,7 +198,7 @@ const live = (item: MedicationStockRow | null) => (item && stock.value?.find(row
                     <dt class="text-muted-foreground">
                       Low at
                     </dt>
-                    <dd class="font-semibold">
+                    <dd>
                       {{ formatQuantity(group.fallBelow, group.unit) }} or fewer
                     </dd>
                   </div>

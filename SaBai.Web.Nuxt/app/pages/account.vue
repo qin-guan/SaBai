@@ -1,13 +1,11 @@
 <script setup lang="ts">
-import { Badge } from '@/components/ui/badge'
-
 useHead({ title: "My account · Sa'Bai" })
 
 const { user } = useCurrentUser()
 </script>
 
 <template>
-  <div class="flex flex-col gap-3">
+  <div class="flex flex-col gap-4">
     <PageHeader
       title="My account"
       description="Your sign-in details. Ask an admin to change your name, username or roles."
@@ -15,28 +13,33 @@ const { user } = useCurrentUser()
     />
 
     <AppPanel title="Profile">
-      <dl v-if="user" class="grid grid-cols-[max-content_1fr] gap-x-4 gap-y-1 text-sm">
-        <dt class="font-semibold">
+      <!-- Labels quiet, values read: the same definition-list look as everywhere. -->
+      <dl v-if="user" class="grid grid-cols-[max-content_1fr] items-baseline gap-x-4 gap-y-1.5 text-sm">
+        <dt class="text-xs font-semibold text-muted-foreground touch:text-sm">
           Name
         </dt>
-        <dd>{{ user.nickname }}</dd>
-        <dt class="font-semibold">
+        <dd class="font-semibold">
+          {{ user.nickname }}
+        </dd>
+        <dt class="text-xs font-semibold text-muted-foreground touch:text-sm">
           Username
         </dt>
-        <dd class="font-mono">
+        <dd class="font-mono font-semibold">
           {{ user.userName }}
         </dd>
-        <dt class="font-semibold">
+        <dt class="text-xs font-semibold text-muted-foreground touch:text-sm">
           Email
         </dt>
-        <dd>{{ user.email ?? '—' }}</dd>
-        <dt class="font-semibold">
+        <dd class="font-semibold">
+          {{ user.email ?? '—' }}
+        </dd>
+        <dt class="text-xs font-semibold text-muted-foreground touch:text-sm">
           Roles
         </dt>
         <dd class="flex flex-wrap gap-1">
-          <Badge v-for="role in user.roles" :key="role" variant="outline">
+          <StatusBadge v-for="role in user.roles" :key="role" tone="neutral">
             {{ role }}
-          </Badge>
+          </StatusBadge>
         </dd>
       </dl>
     </AppPanel>

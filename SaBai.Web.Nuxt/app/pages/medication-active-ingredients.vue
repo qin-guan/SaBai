@@ -71,7 +71,7 @@ function clearFilters() {
       <div role="group" aria-label="Show" class="flex border border-band-border bg-card max-sm:w-full">
         <button
           type="button"
-          class="flex h-8 items-center justify-center gap-1.5 border-r border-band-border px-2.5 text-xs font-semibold whitespace-nowrap max-sm:flex-1 touch:h-11 touch:text-xs"
+          class="flex h-7 items-center justify-center gap-1.5 px-2.5 text-xs font-semibold whitespace-nowrap max-sm:flex-1 touch:h-11 touch:text-xs"
           :class="!lowOnly ? 'bg-chrome text-white' : 'text-chrome hover:bg-accent'"
           :aria-pressed="!lowOnly"
           @click="lowOnly = false"
@@ -80,21 +80,23 @@ function clearFilters() {
         </button>
         <button
           type="button"
-          class="flex h-8 items-center justify-center gap-1.5 px-2.5 text-xs font-semibold whitespace-nowrap max-sm:flex-1 touch:h-11 touch:text-xs"
+          class="flex h-7 items-center justify-center gap-1.5 px-2.5 text-xs font-semibold whitespace-nowrap max-sm:flex-1 touch:h-11 touch:text-xs"
           :class="lowOnly ? 'bg-chrome text-white' : 'text-chrome hover:bg-accent'"
           :aria-pressed="lowOnly"
           @click="lowOnly = true"
         >
           Low stock
-          <span class="tabular-nums" :class="lowOnly ? 'text-white/80' : lowCount > 0 ? 'text-destructive' : 'text-muted-foreground'">{{ lowCount }}</span>
+          <span class="tabular-nums" :class="lowOnly ? 'text-white/80' : lowCount > 0 ? 'text-warning' : 'text-muted-foreground'">{{ lowCount }}</span>
         </button>
       </div>
       <Button v-if="hasFilters" variant="ghost" size="sm" class="text-xs touch:h-10" @click="clearFilters">
         Reset
       </Button>
-      <p v-if="ingredients" class="text-xs text-muted-foreground sm:ml-auto touch:text-sm" role="status">
+    </template>
+    <template #count>
+      <template v-if="ingredients">
         {{ rows.length }} {{ rows.length === 1 ? 'active ingredient' : 'active ingredients' }}
-      </p>
+      </template>
     </template>
 
     <section aria-label="Active ingredients" class="border border-border bg-card">

@@ -2,11 +2,10 @@
 import { PhArrowCounterClockwise, PhCheck, PhFloppyDisk, PhReceipt, PhStethoscope } from '@phosphor-icons/vue'
 import { usePreferredReducedMotion } from '@vueuse/core'
 import { toast } from 'vue-sonner'
-import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Kbd } from '@/components/ui/kbd'
 import { Textarea } from '@/components/ui/textarea'
-import { isDentalReferral, REFERRAL_PRIORITY_LABELS, referralPriorityBadgeClass } from '@/utils/referral'
+import { isDentalReferral, REFERRAL_PRIORITY_LABELS, referralPriorityTone } from '@/utils/referral'
 import { hasReferralBill } from '@/utils/referralBills'
 import { referralRunLabel } from '@/utils/referralRun'
 
@@ -70,7 +69,7 @@ const unsavedLabel = computed(() => changedSteps.value.map(s => REFERRAL_PART_LA
 </script>
 
 <template>
-  <div class="flex flex-col">
+  <div class="flex flex-col gap-4">
     <StateMessage v-if="isLoading" kind="loading" message="Loading referral…" />
     <StateMessage v-else-if="!referral" kind="error" :message="isError ? describeLoadError(error, 'Couldn\'t load this referral. Check the link, or go back to Referrals.') : 'Couldn\'t load this referral. Check the link, or go back to Referrals.'" />
 
@@ -87,7 +86,7 @@ const unsavedLabel = computed(() => changedSteps.value.map(s => REFERRAL_PART_LA
 
       <PatientBanner v-if="patient" :patient="patient" :to="paths.patientDetail(referral.patientId)" />
       <!-- Same footprint while the patient loads, so the page does not shift. -->
-      <section v-else aria-label="Patient" class="mb-3 flex items-center gap-3 border border-band-border bg-banner px-3 py-2">
+      <section v-else aria-label="Patient" class="flex items-center gap-3 border border-band-border bg-banner px-3 py-2">
         <PatientPhoto :patient-id="referral.patientId" :has-photo="referral.hasPhoto" :size="48" alt="" :name="referral.patientName" />
         <div class="min-w-0">
           <p class="text-base font-bold sm:text-lg">
@@ -99,11 +98,11 @@ const unsavedLabel = computed(() => changedSteps.value.map(s => REFERRAL_PART_LA
         </div>
       </section>
 
-      <div class="grid gap-3 lg:grid-cols-[minmax(0,1fr)_19rem] lg:items-start">
+      <div class="grid gap-4 lg:grid-cols-[minmax(0,1fr)_19rem] lg:items-start">
         <!-- Summary first on phones (status is what people come to change); a side rail on laptops. -->
         <aside
           aria-label="Referral summary"
-          class="flex flex-col gap-3 lg:sticky lg:top-[calc(var(--app-header-h,3rem)+0.75rem)] lg:order-2"
+          class="flex flex-col gap-3 lg:sticky lg:top-[calc(var(--app-header-h,3rem)+var(--patient-strip-h,0px)+0.75rem)] lg:order-2"
         >
           <AppPanel title="Referral" flush>
             <dl class="divide-y divide-border text-xs touch:text-sm">
@@ -121,13 +120,13 @@ const unsavedLabel = computed(() => changedSteps.value.map(s => REFERRAL_PART_LA
                   Referred for
                 </dt>
                 <dd class="flex flex-wrap items-center gap-x-1.5 gap-y-1 text-sm font-bold text-chrome touch:text-base">
-                  <Badge v-if="isDentalReferral(referral)" variant="outline" class="border-primary/40 text-primary">
+                  <StatusBadge v-if="isDentalReferral(referral)" tone="info">
                     Dental
-                  </Badge>
+                  </StatusBadge>
                   <span>{{ referral.referredFor }}</span>
-                  <Badge v-if="referral.priority" variant="outline" :class="referralPriorityBadgeClass(referral.priority)">
+                  <StatusBadge v-if="referral.priority" :tone="referralPriorityTone(referral.priority)">
                     {{ REFERRAL_PRIORITY_LABELS[referral.priority] ?? referral.priority }}
-                  </Badge>
+                  </StatusBadge>
                 </dd>
                 <dd v-if="referral.recommendedFacility" class="break-words text-foreground">
                   <span class="font-semibold text-muted-foreground">Recommended facility:</span> {{ referral.recommendedFacility }}

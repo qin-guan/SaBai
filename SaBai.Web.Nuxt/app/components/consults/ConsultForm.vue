@@ -4,6 +4,7 @@ import { toast } from 'vue-sonner'
 import { z } from 'zod'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
 import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select'
 import { Textarea } from '@/components/ui/textarea'
 import { createConsult, updateConsult } from '~/offline/mutations/visitRecords'
@@ -124,6 +125,13 @@ function amendValues(consult: VisitConsult): ReturnType<typeof blank> {
   return values
 }
 
+/** Shown in place of the medication section while amending: what amending can and cannot change. */
+const amendNote = computed(() => [
+  'To add, change or cancel medication for this consult, go to Consults for this visit.',
+  amendingWasReferred.value
+    ? 'You can still change its referral summary and notes. The referral type and bus run stay the same.'
+    : "Amending won't add a referral. If the patient needs one, start a new consult.",
+].join(' '))
 const amendingWasReferred = computed(() =>
   Boolean(amending.value?.snapshot.referredFor && amending.value.snapshot.referredFor !== 'Not Referred'))
 /** What the form is compared against (and reset to): blank for a new consult, the loaded consult for an amend. */
@@ -578,7 +586,8 @@ watch(
 <template>
   <form ref="formEl" novalidate aria-label="Doctor's consult form" class="min-w-0" @submit.prevent="submit"
     @keydown.enter="enterMovesToNextField">
-    <AppPanel v-if="showChoice" id="consult-choice" ref="choiceEl" title="Doctor's consult form">
+    <!-- The one place to work on the consult page (navy header); the visit's summary and history beside it are reference panels. -->
+    <AppPanel v-if="showChoice" id="consult-choice" ref="choiceEl" tone="primary" title="Doctor's consult form">
       <div class="flex flex-col items-start gap-3 text-sm">
         <p class="text-muted-foreground">
           {{ alreadySaved }}
@@ -592,23 +601,26 @@ watch(
       </div>
     </AppPanel>
     <DraftNotice v-if="!showChoice" :restored-at="draft.restoredAt.value" @discard="form = draft.discard()" />
-    <AppPanel v-if="!showChoice" :title="amending ? `Amending consult from ${formatVisitDate(amending.date)}` : 'Doctor\'s consult form'">
-      <div class="flex flex-col gap-3">
-        <FormField v-slot="{ id, describedby }" label="Past medical history" :hint="carriedHint">
-          <Textarea :id="id" v-model="form.pastMedicalHistory" :rows="3" placeholder="e.g. Asthma since childhood" :aria-describedby="describedby" />
-        </FormField>
-        <FormField v-slot="{ id }" label="Consultation">
-          <Textarea :id="id" v-model="form.consultation" :rows="8" placeholder="e.g. Cough for 2 weeks, no fever" />
-        </FormField>
+    <AppPanel v-if="!showChoice" tone="primary" :title="amending ? `Amending consult from ${formatVisitDate(amending.date)}` : 'Doctor\'s consult form'">
+      <!-- Written top to bottom: history and findings, then titled sections divided by rules (more space between them than within). -->
+      <div class="flex flex-col gap-5">
+        <div class="flex flex-col gap-3">
+          <FormField v-slot="{ id, describedby }" label="Past medical history" :hint="carriedHint">
+            <Textarea :id="id" v-model="form.pastMedicalHistory" :rows="3" placeholder="e.g. Asthma since childhood" :aria-describedby="describedby" />
+          </FormField>
+          <FormField v-slot="{ id }" label="Consultation">
+            <Textarea :id="id" v-model="form.consultation" :rows="8" placeholder="e.g. Cough for 2 weeks, no fever" />
+          </FormField>
+        </div>
 
-        <fieldset class="flex flex-col gap-2">
-          <legend class="mb-1 text-xs font-semibold touch:text-sm">
+        <FormSection>
+          <template #title>
             Diagnoses <span class="text-destructive" aria-hidden="true">*</span><span class="sr-only">(at least one, required)</span>
-          </legend>
+          </template>
           <div v-if="!isAmending && history.problems.value.length > 0" role="group" :aria-labelledby="problemsLabelId" class="flex flex-col gap-1.5">
-            <p :id="problemsLabelId" class="text-xs font-semibold text-muted-foreground touch:text-sm">
+            <Label :id="problemsLabelId" as="p" class="font-semibold">
               Previous diagnoses
-            </p>
+            </Label>
             <ul class="flex flex-wrap gap-1.5">
               <li v-for="problem in quickAdd" :key="`${problem.category}|${problem.details.toLowerCase()}`" class="max-w-full">
                 <Button
@@ -644,10 +656,10 @@ watch(
           <div
             v-for="(diagnosis, index) in form.diagnoses"
             :key="diagnosis.key"
-            class="flex flex-col gap-2 border border-border bg-stripe p-2"
+            class="flex flex-col gap-3 border border-border bg-stripe p-3"
           >
-            <div class="flex items-center justify-between">
-              <p class="text-xs font-bold text-muted-foreground touch:text-sm">
+            <div class="flex min-h-8 items-center justify-between">
+              <p class="text-xs font-bold text-foreground touch:text-sm">
                 Diagnosis {{ index + 1 }}
               </p>
               <Button
@@ -661,7 +673,7 @@ watch(
                 <PhTrash aria-hidden="true" /> Remove
               </Button>
             </div>
-            <div class="grid grid-cols-1 gap-2 sm:grid-cols-[14rem_1fr]">
+            <div class="grid grid-cols-1 gap-x-4 gap-y-3 sm:grid-cols-[14rem_1fr]">
               <FormField v-slot="{ id, describedby, invalid }" label="Category" required :error="errors[`diagnoses.${index}.category`]">
                 <NativeSelect
                   :id="id"
@@ -691,43 +703,32 @@ watch(
               </FormField>
             </div>
           </div>
-          <Button variant="add" class="w-full" @click="addDiagnosis">
+          <!-- Full width on phones (easy to hit); its own width above, so it does not read as a section band. -->
+          <Button variant="add" class="w-full sm:w-auto sm:self-start" @click="addDiagnosis">
             <PhPlus aria-hidden="true" /> Add diagnosis
           </Button>
-        </fieldset>
+        </FormSection>
 
-        <FormField v-slot="{ id }" label="Plan">
-          <Textarea :id="id" v-model="form.treatmentPlan" :rows="3" placeholder="e.g. Rest and fluids, review in 1 week" />
-        </FormField>
+        <!-- While amending, the hint says why the medication section is missing. -->
+        <FormSection title="Plan" :hint="isAmending ? amendNote : undefined">
+          <FormField v-slot="{ id }" label="Plan" hide-label>
+            <Textarea :id="id" v-model="form.treatmentPlan" :rows="3" placeholder="e.g. Rest and fluids, review in 1 week" />
+          </FormField>
+        </FormSection>
 
-        <p v-if="isAmending" class="border border-border bg-stripe p-2 text-xs text-muted-foreground touch:text-sm">
-          To add, change or cancel medication for this consult, go to Consults for this visit.
-          {{ amendingWasReferred
-            ? 'You can still change its referral summary and notes. The referral type and bus run stay the same.'
-            : "Amending won't add a referral. If the patient needs one, start a new consult." }}
-        </p>
-
-        <fieldset v-if="!isAmending" class="flex flex-col gap-2">
-          <legend class="mb-1 text-xs font-semibold touch:text-sm">Medication orders</legend>
+        <FormSection v-if="!isAmending" title="Medication orders">
           <p v-if="!availability.data.value && availability.isError.value" class="text-xs text-destructive touch:text-sm" role="alert">
             {{ describeLoadError(availability.error.value, "Couldn't load the medication list.") }}
           </p>
-          <div v-if="form.orders.length === 0">
-            <Button variant="add" class="w-full" type="button" @click="addOrder">
-              <PhPlus aria-hidden="true" /> Add Medication
-            </Button>
-          </div>
           <div
             v-for="(order, index) in form.orders"
             :key="order.key"
-            class="flex flex-col gap-2 border border-border bg-stripe p-2"
+            class="flex flex-col gap-3 border border-border bg-stripe p-3"
           >
-            <div class="flex items-center justify-between">
-              <div class="flex items-center gap-2">
-                <p class="text-xs font-bold text-muted-foreground touch:text-sm">
-                  Medication {{ index + 1 }}
-                </p>
-              </div>
+            <div class="flex min-h-8 items-center justify-between">
+              <p class="text-xs font-bold text-foreground touch:text-sm">
+                Medication {{ index + 1 }}
+              </p>
               <Button
                 variant="ghost"
                 size="sm"
@@ -739,7 +740,7 @@ watch(
                 <PhTrash aria-hidden="true" /> Remove
               </Button>
             </div>
-            <div class="grid grid-cols-1 gap-2 sm:grid-cols-[1fr_11rem]">
+            <div class="grid grid-cols-1 gap-x-4 gap-y-3 sm:grid-cols-[1fr_11rem]">
               <FormField v-slot="{ id: fieldId, describedby, invalid }" label="Medication (active ingredient)" required :error="errors[`orders.${index}.medicationActiveIngredientId`]">
                 <IngredientPicker
                   :id="fieldId"
@@ -769,7 +770,7 @@ watch(
                 />
               </FormField>
             </div>
-            <div class="grid grid-cols-1 gap-2 sm:grid-cols-[1fr_1fr]">
+            <div class="grid grid-cols-1 gap-x-4 gap-y-3 sm:grid-cols-[1fr_1fr]">
               <FormField v-slot="{ id: fieldId, describedby, invalid }" label="Dosage instructions" required :error="errors[`orders.${index}.dosageInstructions`]">
                 <Input
                   :id="fieldId"
@@ -788,16 +789,13 @@ watch(
               </FormField>
             </div>
           </div>
-          <Button v-if="form.orders.length > 0" variant="add" class="w-full" type="button" @click="addOrder">
-            <PhPlus aria-hidden="true" /> Add Medication
+          <Button variant="add" class="w-full sm:w-auto sm:self-start" type="button" @click="addOrder">
+            <PhPlus aria-hidden="true" /> Add medication
           </Button>
-        </fieldset>
+        </FormSection>
 
-        <fieldset v-if="!isAmending || amendingWasReferred" class="flex flex-col gap-2">
-          <legend class="mb-1 text-xs font-semibold touch:text-sm">
-            Referral
-          </legend>
-          <div class="grid grid-cols-1 gap-2 sm:grid-cols-[14rem_1fr]">
+        <FormSection v-if="!isAmending || amendingWasReferred" title="Referral">
+          <div class="grid grid-cols-1 gap-x-4 gap-y-3 sm:grid-cols-[14rem_1fr]">
             <FormField v-if="!isAmending" v-slot="{ id }" label="Referred for">
               <NativeSelect :id="id" v-model="form.referredFor">
                 <NativeSelectOption
@@ -826,7 +824,7 @@ watch(
               />
             </FormField>
           </div>
-          <div v-if="form.referredFor && form.referredFor !== 'Not Referred'" class="grid grid-cols-1 gap-2" :class="isAmending ? '' : 'sm:grid-cols-[1fr_16rem]'">
+          <div v-if="form.referredFor && form.referredFor !== 'Not Referred'" class="grid grid-cols-1 gap-x-4 gap-y-3" :class="isAmending ? '' : 'sm:grid-cols-[1fr_16rem]'">
             <FormField
               v-slot="{ id, describedby, invalid }"
               label="Referral summary"
@@ -857,11 +855,13 @@ watch(
               />
             </FormField>
           </div>
-        </fieldset>
+        </FormSection>
 
-        <FormField v-slot="{ id }" label="Remarks">
-          <Textarea :id="id" v-model="form.remarks" :rows="2" />
-        </FormField>
+        <FormSection title="Remarks">
+          <FormField v-slot="{ id }" label="Remarks" hide-label>
+            <Textarea :id="id" v-model="form.remarks" :rows="2" />
+          </FormField>
+        </FormSection>
       </div>
     </AppPanel>
     <SaveBar v-if="!showChoice">

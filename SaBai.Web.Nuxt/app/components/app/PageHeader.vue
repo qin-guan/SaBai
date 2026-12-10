@@ -23,7 +23,8 @@ const props = defineProps<{
 </script>
 
 <template>
-  <div class="flex flex-wrap items-end justify-between gap-x-4 gap-y-2" :class="props.hideTitle ? 'mb-2' : 'mb-3'">
+  <!-- No outer margin: pages stack their regions with `flex flex-col gap-4` (see "Visual hierarchy" in the README). -->
+  <div class="flex flex-wrap items-end justify-between gap-x-4 gap-y-2">
     <div class="min-w-0">
       <Breadcrumb v-if="props.breadcrumbs?.length" :class="!props.hideTitle && 'mb-1'">
         <BreadcrumbList>
@@ -46,7 +47,7 @@ const props = defineProps<{
           </template>
         </BreadcrumbList>
       </Breadcrumb>
-      <h1 class="text-lg font-bold leading-snug sm:text-xl" :class="props.hideTitle && 'sr-only'">
+      <h1 class="text-xl font-bold leading-snug text-foreground" :class="props.hideTitle && 'sr-only'">
         {{ props.title }}
       </h1>
       <p v-if="props.description" class="text-xs text-muted-foreground touch:text-sm">

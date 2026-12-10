@@ -5,6 +5,7 @@ import type { z } from 'zod'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
+import { FLAGGED_INPUT_CLASSES } from '~/components/app/FlagNote.vue'
 import { createEyesight, updateEyesight, type EyesightFields } from '~/offline/mutations/visitRecords'
 
 /**
@@ -12,6 +13,9 @@ import { createEyesight, updateEyesight, type EyesightFields } from '~/offline/m
  * glasses, comments). Acuity/pinhole fields validate after first blur and then
  * live, so errors show before Save and clear once the input is valid. The
  * optional guided test (`SnellenGuide`) fills the acuity and pinhole fields, or (after glasses) only the after-glasses fields.
+ * Each pair of readings is a titled section (right eye, then left). Readings
+ * with a low-vision finding (NLP, HM, a failed check) are flagged as they are
+ * entered, the same way the consult page flags them.
  */
 const props = defineProps<{ visitId: string, patientId?: string, patientName?: string }>()
 
@@ -143,6 +147,30 @@ const errors = computed(() => {
 // ── Low-vision checks ──────────────────────────────────────────────────────
 const isAcuityField = (name: TextKey): name is AcuityField => (ACUITY_FIELDS as readonly string[]).includes(name)
 const answersOf = (field: AcuityField) => answersFor(form.value.lowVisionResults, field, form.value[field])
+
+/**
+ * Low-vision findings of each reading on its own, judged exactly as for the
+ * consult page's alert band (by the answers when recorded, else by the code),
+ * so a reading flagged there is flagged here as it is typed.
+ */
+const lowVisionNotes = computed(() => {
+  const notes: Partial<Record<TextKey, string>> = {}
+  const fields = [...ACUITY_FIELDS, 'rightEyePinhole', 'leftEyePinhole'] as const
+  for (const name of fields) {
+    const found = isAcuityField(name)
+      ? lowVisionFindings({ [name]: form.value[name], lowVisionResults: { [name]: form.value.lowVisionResults[name] } })
+      : lowVisionFindings({ [name]: form.value[name] })
+    const text = [
+      found.nlp.length > 0 && 'No light perception (NLP)',
+      found.noCf.length > 0 && 'Unable to count fingers',
+      found.noHm.length > 0 && 'No hand movement detected',
+      found.hm.length > 0 && 'Hand movement only (HM)',
+    ].filter(Boolean).join('. ')
+    if (text)
+      notes[name] = text
+  }
+  return notes
+})
 
 function setAnswers(field: AcuityField, answers: LowVisionAnswers | null) {
   const next = { ...form.value.lowVisionResults }
@@ -281,63 +309,59 @@ function applyGuide(values: Partial<GuideResults>) {
   <form v-else ref="formEl" novalidate aria-label="Vision record" @submit.prevent="submit"
     @keydown.enter="enterMovesToNextField">
     <DraftNotice :restored-at="draft.restoredAt.value" @discard="form = draft.discard()" />
-    <AppPanel title="Eyesight" description="Right eye first, then left. VA notation e.g. 6/9, 6/9-2, CF, HM, LP, NLP.">
+    <AppPanel title="Eyesight" tone="primary" description="Right eye first, then left. VA notation e.g. 6/9, 6/9-2, CF, HM, LP, NLP.">
       <template #actions>
+        <!-- text-foreground: the navy header's white text must not carry into the white button. -->
         <Button variant="outline" size="sm" @click="openGuide()">
           <PhEye aria-hidden="true" /> Guided test
         </Button>
       </template>
-      <div class="flex flex-col divide-y divide-border">
-        <div
-          v-for="section in SECTIONS"
-          :key="section.title"
-          class="grid grid-cols-1 gap-3 py-3 first:pt-0 md:grid-cols-[12rem_1fr_1fr] md:items-start"
-        >
-          <div class="flex flex-col items-start gap-1.5 md:pt-6">
-            <h3 class="text-xs font-bold text-chrome touch:text-sm">
-              {{ section.title }}
-            </h3>
-            <Button
-              v-if="section.title === 'Visual acuity after glasses'"
-              variant="outline"
-              size="sm"
-              @click="openGuide(true)"
-            >
+      <div class="flex flex-col gap-5">
+        <FormSection v-for="section in SECTIONS" :key="section.title" :title="section.title">
+          <template v-if="section.title === 'Visual acuity after glasses'" #actions>
+            <Button variant="outline" size="sm" @click="openGuide(true)">
               <PhEye aria-hidden="true" /> Guided test
             </Button>
-          </div>
-          <div v-for="field in section.fields" :key="field.name" class="min-w-0">
-            <FormField
-              v-slot="{ id, describedby, invalid }"
-              :label="field.label"
-              :error="errors[field.name]"
-            >
-              <Input
-                :id="id"
-                v-model="form[field.name]"
-                autocapitalize="characters"
-                autocomplete="off"
-                spellcheck="false"
-                :aria-describedby="describedby"
-                :aria-invalid="invalid || undefined"
-                class="font-mono uppercase"
-                @input="onReadingInput(field.name)"
-                @blur="touched.add(field.name)"
+          </template>
+          <div class="grid grid-cols-1 gap-x-4 gap-y-3 md:grid-cols-2">
+            <div v-for="field in section.fields" :key="field.name" class="flex min-w-0 flex-col gap-2">
+              <FormField
+                v-slot="{ id, describedby, invalid }"
+                :label="field.label"
+                :error="errors[field.name]"
+              >
+                <Input
+                  :id="id"
+                  v-model="form[field.name]"
+                  autocapitalize="characters"
+                  autocomplete="off"
+                  spellcheck="false"
+                  :aria-describedby="describedby"
+                  :aria-invalid="invalid || undefined"
+                  class="font-mono uppercase"
+                  :class="lowVisionNotes[field.name] && FLAGGED_INPUT_CLASSES.critical"
+                  @input="onReadingInput(field.name)"
+                  @blur="touched.add(field.name)"
+                />
+                <!-- Low-vision findings are critical, as in the consult page's red alert band. -->
+                <FlagNote v-if="lowVisionNotes[field.name]" severity="critical">
+                  {{ lowVisionNotes[field.name] }}
+                </FlagNote>
+              </FormField>
+              <LowVisionChecks
+                v-if="isAcuityField(field.name)"
+                :label="field.label"
+                :answers="answersOf(field.name)"
+                @change="(check, answer) => recordCheck(field.name as AcuityField, check, answer)"
               />
-            </FormField>
-            <LowVisionChecks
-              v-if="isAcuityField(field.name)"
-              :label="field.label"
-              :answers="answersOf(field.name)"
-              @change="(check, answer) => recordCheck(field.name as AcuityField, check, answer)"
-            />
+            </div>
           </div>
-        </div>
-        <div class="pt-3">
-          <FormField v-slot="{ id }" label="Comments">
+        </FormSection>
+        <FormSection title="Comments">
+          <FormField v-slot="{ id }" label="Comments" hide-label>
             <Textarea :id="id" v-model="form.comments" :rows="3" />
           </FormField>
-        </div>
+        </FormSection>
       </div>
     </AppPanel>
     <SaveBar>

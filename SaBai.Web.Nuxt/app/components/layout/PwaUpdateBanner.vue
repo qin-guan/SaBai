@@ -14,7 +14,7 @@ async function applyUpdate() {
   <div
     v-if="showBanner"
     role="status"
-    class="flex flex-wrap items-center justify-between gap-2 border-b bg-sky-50 px-3 py-2 text-xs text-sky-950"
+    class="flex flex-wrap items-center justify-between gap-2 border-b border-band-border bg-accent px-3 py-2 text-sm text-accent-foreground"
   >
     <span>A new version of Sa'Bai is ready. Reload when you're between patients to update.</span>
     <div class="flex items-center gap-2">

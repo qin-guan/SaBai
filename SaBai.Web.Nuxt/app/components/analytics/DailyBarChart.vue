@@ -43,7 +43,7 @@ function title(p: { day: DayStats, before: DayStats | null }) {
 </script>
 
 <template>
-  <AppPanel :title="`${info.label} per day`" :description="info.hint" class="mb-3">
+  <AppPanel :title="`${info.label} per day`" :description="info.hint">
     <FormField v-slot="{ id }" label="Chart measure" hide-label class="mb-3 md:hidden">
       <NativeSelect :id="id" v-model="metric">
         <NativeSelectOption v-for="m in METRICS" :key="m.key" :value="m.key">
@@ -51,13 +51,14 @@ function title(p: { day: DayStats, before: DayStats | null }) {
         </NativeSelectOption>
       </NativeSelect>
     </FormField>
-    <div role="group" aria-label="Chart measure" class="mb-3 flex flex-wrap gap-1.5 max-md:hidden">
+    <!-- The app's one segmented look (see Segmented.vue), wrapping onto a second line when the panel is narrow. -->
+    <div role="group" aria-label="Chart measure" class="mb-3 flex w-fit flex-wrap border border-band-border bg-card max-md:hidden">
       <button
         v-for="m in METRICS"
         :key="m.key"
         type="button"
-        class="h-7 border px-2.5 text-xs font-semibold touch:h-11 touch:px-3 touch:text-sm"
-        :class="metric === m.key ? 'border-chrome bg-chrome text-white' : 'border-band-border bg-card text-chrome hover:bg-accent'"
+        class="flex h-7 items-center px-2.5 text-xs font-semibold whitespace-nowrap touch:h-11 touch:px-3 touch:text-sm"
+        :class="metric === m.key ? 'bg-chrome text-white' : 'text-chrome hover:bg-accent'"
         :aria-pressed="metric === m.key"
         @click="metric = m.key"
       >

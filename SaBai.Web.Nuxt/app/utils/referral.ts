@@ -1,6 +1,7 @@
 import type { Option } from './options'
 import { cleanKhmerText, matchesSearchText } from './khmer'
 import { calculateAge, matchesTags, type TagMatchMode } from './patient'
+import { STATUS_TONE_CLASSES, type StatusTone } from './statusTone'
 import type {
   SaBaiAPIDomainReferralKindKey,
   SaBaiAPIDomainReferralPriorityKey,
@@ -98,25 +99,31 @@ export const REFERRAL_CATEGORY_OPTIONS: Option<ReferralCategory>[] = REFERRAL_CA
 }))
 
 /**
- * Badge style classes for each referral state adhering to the clinical EHR design system.
+ * What each referral state means (see utils/statusTone.ts): new is waiting for
+ * the PN team, seen and outgoing are in progress, a completed outcome is done
+ * (or failed), and None is ordinary.
  */
-export function referralStateBadgeClass(state: SaBaiAPIDomainReferralStateKey): string {
+export function referralStateTone(state: SaBaiAPIDomainReferralStateKey): StatusTone {
   switch (state) {
     case 'New':
-      return 'border-warning-border bg-warning-subtle text-warning'
+      return 'warning'
     case 'Seen':
-      return 'border-band-border bg-accent text-accent-foreground'
     case 'Outgoing':
-      return 'border-chrome/40 bg-band text-chrome'
+      return 'info'
     case 'Completed':
     case 'CompletedSuccess':
-      return 'border-success/40 bg-success-subtle text-success'
+      return 'success'
     case 'CompletedFailure':
-      return 'border-destructive/40 bg-destructive-subtle text-destructive'
+      return 'danger'
     case 'None':
     default:
-      return 'border-border bg-muted text-muted-foreground'
+      return 'neutral'
   }
+}
+
+/** Badge classes for a referral state: the shared status tones, so a state looks the same on every screen. */
+export function referralStateBadgeClass(state: SaBaiAPIDomainReferralStateKey): string {
+  return STATUS_TONE_CLASSES[referralStateTone(state)]
 }
 
 /** Referrals cached before dental referrals existed have no `kind`; they are Medical. */
@@ -130,17 +137,22 @@ export const REFERRAL_PRIORITY_LABELS: Record<SaBaiAPIDomainReferralPriorityKey,
   Routine: 'Routine',
 }
 
-/** Badge classes for a referral's priority (only dental referrals set one so far). */
-export function referralPriorityBadgeClass(priority: SaBaiAPIDomainReferralPriorityKey): string {
+/** What a referral's priority means: urgent is critical, early needs a look, routine is ordinary. */
+export function referralPriorityTone(priority: SaBaiAPIDomainReferralPriorityKey): StatusTone {
   switch (priority) {
     case 'Urgent':
-      return 'border-destructive/40 bg-destructive-subtle text-destructive'
+      return 'danger'
     case 'Early':
-      return 'border-warning-border bg-warning-subtle text-warning'
+      return 'warning'
     case 'Routine':
     default:
-      return 'border-border bg-muted text-muted-foreground'
+      return 'neutral'
   }
+}
+
+/** Badge classes for a referral's priority (only dental referrals set one so far). */
+export function referralPriorityBadgeClass(priority: SaBaiAPIDomainReferralPriorityKey): string {
+  return STATUS_TONE_CLASSES[referralPriorityTone(priority)]
 }
 
 const REFERRAL_PRIORITY_RANK: Record<SaBaiAPIDomainReferralPriorityKey, number> = { Urgent: 0, Early: 1, Routine: 2 }

@@ -11,8 +11,7 @@ import { collectUniqueTags, hasTagSelected, toggleTagSelection } from '~/utils/p
 /**
  * Everything that narrows or dresses the patient list, behind one button:
  * the tag and status filters and the row options (arrival time & tags, clinic
- * journey). It
- * sits in the list's own header, so the list needs no toolbar above it. The
+ * journey). It sits in the `FilterBar` attached to the top of the list. The
  * button counts the filters in force, so a filtered list is never silent.
  */
 const tags = defineModel<string[]>('tags', { default: () => [] })
@@ -76,19 +75,19 @@ const chipState = (on: boolean) =>
       >
         <PhSlidersHorizontal aria-hidden="true" />
         Filter &amp; view
-        <Badge v-if="activeCount > 0" variant="default" class="h-5 min-w-5 px-1 text-[0.8125rem] leading-none">
+        <Badge v-if="activeCount > 0" variant="default" class="h-5 min-w-5 px-1 text-xs leading-none">
           {{ activeCount }}
         </Badge>
       </Button>
     </PopoverTrigger>
 
-    <PopoverContent align="end" class="max-h-(--reka-popover-content-available-height) w-80 gap-3 overflow-y-auto p-3">
+    <PopoverContent align="start" class="max-h-(--reka-popover-content-available-height) w-80 gap-3 overflow-y-auto p-3">
       <section class="flex flex-col gap-1.5" aria-labelledby="plo-tags">
         <div class="flex items-center justify-between gap-2">
-          <h3 id="plo-tags" class="text-xs font-bold text-chrome">
+          <h3 id="plo-tags" class="text-sm font-bold text-foreground">
             Tags
           </h3>
-          <div v-if="tags.length > 1" class="inline-flex border border-border text-[0.875rem]" role="group" aria-label="Tag match mode">
+          <div v-if="tags.length > 1" class="inline-flex border border-border text-xs" role="group" aria-label="Tag match mode">
             <button
               v-for="mode in (['any', 'all'] as const)"
               :key="mode"
@@ -129,8 +128,8 @@ const chipState = (on: boolean) =>
         </p>
       </section>
 
-      <section class="flex flex-col gap-1.5 border-t border-border pt-2.5" aria-labelledby="plo-status">
-        <h3 id="plo-status" class="text-xs font-bold text-chrome">
+      <section class="flex flex-col gap-1.5 border-t border-border pt-3" aria-labelledby="plo-status">
+        <h3 id="plo-status" class="text-sm font-bold text-foreground">
           Status
         </h3>
         <div class="flex flex-wrap gap-1">
@@ -147,7 +146,7 @@ const chipState = (on: boolean) =>
         </div>
       </section>
 
-      <section class="flex flex-col gap-2 border-t border-border pt-2.5" aria-label="Row options">
+      <section class="flex flex-col gap-2 border-t border-border pt-3" aria-label="Row options">
         <button
           v-for="opt in rowOptions"
           :key="opt.key"
@@ -158,7 +157,7 @@ const chipState = (on: boolean) =>
           @click="opt.toggle()"
         >
           <span class="flex flex-col">
-            <span class="text-xs font-bold text-chrome">{{ opt.label }}</span>
+            <span class="text-xs font-semibold text-foreground touch:text-sm">{{ opt.label }}</span>
             <span class="text-xs text-muted-foreground">On every row</span>
           </span>
           <span
@@ -171,7 +170,7 @@ const chipState = (on: boolean) =>
         </button>
       </section>
 
-      <div v-if="activeCount > 0" class="flex items-center justify-between border-t border-border pt-2">
+      <div v-if="activeCount > 0" class="flex items-center justify-between border-t border-border pt-3">
         <span class="text-xs text-muted-foreground">{{ activeCount }} filter{{ activeCount === 1 ? '' : 's' }} on</span>
         <button type="button" class="text-xs font-semibold text-primary hover:underline" @click="clear">
           Clear filters

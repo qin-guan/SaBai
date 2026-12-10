@@ -10,27 +10,27 @@ const props = defineProps<{
 }>()
 
 const signs = computed(() => pubertySignsFor(props.gender))
-const labelIds = Object.fromEntries(
-  (['pubarche', 'thelarche', 'menarche', 'voiceChange', 'testicularGrowth'] as const).map(sign => [sign, useId()]),
-) as Record<PubertySign, string>
 </script>
 
 <template>
   <div class="flex flex-col gap-3">
-    <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
-      <div v-for="item in signs" :key="item.sign" class="flex flex-col gap-1">
-        <span :id="labelIds[item.sign]" class="text-xs font-semibold touch:text-sm">{{ item.label }}</span>
-        <ChoiceGroup v-model="model[item.sign]" :labelledby="labelIds[item.sign]" size="default" :options="YES_NO_TEXT_OPTIONS" />
+    <div class="grid grid-cols-1 gap-x-4 gap-y-3 sm:grid-cols-2">
+      <div v-for="item in signs" :key="item.sign" class="flex flex-col gap-3">
+        <ChoiceField v-slot="{ labelledby }" :label="item.label">
+          <ChoiceGroup v-model="model[item.sign]" :labelledby="labelledby" size="default" :options="YES_NO_TEXT_OPTIONS" />
+        </ChoiceField>
+        <!-- The unit shows in the field, so the label leaves it out; the accessible name keeps it. -->
         <FormField
           v-if="model[item.sign] === 'true'"
           v-slot="{ id, describedby, invalid }"
-          label="Age it started (years)"
+          label="Age it started"
           :error="props.errors?.[`${item.sign}Age`]"
         >
           <NumericInput
             :id="id"
             v-model="model[`${item.sign}Age`]"
             unit="yrs"
+            aria-label="Age it started (years)"
             :aria-describedby="describedby"
             :aria-invalid="invalid || undefined"
           />

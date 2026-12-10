@@ -244,7 +244,7 @@ const nothingMeasured = computed(() => Object.keys(toApply.value).length === 0)
     <div ref="bodyEl" aria-live="polite" class="flex flex-col gap-3">
       <!-- 1. Set up -->
       <template v-if="step.kind === 'setup'">
-        <h3 class="text-base font-bold text-chrome">
+        <h3 class="text-sm font-bold text-foreground">
           Before you start
         </h3>
         <p v-if="afterGlasses" class="font-semibold">
@@ -263,7 +263,7 @@ const nothingMeasured = computed(() => Object.keys(toApply.value).length === 0)
 
       <!-- 2. Chart reading: unaided, or through the pinhole -->
       <template v-else-if="step.kind === 'acuity' || step.kind === 'pinhole'">
-        <h3 class="text-base font-bold text-chrome">
+        <h3 class="text-sm font-bold text-foreground">
           {{ eyeName }} eye · {{ step.kind === 'acuity' ? 'visual acuity' : 'pinhole' }}
         </h3>
         <ol class="flex list-decimal flex-col gap-1 pl-5">
@@ -378,7 +378,7 @@ const nothingMeasured = computed(() => Object.keys(toApply.value).length === 0)
 
       <!-- 3. Low vision: counting fingers → hand movement → light perception -->
       <template v-else-if="lowVision">
-        <h3 class="text-base font-bold text-chrome">
+        <h3 class="text-sm font-bold text-foreground">
           {{ eyeName }} eye · {{ lowVision.title }}
         </h3>
         <p v-if="needsLowVisionChecks(unaided)">
@@ -407,7 +407,7 @@ const nothingMeasured = computed(() => Object.keys(toApply.value).length === 0)
 
       <!-- 4. Review -->
       <template v-else>
-        <h3 class="text-base font-bold text-chrome">
+        <h3 class="text-sm font-bold text-foreground">
           Check the readings
         </h3>
         <table class="w-full border border-border text-left">

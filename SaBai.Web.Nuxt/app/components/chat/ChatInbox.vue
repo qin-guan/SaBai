@@ -128,7 +128,7 @@ function fullTime(iso: string) {
                 <time
                   :datetime="item.createdAt"
                   :title="fullTime(item.createdAt)"
-                  class="shrink-0 text-[11px] text-muted-foreground tabular-nums touch:text-xs"
+                  class="shrink-0 text-xs text-muted-foreground tabular-nums"
                 >{{ shortTimeAgo(item.createdAt) }}</time>
               </span>
               <span v-if="item.body" class="line-clamp-2 text-xs text-muted-foreground touch:text-sm">{{ item.body }}</span>

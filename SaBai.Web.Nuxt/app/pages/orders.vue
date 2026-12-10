@@ -258,33 +258,26 @@ async function handleDelete(order: MedicationOrder) {
 </script>
 
 <template>
-  <div class="flex flex-col gap-3 pb-8">
+  <div class="flex flex-col gap-4 pb-8">
     <PageHeader
       title="Orders"
       description="Pick each pending order from its batches, hand it over, then mark it dispensed."
       :breadcrumbs="[{ label: 'Home', to: '/' }, { label: 'Orders' }]"
-      class="mb-0!"
     />
 
-    <!-- One cell per view: picks the list below and shows how many are in it. -->
+    <!-- One cell per view: picks the list below and shows how many are in it (the same key-figure look as everywhere). -->
     <div role="group" aria-label="Order views" class="grid grid-cols-2 gap-px border border-border bg-border sm:grid-cols-4">
       <button
         v-for="cell in cells"
         :key="cell.key"
         type="button"
-        class="flex min-w-0 flex-col gap-0.5 bg-card px-3 py-1.5 text-left hover:bg-accent focus-visible:bg-accent focus-visible:outline-none"
+        class="flex min-w-0 flex-col justify-start bg-card px-3 py-2 text-left hover:bg-accent focus-visible:bg-accent focus-visible:outline-none"
         :class="view === cell.key && 'bg-accent shadow-[inset_0_-3px_0_var(--color-primary)]'"
         :aria-pressed="view === cell.key"
         :data-orders-view="cell.key"
         @click="view = cell.key"
       >
-        <span class="flex items-baseline justify-between gap-2">
-          <span class="truncate text-xs font-bold text-chrome touch:text-sm">{{ cell.label }}</span>
-          <span class="text-lg leading-tight font-bold tabular-nums" :class="cell.count === 0 && 'text-muted-foreground'">
-            {{ cell.count ?? '–' }}
-          </span>
-        </span>
-        <span class="truncate text-xs text-muted-foreground touch:text-xs">{{ cell.detail }}</span>
+        <StatTile :label="cell.label" :value="cell.count ?? '–'" :detail="cell.detail" :tone="cell.count === 0 ? 'muted' : 'default'" />
       </button>
     </div>
 
@@ -303,143 +296,147 @@ async function handleDelete(order: MedicationOrder) {
       </Button>
     </div>
 
-    <!-- Search and filters -->
-    <div class="flex flex-col gap-2 border border-border bg-card p-2 sm:flex-row sm:flex-wrap sm:items-center">
-      <div class="relative sm:w-80">
-        <PhMagnifyingGlass class="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
-        <Input
-          v-model="search"
-          type="search"
-          :aria-label="view === 'queue' ? 'Search the queue' : 'Search orders'"
-          :placeholder="view === 'queue' ? 'Patient, medication, brand or diagnosis' : 'Medication, brand, instructions or remarks'"
-          class="pr-8 pl-8"
-        />
-        <button
-          v-if="search"
-          type="button"
-          aria-label="Clear search"
-          class="absolute top-1/2 right-1.5 -translate-y-1/2 p-1 text-muted-foreground hover:text-foreground"
-          @click="search = ''"
-        >
-          <PhX class="size-3.5" aria-hidden="true" />
-        </button>
-      </div>
-      <template v-if="view === 'queue'">
-        <NativeSelect v-model="villageCode" aria-label="Village" class="sm:w-48">
-          <NativeSelectOption value="">
-            All villages
-          </NativeSelectOption>
-          <NativeSelectOption v-for="v in villageCodes" :key="v.code" :value="v.code">
-            {{ v.name }} ({{ v.code }})
-          </NativeSelectOption>
-        </NativeSelect>
-        <label class="flex cursor-pointer items-center gap-2 text-xs font-semibold select-none touch:min-h-11 touch:text-sm">
-          <input v-model="lowStockOnly" type="checkbox" class="size-4 accent-primary touch:size-5">
-          Low stock only
-        </label>
-      </template>
-      <Button v-if="hasFilters" variant="ghost" size="sm" class="text-xs touch:h-10" @click="clearFilters">
-        Reset
-      </Button>
-      <p class="text-xs text-muted-foreground sm:ml-auto touch:text-sm" role="status">
-        <template v-if="view === 'queue' && pharmacyQueue">
-          {{ shownQueue.orders }} {{ shownQueue.orders === 1 ? 'order' : 'orders' }} · {{ shownQueue.patients }} {{ shownQueue.patients === 1 ? 'patient' : 'patients' }}
+    <!-- The search and filters sit on top of the list they filter, as a quiet strip, so the eye goes to the orders. -->
+    <div>
+      <FilterBar>
+        <div class="relative w-full sm:w-80">
+          <PhMagnifyingGlass class="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
+          <Input
+            v-model="search"
+            type="search"
+            :aria-label="view === 'queue' ? 'Search the queue' : 'Search orders'"
+            :placeholder="view === 'queue' ? 'Patient, medication, brand or diagnosis' : 'Medication, brand, instructions or remarks'"
+            class="bg-card pr-8 pl-8"
+          />
+          <button
+            v-if="search"
+            type="button"
+            aria-label="Clear search"
+            class="absolute top-1/2 right-1.5 -translate-y-1/2 p-1 text-muted-foreground hover:text-foreground"
+            @click="search = ''"
+          >
+            <PhX class="size-3.5" aria-hidden="true" />
+          </button>
+        </div>
+        <template v-if="view === 'queue'">
+          <NativeSelect v-model="villageCode" aria-label="Village" class="bg-card max-sm:w-full sm:w-48">
+            <NativeSelectOption value="">
+              All villages
+            </NativeSelectOption>
+            <NativeSelectOption v-for="v in villageCodes" :key="v.code" :value="v.code">
+              {{ v.name }} ({{ v.code }})
+            </NativeSelectOption>
+          </NativeSelect>
+          <label class="flex cursor-pointer items-center gap-2 text-xs font-semibold select-none touch:min-h-11 touch:text-sm">
+            <input v-model="lowStockOnly" type="checkbox" class="size-4 accent-primary touch:size-5">
+            Low stock only
+          </label>
         </template>
-        <template v-else-if="view !== 'queue' && allOrders">
-          {{ filteredHistory.length }} {{ filteredHistory.length === 1 ? 'order' : 'orders' }}
-        </template>
-      </p>
-    </div>
-
-    <!-- The queue: pending orders by patient and visit. -->
-    <div v-if="view === 'queue'" class="flex flex-col gap-3" data-orders-queue>
-      <StateMessage v-if="queuePending && !pharmacyQueue" kind="loading" message="Loading the dispensing queue…" class="border border-border bg-card" />
-      <StateMessage v-else-if="queueError && !pharmacyQueue" kind="error" :message="describeLoadError(queueErr, 'Couldn\'t load the queue. Check the connection and reload.')" />
-      <div
-        v-else-if="filteredQueue.length === 0"
-        class="flex flex-col items-center gap-2 border border-border bg-card px-3 py-10 text-center"
-        role="status"
-      >
-        <template v-if="hasFilters || isDeepLinked">
-          <p class="text-xs text-muted-foreground touch:text-sm">
-            No pending orders{{ isDeepLinked ? ' for this ' + (filterVisit ? 'visit' : 'patient') : ' match these filters' }}.
-          </p>
-          <Button variant="outline" size="sm" @click="clearFilters(); isDeepLinked && clearDeepLink()">
-            Show the whole queue
-          </Button>
-        </template>
-        <template v-else>
-          <p class="font-semibold">
-            Nothing to dispense
-          </p>
-          <p class="text-xs text-muted-foreground touch:text-sm">
-            Orders appear here as soon as a doctor places them in a consult.
-          </p>
-          <Button variant="outline" size="sm" @click="view = 'dispensed'">
-            See dispensed orders
-          </Button>
-        </template>
-      </div>
-      <OrderQueueCard
-        v-for="group in visibleQueue"
-        v-else
-        :key="group.patient.displayId"
-        :group="group"
-        :patient="patientOf(group.patient.displayId)"
-        :orders="ordersById"
-        :dispensing="dispensing"
-        @dispense="(order, visit) => dispense(order.orderId, snapshotOf(order), visit.visitId, group.patient.name)"
-        @dispense-all="visit => dispenseAll(visit, group.patient.name)"
-        @change="(order, visit) => startChange(order.orderId, visit.visitId, group.patient.name)"
-        @cancel="(order, visit) => startCancel(order.orderId, visit.visitId, group.patient.name)"
-        @change-batch="(order, visit) => startRebatch(order, visit.visitId, group.patient.name)"
-      />
-      <InfiniteListSentinel
-        v-if="filteredQueue.length > 0"
-        :has-more="queueList.hasMore.value"
-        :shown="visibleQueue.length"
-        :total="filteredQueue.length"
-        noun="patients"
-        class="border border-border bg-card"
-        @more="queueList.showMore()"
-      />
-    </div>
-
-    <!-- History: dispensed, cancelled or every order. -->
-    <AppPanel v-else :title="historyTitle" flush data-orders-history>
-      <StateMessage v-if="ordersPending && !allOrders" kind="loading" message="Loading orders…" />
-      <StateMessage v-else-if="ordersError && !allOrders" kind="error" :message="describeLoadError(ordersErr, 'Couldn\'t load orders. Check the connection and reload.')" />
-      <div v-else-if="filteredHistory.length === 0" class="flex flex-col items-center gap-2 px-3 py-10 text-center" role="status">
-        <p class="text-xs text-muted-foreground touch:text-sm">
-          {{ hasFilters ? 'No orders match this search.' : view === 'dispensed' ? 'No orders have been dispensed yet.' : view === 'cancelled' ? 'No orders have been cancelled.' : 'No orders yet.' }}
-        </p>
-        <Button v-if="hasFilters" variant="outline" size="sm" @click="clearFilters">
-          Clear search
+        <Button v-if="hasFilters" variant="ghost" size="sm" class="text-xs touch:h-10" @click="clearFilters">
+          Reset
         </Button>
+        <template #count>
+          <span role="status">
+            <template v-if="view === 'queue' && pharmacyQueue">
+              {{ shownQueue.orders }} {{ shownQueue.orders === 1 ? 'order' : 'orders' }} · {{ shownQueue.patients }} {{ shownQueue.patients === 1 ? 'patient' : 'patients' }}
+            </template>
+            <template v-else-if="view !== 'queue' && allOrders">
+              {{ filteredHistory.length }} {{ filteredHistory.length === 1 ? 'order' : 'orders' }}
+            </template>
+          </span>
+        </template>
+      </FilterBar>
+
+      <!-- The queue: pending orders by patient and visit. The first card closes the filter strip above. -->
+      <div v-if="view === 'queue'" class="flex flex-col gap-3" data-orders-queue>
+        <StateMessage v-if="queuePending && !pharmacyQueue" kind="loading" message="Loading the dispensing queue…" class="border border-border bg-card" />
+        <StateMessage v-else-if="queueError && !pharmacyQueue" kind="error" :message="describeLoadError(queueErr, 'Couldn\'t load the queue. Check the connection and reload.')" />
+        <div
+          v-else-if="filteredQueue.length === 0"
+          class="flex flex-col items-center gap-2 border border-border bg-card px-3 py-10 text-center"
+          role="status"
+        >
+          <template v-if="hasFilters || isDeepLinked">
+            <p class="text-xs text-muted-foreground touch:text-sm">
+              No pending orders{{ isDeepLinked ? ' for this ' + (filterVisit ? 'visit' : 'patient') : ' match these filters' }}.
+            </p>
+            <Button variant="outline" size="sm" @click="clearFilters(); isDeepLinked && clearDeepLink()">
+              Show the whole queue
+            </Button>
+          </template>
+          <template v-else>
+            <p class="font-semibold">
+              Nothing to dispense
+            </p>
+            <p class="text-xs text-muted-foreground touch:text-sm">
+              Orders appear here as soon as a doctor places them in a consult.
+            </p>
+            <Button variant="outline" size="sm" @click="view = 'dispensed'">
+              See dispensed orders
+            </Button>
+          </template>
+        </div>
+        <OrderQueueCard
+          v-for="group in visibleQueue"
+          v-else
+          :key="group.patient.displayId"
+          :group="group"
+          :patient="patientOf(group.patient.displayId)"
+          :orders="ordersById"
+          :dispensing="dispensing"
+          @dispense="(order, visit) => dispense(order.orderId, snapshotOf(order), visit.visitId, group.patient.name)"
+          @dispense-all="visit => dispenseAll(visit, group.patient.name)"
+          @change="(order, visit) => startChange(order.orderId, visit.visitId, group.patient.name)"
+          @cancel="(order, visit) => startCancel(order.orderId, visit.visitId, group.patient.name)"
+          @change-batch="(order, visit) => startRebatch(order, visit.visitId, group.patient.name)"
+        />
+        <InfiniteListSentinel
+          v-if="filteredQueue.length > 0"
+          :has-more="queueList.hasMore.value"
+          :shown="visibleQueue.length"
+          :total="filteredQueue.length"
+          noun="patients"
+          class="border border-border bg-card"
+          @more="queueList.showMore()"
+        />
       </div>
-      <OrderHistoryTable
-        v-else
-        :orders="visibleHistory"
-        :has-actions="historyHasActions"
-        :can-delete="canDelete"
-        :dispensing="dispensing"
-        :patient-names="patientNameByOrder"
-        :batches-label="view === 'dispensed' ? 'Dispensed from' : 'Batches'"
-        @dispense="order => dispense(order.id, orderSnapshot(order), visitByOrder.get(order.id), patientNameByOrder.get(order.id))"
-        @change="order => startChange(order.id, visitByOrder.get(order.id), patientNameByOrder.get(order.id))"
-        @cancel="order => startCancel(order.id, visitByOrder.get(order.id), patientNameByOrder.get(order.id))"
-        @change-batch="startRebatchFromHistory"
-        @delete="handleDelete"
-      />
-      <InfiniteListSentinel
-        v-if="filteredHistory.length > 0"
-        :has-more="historyList.hasMore.value"
-        :shown="visibleHistory.length"
-        :total="filteredHistory.length"
-        noun="orders"
-        @more="historyList.showMore()"
-      />
-    </AppPanel>
+
+      <!-- History: dispensed, cancelled or every order. The selected cell above names it, so it needs no band title of its own. -->
+      <section v-else :aria-label="historyTitle" class="border border-border bg-card" data-orders-history>
+        <StateMessage v-if="ordersPending && !allOrders" kind="loading" message="Loading orders…" />
+        <StateMessage v-else-if="ordersError && !allOrders" kind="error" :message="describeLoadError(ordersErr, 'Couldn\'t load orders. Check the connection and reload.')" />
+        <div v-else-if="filteredHistory.length === 0" class="flex flex-col items-center gap-2 px-3 py-10 text-center" role="status">
+          <p class="text-xs text-muted-foreground touch:text-sm">
+            {{ hasFilters ? 'No orders match this search.' : view === 'dispensed' ? 'No orders have been dispensed yet.' : view === 'cancelled' ? 'No orders have been cancelled.' : 'No orders yet.' }}
+          </p>
+          <Button v-if="hasFilters" variant="outline" size="sm" @click="clearFilters">
+            Clear search
+          </Button>
+        </div>
+        <OrderHistoryTable
+          v-else
+          :orders="visibleHistory"
+          :has-actions="historyHasActions"
+          :can-delete="canDelete"
+          :dispensing="dispensing"
+          :patient-names="patientNameByOrder"
+          :batches-label="view === 'dispensed' ? 'Dispensed from' : 'Batches'"
+          @dispense="order => dispense(order.id, orderSnapshot(order), visitByOrder.get(order.id), patientNameByOrder.get(order.id))"
+          @change="order => startChange(order.id, visitByOrder.get(order.id), patientNameByOrder.get(order.id))"
+          @cancel="order => startCancel(order.id, visitByOrder.get(order.id), patientNameByOrder.get(order.id))"
+          @change-batch="startRebatchFromHistory"
+          @delete="handleDelete"
+        />
+        <InfiniteListSentinel
+          v-if="filteredHistory.length > 0"
+          :has-more="historyList.hasMore.value"
+          :shown="visibleHistory.length"
+          :total="filteredHistory.length"
+          noun="orders"
+          @more="historyList.showMore()"
+        />
+      </section>
+    </div>
 
     <OrderDialog
       v-if="changing"

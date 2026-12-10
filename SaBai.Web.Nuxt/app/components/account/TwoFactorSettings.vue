@@ -10,7 +10,6 @@ import {
   saBaiAPIEndpointsAuthAccountTwoFactorEnablePostEndpoint,
   saBaiAPIEndpointsAuthAccountTwoFactorGetEndpoint,
 } from '@sabai/sdk/clients'
-import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 
@@ -97,21 +96,17 @@ function confirmCode() {
 
 <template>
   <div class="flex flex-col gap-3">
-    <StateMessage v-if="status.isLoading.value" kind="loading" message="Loading two-factor status..." />
+    <StateMessage v-if="status.isLoading.value" kind="loading" message="Loading two-factor status…" />
     <StateMessage v-else-if="status.isError.value" kind="error" message="Couldn't load two-factor status." />
 
     <template v-else-if="status.data.value">
       <div class="flex flex-wrap items-center gap-2">
-        <Badge
-          v-if="status.data.value.isEnabled"
-          variant="outline"
-          class="border-success/40 bg-success-subtle text-success"
-        >
-          <PhShieldCheck aria-hidden="true" /> On
-        </Badge>
-        <Badge v-else variant="outline">
-          <PhShieldSlash aria-hidden="true" /> Off
-        </Badge>
+        <StatusBadge v-if="status.data.value.isEnabled" tone="success">
+          <PhShieldCheck class="size-3.5" aria-hidden="true" /> On
+        </StatusBadge>
+        <StatusBadge v-else tone="neutral">
+          <PhShieldSlash class="size-3.5" aria-hidden="true" /> Off
+        </StatusBadge>
         <span v-if="status.data.value.isEnabled" class="text-xs text-muted-foreground touch:text-sm">
           {{ status.data.value.recoveryCodesLeft }} recovery code{{ status.data.value.recoveryCodesLeft === 1 ? '' : 's' }} left
           <template v-if="status.data.value.isMachineRemembered"> · this device skips the code</template>
@@ -165,7 +160,7 @@ function confirmCode() {
                 </FormField>
                 <div class="flex flex-wrap gap-2">
                   <Button type="submit" variant="success" :disabled="enable.isPending.value">
-                    <PhCheckCircle aria-hidden="true" /> {{ enable.isPending.value ? 'Checking...' : 'Turn on two-factor' }}
+                    <PhCheckCircle aria-hidden="true" /> {{ enable.isPending.value ? 'Checking…' : 'Turn on two-factor' }}
                   </Button>
                   <Button type="button" variant="outline" @click="setup = null">
                     Cancel

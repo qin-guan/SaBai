@@ -21,7 +21,7 @@ const guard = useUnsavedChangesGuard(isDirty, { save: submit, discard: reset })
 <template>
   <form ref="formEl" novalidate aria-label="Patient details" @submit.prevent="submit" @keydown.enter="enterMovesToNextField">
     <DraftNotice :restored-at="draft.restoredAt.value" @discard="reset" />
-    <div class="flex flex-col gap-3">
+    <div class="flex flex-col gap-4">
       <AppPanel title="Patient details">
         <PatientFields :model-value="form" :errors="errors" />
       </AppPanel>

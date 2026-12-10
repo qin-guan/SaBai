@@ -1,7 +1,6 @@
 <script setup lang="ts">
-import { PhArrowsClockwise, PhCheckCircle, PhWarning } from '@phosphor-icons/vue'
+import { PhArrowsClockwise, PhWarning } from '@phosphor-icons/vue'
 import { toast } from 'vue-sonner'
-import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 
@@ -62,7 +61,7 @@ const formatTime = (value: string | null | undefined) => (value ? timeFormat.for
         </ul>
 
         <StateMessage v-if="!status && isError" kind="error" :message="describeLoadError(error, 'Couldn\'t load the re-index status.')" />
-        <StateMessage v-else-if="!status && isPending" kind="loading" message="Loading status..." />
+        <StateMessage v-else-if="!status && isPending" kind="loading" message="Loading status…" />
         <template v-else-if="status">
           <div v-if="running" class="flex flex-col gap-1" role="status" data-testid="reindex-progress">
             <div class="h-2 w-full overflow-hidden border border-border bg-muted" aria-hidden="true">
@@ -102,15 +101,15 @@ const formatTime = (value: string | null | undefined) => (value ? timeFormat.for
     <AppPanel v-if="status && status.state !== 'Idle'" :title="running ? 'This run' : 'Last run'">
       <div class="flex flex-col gap-3">
         <p class="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
-          <Badge v-if="running" variant="outline">
+          <StatusBadge v-if="running" tone="info">
             Running
-          </Badge>
-          <Badge v-else-if="status.state === 'Completed'" variant="outline" class="border-success/40 bg-success-subtle text-success">
-            <PhCheckCircle aria-hidden="true" /> Finished
-          </Badge>
-          <Badge v-else variant="outline" class="border-destructive/40 bg-destructive-subtle text-destructive">
+          </StatusBadge>
+          <StatusBadge v-else-if="status.state === 'Completed'" tone="success" icon>
+            Finished
+          </StatusBadge>
+          <StatusBadge v-else tone="danger">
             Stopped
-          </Badge>
+          </StatusBadge>
           <span class="text-xs text-muted-foreground touch:text-sm">
             Started {{ formatTime(status.startedAt) }}<template v-if="status.startedBy"> by {{ status.startedBy }}</template><template v-if="status.finishedAt"> · ended {{ formatTime(status.finishedAt) }}</template>
           </span>

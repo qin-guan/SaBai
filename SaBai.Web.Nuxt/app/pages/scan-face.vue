@@ -16,25 +16,24 @@ useHead({ title: "Scan Face · Sa'Bai" })
 </script>
 
 <template>
-  <div>
+  <!-- Page regions are spaced alike (gap-4); the header's own margin is dropped so it is not doubled. -->
+  <div class="flex flex-col gap-4">
     <PageHeader title="Scan Face" :breadcrumbs="[{ label: 'Home', to: '/' }, { label: 'Scan Face' }]" />
     <StateMessage
       v-if="!isOnline"
       kind="warning"
-      class="mb-3"
       message="You're offline. Face matching needs a connection, but search and registration still work."
     />
     <StateMessage
       v-if="!isLoading && !selectedVillage"
       kind="warning"
-      class="mb-3"
       message="No village code chosen. Choose one before you register a patient or start a visit."
     />
-    <div class="grid grid-cols-1 gap-3 lg:grid-cols-[minmax(0,26rem)_minmax(0,1fr)] lg:items-start">
-      <AppPanel title="Capture" class="lg:sticky lg:top-16">
+    <div class="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,26rem)_minmax(0,1fr)] lg:items-start">
+      <AppPanel title="Capture" class="lg:sticky lg:top-[calc(var(--app-header-h)+1rem)]">
         <WebcamCapture v-model="image" :size="400" />
       </AppPanel>
-      <div class="flex min-w-0 flex-col gap-3">
+      <div class="flex min-w-0 flex-col gap-4">
         <PatientSearch v-if="mode === 'matching'" />
         <RegistrationForm v-if="mode === 'registering'" v-model:image="image" @match="mode = 'matching'" />
         <MatchingPatients v-else-if="image" :key="image" :image="image" @register="mode = 'registering'" />

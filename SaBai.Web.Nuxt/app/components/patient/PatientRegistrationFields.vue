@@ -47,7 +47,7 @@ const signLabelIds = Object.fromEntries(
 
     <template v-if="props.under18">
       <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
-        <div class="flex flex-col gap-1">
+        <div class="flex min-w-0 flex-col gap-1.5">
           <span :id="pallorLabelId" class="text-xs font-semibold touch:text-sm">Pallor present?</span>
           <ChoiceGroup v-model="model.pallor" :labelledby="pallorLabelId" size="default" :options="YES_NO_TEXT_OPTIONS" />
         </div>
@@ -57,7 +57,7 @@ const signLabelIds = Object.fromEntries(
       </div>
 
       <div v-if="signs.length" class="grid grid-cols-1 gap-3 sm:grid-cols-2">
-        <div v-for="item in signs" :key="item.sign" class="flex flex-col gap-1">
+        <div v-for="item in signs" :key="item.sign" class="flex min-w-0 flex-col gap-1.5">
           <span :id="signLabelIds[item.sign]" class="text-xs font-semibold touch:text-sm">{{ item.label }}</span>
           <ChoiceGroup v-model="model[item.sign]" :labelledby="signLabelIds[item.sign]" size="default" :options="YES_NO_TEXT_OPTIONS" />
           <FormField

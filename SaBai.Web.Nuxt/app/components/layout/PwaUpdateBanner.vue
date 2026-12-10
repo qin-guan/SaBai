@@ -1,6 +1,11 @@
 <script setup lang="ts">
 import { Button } from '@/components/ui/button'
 
+/**
+ * Offers a reload when a new service-worker build is waiting. Mounted inside
+ * the sticky app-bar stack (and a sticky wrapper on the blank layout) so it
+ * stays visible while scrolling; dismissing or reloading clears it.
+ */
 const { $pwa } = useNuxtApp()
 const dismissed = ref(false)
 const showBanner = computed(() => Boolean($pwa?.needRefresh) && !dismissed.value)

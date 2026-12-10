@@ -750,8 +750,21 @@ function editPharmacyQueue(queryClient: QueryClient, edit: (queue: PharmacyPatie
 }
 
 /** After any order write: the server's orders, reservations and stock numbers replace the optimistic ones. */
-function refreshAfterOrderWrite(queryClient: QueryClient, saved?: MedicationOrder) {
-  if (saved) placeOrderInLists(queryClient, saved)
+function refreshAfterOrderWrite(
+  queryClient: QueryClient,
+  // Only the order list says which visit and patient an order is for; keep what is cached.
+  saved?: Omit<MedicationOrder, 'visitId' | 'patientId'> & Partial<Pick<MedicationOrder, 'visitId' | 'patientId'>>,
+) {
+  if (saved) {
+    const existing = findOrder(queryClient, saved.id)
+    placeOrderInLists(queryClient, {
+      visitId: existing?.visitId ?? '',
+      patientId: existing?.patientId ?? '',
+      patientName: existing?.patientName,
+      patientDisplayId: existing?.patientDisplayId,
+      ...saved,
+    })
+  }
   return Promise.all([
     queryClient.invalidateQueries({ queryKey: queryKeys.orders() }),
     queryClient.invalidateQueries({ queryKey: queryKeys.pharmacyOrders() }),

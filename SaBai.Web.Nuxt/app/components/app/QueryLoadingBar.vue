@@ -8,8 +8,7 @@ import { useIsFetching } from '@tanstack/vue-query'
  * has its own loading message, so it is hidden from assistive tech.
  *
  * About one in three appearances swaps the sky-blue slide for a small pixel
- * Nyan Cat leading a short rainbow streak — same motion and footprint as the
- * blue bar; the cat only peeks above the 2px line.
+ * Nyan Cat leading a JetBrains-style seven-band rainbow streak (same slide).
  */
 const SHOW_AFTER_MS = 250
 const NYAN_CHANCE = 1 / 3
@@ -39,12 +38,16 @@ onBeforeUnmount(() => clearTimeout(timer))
     class="query-loading-bar pointer-events-none fixed inset-x-0 top-0 z-[70] overflow-visible transition-[height,opacity] duration-200"
     :class="[
       visible ? 'opacity-100' : 'opacity-0',
-      visible && nyan ? 'h-1' : 'h-0.5',
+      visible && nyan ? 'query-loading-bar--nyan h-[7px]' : 'h-0.5',
     ]"
     :data-loading="visible || undefined"
     :data-nyan="nyan || undefined"
     data-query-loading-bar
   >
+    <div
+      v-if="visible && nyan"
+      class="query-loading-nyan-track absolute inset-0"
+    />
     <template v-if="visible">
       <div
         v-if="nyan"
@@ -74,29 +77,40 @@ onBeforeUnmount(() => clearTimeout(timer))
   animation: query-loading-slide 1.2s ease-in-out infinite;
 }
 
-/* JetBrains-style discrete rainbow bands, packed into the 2px bar. */
+/* Muted track under the rainbow wedge (NyanProgressBar inactive chrome). */
+.query-loading-nyan-track {
+  background: rgb(165 165 165 / 22%);
+}
+
+/*
+ * Seven equal discrete bands — same colours and stops as
+ * batya239/NyanProgressBar (java.awt RED → ORANGE → YELLOW → GREEN → cyan → blue → #5a009d).
+ * 7px height gives one physical pixel per band at 1×.
+ */
 .query-loading-nyan-trail {
+  border-radius: 9999px;
   background: linear-gradient(
     to bottom,
     #ff0000 0%,
-    #ff0000 14.28%,
-    #ff9900 14.28%,
-    #ff9900 28.56%,
-    #ffff00 28.56%,
-    #ffff00 42.84%,
-    #33ff00 42.84%,
-    #33ff00 57.12%,
-    #00ffff 57.12%,
-    #00ffff 71.4%,
-    #0000ff 71.4%,
-    #0000ff 85.68%,
-    #5a009d 85.68%,
+    #ff0000 14.285714%,
+    #ffc800 14.285714%,
+    #ffc800 28.571429%,
+    #ffff00 28.571429%,
+    #ffff00 42.857143%,
+    #00ff00 42.857143%,
+    #00ff00 57.142857%,
+    #00ffff 57.142857%,
+    #00ffff 71.428571%,
+    #0000ff 71.428571%,
+    #0000ff 85.714286%,
+    #5a009d 85.714286%,
     #5a009d 100%
   );
-  opacity: 0.92;
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 35%),
+    0 0 0 1px rgb(0 0 0 / 6%);
 }
 
-/* Sit on the bar like the JetBrains plugin: sprite hangs just under the 2px stripe. */
 .query-loading-nyan-cat {
   position: absolute;
   top: 100%;

@@ -184,10 +184,13 @@ function snapshotOf(item: PharmacyOrderItem): OrderSnapshot {
   }
 }
 
-async function dispense(orderId: string, before: OrderSnapshot, visitId?: string, patientName?: string) {
-  if (dispensing.value.has(orderId))
-    return false
-  dispensing.value.add(orderId)
+/** How long a dispense waits, so a mis-tap can be undone, before it is sent. */
+const UNDO_WINDOW_MS = 5000
+
+interface DispenseItem { orderId: string, before: OrderSnapshot, visitId?: string, patientName?: string }
+
+/** Sends one dispense now (the order is already in `dispensing`). */
+async function sendDispense({ orderId, before, visitId, patientName }: DispenseItem) {
   try {
     const outcome = await updateOrder.mutateAsync({
       id: orderId,
@@ -200,15 +203,72 @@ async function dispense(orderId: string, before: OrderSnapshot, visitId?: string
       dispensedAt: new Date().toISOString(),
     })
     notifySaved(outcome, `Dispensed ${formatQuantity(before.quantity, before.unit)} of ${before.ingredientName}${patientName ? ` for ${patientName}` : ''}.`, 'order.dispense')
-    return true
   }
   catch (err) {
     toast.error(getApiErrorMessage(err, `Couldn't dispense ${before.ingredientName}.`))
-    return false
   }
   finally {
     dispensing.value.delete(orderId)
   }
+}
+
+/** Dispenses that are waiting out their undo window; sent at once if the page is left. */
+const waiting = new Set<() => Promise<void>>()
+onBeforeUnmount(() => {
+  for (const send of [...waiting]) void send()
+})
+
+/**
+ * Dispenses after a short delay and says so in a toast with Undo. Until it is
+ * sent the orders show as "Dispensing…" and stock is untouched; Undo just
+ * cancels the send.
+ */
+function dispenseWithUndo(items: DispenseItem[]) {
+  const fresh = items.filter(item => !dispensing.value.has(item.orderId))
+  if (fresh.length === 0)
+    return
+  for (const item of fresh) dispensing.value.add(item.orderId)
+
+  let settled = false
+  const send = async () => {
+    if (settled)
+      return
+    settled = true
+    clearTimeout(timer)
+    waiting.delete(send)
+    toast.dismiss(toastId)
+    for (const item of fresh) await sendDispense(item)
+  }
+  const timer = setTimeout(send, UNDO_WINDOW_MS)
+  waiting.add(send)
+
+  const first = fresh[0]!
+  const message = fresh.length === 1
+    ? `Dispensing ${formatQuantity(first.before.quantity, first.before.unit)} of ${first.before.ingredientName}${first.patientName ? ` for ${first.patientName}` : ''}…`
+    : `Dispensing ${fresh.length} orders${first.patientName ? ` for ${first.patientName}` : ''}…`
+  const toastId = toast(message, {
+    duration: UNDO_WINDOW_MS,
+    action: {
+      label: 'Undo',
+      onClick: () => {
+        if (settled)
+          return
+        settled = true
+        clearTimeout(timer)
+        waiting.delete(send)
+        for (const item of fresh) dispensing.value.delete(item.orderId)
+        toast.info('Dispense undone.')
+      },
+    },
+  })
+}
+
+function dispense(orderId: string, before: OrderSnapshot, visitId?: string, patientName?: string) {
+  dispenseWithUndo([{ orderId, before, visitId, patientName }])
+}
+
+function dispenseAll(visit: PharmacyVisitBundle, patientName: string) {
+  dispenseWithUndo(visit.orders.map(item => ({ orderId: item.orderId, before: snapshotOf(item), visitId: visit.visitId, patientName })))
 }
 
 /** Ticks or unticks "Prepared" on a pending order. Not dispensing: stock and status stay as they are. */
@@ -229,11 +289,6 @@ async function setPrepared(orderId: string, prepared: boolean, before: OrderSnap
   catch (err) {
     toast.error(getApiErrorMessage(err, `Couldn't update ${before.ingredientName}.`))
   }
-}
-
-async function dispenseAll(visit: PharmacyVisitBundle, patientName: string) {
-  for (const item of [...visit.orders])
-    await dispense(item.orderId, snapshotOf(item), visit.visitId, patientName)
 }
 
 function startChange(orderId: string, visitId?: string, patientName?: string) {

@@ -173,7 +173,6 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
         <!-- The pinned patient strip (PatientStickyStrip) is teleported here: under the bar, over the page, out of flow. -->
         <div id="patient-strip" class="pointer-events-none absolute inset-x-0 top-full" />
       </div>
-      <BetaDesignBanner />
       <main id="main" tabindex="-1" class="min-w-0 flex-1 p-3 outline-none sm:p-4">
         <slot />
       </main>

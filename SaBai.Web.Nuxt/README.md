@@ -42,12 +42,12 @@ the dev server adds Vue dev-mode checks and the DevTools modules.
 
 ## Old design
 
-**Switch back to old design** (sidebar footer and sign-in page) opens a
-one-for-one copy of `SaBai.Web` under `/classic`; **Try the new design** in its
-sidebar returns. The choice is remembered on the device, and links to new-design
-pages then open the matching old page. The old design has no offline mode: it
-sends writes already queued in the new design but downloads nothing. Page titles
-never contain patient names in either design. See `app/classic/README.md`.
+A one-for-one copy of `SaBai.Web` still lives under `/classic`. **Try the new
+design** in its sidebar switches to the new shell; the choice is remembered on
+the device, and links then open the matching new-design page. The old design has
+no offline mode: it sends writes already queued in the new design but downloads
+nothing. Page titles never contain patient names in either design. See
+`app/classic/README.md`.
 
 ## Long lists
 

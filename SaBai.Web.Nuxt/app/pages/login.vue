@@ -18,7 +18,6 @@ useHead({ title: "Sign in · Sa'Bai" })
 const route = useRoute()
 const queryClient = useQueryClient()
 const { $pwa } = useNuxtApp()
-const { switchToClassic } = useDesignPreference()
 
 /** `password` first; `code` when the account has two-factor on. */
 const step = ref<'password' | 'code'>('password')
@@ -212,11 +211,6 @@ function backToPassword() {
             Forgot your password? Ask a clinic admin to set a new one.
           </p>
         </form>
-        <p class="border-t border-border px-4 py-2 text-xs text-muted-foreground touch:text-sm">
-          <button type="button" class="underline-offset-2 hover:underline" @click="switchToClassic()">
-            Switch back to old design
-          </button>
-        </p>
       </div>
     </main>
   </div>

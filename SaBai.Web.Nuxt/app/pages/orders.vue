@@ -128,6 +128,15 @@ const shownQueue = computed(() => countPharmacyQueue(filteredQueue.value))
 
 const filteredHistory = computed(() => {
   let orders = allOrders.value ?? []
+  // Keep a patient or visit deep link on every view, not only the queue.
+  if (filterVisit.value) orders = orders.filter(o => String(o.visitId) === filterVisit.value)
+  if (filterPatient.value) {
+    const wanted = filterPatient.value.trim().toLowerCase()
+    const known = (patientsData.value?.patients ?? []).find(p =>
+      String(p.id).toLowerCase() === wanted || String(p.displayId ?? '').toLowerCase() === wanted)
+    const patientId = String(known?.id ?? wanted).toLowerCase()
+    orders = orders.filter(o => String(o.patientId).toLowerCase() === patientId)
+  }
   if (view.value === 'dispensed') orders = orders.filter(o => o.status === 'DISPENSED')
   else if (view.value === 'cancelled') orders = orders.filter(o => o.status === 'CANCELLED')
 
@@ -164,7 +173,8 @@ function clearFilters() {
   lowStockOnly.value = false
 }
 function clearDeepLink() {
-  router.replace(paths.orders())
+  const { patient: _patient, visit: _visit, ...query } = route.query
+  router.replace({ path: route.path, query })
 }
 
 const historyTitle = computed(() => ({ queue: '', dispensed: 'Dispensed orders', cancelled: 'Cancelled orders', all: 'All orders' })[view.value])
@@ -283,7 +293,7 @@ async function handleDelete(order: MedicationOrder) {
 
     <!-- Deep link from a patient or visit. -->
     <div
-      v-if="isDeepLinked && view === 'queue'"
+      v-if="isDeepLinked"
       class="flex flex-wrap items-center justify-between gap-2 border border-primary/40 bg-accent px-3 py-1.5 text-xs touch:text-sm"
       role="status"
     >
@@ -292,7 +302,7 @@ async function handleDelete(order: MedicationOrder) {
         Showing orders for one {{ filterVisit ? 'visit' : 'patient' }} only.
       </p>
       <Button variant="outline" size="sm" @click="clearDeepLink">
-        Show the whole queue
+        {{ view === 'queue' ? 'Show the whole queue' : 'Show all patients' }}
       </Button>
     </div>
 
@@ -407,7 +417,7 @@ async function handleDelete(order: MedicationOrder) {
         <StateMessage v-else-if="ordersError && !allOrders" kind="error" :message="describeLoadError(ordersErr, 'Couldn\'t load orders. Check the connection and reload.')" />
         <div v-else-if="filteredHistory.length === 0" class="flex flex-col items-center gap-2 px-3 py-10 text-center" role="status">
           <p class="text-xs text-muted-foreground touch:text-sm">
-            {{ hasFilters ? 'No orders match this search.' : view === 'dispensed' ? 'No orders have been dispensed yet.' : view === 'cancelled' ? 'No orders have been cancelled.' : 'No orders yet.' }}
+            {{ hasFilters || isDeepLinked ? 'No orders match' + (isDeepLinked ? ' for this ' + (filterVisit ? 'visit' : 'patient') : ' this search') + '.' : view === 'dispensed' ? 'No orders have been dispensed yet.' : view === 'cancelled' ? 'No orders have been cancelled.' : 'No orders yet.' }}
           </p>
           <Button v-if="hasFilters" variant="outline" size="sm" @click="clearFilters">
             Clear search

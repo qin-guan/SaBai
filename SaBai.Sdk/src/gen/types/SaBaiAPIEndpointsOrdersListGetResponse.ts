@@ -24,6 +24,18 @@ export type SaBaiAPIEndpointsOrdersListGetResponse = {
    * Format: `uuid`
    * @type string
    */
+  visitId: string;
+  /**
+   * @description
+   * Format: `uuid`
+   * @type string
+   */
+  patientId: string;
+  /**
+   * @description
+   * Format: `uuid`
+   * @type string
+   */
   medicationActiveIngredientId: string;
   activeIngredientName: string;
   unitOfMeasurement: string;

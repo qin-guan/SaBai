@@ -868,6 +868,8 @@ export const createOrder = defineOfflineMutation({
     placeOrderInLists(queryClient, {
       id: vars.id,
       consultId: vars.consultId,
+      visitId: vars.context?.visitId ?? existing?.visitId ?? '',
+      patientId: vars.context?.patientId ?? existing?.patientId ?? '',
       medicationActiveIngredientId: vars.medicationActiveIngredientId,
       activeIngredientName: vars.ingredientName,
       unitOfMeasurement: vars.unit ?? existing?.unitOfMeasurement ?? '',

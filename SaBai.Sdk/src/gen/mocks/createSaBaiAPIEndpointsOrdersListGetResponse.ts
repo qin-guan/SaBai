@@ -12,6 +12,8 @@ export function createSaBaiAPIEndpointsOrdersListGetResponse<TData extends Parti
   const defaultFakeData = {
     id: faker.string.uuid(),
     consultId: faker.string.uuid(),
+    visitId: faker.string.uuid(),
+    patientId: faker.string.uuid(),
     medicationActiveIngredientId: faker.string.uuid(),
     activeIngredientName: faker.string.alpha(),
     unitOfMeasurement: faker.string.alpha(),

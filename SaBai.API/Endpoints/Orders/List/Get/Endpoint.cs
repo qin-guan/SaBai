@@ -39,7 +39,16 @@ public sealed class Endpoint(AppDbContext db) : Endpoint<Request, List<Response>
             .Select(OrderDetails.Projection)
             .ToListAsync(ct);
 
-        await Send.OkAsync([.. orders.Select(OrderResponse.From)], ct);
+        var consultIds = orders.Select(o => o.ConsultId).Distinct().ToList();
+        var owners = await db.Consults.AsNoTracking()
+            .Where(c => consultIds.Contains(c.Id))
+            .Select(c => new { c.Id, c.VisitId, c.Visit.PatientId })
+            .ToDictionaryAsync(c => c.Id, ct);
+
+        await Send.OkAsync(
+            [.. orders.Select(o => OrderResponse.From(o, owners[o.ConsultId].VisitId, owners[o.ConsultId].PatientId))],
+            ct
+        );
     }
 
     private static bool TryParseStatus(string value, out OrderStatus status)

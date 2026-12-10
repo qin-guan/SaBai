@@ -274,18 +274,18 @@
 /*
  * Phones and touch devices. Lyra is tuned for dense desktop use (12px text,
  * 32px controls); on a phone that is hard to read and to hit. Here text steps
- * up to 17–19px, controls to 44px (Apple/Google minimum touch target), and
+ * up to 16–18px, controls to 44px (Apple/Google minimum touch target), and
  * inputs to 16px so iOS does not zoom on focus. Desktop density is unchanged.
  */
 @media (max-width: 639px), (pointer: coarse) {
   body {
-    font-size: 1.1875rem;
+    font-size: 1.125rem;
     line-height: 1.5;
   }
   [data-slot="button"]:not([data-size="lg"]),
   [data-slot="toggle-group-item"] {
     min-height: 2.75rem;
-    font-size: 1.0625rem;
+    font-size: 1rem;
   }
   [data-slot="button"][data-size="lg"] {
     min-height: 3rem;
@@ -294,24 +294,24 @@
   [data-slot="textarea"],
   [data-slot="native-select"],
   [data-slot="command-input"] {
-    font-size: 1.1875rem;
+    font-size: 1.125rem;
   }
   [data-slot="input"],
   [data-slot="native-select"] {
     min-height: 2.75rem;
   }
   [data-slot="label"] {
-    font-size: 1.0625rem;
+    font-size: 1rem;
   }
   [data-slot="command-item"] {
     min-height: 2.75rem;
-    font-size: 1.0625rem;
+    font-size: 1rem;
   }
   [data-slot="table"] {
-    font-size: 1.0625rem;
+    font-size: 1rem;
   }
   [data-slot="breadcrumb-list"] {
-    font-size: 1rem;
+    font-size: 0.9375rem;
   }
 }
 

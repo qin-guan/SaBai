@@ -2,10 +2,13 @@
 import {
   PhArrowsClockwise,
   PhBell,
+  PhFile,
   PhPaperPlaneRight,
+  PhPaperclip,
   PhTrash,
   PhWarning,
   PhWarningCircle,
+  PhX,
 } from '@phosphor-icons/vue'
 import type { Component } from 'vue'
 import { toast } from 'vue-sonner'
@@ -21,12 +24,14 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 import type { BroadcastItem } from '~/composables/useBroadcasts'
+import { formatFileSize, readPickedFile, UPLOAD_ACCEPT } from '~/utils/attachments'
 
 /**
  * The clinic conversation: every broadcast, oldest at the top, and a box to
  * send one. A message goes to every staff member, in the app and as a push
  * notification to their devices. Its severity colours it (and the toast and
- * notification staff get), so a critical message stands out.
+ * notification staff get), so a critical message stands out. It can carry
+ * files and images (picked, or pasted into the box), shown under its text.
  */
 const { items, isOwn, markSeen, isLoading, isError: queryFailed, error, refetch } = useChatConversation()
 const { isAdmin } = useCurrentUser()
@@ -51,7 +56,68 @@ const composer = ref<HTMLTextAreaElement>()
 const composerId = useId()
 const hintId = useId()
 const tooLong = computed(() => text.value.trim().length > CHAT_BODY_MAX)
-const canSend = computed(() => !!text.value.trim() && !tooLong.value && !sendMutation.isPending.value)
+const canSend = computed(() =>
+  (!!text.value.trim() || pending.value.length > 0) && !tooLong.value && !sendMutation.isPending.value)
+
+// Files waiting to go with the message. Pictures get a preview, so a wrong one is noticed before everyone has it.
+interface PendingFile { file: File, name: string, size: number, preview?: string }
+const pending = ref<PendingFile[]>([])
+const fileInput = ref<HTMLInputElement>()
+const canAttach = computed(() => pending.value.length < CHAT_MAX_ATTACHMENTS && !sendMutation.isPending.value)
+
+async function addFiles(picked: File[]) {
+  const candidates = picked.map(file => ({ file, name: file.name, size: file.size }))
+  const { files, problems } = addChatFiles(pending.value, candidates)
+  const added: PendingFile[] = []
+  for (const item of files.slice(pending.value.length) as PendingFile[]) {
+    try {
+      // Copied into memory now: Safari may drop a picked file once the input is cleared.
+      const file = await readPickedFile(item.file)
+      added.push({
+        ...item,
+        file,
+        preview: /\.(jpe?g|png)$/i.test(item.name) ? URL.createObjectURL(file) : undefined,
+      })
+    }
+    catch {
+      problems.push(`${item.name} - Couldn't read the file. Pick it again.`)
+    }
+  }
+  pending.value = [...pending.value, ...added].slice(0, CHAT_MAX_ATTACHMENTS)
+  for (const problem of problems)
+    toast.error(problem)
+}
+
+async function onPick(event: Event) {
+  const input = event.target as HTMLInputElement
+  await addFiles([...(input.files ?? [])])
+  input.value = ''
+  composer.value?.focus()
+}
+
+/** A pasted screenshot or copied file is attached; pasted text goes into the box as usual. */
+function onPaste(event: ClipboardEvent) {
+  const files = [...(event.clipboardData?.files ?? [])]
+  if (!files.length)
+    return
+  event.preventDefault()
+  void addFiles(files)
+}
+
+function removePending(item: PendingFile) {
+  if (item.preview)
+    URL.revokeObjectURL(item.preview)
+  pending.value = pending.value.filter(x => x !== item)
+}
+
+function clearPending() {
+  for (const item of pending.value) {
+    if (item.preview)
+      URL.revokeObjectURL(item.preview)
+  }
+  pending.value = []
+}
+onBeforeUnmount(clearPending)
 
 /** Grows with the text up to about six lines, then scrolls. */
 function autosize() {
@@ -66,10 +132,15 @@ watch(text, () => nextTick(autosize))
 async function send() {
   if (!canSend.value)
     return
-  const { title, body } = splitChatMessage(text.value)
+  const files = pending.value.map(x => x.file)
+  // Files with no text: the message is titled after them.
+  const { title, body } = text.value.trim()
+    ? splitChatMessage(text.value)
+    : { title: attachmentsTitle(files.map(x => x.name)), body: '' }
   try {
-    await sendMutation.mutateAsync({ title, body, severity: severity.value })
+    await sendMutation.mutateAsync({ title, body, severity: severity.value, files })
     text.value = ''
+    clearPending()
     severity.value = 'info'
     nextTick(() => scrollToEnd('smooth'))
   }
@@ -224,8 +295,48 @@ function fullTime(iso: string) {
                   <p v-if="parts.heading" class="font-semibold">
                     {{ parts.heading }}
                   </p>
-                  <p>{{ parts.text }}</p>
+                  <p v-if="parts.text">
+                    {{ parts.text }}
+                  </p>
                 </template>
+                <ul
+                  v-if="item.attachments?.length"
+                  class="flex flex-col gap-1.5 whitespace-normal not-first:mt-1.5"
+                  aria-label="Attached files"
+                >
+                  <li v-for="attachment in item.attachments" :key="attachment.id">
+                    <a
+                      v-if="isChatImage(attachment)"
+                      :href="chatAttachmentUrl(item.id, attachment.id)"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      class="block border border-border bg-background"
+                      :title="`${attachment.fileName} (${formatFileSize(attachment.sizeBytes)})`"
+                    >
+                      <!-- A fixed height, so the conversation does not jump as pictures load. -->
+                      <img
+                        :src="chatAttachmentUrl(item.id, attachment.id)"
+                        :alt="attachment.fileName"
+                        loading="lazy"
+                        decoding="async"
+                        class="h-44 w-64 max-w-full object-contain text-xs text-foreground"
+                      >
+                    </a>
+                    <a
+                      v-else
+                      :href="chatAttachmentUrl(item.id, attachment.id)"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      class="flex items-center gap-2 border border-border bg-background px-2 py-1.5 text-foreground hover:bg-accent touch:min-h-11"
+                    >
+                      <PhFile class="size-5 shrink-0 text-muted-foreground" aria-hidden="true" />
+                      <span class="flex min-w-0 flex-col">
+                        <span class="break-all font-semibold underline underline-offset-2">{{ attachment.fileName }}</span>
+                        <span class="text-xs text-muted-foreground tabular-nums">{{ formatFileSize(attachment.sizeBytes) }}</span>
+                      </span>
+                    </a>
+                  </li>
+                </ul>
               </div>
               <button
                 v-if="canDelete(item)"
@@ -262,6 +373,29 @@ function fullTime(iso: string) {
       @submit.prevent="send"
     >
       <label :for="composerId" class="sr-only">Message to all staff</label>
+      <ul v-if="pending.length" class="mb-1.5 flex flex-wrap gap-1.5" aria-label="Files to send">
+        <li
+          v-for="(item, i) in pending"
+          :key="i"
+          class="flex max-w-full items-center gap-1.5 border border-border bg-background py-0.5 pl-1.5 text-xs"
+        >
+          <img v-if="item.preview" :src="item.preview" alt="" class="size-8 shrink-0 object-cover">
+          <PhFile v-else class="size-5 shrink-0 text-muted-foreground" aria-hidden="true" />
+          <span class="flex min-w-0 flex-col">
+            <span class="max-w-40 truncate font-semibold">{{ item.name }}</span>
+            <span class="text-muted-foreground tabular-nums">{{ formatFileSize(item.size) }}</span>
+          </span>
+          <button
+            type="button"
+            class="flex size-7 shrink-0 items-center justify-center text-muted-foreground hover:text-destructive touch:size-11"
+            :aria-label="`Remove ${item.name}`"
+            :disabled="sendMutation.isPending.value"
+            @click="removePending(item)"
+          >
+            <PhX class="size-4" aria-hidden="true" />
+          </button>
+        </li>
+      </ul>
       <div class="flex items-end gap-1.5">
         <DropdownMenu>
           <DropdownMenuTrigger as-child>
@@ -291,6 +425,28 @@ function fullTime(iso: string) {
             </DropdownMenuRadioGroup>
           </DropdownMenuContent>
         </DropdownMenu>
+        <input
+          ref="fileInput"
+          type="file"
+          multiple
+          class="sr-only"
+          tabindex="-1"
+          :accept="UPLOAD_ACCEPT"
+          aria-label="Choose files to send"
+          @change="onPick"
+        >
+        <Button
+          type="button"
+          variant="outline"
+          size="icon"
+          class="shrink-0 touch:size-11"
+          :disabled="!canAttach"
+          aria-label="Attach files or images"
+          title="Attach files or images (PDF, JPEG, PNG or DOCX, up to 25 MB each)"
+          @click="fileInput?.click()"
+        >
+          <PhPaperclip aria-hidden="true" />
+        </Button>
         <textarea
           :id="composerId"
           ref="composer"
@@ -303,12 +459,14 @@ function fullTime(iso: string) {
           class="max-h-40 min-h-9 min-w-0 flex-1 resize-none border border-input bg-background px-2.5 py-1.5 text-sm outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 aria-invalid:border-destructive touch:min-h-11 touch:py-2.5 touch:text-base"
           data-chat-autofocus
           @keydown="onComposerKeydown"
+          @paste="onPaste"
         />
         <Button
           type="submit"
           size="icon"
           class="shrink-0 touch:size-11"
           :disabled="!canSend"
+          :aria-busy="sendMutation.isPending.value || undefined"
           :aria-label="sendMutation.isPending.value ? 'Sending' : 'Send to all staff'"
           title="Send to all staff (Enter)"
         >
@@ -320,7 +478,7 @@ function fullTime(iso: string) {
           <span class="text-destructive">Too long: use {{ CHAT_BODY_MAX }} characters or fewer.</span>
         </template>
         <template v-else>
-          Goes to every staff device.
+          {{ sendMutation.isPending.value && pending.length ? 'Uploading…' : 'Goes to every staff device.' }}
           <span class="hidden kb:inline">Enter to send, Shift+Enter for a new line.</span>
         </template>
       </p>

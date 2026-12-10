@@ -8,8 +8,8 @@ import type { SaBaiAPIEndpointsFeedbackSavePutEndpointOptions, SaBaiAPIEndpoints
 import { client, withUnwrap } from '../.kubb/client'
 
 /**
- * @description Stores a 1 to 5 rating of an action (saving vitals, dispensing an order…) with an optional comment. The id is chosen by the device: sending it again updates the same rating, which is how a comment is added after the rating. Only the person who gave a rating can change it.
- * @summary Rate something just done in the app
+ * @description Stores a 1–5 rating (1 difficult, 5 straightforward) for an action such as saving vitals or dispensing an order, with an optional comment. The device chooses the id; sending the same id again updates that rating (used to add a comment). Only the author can change a rating.
+ * @summary Save a staff rating of a clinical action
  * {@link /feedback/:id}
  */
 export function saBaiAPIEndpointsFeedbackSavePutEndpoint<ThrowOnError extends boolean = true>(options: Options<SaBaiAPIEndpointsFeedbackSavePutEndpointOptions, ThrowOnError>): Unwrappable<RequestResult<SaBaiAPIEndpointsFeedbackSavePutEndpointResponses, ThrowOnError>> {

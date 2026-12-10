@@ -8,8 +8,8 @@ import type { CallToolResult, ServerContext } from '@modelcontextprotocol/server
 import { saBaiAPIEndpointsFeedbackListGetEndpoint } from '../clients/saBaiAPIEndpointsFeedbackListGetEndpoint'
 
 /**
- * @description A summary per action (how many ratings, the average, how many of each) and the newest ratings with their comments.
- * @summary Ratings staff gave the app
+ * @description Per-action counts and averages, plus the newest ratings and their comments.
+ * @summary Staff ratings of clinical actions
  * {@link /feedback}
  */
 export async function saBaiAPIEndpointsFeedbackListGetEndpointHandler({ query }: SaBaiAPIEndpointsFeedbackListGetEndpointOptions = {}, ctx: ServerContext): Promise<CallToolResult> {

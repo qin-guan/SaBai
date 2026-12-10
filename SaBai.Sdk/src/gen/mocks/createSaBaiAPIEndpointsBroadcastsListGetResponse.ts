@@ -5,6 +5,7 @@
 
 import type { SaBaiAPIEndpointsBroadcastsListGetResponse } from '../types/SaBaiAPIEndpointsBroadcastsListGetResponse'
 import { createSaBaiAPIDomainBroadcastSeverity } from './createSaBaiAPIDomainBroadcastSeverity'
+import { createSystemCollectionsGenericListOfSaBaiAPIEndpointsBroadcastsAttachmentsAttachmentResponse } from './createSystemCollectionsGenericListOfSaBaiAPIEndpointsBroadcastsAttachmentsAttachmentResponse'
 import { fakerEN as faker } from '@faker-js/faker'
 
 export function createSaBaiAPIEndpointsBroadcastsListGetResponse<TData extends Partial<SaBaiAPIEndpointsBroadcastsListGetResponse> = object>(data?: TData) {
@@ -18,6 +19,7 @@ export function createSaBaiAPIEndpointsBroadcastsListGetResponse<TData extends P
     publishedAt: faker.date.anytime().toISOString(),
     attempts: faker.number.int(),
     createdByNickname: faker.string.alpha(),
+    attachments: createSystemCollectionsGenericListOfSaBaiAPIEndpointsBroadcastsAttachmentsAttachmentResponse(),
   }
   return {
     ...defaultFakeData,

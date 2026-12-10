@@ -16,6 +16,11 @@ export type SaBaiAPIEndpointsConsultsUpdatePatchRequest = {
    * @type string | undefined
    */
   referralSummary?: string | null;
+  /**
+   * @minLength 0
+   * @maxLength 2000
+   * @type string | undefined
+   */
   referralNotes?: string | null;
   remarks?: string | null;
   diagnoses?: SaBaiAPIEndpointsConsultsUpdatePatchDiagnosisInput[] | null;

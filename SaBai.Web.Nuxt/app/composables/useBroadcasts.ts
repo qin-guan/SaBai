@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/vue-query'
 import {
+  saBaiAPIEndpointsBroadcastsAttachmentsAddPostEndpoint,
   saBaiAPIEndpointsBroadcastsCreatePostEndpoint,
   saBaiAPIEndpointsBroadcastsDeleteDeleteEndpoint,
   saBaiAPIEndpointsBroadcastsListGetEndpoint,
@@ -17,6 +18,8 @@ export interface SendBroadcastInput {
   /** May be empty: a one-line chat message is all title. */
   body: string
   severity?: SaBaiAPIDomainBroadcastSeverityKey
+  /** Files and images to send with it (PDF, JPEG, PNG or DOCX). */
+  files?: File[]
 }
 
 /** The most a list request returns: the chat shows this many of the latest messages. */
@@ -40,6 +43,11 @@ export function useBroadcastsList() {
 /**
  * Creates and immediately publishes a broadcast, sending Web Push notifications
  * to all subscribed staff devices when server push is configured.
+ *
+ * Files are uploaded between the two steps, because a broadcast takes them
+ * only until it is published. When the upload fails the unpublished broadcast
+ * is deleted again, so nothing half-sent is left behind and the message can
+ * be sent again as a whole.
  */
 export function useSendBroadcast() {
   const queryClient = useQueryClient()
@@ -54,6 +62,23 @@ export function useSendBroadcast() {
         },
         throwOnError: true,
       }).unwrap()
+
+      if (input.files?.length) {
+        try {
+          await saBaiAPIEndpointsBroadcastsAttachmentsAddPostEndpoint({
+            ...apiConfig,
+            path: { id: created.id },
+            body: { files: input.files },
+            throwOnError: true,
+          }).unwrap()
+        }
+        catch (error) {
+          await saBaiAPIEndpointsBroadcastsDeleteDeleteEndpoint({ ...apiConfig, path: { id: created.id } })
+            .unwrap()
+            .catch(() => {})
+          throw error
+        }
+      }
 
       const published = await saBaiAPIEndpointsBroadcastsPublishPostEndpoint({
         ...apiConfig,

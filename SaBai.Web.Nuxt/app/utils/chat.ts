@@ -6,10 +6,27 @@
  * A chat message is stored as a broadcast. Its first line is the broadcast's
  * title (what a push notification shows in bold) and the rest is its body, so
  * a one-line message is all title and pushes as a single line.
+ *
+ * A message can carry files and images (the broadcast's attachments). One sent
+ * with no text takes its title from them, since a broadcast needs a title.
  */
+
+import { uploadFileError } from './attachments'
 
 export const CHAT_TITLE_MAX = 255
 export const CHAT_BODY_MAX = 5000
+
+/** Most files one message can carry, as `BroadcastAttachment.MaxPerBroadcast` in the API. */
+export const CHAT_MAX_ATTACHMENTS = 5
+
+/** A file or image sent with a message. */
+export interface ChatAttachment {
+  id: string
+  fileName: string
+  /** Read from the file's bytes by the API: PDF, JPEG, PNG or DOCX. */
+  contentType: string
+  sizeBytes: number | bigint
+}
 
 /** The broadcast fields the chat reads. */
 export interface ChatBroadcast {
@@ -20,6 +37,51 @@ export interface ChatBroadcast {
   createdByNickname?: string | null
   createdAt: string
   publishedAt?: string | null
+  attachments?: readonly ChatAttachment[] | null
+}
+
+/** The title of a message sent with files but no text: the file's name, or how many there are. */
+export function attachmentsTitle(fileNames: readonly string[]): string {
+  if (fileNames.length !== 1)
+    return `${fileNames.length} files`
+  const name = fileNames[0]!.trim()
+  return name.length <= CHAT_TITLE_MAX ? name : `${name.slice(0, CHAT_TITLE_MAX - 1).trimEnd()}…`
+}
+
+/** Where an attachment's bytes are served (the API sends it as a download). */
+export function chatAttachmentUrl(broadcastId: string, attachmentId: string): string {
+  return `/api/broadcasts/${broadcastId}/attachments/${attachmentId}/content`
+}
+
+/** Whether an attachment is shown as a picture rather than a file to download. */
+export function isChatImage(attachment: Pick<ChatAttachment, 'contentType'>): boolean {
+  return attachment.contentType.toLowerCase().startsWith('image/')
+}
+
+/**
+ * Adds picked files to those already waiting to be sent. A file the API would
+ * refuse (wrong type, empty, too large) and any beyond the limit per message
+ * are left out, each with the reason to show.
+ */
+export function addChatFiles<T extends { name: string, size: number }>(
+  current: readonly T[],
+  picked: readonly T[],
+): { files: T[], problems: string[] } {
+  const files = [...current]
+  const problems: string[] = []
+  let overLimit = 0
+  for (const file of picked) {
+    const problem = uploadFileError(file)
+    if (problem)
+      problems.push(problem)
+    else if (files.length >= CHAT_MAX_ATTACHMENTS)
+      overLimit++
+    else
+      files.push(file)
+  }
+  if (overLimit)
+    problems.push(`A message can carry at most ${CHAT_MAX_ATTACHMENTS} files.`)
+  return { files, problems }
 }
 
 /** Splits typed text into a broadcast's title (first line) and body (the rest). */
@@ -38,10 +100,13 @@ export function splitChatMessage(text: string): { title: string, body: string } 
  * How a broadcast reads in the chat: an optional bold heading and the text.
  * A message typed in the chat comes back as the text it was typed as; a
  * broadcast sent with a separate title and message shows the title as a heading.
+ * Files sent with no text have no text here either: their title only names them.
  */
-export function chatMessageParts(item: Pick<ChatBroadcast, 'title' | 'body'>): { heading?: string, text: string } {
+export function chatMessageParts(item: Pick<ChatBroadcast, 'title' | 'body' | 'attachments'>): { heading?: string, text: string } {
   const title = item.title.trim()
   const body = item.body.trim()
+  if (!body && item.attachments?.length && title === attachmentsTitle(item.attachments.map(x => x.fileName)))
+    return { text: '' }
   if (!body || body === title)
     return { text: title }
   if (title.endsWith('…') && body.startsWith(title.slice(0, -1).trimEnd()))

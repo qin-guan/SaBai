@@ -12,7 +12,7 @@ export const saBaiAPIEndpointsConsultsUpdatePatchRequestSchema = z.object({
   treatmentPlan: z.string().nullish(),
   referredFor: z.string().nullish(),
   referralSummary: z.string().min(0).max(255).nullish(),
-  referralNotes: z.string().nullish(),
+  referralNotes: z.string().min(0).max(2000).nullish(),
   remarks: z.string().nullish(),
   diagnoses: z.array(saBaiAPIEndpointsConsultsUpdatePatchDiagnosisInputSchema).nullish(),
 })

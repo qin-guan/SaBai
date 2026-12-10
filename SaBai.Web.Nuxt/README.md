@@ -495,6 +495,13 @@ that notifications can reach phones and desktops.
     line = title, the rest = body; severity from the button beside the box), so
     it reaches every staff member on screen and as a push. Your own messages
     are on the right; one whose publish failed shows *Not sent* with a retry.
+    The paperclip (or pasting into the box) adds up to 5 files or images to a
+    message: PDF, JPEG, PNG or DOCX, 25 MB each, the same rules as clinical
+    files. They are uploaded after the broadcast is created and before it is
+    published; if the upload fails the draft is deleted and the message stays
+    in the box. Pictures show in the conversation, other files as a download
+    link. A message with files and no text is titled after them (the file
+    name, or "3 files"), which is what its push notification shows.
     You can delete your own messages (admins any). Which messages you have
     seen is kept per user in `localStorage`; a device that never opened the
     chat starts with the history seen. A broadcast that arrives while the
@@ -508,7 +515,9 @@ that notifications can reach phones and desktops.
 - **API** (`SaBai.API/Endpoints/Push`, `SaBai.API/Endpoints/Broadcasts`, `SaBai.API/Push`):
   `GET /push/config` (public key, whether push is on), `PUT /push/subscriptions`,
   `POST /push/subscriptions/unsubscribe`, `POST /push/test`, `GET /broadcasts`,
-  `POST /broadcasts`, `POST /broadcasts/{id}/publish`, and the inbox:
+  `POST /broadcasts`, `POST /broadcasts/{id}/publish`,
+  `POST /broadcasts/{id}/attachments` (multipart `files`; sender only, before
+  publishing), `GET /broadcasts/{id}/attachments/{attachmentId}/content`, and the inbox:
   `GET /notifications` (yours, newest first, with the unread count) and
   `POST /notifications/read`. `PushNotifier.NotifyRoleAsync` saves the inbox
   rows (`StaffNotification`) before pushing; a save there announces the

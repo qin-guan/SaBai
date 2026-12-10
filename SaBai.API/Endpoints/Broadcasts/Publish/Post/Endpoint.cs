@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 using SaBai.API.Auth;
 using SaBai.API.Data;
+using SaBai.API.Endpoints.Broadcasts.Attachments;
 using SaBai.API.Push;
 
 namespace SaBai.API.Endpoints.Broadcasts.Publish.Post;
@@ -65,6 +66,12 @@ public sealed class Endpoint(
                 .Users.Where(u => u.Email == broadcast.CreatedBy || u.UserName == broadcast.CreatedBy)
                 .Select(u => u.Nickname)
                 .FirstOrDefaultAsync(ct);
+            var attachments = await db
+                .BroadcastAttachments.AsNoTracking()
+                .Where(a => a.BroadcastId == broadcast.Id)
+                .OrderBy(a => a.Id)
+                .Select(a => new AttachmentResponse(a.Id, a.FileName, a.ContentType, a.SizeBytes))
+                .ToListAsync(ct);
             hub.Publish(
                 new List.Get.Response(
                     broadcast.Id,
@@ -75,7 +82,8 @@ public sealed class Endpoint(
                     broadcast.CreatedAt,
                     broadcast.PublishedAt,
                     broadcast.Attempts,
-                    nickname
+                    nickname,
+                    attachments
                 )
             );
         }

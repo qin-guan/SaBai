@@ -5,6 +5,7 @@
 
 import * as z from 'zod'
 import { saBaiAPIDomainBroadcastSeveritySchema } from './saBaiAPIDomainBroadcastSeveritySchema'
+import { systemCollectionsGenericListOfSaBaiAPIEndpointsBroadcastsAttachmentsAttachmentResponseSchema } from './systemCollectionsGenericListOfSaBaiAPIEndpointsBroadcastsAttachmentsAttachmentResponseSchema'
 
 export const saBaiAPIEndpointsBroadcastsListGetResponseSchema = z.object({
   id: z.uuid(),
@@ -15,5 +16,6 @@ export const saBaiAPIEndpointsBroadcastsListGetResponseSchema = z.object({
   createdAt: z.iso.datetime(),
   publishedAt: z.iso.datetime().nullable(),
   attempts: z.int32(),
-  createdByNickname: z.string().nullish(),
+  createdByNickname: z.string().nullable(),
+  attachments: systemCollectionsGenericListOfSaBaiAPIEndpointsBroadcastsAttachmentsAttachmentResponseSchema,
 })

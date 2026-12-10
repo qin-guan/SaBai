@@ -8,7 +8,7 @@ import type { CallToolResult, ServerContext } from '@modelcontextprotocol/server
 import { saBaiAPIEndpointsAnalyticsDailyGetEndpoint } from '../clients/saBaiAPIEndpointsAnalyticsDailyGetEndpoint'
 
 /**
- * @description How many patients were registered, checked in, and handled at each station (vitals, vision, dental, consult, pharmacy, referrals) on each day, plus diagnoses by category. Counts only, no patient data. Days start and end at `utcOffsetMinutes` east of UTC. `age` narrows every count to patients under 18 or aged 18 and over on the day of the record.
+ * @description How many patients were registered, seen, and handled at each station (vitals, vision, dental, consult, pharmacy, referrals) on each day, plus diagnoses by category. Counts only, no patient data. Days start and end at `utcOffsetMinutes` east of UTC. `age` narrows every count to patients under 18 or aged 18 and over on the day of the record.
  * @summary Per-day clinic activity
  * {@link /analytics/daily}
  */

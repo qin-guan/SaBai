@@ -17,7 +17,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261209113729_StaffNotificationInbox";
+    public override string LastMigrationId => "20261210171059_BroadcastAttachments";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -263,6 +263,42 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                 b.HasKey("Id");
 
                 b.ToTable("Broadcasts");
+            });
+
+        modelBuilder.Entity("SaBai.API.Domain.BroadcastAttachment", b =>
+            {
+                b.Property<Guid>("Id")
+                    .HasColumnType("uuid");
+
+                b.Property<Guid>("BroadcastId")
+                    .HasColumnType("uuid");
+
+                b.Property<string>("ContentType")
+                    .IsRequired()
+                    .HasMaxLength(127)
+                    .HasColumnType("character varying(127)");
+
+                b.Property<DateTimeOffset>("CreatedAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<string>("FileName")
+                    .IsRequired()
+                    .HasMaxLength(255)
+                    .HasColumnType("character varying(255)");
+
+                b.Property<long>("SizeBytes")
+                    .HasColumnType("bigint");
+
+                b.Property<string>("StoredFileName")
+                    .IsRequired()
+                    .HasMaxLength(255)
+                    .HasColumnType("character varying(255)");
+
+                b.HasKey("Id");
+
+                b.HasIndex("BroadcastId");
+
+                b.ToTable("BroadcastAttachments");
             });
 
         modelBuilder.Entity("SaBai.API.Domain.ChildVitals", b =>
@@ -2009,6 +2045,17 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                 b.Navigation("Changes");
             });
 
+        modelBuilder.Entity("SaBai.API.Domain.BroadcastAttachment", b =>
+            {
+                b.HasOne("SaBai.API.Domain.Broadcast", "Broadcast")
+                    .WithMany("Attachments")
+                    .HasForeignKey("BroadcastId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+
+                b.Navigation("Broadcast");
+            });
+
         modelBuilder.Entity("SaBai.API.Domain.ChildVitals", b =>
             {
                 b.HasOne("SaBai.API.Domain.Vitals", "Vitals")
@@ -2438,6 +2485,11 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .IsRequired();
 
                 b.Navigation("Visit");
+            });
+
+        modelBuilder.Entity("SaBai.API.Domain.Broadcast", b =>
+            {
+                b.Navigation("Attachments");
             });
 
         modelBuilder.Entity("SaBai.API.Domain.Consult", b =>

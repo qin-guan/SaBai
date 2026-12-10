@@ -1,11 +1,16 @@
 import { describe, expect, it } from 'vitest'
 import {
+  addChatFiles,
+  attachmentsTitle,
+  CHAT_MAX_ATTACHMENTS,
   CHAT_TITLE_MAX,
+  chatAttachmentUrl,
   chatDayLabel,
   chatDays,
   chatMessageParts,
   chatSenderLabel,
   chatTabFromQuery,
+  isChatImage,
   isOwnChatMessage,
   newestId,
   shortTimeAgo,
@@ -146,5 +151,55 @@ describe('chatTabFromQuery', () => {
     expect(chatTabFromQuery('')).toBe('general')
     expect(chatTabFromQuery('nope')).toBeUndefined()
     expect(chatTabFromQuery(undefined)).toBeUndefined()
+  })
+})
+
+describe('chat attachments', () => {
+  const png = { id: 'a1', fileName: 'rash.png', contentType: 'image/png', sizeBytes: 2048 }
+  const pdf = { id: 'a2', fileName: 'roster.pdf', contentType: 'application/pdf', sizeBytes: 4096 }
+
+  it('titles a message without text after its files', () => {
+    expect(attachmentsTitle(['rash.png'])).toBe('rash.png')
+    expect(attachmentsTitle(['rash.png', 'roster.pdf'])).toBe('2 files')
+    expect(attachmentsTitle([`${'x'.repeat(300)}.png`])).toHaveLength(CHAT_TITLE_MAX)
+  })
+
+  it('shows no text for files sent without any', () => {
+    expect(chatMessageParts(message('1', { title: 'rash.png', attachments: [png] }))).toEqual({ text: '' })
+    expect(chatMessageParts(message('1', { title: '2 files', attachments: [png, pdf] }))).toEqual({ text: '' })
+  })
+
+  it('keeps the text of a message sent with files', () => {
+    expect(chatMessageParts(message('1', { title: 'See the rash', attachments: [png] }))).toEqual({ text: 'See the rash' })
+    // The same words typed without a file are an ordinary message.
+    expect(chatMessageParts(message('1', { title: 'rash.png' }))).toEqual({ text: 'rash.png' })
+  })
+
+  it('tells pictures from files to download', () => {
+    expect(isChatImage(png)).toBe(true)
+    expect(isChatImage({ contentType: 'IMAGE/JPEG' })).toBe(true)
+    expect(isChatImage(pdf)).toBe(false)
+  })
+
+  it('links to the attachment under its broadcast', () => {
+    expect(chatAttachmentUrl('b1', 'a1')).toBe('/api/broadcasts/b1/attachments/a1/content')
+  })
+
+  it('adds picked files, leaving out the ones the API would refuse', () => {
+    const { files, problems } = addChatFiles(
+      [{ name: 'a.pdf', size: 10 }],
+      [{ name: 'b.png', size: 10 }, { name: 'virus.exe', size: 10 }, { name: 'empty.pdf', size: 0 }],
+    )
+    expect(files.map(x => x.name)).toEqual(['a.pdf', 'b.png'])
+    expect(problems).toHaveLength(2)
+    expect(problems[0]).toContain('virus.exe')
+    expect(problems[1]).toContain('empty.pdf')
+  })
+
+  it('stops at the most files a message can carry', () => {
+    const picked = Array.from({ length: CHAT_MAX_ATTACHMENTS + 2 }, (_, i) => ({ name: `${i}.jpg`, size: 10 }))
+    const { files, problems } = addChatFiles([], picked)
+    expect(files).toHaveLength(CHAT_MAX_ATTACHMENTS)
+    expect(problems).toEqual([`A message can carry at most ${CHAT_MAX_ATTACHMENTS} files.`])
   })
 })

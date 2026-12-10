@@ -28,6 +28,8 @@ import { saBaiAPIEndpointsAuthUsersResetTwoFactorPostEndpointHandler } from './s
 import { saBaiAPIEndpointsAuthUsersUnlockPostEndpointHandler } from './saBaiAPIEndpointsAuthUsersUnlockPostEndpoint'
 import { saBaiAPIEndpointsAuthUsersUpdatePatchEndpointHandler } from './saBaiAPIEndpointsAuthUsersUpdatePatchEndpoint'
 import { saBaiAPIEndpointsAuthWhoAmIGetEndpointHandler } from './saBaiAPIEndpointsAuthWhoAmIGetEndpoint'
+import { saBaiAPIEndpointsBroadcastsAttachmentsAddPostEndpointHandler } from './saBaiAPIEndpointsBroadcastsAttachmentsAddPostEndpoint'
+import { saBaiAPIEndpointsBroadcastsAttachmentsContentGetEndpointHandler } from './saBaiAPIEndpointsBroadcastsAttachmentsContentGetEndpoint'
 import { saBaiAPIEndpointsBroadcastsCreatePostEndpointHandler } from './saBaiAPIEndpointsBroadcastsCreatePostEndpoint'
 import { saBaiAPIEndpointsBroadcastsDeleteDeleteEndpointHandler } from './saBaiAPIEndpointsBroadcastsDeleteDeleteEndpoint'
 import { saBaiAPIEndpointsBroadcastsListGetEndpointHandler } from './saBaiAPIEndpointsBroadcastsListGetEndpoint'
@@ -222,6 +224,8 @@ import { saBaiAPIEndpointsAuthUsersResetTwoFactorPostEndpointPathIdSchema, saBai
 import { saBaiAPIEndpointsAuthUsersUnlockPostEndpointPathIdSchema, saBaiAPIEndpointsAuthUsersUnlockPostEndpointStatus200Schema } from '../zod/saBaiAPIEndpointsAuthUsersUnlockPostEndpointSchema'
 import { saBaiAPIEndpointsAuthUsersUpdatePatchEndpointBodySchema, saBaiAPIEndpointsAuthUsersUpdatePatchEndpointPathIdSchema, saBaiAPIEndpointsAuthUsersUpdatePatchEndpointStatus200Schema } from '../zod/saBaiAPIEndpointsAuthUsersUpdatePatchEndpointSchema'
 import { saBaiAPIEndpointsAuthWhoAmIGetEndpointStatus200Schema } from '../zod/saBaiAPIEndpointsAuthWhoAmIGetEndpointSchema'
+import { saBaiAPIEndpointsBroadcastsAttachmentsAddPostEndpointBodySchema, saBaiAPIEndpointsBroadcastsAttachmentsAddPostEndpointPathIdSchema, saBaiAPIEndpointsBroadcastsAttachmentsAddPostEndpointStatus200Schema } from '../zod/saBaiAPIEndpointsBroadcastsAttachmentsAddPostEndpointSchema'
+import { saBaiAPIEndpointsBroadcastsAttachmentsContentGetEndpointPathAttachmentIdSchema, saBaiAPIEndpointsBroadcastsAttachmentsContentGetEndpointPathIdSchema, saBaiAPIEndpointsBroadcastsAttachmentsContentGetEndpointStatus204Schema } from '../zod/saBaiAPIEndpointsBroadcastsAttachmentsContentGetEndpointSchema'
 import { saBaiAPIEndpointsBroadcastsCreatePostEndpointBodySchema, saBaiAPIEndpointsBroadcastsCreatePostEndpointStatus200Schema } from '../zod/saBaiAPIEndpointsBroadcastsCreatePostEndpointSchema'
 import { saBaiAPIEndpointsBroadcastsDeleteDeleteEndpointPathIdSchema, saBaiAPIEndpointsBroadcastsDeleteDeleteEndpointStatus204Schema } from '../zod/saBaiAPIEndpointsBroadcastsDeleteDeleteEndpointSchema'
 import { saBaiAPIEndpointsBroadcastsListGetEndpointQueryLimitSchema, saBaiAPIEndpointsBroadcastsListGetEndpointQuerySinceSchema, saBaiAPIEndpointsBroadcastsListGetEndpointStatus200Schema } from '../zod/saBaiAPIEndpointsBroadcastsListGetEndpointSchema'
@@ -403,7 +407,7 @@ export function getServer() {
 
   server.registerTool("SaBaiAPIEndpointsAnalyticsDailyGetEndpoint", {
     title: "Per-day clinic activity",
-    description: "How many patients were registered, checked in, and handled at each station (vitals, vision, dental, consult, pharmacy, referrals) on each day, plus diagnoses by category. Counts only, no patient data. Days start and end at `utcOffsetMinutes` east of UTC. `age` narrows every count to patients under 18 or aged 18 and over on the day of the record.",
+    description: "How many patients were registered, seen, and handled at each station (vitals, vision, dental, consult, pharmacy, referrals) on each day, plus diagnoses by category. Counts only, no patient data. Days start and end at `utcOffsetMinutes` east of UTC. `age` narrows every count to patients under 18 or aged 18 and over on the day of the record.",
     outputSchema: z.object({ data: saBaiAPIEndpointsAnalyticsDailyGetEndpointStatus200Schema }),
     inputSchema: z.object({ query: z.object({ "from": saBaiAPIEndpointsAnalyticsDailyGetEndpointQueryFromSchema, "to": saBaiAPIEndpointsAnalyticsDailyGetEndpointQueryToSchema, "utcOffsetMinutes": saBaiAPIEndpointsAnalyticsDailyGetEndpointQueryUtcOffsetMinutesSchema, "age": saBaiAPIEndpointsAnalyticsDailyGetEndpointQueryAgeSchema }) }),
   }, async ({ query }, ctx) => {
@@ -413,7 +417,7 @@ export function getServer() {
 
   server.registerTool("SaBaiAPIEndpointsAnalyticsMedicationsGetEndpoint", {
     title: "Orders and units dispensed per active ingredient",
-    description: "For every active ingredient: orders placed, cancelled and dispensed in the range, units handed out (in total, per day and per brand), how many patients received it, and what can be ordered now against its low-stock level. Counts only, no patient data. Days start and end at `utcOffsetMinutes` east of UTC. `age` narrows the orders to patients under 18 or aged 18 and over when the order was placed.",
+    description: "Per active ingredient: orders placed, cancelled and dispensed; units dispensed (total, per day and per brand); patients who received it; and orderable stock against the low-stock level. Counts only, no patient data. Days use `utcOffsetMinutes` east of UTC. `age` limits orders to under 18 or 18 and over at the time the order was placed.",
     outputSchema: z.object({ data: saBaiAPIEndpointsAnalyticsMedicationsGetEndpointStatus200Schema }),
     inputSchema: z.object({ query: z.object({ "from": saBaiAPIEndpointsAnalyticsMedicationsGetEndpointQueryFromSchema, "to": saBaiAPIEndpointsAnalyticsMedicationsGetEndpointQueryToSchema, "utcOffsetMinutes": saBaiAPIEndpointsAnalyticsMedicationsGetEndpointQueryUtcOffsetMinutesSchema, "age": saBaiAPIEndpointsAnalyticsMedicationsGetEndpointQueryAgeSchema }) }),
   }, async ({ query }, ctx) => {
@@ -684,6 +688,26 @@ export function getServer() {
   })
 
 
+  server.registerTool("SaBaiAPIEndpointsBroadcastsAttachmentsAddPostEndpoint", {
+    title: "Add files and images to a broadcast that is not yet published",
+    description: "Make a POST request to /broadcasts/{id}/attachments",
+    outputSchema: z.object({ data: saBaiAPIEndpointsBroadcastsAttachmentsAddPostEndpointStatus200Schema }),
+    inputSchema: z.object({ path: z.object({ "id": saBaiAPIEndpointsBroadcastsAttachmentsAddPostEndpointPathIdSchema }), body: saBaiAPIEndpointsBroadcastsAttachmentsAddPostEndpointBodySchema }),
+  }, async ({ path, body }, ctx) => {
+    return saBaiAPIEndpointsBroadcastsAttachmentsAddPostEndpointHandler({ path, body }, ctx)
+  })
+
+
+  server.registerTool("SaBaiAPIEndpointsBroadcastsAttachmentsContentGetEndpoint", {
+    title: "Download a file or image sent with a broadcast",
+    description: "Make a GET request to /broadcasts/{id}/attachments/{attachmentId}/content",
+    outputSchema: z.object({ data: saBaiAPIEndpointsBroadcastsAttachmentsContentGetEndpointStatus204Schema }),
+    inputSchema: z.object({ path: z.object({ "id": saBaiAPIEndpointsBroadcastsAttachmentsContentGetEndpointPathIdSchema, "attachmentId": saBaiAPIEndpointsBroadcastsAttachmentsContentGetEndpointPathAttachmentIdSchema }) }),
+  }, async ({ path }, ctx) => {
+    return saBaiAPIEndpointsBroadcastsAttachmentsContentGetEndpointHandler({ path }, ctx)
+  })
+
+
   server.registerTool("SaBaiAPIEndpointsBroadcastsPublishPostEndpoint", {
     title: "Publish a broadcast",
     description: "Make a POST request to /broadcasts/{id}/publish",
@@ -943,8 +967,8 @@ export function getServer() {
 
 
   server.registerTool("SaBaiAPIEndpointsFeedbackListGetEndpoint", {
-    title: "Ratings staff gave the app",
-    description: "A summary per action (how many ratings, the average, how many of each) and the newest ratings with their comments.",
+    title: "Staff ratings of clinical actions",
+    description: "Per-action counts and averages, plus the newest ratings and their comments.",
     outputSchema: z.object({ data: saBaiAPIEndpointsFeedbackListGetEndpointStatus200Schema }),
     inputSchema: z.object({ query: z.object({ "from": saBaiAPIEndpointsFeedbackListGetEndpointQueryFromSchema, "limit": saBaiAPIEndpointsFeedbackListGetEndpointQueryLimitSchema }) }),
   }, async ({ query }, ctx) => {
@@ -953,8 +977,8 @@ export function getServer() {
 
 
   server.registerTool("SaBaiAPIEndpointsFeedbackSavePutEndpoint", {
-    title: "Rate something just done in the app",
-    description: "Stores a 1 to 5 rating of an action (saving vitals, dispensing an order…) with an optional comment. The id is chosen by the device: sending it again updates the same rating, which is how a comment is added after the rating. Only the person who gave a rating can change it.",
+    title: "Save a staff rating of a clinical action",
+    description: "Stores a 1–5 rating (1 difficult, 5 straightforward) for an action such as saving vitals or dispensing an order, with an optional comment. The device chooses the id; sending the same id again updates that rating (used to add a comment). Only the author can change a rating.",
     outputSchema: z.object({ data: saBaiAPIEndpointsFeedbackSavePutEndpointStatus204Schema }),
     inputSchema: z.object({ path: z.object({ "id": saBaiAPIEndpointsFeedbackSavePutEndpointPathIdSchema }), body: saBaiAPIEndpointsFeedbackSavePutEndpointBodySchema }),
   }, async ({ path, body }, ctx) => {

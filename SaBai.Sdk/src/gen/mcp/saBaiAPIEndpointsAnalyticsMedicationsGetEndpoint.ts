@@ -8,7 +8,7 @@ import type { CallToolResult, ServerContext } from '@modelcontextprotocol/server
 import { saBaiAPIEndpointsAnalyticsMedicationsGetEndpoint } from '../clients/saBaiAPIEndpointsAnalyticsMedicationsGetEndpoint'
 
 /**
- * @description For every active ingredient: orders placed, cancelled and dispensed in the range, units handed out (in total, per day and per brand), how many patients received it, and what can be ordered now against its low-stock level. Counts only, no patient data. Days start and end at `utcOffsetMinutes` east of UTC. `age` narrows the orders to patients under 18 or aged 18 and over when the order was placed.
+ * @description Per active ingredient: orders placed, cancelled and dispensed; units dispensed (total, per day and per brand); patients who received it; and orderable stock against the low-stock level. Counts only, no patient data. Days use `utcOffsetMinutes` east of UTC. `age` limits orders to under 18 or 18 and over at the time the order was placed.
  * @summary Orders and units dispensed per active ingredient
  * {@link /analytics/medications}
  */

@@ -74,6 +74,8 @@ public class AppDbContext(DbContextOptions<AppDbContext> options)
 
     public DbSet<Broadcast> Broadcasts => Set<Broadcast>();
 
+    public DbSet<BroadcastAttachment> BroadcastAttachments => Set<BroadcastAttachment>();
+
     public DbSet<Feedback> FeedbackEntries => Set<Feedback>();
 
     public DbSet<StaffPushSubscription> PushSubscriptions => Set<StaffPushSubscription>();
@@ -798,6 +800,18 @@ public class AppDbContext(DbContextOptions<AppDbContext> options)
             entity.Property(x => x.Title).HasMaxLength(255);
             entity.Property(x => x.CreatedBy).HasMaxLength(255);
             entity.Property(x => x.Severity).HasConversion<string>().HasMaxLength(16);
+        });
+
+        modelBuilder.Entity<BroadcastAttachment>(entity =>
+        {
+            entity.Property(x => x.FileName).HasMaxLength(255);
+            entity.Property(x => x.StoredFileName).HasMaxLength(255);
+            entity.Property(x => x.ContentType).HasMaxLength(127);
+            entity
+                .HasOne(x => x.Broadcast)
+                .WithMany(x => x.Attachments)
+                .HasForeignKey(x => x.BroadcastId)
+                .OnDelete(DeleteBehavior.Cascade);
         });
 
         modelBuilder.Entity<Feedback>(entity =>

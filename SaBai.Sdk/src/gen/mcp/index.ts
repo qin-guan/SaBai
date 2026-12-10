@@ -23,6 +23,8 @@ export { saBaiAPIEndpointsAuthUsersResetTwoFactorPostEndpointHandler } from './s
 export { saBaiAPIEndpointsAuthUsersUnlockPostEndpointHandler } from './saBaiAPIEndpointsAuthUsersUnlockPostEndpoint'
 export { saBaiAPIEndpointsAuthUsersUpdatePatchEndpointHandler } from './saBaiAPIEndpointsAuthUsersUpdatePatchEndpoint'
 export { saBaiAPIEndpointsAuthWhoAmIGetEndpointHandler } from './saBaiAPIEndpointsAuthWhoAmIGetEndpoint'
+export { saBaiAPIEndpointsBroadcastsAttachmentsAddPostEndpointHandler } from './saBaiAPIEndpointsBroadcastsAttachmentsAddPostEndpoint'
+export { saBaiAPIEndpointsBroadcastsAttachmentsContentGetEndpointHandler } from './saBaiAPIEndpointsBroadcastsAttachmentsContentGetEndpoint'
 export { saBaiAPIEndpointsBroadcastsCreatePostEndpointHandler } from './saBaiAPIEndpointsBroadcastsCreatePostEndpoint'
 export { saBaiAPIEndpointsBroadcastsDeleteDeleteEndpointHandler } from './saBaiAPIEndpointsBroadcastsDeleteDeleteEndpoint'
 export { saBaiAPIEndpointsBroadcastsListGetEndpointHandler } from './saBaiAPIEndpointsBroadcastsListGetEndpoint'

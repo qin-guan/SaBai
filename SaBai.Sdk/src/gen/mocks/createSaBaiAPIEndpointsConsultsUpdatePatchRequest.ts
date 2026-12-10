@@ -14,7 +14,7 @@ export function createSaBaiAPIEndpointsConsultsUpdatePatchRequest<TData extends 
     treatmentPlan: faker.string.alpha(),
     referredFor: faker.string.alpha(),
     referralSummary: faker.string.alpha({ length: { min: 0, max: 255 } }),
-    referralNotes: faker.string.alpha(),
+    referralNotes: faker.string.alpha({ length: { min: 0, max: 2000 } }),
     remarks: faker.string.alpha(),
     diagnoses: faker.helpers.multiple(() => (createSaBaiAPIEndpointsConsultsUpdatePatchDiagnosisInput())),
   }

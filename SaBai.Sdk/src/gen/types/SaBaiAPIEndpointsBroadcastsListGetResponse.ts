@@ -4,6 +4,7 @@
 */
 
 import type { SaBaiAPIDomainBroadcastSeverityKey } from './SaBaiAPIDomainBroadcastSeverity'
+import type { SystemCollectionsGenericListOfSaBaiAPIEndpointsBroadcastsAttachmentsAttachmentResponse } from './SystemCollectionsGenericListOfSaBaiAPIEndpointsBroadcastsAttachmentsAttachmentResponse'
 
 export type SaBaiAPIEndpointsBroadcastsListGetResponse = {
   /**
@@ -34,5 +35,6 @@ export type SaBaiAPIEndpointsBroadcastsListGetResponse = {
    * @type integer
    */
   attempts: number;
-  createdByNickname?: string | null;
+  createdByNickname: string | null;
+  attachments: SystemCollectionsGenericListOfSaBaiAPIEndpointsBroadcastsAttachmentsAttachmentResponse;
 };

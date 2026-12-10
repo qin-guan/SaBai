@@ -2,6 +2,7 @@ using FastEndpoints;
 using Microsoft.EntityFrameworkCore;
 using SaBai.API.Auth;
 using SaBai.API.Data;
+using SaBai.API.Endpoints.Broadcasts.Attachments;
 
 namespace SaBai.API.Endpoints.Broadcasts.List.Get;
 
@@ -40,7 +41,10 @@ public sealed class Endpoint(AppDbContext db) : Endpoint<Request, List<Response>
                 x.Attempts,
                 db.Users.Where(u => u.Email == x.CreatedBy || u.UserName == x.CreatedBy)
                     .Select(u => u.Nickname)
-                    .FirstOrDefault()
+                    .FirstOrDefault(),
+                x.Attachments.OrderBy(a => a.Id)
+                    .Select(a => new AttachmentResponse(a.Id, a.FileName, a.ContentType, a.SizeBytes))
+                    .ToList()
             ))
             .ToListAsync(ct);
 

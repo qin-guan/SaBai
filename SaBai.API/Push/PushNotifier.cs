@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 using SaBai.API.Data;
 using SaBai.API.Domain;
+using SaBai.API.Telemetry;
 
 namespace SaBai.API.Push;
 
@@ -154,10 +155,11 @@ public sealed class PushNotifier(
             await db.SaveChangesAsync(ct);
         }
 
-        return new PushResult(
-            outcomes.Count(x => x == PushOutcome.Sent),
-            gone.Count,
-            outcomes.Count(x => x == PushOutcome.Failed)
-        );
+        var sent = outcomes.Count(x => x == PushOutcome.Sent);
+        var failed = outcomes.Count(x => x == PushOutcome.Failed);
+        SaBaiMetrics.PushDelivery("sent", sent);
+        SaBaiMetrics.PushDelivery("gone", gone.Count);
+        SaBaiMetrics.PushDelivery("failed", failed);
+        return new PushResult(sent, gone.Count, failed);
     }
 }

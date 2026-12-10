@@ -1,6 +1,7 @@
 using System.Collections.Concurrent;
 using System.Runtime.CompilerServices;
 using System.Threading.Channels;
+using SaBai.API.Telemetry;
 
 namespace SaBai.API.Live;
 
@@ -49,6 +50,7 @@ public sealed class ChangeHub
             }
         );
         _subscribers[id] = channel;
+        SaBaiMetrics.LiveSubscriberConnected();
         try
         {
             await foreach (var change in channel.Reader.ReadAllAsync(ct))
@@ -59,6 +61,7 @@ public sealed class ChangeHub
         finally
         {
             _subscribers.TryRemove(id, out _);
+            SaBaiMetrics.LiveSubscriberDisconnected();
         }
     }
 }

@@ -49,6 +49,13 @@ public static class Extensions
     public static TBuilder ConfigureOpenTelemetry<TBuilder>(this TBuilder builder)
         where TBuilder : IHostApplicationBuilder
     {
+        // Apply New Relic / OTLP export defaults before the exporter reads OTEL_* variables.
+        OpenTelemetryDefaults.ApplyOtlpExportDefaults(builder.Configuration);
+        OpenTelemetryDefaults.ConfigureMetricReaderForNewRelic(
+            builder.Services,
+            builder.Configuration
+        );
+
         // Exported log records carry the message template and its arguments, not the formatted
         // text, and no scopes (ASP.NET Core's request scope holds the raw path). Log arguments
         // must still never be PHI: they are exported as attributes.
@@ -75,7 +82,11 @@ public static class Extensions
                     .AddHttpClientInstrumentation()
                     .AddRuntimeInstrumentation()
                     // Sign-in, user-manager and lockout counters from ASP.NET Core Identity.
-                    .AddMeter("Microsoft.AspNetCore.Identity");
+                    .AddMeter("Microsoft.AspNetCore.Identity")
+                    // Clinic-domain counters and histograms (face search, pharmacy, sync, …).
+                    .AddMeter(OpenTelemetryDefaults.SaBaiMeterName)
+                    // Npgsql connection / command metrics when the driver emits them.
+                    .AddMeter("Npgsql");
             })
             .WithTracing(tracing =>
             {

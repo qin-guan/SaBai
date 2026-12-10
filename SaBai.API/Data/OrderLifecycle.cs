@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using SaBai.API.Domain;
+using SaBai.API.Telemetry;
 
 namespace SaBai.API.Data;
 
@@ -84,6 +85,7 @@ public static class OrderLifecycle
         order.Status = OrderStatus.Pending;
         db.Orders.Add(order);
         await AllocateAsync(db, order, ct);
+        SaBaiMetrics.OrderOperation("place");
     }
 
     /// <summary>
@@ -141,6 +143,7 @@ public static class OrderLifecycle
         order.Quantity = quantity;
         order.MedicationActiveIngredientId = ingredientId;
         await AllocateAsync(db, order, ct);
+        SaBaiMetrics.OrderOperation("change");
     }
 
     /// <summary>
@@ -255,6 +258,7 @@ public static class OrderLifecycle
         // The order row itself has no changed column; mark it so UpdatedAt/UpdatedByUserId are
         // stamped and an offline write's If-Unmodified-Since check sees the reallocation.
         db.Entry(order).Property(x => x.UpdatedAt).IsModified = true;
+        SaBaiMetrics.OrderOperation("reallocate");
     }
 
     /// <summary>Cancels a pending order and releases its reservations.</summary>
@@ -264,6 +268,7 @@ public static class OrderLifecycle
         EnsurePending(order);
         ReleaseAll(db, order);
         order.Status = OrderStatus.Cancelled;
+        SaBaiMetrics.OrderOperation("cancel");
     }
 
     /// <summary>
@@ -280,6 +285,7 @@ public static class OrderLifecycle
 
         ReleaseAll(db, order);
         db.Orders.Remove(order);
+        SaBaiMetrics.OrderOperation("remove");
     }
 
     /// <summary>
@@ -305,6 +311,7 @@ public static class OrderLifecycle
         order.Status = OrderStatus.Dispensed;
         order.DispensedById = userId;
         order.DispensedAt = at;
+        SaBaiMetrics.OrderOperation("dispense");
     }
 
     /// <summary>
@@ -322,6 +329,7 @@ public static class OrderLifecycle
 
         order.PreparedById = prepared ? userId : null;
         order.PreparedAt = prepared ? at : null;
+        SaBaiMetrics.OrderOperation(prepared ? "prepare" : "unprepare");
     }
 
     /// <exception cref="BadRequestException">The order was already dispensed or cancelled.</exception>

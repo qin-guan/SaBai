@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore;
 using SaBai.API.Auth;
 using SaBai.API.Data;
 using SaBai.API.Domain;
+using SaBai.API.Telemetry;
 using Domain = SaBai.API.Domain;
 
 namespace SaBai.API.Endpoints.Patients.Create.Post;
@@ -84,6 +85,8 @@ public sealed class Endpoint(AppDbContext db) : Endpoint<Request, Response>
 
         db.Patients.Add(patient);
         await db.SaveChangesAsync(ct);
+        SaBaiMetrics.PatientRegistered();
+        SaBaiMetrics.VisitCreated();
 
         var tags = patient
             .PatientTags.Select(x => x.Tag.Name)

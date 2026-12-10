@@ -2,6 +2,7 @@ using Google.Protobuf.Collections;
 using Microsoft.Extensions.Options;
 using Qdrant.Client;
 using Qdrant.Client.Grpc;
+using SaBai.API.Telemetry;
 using static Qdrant.Client.Grpc.Conditions;
 
 namespace SaBai.API.FaceRecognition;
@@ -96,6 +97,7 @@ public sealed class FaceStore(
             ],
             cancellationToken: ct
         );
+        SaBaiMetrics.FaceEnrolled();
         return face;
     }
 
@@ -107,41 +109,53 @@ public sealed class FaceStore(
         CancellationToken ct
     )
     {
-        await InitializeAsync(ct);
-        // A longitudinal photo history can have far more than five references per person.
-        // Expand retrieval only when duplicate identities crowd out requested candidates.
-        const int maximumCandidates = 4096;
-        var candidateLimit = Math.Clamp((long)limit * 5, 5, maximumCandidates);
-        while (true)
+        var timer = SaBaiMetrics.StartTimer();
+        try
         {
-            var points = await qdrant.QueryAsync(
-                _collection,
-                query: embedding,
-                limit: (ulong)candidateLimit,
-                scoreThreshold: minSimilarity,
-                payloadSelector: new WithPayloadSelector
+            await InitializeAsync(ct);
+            // A longitudinal photo history can have far more than five references per person.
+            // Expand retrieval only when duplicate identities crowd out requested candidates.
+            const int maximumCandidates = 4096;
+            var candidateLimit = Math.Clamp((long)limit * 5, 5, maximumCandidates);
+            while (true)
+            {
+                var points = await qdrant.QueryAsync(
+                    _collection,
+                    query: embedding,
+                    limit: (ulong)candidateLimit,
+                    scoreThreshold: minSimilarity,
+                    payloadSelector: new WithPayloadSelector
+                    {
+                        Include = new PayloadIncludeSelector { Fields = { PersonIdField } },
+                    },
+                    cancellationToken: ct
+                );
+
+                var matches = BestMatches(
+                    points.Select(p => new FaceMatch(
+                        Guid.Parse(p.Id.Uuid),
+                        p.Payload[PersonIdField].StringValue,
+                        p.Score
+                    )),
+                    limit
+                );
+                if (
+                    matches.Count >= limit
+                    || points.Count < candidateLimit
+                    || candidateLimit >= maximumCandidates
+                )
                 {
-                    Include = new PayloadIncludeSelector { Fields = { PersonIdField } },
-                },
-                cancellationToken: ct
-            );
+                    SaBaiMetrics.FaceSearchCompleted(timer.Elapsed, matches.Count);
+                    return matches;
+                }
 
-            var matches = BestMatches(
-                points.Select(p => new FaceMatch(
-                    Guid.Parse(p.Id.Uuid),
-                    p.Payload[PersonIdField].StringValue,
-                    p.Score
-                )),
-                limit
-            );
-            if (
-                matches.Count >= limit
-                || points.Count < candidateLimit
-                || candidateLimit >= maximumCandidates
-            )
-                return matches;
-
-            candidateLimit = Math.Min(candidateLimit * 2, maximumCandidates);
+                candidateLimit = Math.Min(candidateLimit * 2, maximumCandidates);
+            }
+        }
+        catch
+        {
+            SaBaiMetrics.FaceSearchCompleted(timer.Elapsed, 0);
+            throw;
         }
     }
 
@@ -221,6 +235,7 @@ public sealed class FaceStore(
         if (existing.Count == 0)
             return false;
         await qdrant.DeleteAsync(_collection, faceId, cancellationToken: ct);
+        SaBaiMetrics.FaceDeleted();
         return true;
     }
 
@@ -237,7 +252,11 @@ public sealed class FaceStore(
             cancellationToken: ct
         );
         if (count > 0)
+        {
             await qdrant.DeleteAsync(_collection, filter, cancellationToken: ct);
+            SaBaiMetrics.FaceDeleted((long)count);
+        }
+
         return count;
     }
 

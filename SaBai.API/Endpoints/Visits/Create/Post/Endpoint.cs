@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore;
 using SaBai.API.Auth;
 using SaBai.API.Data;
 using SaBai.API.Domain;
+using SaBai.API.Telemetry;
 
 namespace SaBai.API.Endpoints.Visits.Create.Post;
 
@@ -53,6 +54,7 @@ public sealed class Endpoint(AppDbContext db) : Endpoint<Request, Response>
             };
             db.Visits.Add(visit);
             await db.SaveChangesAsync(ct);
+            SaBaiMetrics.VisitCreated();
         }
 
         await Send.CreatedAtAsync<Get.Endpoint>(

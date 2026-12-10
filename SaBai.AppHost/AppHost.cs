@@ -274,21 +274,25 @@ static void AddHostedServices(
             )
         );
 
-    // Telemetry goes to an OTLP endpoint of your choosing (a collector, Grafana
-    // Cloud, Honeycomb, ...) rather than a bundled dashboard. The API exports
-    // nothing while the endpoint is empty.
+    // Telemetry goes to an OTLP endpoint of your choosing (a collector, New Relic,
+    // Grafana Cloud, Honeycomb, ...) rather than a bundled dashboard. The API
+    // exports nothing while the endpoint is empty. Pointing at New Relic
+    // (*.nr-data.net) auto-applies New Relic's OTLP defaults (HTTP/protobuf,
+    // delta metrics, exponential histograms, gzip, attribute limits).
     var otlpEndpoint = builder
         .AddParameter("otlpEndpoint", "")
         .WithDescription(
-            "OTLP endpoint URL, e.g. http://collector:4317 or https://otlp.example.com. Empty turns telemetry export off."
+            "OTLP endpoint URL, e.g. https://otlp.nr-data.net (New Relic), http://collector:4317, or https://otlp.example.com. Empty turns telemetry export off."
         );
     var otlpProtocol = builder
         .AddParameter("otlpProtocol", "")
-        .WithDescription("'grpc' (the default when empty) or 'http/protobuf'.");
+        .WithDescription(
+            "'grpc' or 'http/protobuf'. Empty means grpc, except New Relic endpoints which default to http/protobuf."
+        );
     var otlpHeaders = builder
         .AddParameter("otlpHeaders", "", secret: true)
         .WithDescription(
-            "Comma-separated key=value request headers, e.g. Authorization=Bearer <token>."
+            "Comma-separated key=value request headers, e.g. api-key=<NEW_RELIC_LICENSE_KEY> or Authorization=Bearer <token>."
         );
 
     api.WithEnvironment("OTEL_EXPORTER_OTLP_ENDPOINT", otlpEndpoint)

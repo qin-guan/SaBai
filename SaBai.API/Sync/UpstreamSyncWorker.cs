@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 using Npgsql;
 using SaBai.API.Data;
+using SaBai.API.Telemetry;
 
 namespace SaBai.API.Sync;
 
@@ -127,6 +128,7 @@ public sealed class UpstreamSyncWorker(
             return new Progress(0, 0, false);
         }
 
+        var timer = SaBaiMetrics.StartTimer();
         // Several changes to one row are sent once, as the row is now (or its deletion).
         var groups = batch
             .GroupBy(x => (x.EntityType, x.EntityId))
@@ -153,6 +155,7 @@ public sealed class UpstreamSyncWorker(
             }
         }
 
+        SaBaiMetrics.SyncBatchCompleted(timer.Elapsed, sent, failed);
         return new Progress(sent, failed, batch.Count >= _options.BatchSize && failed == 0);
     }
 

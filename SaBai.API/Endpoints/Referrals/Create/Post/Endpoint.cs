@@ -4,6 +4,7 @@ using SaBai.API.Auth;
 using SaBai.API.Data;
 using SaBai.API.Domain;
 using SaBai.API.Push;
+using SaBai.API.Telemetry;
 
 namespace SaBai.API.Endpoints.Referrals.Create.Post;
 
@@ -86,6 +87,7 @@ public sealed class Endpoint(AppDbContext db, PushNotifier notifier) : Endpoint<
             };
             db.Referrals.Add(referral);
             await db.SaveChangesAsync(ct);
+            SaBaiMetrics.ReferralCreated(kind == ReferralKind.Medical ? "medical" : "dental");
             // No patient details: they would show on a lock screen.
             await notifier.NotifyRoleAsync(
                 StaffRoles.Pn,

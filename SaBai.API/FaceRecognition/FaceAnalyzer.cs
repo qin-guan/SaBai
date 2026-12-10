@@ -1,5 +1,6 @@
 using Microsoft.Extensions.Options;
 using Microsoft.ML.OnnxRuntime;
+using SaBai.API.Telemetry;
 using SessionOptions = Microsoft.ML.OnnxRuntime.SessionOptions;
 
 namespace SaBai.API.FaceRecognition;
@@ -28,8 +29,11 @@ public sealed class FaceAnalyzer(
 
     public async Task<IReadOnlyList<DetectedFace>> DetectAsync(RgbImage image, CancellationToken ct)
     {
+        var timer = SaBaiMetrics.StartTimer();
         var models = await GetModelsAsync(ct);
-        return BestEffortFaceDetection.Detect(image, _options, models.Detector.Detect, ct);
+        var faces = BestEffortFaceDetection.Detect(image, _options, models.Detector.Detect, ct);
+        SaBaiMetrics.FaceDetectCompleted(timer.Elapsed, faces.Count);
+        return faces;
     }
 
     public async Task<IReadOnlyList<AnalyzedFace>> AnalyzeAsync(
@@ -37,14 +41,17 @@ public sealed class FaceAnalyzer(
         CancellationToken ct
     )
     {
+        var timer = SaBaiMetrics.StartTimer();
         var models = await GetModelsAsync(ct);
         var faces = BestEffortFaceDetection.Detect(image, _options, models.Detector.Detect, ct);
         faces = faces.Where(f => FaceQuality.IsSuitable(f, _options)).ToList();
         var aligned = faces.Select(f => FaceAligner.Align(image, f.Landmarks)).ToList();
         var embeddings = models.Embedder.Embed(aligned);
-        return faces
+        var analyzed = faces
             .Zip(embeddings, (face, embedding) => new AnalyzedFace(face, embedding))
             .ToList();
+        SaBaiMetrics.FaceAnalyzeCompleted(timer.Elapsed, analyzed.Count);
+        return analyzed;
     }
 
     public Task WarmUpAsync(CancellationToken ct) => GetModelsAsync(ct);

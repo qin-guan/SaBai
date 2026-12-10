@@ -2,6 +2,7 @@ using FastEndpoints;
 using Microsoft.AspNetCore.Identity;
 using SaBai.API.Data;
 using SaBai.API.Domain;
+using SaBai.API.Telemetry;
 
 namespace SaBai.API.Endpoints.Auth.Login.Post;
 
@@ -45,6 +46,7 @@ public sealed class Endpoint(
                 details: "Password: unknown user",
                 ct: ct
             );
+            SaBaiMetrics.AuthSignIn("failed");
             throw new AuthRejectedException();
         }
 

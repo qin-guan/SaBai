@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore;
 using SaBai.API.Auth;
 using SaBai.API.Data;
 using SaBai.API.Domain;
+using SaBai.API.Telemetry;
 
 namespace SaBai.API.Endpoints.Consults.Create.Post;
 
@@ -39,6 +40,7 @@ public sealed class Endpoint(AppDbContext db) : Endpoint<Request, Response>
             throw new NotFoundException("Doctor was not found.");
         }
 
+        SaBaiMetrics.ConsultCreated();
         await Send.CreatedAtAsync<Get.Endpoint>(
             new { consult.Id },
             Response.From(consult),

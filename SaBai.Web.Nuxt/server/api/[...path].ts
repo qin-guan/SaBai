@@ -8,6 +8,11 @@
  *
  *   GET /api/patients/1?x=y  →  GET {NUXT_API_URL}/patients/1?x=y
  *
+ * New Relic Browser distributed tracing injects `traceparent`, `tracestate` and
+ * `newrelic` on those same-origin fetches; they must reach SaBai.API so its
+ * OpenTelemetry spans continue the browser trace end to end. `proxyRequest`
+ * already forwards them (only hop-by-hop headers are stripped).
+ *
  * JSON and other text responses are compressed on the way back to the browser
  * (see server/utils/proxyCompression.ts).
  */

@@ -53,6 +53,16 @@ export default defineNuxtConfig({
       appVersion: gitInfo.version,
       appGitSha: gitInfo.sha,
       appGitRef: gitInfo.ref,
+      // New Relic Browser RUM. Empty keeps the agent off. Override with
+      // NUXT_PUBLIC_NEW_RELIC_* (see .env.example and plugins/newrelic.client.ts).
+      newRelic: {
+        accountId: '',
+        trustKey: '',
+        agentId: '',
+        licenseKey: '',
+        applicationId: '',
+        beacon: '',
+      },
     },
   },
   app: {

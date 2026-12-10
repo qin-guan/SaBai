@@ -95,11 +95,16 @@ public static class Extensions
                     .AddProcessor(new UrlRedactionProcessor())
                     .AddSource(builder.Environment.ApplicationName)
                     .AddAspNetCoreInstrumentation(tracing =>
+                    {
                         // Exclude health check requests from tracing
                         tracing.Filter = context =>
                             !context.Request.Path.StartsWithSegments(HealthEndpointPath)
-                            && !context.Request.Path.StartsWithSegments(AlivenessEndpointPath)
-                    )
+                            && !context.Request.Path.StartsWithSegments(AlivenessEndpointPath);
+                        // Continue traces started by New Relic Browser RUM (W3C Trace Context
+                        // on /api → proxy → this service). Default propagator is already W3C;
+                        // keep RecordException so failed clinic calls show on the joined trace.
+                        tracing.RecordException = true;
+                    })
                     // Uncomment the following line to enable gRPC instrumentation (requires the OpenTelemetry.Instrumentation.GrpcNetClient package)
                     //.AddGrpcClientInstrumentation()
                     .AddHttpClientInstrumentation();

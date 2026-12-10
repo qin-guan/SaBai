@@ -96,13 +96,16 @@ if (!builder.ExecutionContext.IsPublishMode)
         .WithHttpEndpoint(port: 3000, env: "PORT")
         .WaitFor(api);
 
-    builder
+    var frontendNuxt = builder
         .AddJavaScriptApp("frontend-nuxt", "../SaBai.Web.Nuxt", "dev")
         .WithPnpm(false)
         .WithCertificateTrustScope(CertificateTrustScope.System)
         .WithEnvironment("NUXT_API_URL", apiHttp)
         .WithHttpEndpoint(port: 3300, env: "PORT")
         .WaitFor(api);
+    // Local RUM only when New Relic Browser values are passed on the command line
+    // (or in appsettings), e.g. --NewRelic:Browser:LicenseKey=NRJS-...
+    AddNewRelicBrowserFromConfiguration(builder, frontendNuxt);
 }
 
 if (builder.ExecutionContext.IsPublishMode)
@@ -146,6 +149,11 @@ if (builder.ExecutionContext.IsPublishMode)
     if (!useHostedServices)
     {
         frontend.WithOtlpExporter();
+    }
+    else
+    {
+        // Hosted: Browser RUM config is public runtimeConfig on the Nuxt app.
+        AddNewRelicBrowserParameters(builder, frontend);
     }
 
     frontend.PublishAsDockerComposeService(
@@ -299,4 +307,71 @@ static void AddHostedServices(
         .WithEnvironment("OTEL_EXPORTER_OTLP_PROTOCOL", otlpProtocol)
         .WithEnvironment("OTEL_EXPORTER_OTLP_HEADERS", otlpHeaders)
         .WithEnvironment("OTEL_SERVICE_NAME", "api");
+}
+
+/// <summary>
+/// New Relic Browser RUM values for the Nuxt frontend (public; from a Browser app's
+/// Copy/Paste snippet). Empty keeps RUM off. Distributed tracing is enabled in the
+/// agent so browser `/api` calls share a trace with the API's OTLP spans.
+/// </summary>
+static void AddNewRelicBrowserParameters(
+    IDistributedApplicationBuilder builder,
+    IResourceBuilder<IResourceWithEnvironment> frontend
+)
+{
+    var accountId = builder
+        .AddParameter("newRelicBrowserAccountId", "")
+        .WithDescription("New Relic Browser accountID from the Copy/Paste snippet.");
+    var trustKey = builder
+        .AddParameter("newRelicBrowserTrustKey", "")
+        .WithDescription("New Relic Browser trustKey (often the same as accountID).");
+    var agentId = builder
+        .AddParameter("newRelicBrowserAgentId", "")
+        .WithDescription("New Relic Browser agentID from the Copy/Paste snippet.");
+    var licenseKey = builder
+        .AddParameter("newRelicBrowserLicenseKey", "", secret: true)
+        .WithDescription("New Relic Browser licenseKey (NRJS-…) from the Copy/Paste snippet.");
+    var applicationId = builder
+        .AddParameter("newRelicBrowserApplicationId", "")
+        .WithDescription("New Relic Browser applicationID from the Copy/Paste snippet.");
+    var beacon = builder
+        .AddParameter("newRelicBrowserBeacon", "")
+        .WithDescription(
+            "Beacon host: bam.nr-data.net (US), bam.eu01.nr-data.net (EU), bam.jp.nr-data.net (JP). Empty means US."
+        );
+
+    frontend
+        .WithEnvironment("NUXT_PUBLIC_NEW_RELIC_ACCOUNT_ID", accountId)
+        .WithEnvironment("NUXT_PUBLIC_NEW_RELIC_TRUST_KEY", trustKey)
+        .WithEnvironment("NUXT_PUBLIC_NEW_RELIC_AGENT_ID", agentId)
+        .WithEnvironment("NUXT_PUBLIC_NEW_RELIC_LICENSE_KEY", licenseKey)
+        .WithEnvironment("NUXT_PUBLIC_NEW_RELIC_APPLICATION_ID", applicationId)
+        .WithEnvironment("NUXT_PUBLIC_NEW_RELIC_BEACON", beacon);
+}
+
+/// <summary>
+/// Forwards NewRelic:Browser:* configuration (aspire run / CLI) into the Nuxt public env.
+/// </summary>
+static void AddNewRelicBrowserFromConfiguration(
+    IDistributedApplicationBuilder builder,
+    IResourceBuilder<IResourceWithEnvironment> frontend
+)
+{
+    foreach (
+        var (configKey, envName) in new[]
+        {
+            ("NewRelic:Browser:AccountId", "NUXT_PUBLIC_NEW_RELIC_ACCOUNT_ID"),
+            ("NewRelic:Browser:TrustKey", "NUXT_PUBLIC_NEW_RELIC_TRUST_KEY"),
+            ("NewRelic:Browser:AgentId", "NUXT_PUBLIC_NEW_RELIC_AGENT_ID"),
+            ("NewRelic:Browser:LicenseKey", "NUXT_PUBLIC_NEW_RELIC_LICENSE_KEY"),
+            ("NewRelic:Browser:ApplicationId", "NUXT_PUBLIC_NEW_RELIC_APPLICATION_ID"),
+            ("NewRelic:Browser:Beacon", "NUXT_PUBLIC_NEW_RELIC_BEACON"),
+        }
+    )
+    {
+        if (builder.Configuration[configKey] is { Length: > 0 } value)
+        {
+            frontend.WithEnvironment(envName, value);
+        }
+    }
 }

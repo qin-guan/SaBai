@@ -34,17 +34,18 @@ aspire publish -o aspire-output-hosted -- --Publish:Target=hosted
 | `OTLPENDPOINT`     | OTLP endpoint URL, e.g. `https://otlp.nr-data.net` (New Relic), `http://collector:4317`, or `https://otlp.example.com`; empty turns telemetry export off |
 | `OTLPPROTOCOL`     | `grpc` or `http/protobuf`; empty means `grpc` (New Relic endpoints auto-select `http/protobuf`)                             |
 | `OTLPHEADERS`      | Comma-separated `key=value` request headers, e.g. `api-key=<NEW_RELIC_LICENSE_KEY>` or `Authorization=Bearer <token>`; empty for none |
+| `NEWRELICBROWSERACCOUNTID` / `TRUSTKEY` / `AGENTID` / `LICENSEKEY` / `APPLICATIONID` / `BEACON` | New Relic Browser RUM (Copy/Paste snippet). Empty keeps RUM off. |
 
 The hosted stack has no Aspire dashboard. The API sends its traces, metrics and
 logs to `OTLPENDPOINT` (a collector, New Relic, Grafana Cloud, Honeycomb, ...).
 
 ### New Relic
 
-Set:
+**API (OTLP APM):**
 
 ```bash
 OTLPENDPOINT=https://otlp.nr-data.net
-OTLPHEADERS=api-key=<YOUR_LICENSE_KEY>
+OTLPHEADERS=api-key=<YOUR_INGEST_LICENSE_KEY>
 ```
 
 EU / JP / FedRAMP hosts work the same (`otlp.eu01.nr-data.net`,
@@ -54,6 +55,24 @@ the API fills in New Relic's recommended OTLP settings unless you override them:
 compression, and a 4095-character attribute value limit. Custom clinic metrics
 use the `sabai.*` meter (`SaBai`) — face search, pharmacy orders, auth, sync,
 push, registrations, visits, consults, referrals, and live stream subscribers.
+
+**Frontend (Browser RUM + distributed tracing):** create a Browser app in New
+Relic, enable **Distributed tracing** in Application settings, then copy the
+snippet values into the Compose `.env`:
+
+```bash
+NEWRELICBROWSERACCOUNTID=<accountID>
+NEWRELICBROWSERTRUSTKEY=<trustKey>
+NEWRELICBROWSERAGENTID=<agentID>
+NEWRELICBROWSERLICENSEKEY=<licenseKey>
+NEWRELICBROWSERAPPLICATIONID=<applicationID>
+# Optional; US default is bam.nr-data.net
+NEWRELICBROWSERBEACON=bam.nr-data.net
+```
+
+Same-origin `/api` fetches get W3C `traceparent` / `tracestate` headers from the
+Browser agent; the Nuxt proxy forwards them to SaBai.API so New Relic can join
+browser and API spans on one distributed trace.
 
 Nothing is provisioned on the hosted services. The API applies its EF Core
 migrations on startup, so the database user must be able to create tables. The

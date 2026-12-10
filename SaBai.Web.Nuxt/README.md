@@ -24,6 +24,14 @@ seconds. Run `NUXT_A11Y=1 pnpm dev` to turn it on and see the results in the
 Nuxt DevTools a11y tab. Profile performance on `pnpm build && pnpm preview`:
 the dev server adds Vue dev-mode checks and the DevTools modules.
 
+## New Relic Browser RUM
+
+Optional. Set `NUXT_PUBLIC_NEW_RELIC_*` (see `.env.example`) from a Browser app's
+Copy/Paste snippet. The client plugin loads `@newrelic/browser-agent` with
+distributed tracing on, so same-origin `/api` calls carry W3C trace headers that
+SaBai.API continues via OpenTelemetry — end-to-end traces in New Relic when the
+API also exports OTLP there. Leave the vars empty to keep RUM off.
+
 ## Structure
 
 | Path | What |

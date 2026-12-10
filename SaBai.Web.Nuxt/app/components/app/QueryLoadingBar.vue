@@ -7,12 +7,12 @@ import { useIsFetching } from '@tanstack/vue-query'
  * a moment, so quick refreshes don't flicker, and is decorative: every list
  * has its own loading message, so it is hidden from assistive tech.
  *
- * About one in three appearances swaps the sky-blue slide for the plugin
+ * About one in ten appearances swaps the sky-blue slide for the plugin
  * Nyan Cat sprite (native 32×32) on a JetBrains-style seven-band streak.
  * Completing the Konami code forces the cat for the rest of the tab session.
  */
 const SHOW_AFTER_MS = 250
-const NYAN_CHANCE = 1 / 3
+const NYAN_CHANCE = 1 / 10
 
 const fetching = useIsFetching()
 const visible = ref(false)
@@ -52,7 +52,7 @@ onBeforeUnmount(() => clearTimeout(timer))
     <template v-if="visible">
       <div
         v-if="nyan"
-        class="query-loading-nyan-slide absolute inset-y-0 w-[38%] max-w-sm overflow-visible"
+        class="query-loading-nyan-slide absolute inset-y-0 left-0 w-[38%] max-w-sm overflow-visible"
       >
         <div class="query-loading-nyan-trail absolute inset-y-0 inset-x-0 min-w-0 pe-4" />
         <img
@@ -73,9 +73,17 @@ onBeforeUnmount(() => clearTimeout(timer))
 </template>
 
 <style scoped>
-.query-loading-bar-fill,
-.query-loading-nyan-slide {
+.query-loading-bar-fill {
   animation: query-loading-slide 1.2s ease-in-out infinite;
+}
+
+/*
+ * The streak is capped at max-w-sm, so a travel distance measured in its own
+ * width stops short on wide screens. Travel the bar's full width instead
+ * (plus the half cat that overhangs the leading edge), at a calm, even pace.
+ */
+.query-loading-nyan-slide {
+  animation: query-loading-nyan-fly 2.8s linear infinite;
 }
 
 /* Muted track under the rainbow wedge (NyanProgressBar inactive chrome). */
@@ -135,6 +143,17 @@ onBeforeUnmount(() => clearTimeout(timer))
   }
   to {
     transform: translateX(300%);
+  }
+}
+
+@keyframes query-loading-nyan-fly {
+  from {
+    left: 0;
+    transform: translateX(calc(-100% - 16px));
+  }
+  to {
+    left: 100%;
+    transform: translateX(0);
   }
 }
 

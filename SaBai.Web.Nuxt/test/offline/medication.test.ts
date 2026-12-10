@@ -75,6 +75,7 @@ const createVars: CreateOrderVars = {
   dosageInstructions: '1 tablet',
   remarks: null,
   context: {
+    patientId: 'patient-1',
     patientDisplayId: 'P001',
     patientName: 'Alice',
     villageCode: 'V1',
@@ -89,6 +90,8 @@ const createVars: CreateOrderVars = {
 const placedOrder: MedicationOrder = {
   id: 'ord-1',
   consultId: 'consult-1',
+  visitId: 'visit-1',
+  patientId: 'patient-1',
   medicationActiveIngredientId: 'ing-1',
   activeIngredientName: 'Ingredient',
   quantity: 3,

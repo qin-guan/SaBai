@@ -43,30 +43,36 @@ public sealed class Endpoint(AppDbContext db) : Endpoint<Request, List<Response>
             .ToListAsync(ct);
 
         // Who each order is for, so the pharmacy board can name the patient on dispensed orders too.
-        var consultIds = orders.Select(x => x.ConsultId).Distinct().ToList();
-        var patients = (
-            await db
-                .Consults.AsNoTracking()
-                .Where(x => consultIds.Contains(x.Id))
-                .Select(x => new
-                {
-                    x.Id,
-                    x.Visit.Patient.Name,
-                    x.Visit.Patient.Number,
-                    VillageCode = x.Visit.Patient.VillageCode != null
-                        ? x.Visit.Patient.VillageCode.Code
-                        : null,
-                })
-                .ToListAsync(ct)
-        ).ToDictionary(x => x.Id);
+        var consultIds = orders.Select(o => o.ConsultId).Distinct().ToList();
+        var owners = await db
+            .Consults.AsNoTracking()
+            .Where(c => consultIds.Contains(c.Id))
+            .Select(c => new
+            {
+                c.Id,
+                c.VisitId,
+                c.Visit.PatientId,
+                c.Visit.Patient.Name,
+                c.Visit.Patient.Number,
+                VillageCode = c.Visit.Patient.VillageCode != null
+                    ? c.Visit.Patient.VillageCode.Code
+                    : null,
+            })
+            .ToDictionaryAsync(c => c.Id, ct);
 
         await Send.OkAsync(
             [
-                .. orders.Select(x =>
-                    patients.TryGetValue(x.ConsultId, out var p)
-                        ? OrderResponse.From(x, p.Name, Patient.FormatDisplayId(p.VillageCode, p.Number))
-                        : OrderResponse.From(x)
-                ),
+                .. orders.Select(o =>
+                {
+                    var owner = owners[o.ConsultId];
+                    return OrderResponse.From(
+                        o,
+                        owner.VisitId,
+                        owner.PatientId,
+                        owner.Name,
+                        Patient.FormatDisplayId(owner.VillageCode, owner.Number)
+                    );
+                }),
             ],
             ct
         );

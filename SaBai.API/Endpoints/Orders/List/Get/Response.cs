@@ -8,6 +8,8 @@ namespace SaBai.API.Endpoints.Orders.List.Get;
 public sealed record Response(
     Guid Id,
     Guid ConsultId,
+    Guid VisitId,
+    Guid PatientId,
     Guid MedicationActiveIngredientId,
     string ActiveIngredientName,
     string UnitOfMeasurement,
@@ -25,10 +27,18 @@ public sealed record Response(
     string? PatientDisplayId = null
 )
 {
-    public static Response From(OrderDetails d, string? patientName = null, string? patientDisplayId = null) =>
+    public static Response From(
+        OrderDetails d,
+        Guid visitId,
+        Guid patientId,
+        string? patientName = null,
+        string? patientDisplayId = null
+    ) =>
         new(
             d.Id,
             d.ConsultId,
+            visitId,
+            patientId,
             d.MedicationActiveIngredientId,
             d.ActiveIngredientName,
             d.UnitOfMeasurement,

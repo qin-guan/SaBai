@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, watch as vueWatch } from 'vue'
+import { useFirstLoad } from '~/composables/useFirstLoad'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/vue-query'
 import {
   saBaiAPIEndpointsVitalsGetByVisitGetEndpointQueryOptions,
@@ -7,6 +8,7 @@ import {
   saBaiAPIEndpointsVitalsCreatePostEndpointMutationOptions,
   saBaiAPIEndpointsVitalsUpdateByVisitPatchEndpointMutationOptions,
 } from '#classic/sdk-hooks'
+import { withNoRecordAsNull } from '~/utils/apiErrors'
 import type { SaBaiAPIDomainGenderKey } from '@sabai/sdk/types'
 import { useFormContext, useWatch } from '~/classic/lib/form'
 import { apiConfig } from '~/classic/lib/api/config'
@@ -88,16 +90,21 @@ const otherClinicalFlags = computed(() =>
 // Fetch the visit's vitals. The API responds 400 when the visit has no vitals
 // yet; that is an expected "empty form" state, so disable retries and let the
 // error fall through to a blank form.
-const { data: vitalData, isLoading: vitalsLoading } = useQuery(
+const { data: vitalData, isLoading: vitalsQueryLoading } = useQuery(
   computed(() => ({
-    ...saBaiAPIEndpointsVitalsGetByVisitGetEndpointQueryOptions(
+    ...withNoRecordAsNull(saBaiAPIEndpointsVitalsGetByVisitGetEndpointQueryOptions(
       { path: { visitId: props.visitId } },
       apiConfig,
-    ),
+    )),
     enabled: !!props.visitId,
     retry: false,
   })),
 )
+
+// Only the first load replaces the form with the spinner and loads the record into it. A refetch with no
+// data (a failed lookup) turns isLoading on again; reacting to that would remount the form and reset what
+// was typed (see useFirstLoad). Later changes to the record itself still reload the form.
+const vitalsLoading = useFirstLoad(vitalsQueryLoading, () => props.visitId)
 
 const queryClient = useQueryClient()
 

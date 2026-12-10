@@ -12,10 +12,15 @@ import {
 } from '~/offline/mutations/visitRecords'
 
 /*
- * Per-visit clinical records. The API answers 400/404 when a visit has no
- * record yet — that is the normal "empty form" state, so these never retry and
- * a missing record surfaces as `data === undefined`. Records already fetched
+ * Per-visit clinical records. A visit with no record yet is the normal "empty
+ * form" state: the fetchers turn the API's 404 into `data === null`, so the
+ * query succeeds and a refetch (live refresh, reconnect, sync) never puts it
+ * back to loading. Other 4xx answers are not retried. Records already fetched
  * (or saved on this device) are served from the cache, also offline.
+ *
+ * Gate a form on `useFirstLoad(isLoading)`, never on `isLoading` itself: a
+ * lookup that really failed still has no data, and goes back to loading on
+ * every refetch (see `useFirstLoad`).
  */
 
 const hasId = (id: MaybeRefOrGetter<string | null | undefined>) =>

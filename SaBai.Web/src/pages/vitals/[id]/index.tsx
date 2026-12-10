@@ -19,7 +19,8 @@ import {
 } from "@sabai/sdk/hooks";
 import type { SaBaiAPIDomainGenderKey } from "@sabai/sdk/types";
 import { apiConfig } from "@/lib/api/config";
-import { getApiErrorMessage } from "@/lib/api/errors";
+import { getApiErrorMessage, withNoRecordAsNull } from "@/lib/api/errors";
+import { useFirstLoad } from "@/hooks/useFirstLoad";
 import PatientTopMenuLayout from "@/components/layouts/PatientTopMenuLayout";
 import LoadingSpinner from "@/components/LoadingSpinner";
 import { RHFDropdown } from "@/components/interactive/RHF/RHFDropdown";
@@ -261,17 +262,21 @@ function VitalsForm({
     (flag) => !isBloodPressureFlag(flag),
   );
 
-  // Fetch the visit's vitals. The API responds 400 when the visit has no vitals
-  // yet; that is an expected "empty form" state, so disable retries and let the
-  // error fall through to a blank form.
-  const { data: vitalData, isLoading: vitalsLoading } = useQuery({
-    ...saBaiAPIEndpointsVitalsGetByVisitGetEndpointQueryOptions(
-      { path: { visitId } },
-      apiConfig,
+  // Fetch the visit's vitals. A visit with no vitals yet answers 404, which
+  // withNoRecordAsNull caches as `null` (a blank form), not an error.
+  const { data: vitalData, isLoading: vitalsQueryLoading } = useQuery({
+    ...withNoRecordAsNull(
+      saBaiAPIEndpointsVitalsGetByVisitGetEndpointQueryOptions(
+        { path: { visitId } },
+        apiConfig,
+      ),
     ),
     enabled: !!visitId,
     retry: false,
   });
+  // Only the first load may replace the form with a spinner: a background
+  // refetch must not unmount the form or reset what was typed.
+  const vitalsLoading = useFirstLoad(vitalsQueryLoading, visitId);
 
   const queryClient = useQueryClient();
 

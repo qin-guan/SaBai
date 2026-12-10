@@ -27,6 +27,8 @@ const vitalsQuery = useVisitVitals(() => props.visitId)
 const eyesightQuery = useVisitEyesight(() => props.visitId)
 const vitals = computed(() => vitalsQuery.data.value ?? null)
 const eyesight = computed(() => eyesightQuery.data.value ?? null)
+// The panel can switch visits without remounting: each visit's first load shows, refetches do not (see useFirstLoad).
+const showLoading = useFirstLoad(() => vitalsQuery.isLoading.value || eyesightQuery.isLoading.value, () => props.visitId)
 
 // Marks come from the same flags as the alert bands, so the thresholds live in one place.
 const { data: child } = useVitalsChildVitals(() => vitals.value?.id)
@@ -119,7 +121,7 @@ const eyeRows = computed(() => {
 </script>
 
 <template>
-  <StateMessage v-if="vitalsQuery.isLoading.value || eyesightQuery.isLoading.value" kind="loading" message="Loading vitals..." />
+  <StateMessage v-if="showLoading" kind="loading" message="Loading vitals..." />
   <template v-else>
     <AppPanel title="Vitals" tone="reference" flush>
       <template #actions>

@@ -10,6 +10,8 @@ import { systemCollectionsGenericIReadOnlyListOfSaBaiAPIEndpointsOrdersAllocatio
 export const saBaiAPIEndpointsOrdersListGetResponseSchema = z.object({
   id: z.uuid(),
   consultId: z.uuid(),
+  visitId: z.uuid(),
+  patientId: z.uuid(),
   medicationActiveIngredientId: z.uuid(),
   activeIngredientName: z.string(),
   unitOfMeasurement: z.string(),

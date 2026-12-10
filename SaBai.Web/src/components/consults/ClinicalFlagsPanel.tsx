@@ -7,6 +7,7 @@ import {
 } from "@sabai/sdk/hooks";
 import type { SaBaiAPIDomainGenderKey } from "@sabai/sdk/types";
 import { apiConfig } from "@/lib/api/config";
+import { withNoRecordAsNull } from "@/lib/api/errors";
 import { PUBERTY_ITEMS_BY_GENDER } from "@/lib/constants/puberty";
 import {
   collectVitalClinicalFlags,
@@ -83,10 +84,13 @@ export function ClinicalFlagsPanel({
   patient: { dateOfBirth: Date | string; gender: SaBaiAPIDomainGenderKey };
 }) {
   const vitalsId = vitals?.id ?? "";
+  // "Not recorded" answers 404; withNoRecordAsNull caches it as `null`.
   const childVitalsQuery = useQuery({
-    ...saBaiAPIEndpointsChildVitalsGetByVitalsGetEndpointQueryOptions(
-      { path: { vitalsId } },
-      apiConfig,
+    ...withNoRecordAsNull(
+      saBaiAPIEndpointsChildVitalsGetByVitalsGetEndpointQueryOptions(
+        { path: { vitalsId } },
+        apiConfig,
+      ),
     ),
     enabled: vitalsId.length > 0,
     // The API errors when no child vitals were recorded: that is "absent".
@@ -94,9 +98,11 @@ export function ClinicalFlagsPanel({
   });
   const childVitals = childVitalsQuery.data ?? null;
   const pubertyQuery = useQuery({
-    ...saBaiAPIEndpointsPubertyGetByVitalsGetEndpointQueryOptions(
-      { path: { vitalsId } },
-      apiConfig,
+    ...withNoRecordAsNull(
+      saBaiAPIEndpointsPubertyGetByVitalsGetEndpointQueryOptions(
+        { path: { vitalsId } },
+        apiConfig,
+      ),
     ),
     enabled: vitalsId.length > 0,
     // The API errors when no puberty assessment was recorded: that is "absent".

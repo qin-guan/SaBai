@@ -19,6 +19,7 @@ import {
   saBaiAPIEndpointsChildVitalsGetByVitalsGetEndpointQueryOptions,
   saBaiAPIEndpointsPubertyGetByVitalsGetEndpointQueryOptions,
 } from '#classic/sdk-hooks'
+import { withNoRecordAsNull } from '~/utils/apiErrors'
 import type { SaBaiAPIDomainGenderKey } from '@sabai/sdk/types'
 import { apiConfig } from '~/classic/lib/api/config'
 import { PUBERTY_ITEMS_BY_GENDER } from '~/classic/lib/constants/puberty'
@@ -48,10 +49,10 @@ const props = defineProps<{
 const vitalsId = computed(() => props.vitals?.id ?? '')
 const childVitalsQuery = useQuery(
   computed(() => ({
-    ...saBaiAPIEndpointsChildVitalsGetByVitalsGetEndpointQueryOptions(
+    ...withNoRecordAsNull(saBaiAPIEndpointsChildVitalsGetByVitalsGetEndpointQueryOptions(
       { path: { vitalsId: vitalsId.value } },
       apiConfig,
-    ),
+    )),
     enabled: vitalsId.value.length > 0,
     // The API errors when no child vitals were recorded: that is "absent".
     retry: false,
@@ -60,10 +61,10 @@ const childVitalsQuery = useQuery(
 const childVitals = computed(() => childVitalsQuery.data.value ?? null)
 const pubertyQuery = useQuery(
   computed(() => ({
-    ...saBaiAPIEndpointsPubertyGetByVitalsGetEndpointQueryOptions(
+    ...withNoRecordAsNull(saBaiAPIEndpointsPubertyGetByVitalsGetEndpointQueryOptions(
       { path: { vitalsId: vitalsId.value } },
       apiConfig,
-    ),
+    )),
     enabled: vitalsId.value.length > 0,
     // The API errors when no puberty assessment was recorded: that is "absent".
     retry: false,

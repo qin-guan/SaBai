@@ -69,7 +69,7 @@ const sheet = computed(() => buildVitalsFlowsheet(visitsData.value?.visits ?? []
         </caption>
         <thead>
           <tr class="bg-muted text-foreground">
-            <th scope="col" class="sticky left-0 z-[1] min-w-28 border-b border-border bg-muted px-3 py-2 text-left font-semibold">
+            <th scope="col" class="sticky left-0 z-[1] min-w-16 border-b sm:min-w-28 border-border bg-muted px-3 py-2 text-left font-semibold">
               Measurement
             </th>
             <th
@@ -88,7 +88,9 @@ const sheet = computed(() => buildVitalsFlowsheet(visitsData.value?.visits ?? []
         <tbody>
           <tr v-for="row in sheet.rows" :key="row.key" class="border-b border-border last:border-b-0">
             <th scope="row" class="sticky left-0 z-[1] whitespace-nowrap border-r border-border bg-card px-3 py-1.5 text-left font-semibold">
-              {{ row.label }}
+              <!-- Short names on phones keep the sticky column slim so several visits fit beside it. -->
+              <abbr :title="row.label" class="no-underline sm:hidden" aria-hidden="true">{{ row.shortLabel }}</abbr>
+              <span class="sr-only sm:not-sr-only">{{ row.label }}</span>
               <span class="font-normal text-muted-foreground">({{ row.unit }})</span>
             </th>
             <td

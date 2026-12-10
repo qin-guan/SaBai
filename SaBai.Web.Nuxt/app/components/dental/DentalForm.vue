@@ -30,6 +30,8 @@ const SECTIONS = [
 ] as const
 
 const { data, isLoading } = useVisitDental(() => props.visitId)
+// Only the first load shows the loading message: a refetch must not remount the form (see useFirstLoad).
+const showLoading = useFirstLoad(isLoading)
 // The same cached list DentalAttachments shows: its panel opens when there are files.
 const { data: attachments } = useDentalAttachments(() => props.visitId)
 const form = ref<DentalFormValues>(toDentalFormValues(null))
@@ -102,7 +104,7 @@ const guard = useUnsavedChangesGuard(isDirty, { save: submit, discard: () => { f
 </script>
 
 <template>
-  <StateMessage v-if="isLoading" kind="loading" message="Loading dental consult…" />
+  <StateMessage v-if="showLoading" kind="loading" message="Loading dental consult…" />
   <form v-else ref="formEl" novalidate aria-label="Dental consult" @submit.prevent="submit"
     @keydown.enter="enterMovesToNextField">
     <!-- Section jump bar: sticks under the app bar and the pinned patient strip; scrolls sideways on phones. Only the steps of the consult are numbered. -->

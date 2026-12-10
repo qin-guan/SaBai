@@ -6,7 +6,8 @@ import {
 } from "@sabai/sdk/hooks";
 import type { SaBaiAPIDomainGenderKey } from "@sabai/sdk/types";
 import { apiConfig } from "@/lib/api/config";
-import { getApiErrorStatus } from "@/lib/api/errors";
+import { getApiErrorStatus, withNoRecordAsNull } from "@/lib/api/errors";
+import { useFirstLoad } from "@/hooks/useFirstLoad";
 import { ClinicalFlagsPanel } from "@/components/consults/ClinicalFlagsPanel";
 import LoadingSpinner from "@/components/LoadingSpinner";
 import {
@@ -90,26 +91,35 @@ export function VisitSummaryPanel({
 }) {
   const hasVisitId = visitId.length > 0;
 
+  // A visit with no vitals/eyesight answers 404; withNoRecordAsNull caches
+  // that as `null` ("not recorded") rather than an error.
   const vitalsQuery = useQuery({
-    ...saBaiAPIEndpointsVitalsGetByVisitGetEndpointQueryOptions(
-      { path: { visitId } },
-      apiConfig,
+    ...withNoRecordAsNull(
+      saBaiAPIEndpointsVitalsGetByVisitGetEndpointQueryOptions(
+        { path: { visitId } },
+        apiConfig,
+      ),
     ),
     enabled: hasVisitId,
-    // The API returns an error when the visit has no vitals/eyesight recorded.
-    // That is a normal "absent" state, so don't retry.
     retry: false,
   });
   const eyesightQuery = useQuery({
-    ...saBaiAPIEndpointsEyesightGetByVisitGetEndpointQueryOptions(
-      { path: { visitId } },
-      apiConfig,
+    ...withNoRecordAsNull(
+      saBaiAPIEndpointsEyesightGetByVisitGetEndpointQueryOptions(
+        { path: { visitId } },
+        apiConfig,
+      ),
     ),
     enabled: hasVisitId,
     retry: false,
   });
+  // Only the first load shows the spinner; background refetches keep the panel.
+  const showLoading = useFirstLoad(
+    vitalsQuery.isLoading || eyesightQuery.isLoading,
+    visitId,
+  );
 
-  if (vitalsQuery.isLoading || eyesightQuery.isLoading) {
+  if (showLoading) {
     return <LoadingSpinner message="Loading vitals..." className="p-6" />;
   }
 

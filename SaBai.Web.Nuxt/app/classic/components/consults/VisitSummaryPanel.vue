@@ -5,6 +5,7 @@ import {
   saBaiAPIEndpointsEyesightGetByVisitGetEndpointQueryOptions,
   saBaiAPIEndpointsVitalsGetByVisitGetEndpointQueryOptions,
 } from '#classic/sdk-hooks'
+import { withNoRecordAsNull } from '~/utils/apiErrors'
 import type { SaBaiAPIDomainGenderKey } from '@sabai/sdk/types'
 import { apiConfig } from '~/classic/lib/api/config'
 import { getApiErrorStatus } from '~/classic/lib/api/errors'
@@ -75,10 +76,10 @@ const hasVisitId = computed(() => props.visitId.length > 0)
 
 const vitalsQuery = useQuery(
   computed(() => ({
-    ...saBaiAPIEndpointsVitalsGetByVisitGetEndpointQueryOptions(
+    ...withNoRecordAsNull(saBaiAPIEndpointsVitalsGetByVisitGetEndpointQueryOptions(
       { path: { visitId: props.visitId } },
       apiConfig,
-    ),
+    )),
     enabled: hasVisitId.value,
     // The API returns an error when the visit has no vitals/eyesight recorded.
     // That is a normal "absent" state, so don't retry.
@@ -87,10 +88,10 @@ const vitalsQuery = useQuery(
 )
 const eyesightQuery = useQuery(
   computed(() => ({
-    ...saBaiAPIEndpointsEyesightGetByVisitGetEndpointQueryOptions(
+    ...withNoRecordAsNull(saBaiAPIEndpointsEyesightGetByVisitGetEndpointQueryOptions(
       { path: { visitId: props.visitId } },
       apiConfig,
-    ),
+    )),
     enabled: hasVisitId.value,
     retry: false,
   })),

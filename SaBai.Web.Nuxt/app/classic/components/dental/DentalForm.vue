@@ -1,11 +1,13 @@
 <script setup lang="ts">
 import { computed, watch } from 'vue'
+import { useFirstLoad } from '~/composables/useFirstLoad'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/vue-query'
 import {
   saBaiAPIEndpointsDentalGetByVisitGetEndpointQueryKey,
   saBaiAPIEndpointsDentalGetByVisitGetEndpointQueryOptions,
   saBaiAPIEndpointsDentalUpsertByVisitPutEndpointMutationOptions,
 } from '#classic/sdk-hooks'
+import { withNoRecordAsNull } from '~/utils/apiErrors'
 import type { SaBaiAPIEndpointsDentalDentalConsultResponse } from '@sabai/sdk/types'
 import { FormProvider, useForm } from '~/classic/lib/form'
 import toast from '~/classic/lib/toast'
@@ -59,16 +61,21 @@ const { reset, handleSubmit, register } = methods
 const queryClient = useQueryClient()
 
 // A visit without a dental consultation answers 404; that is just an empty form.
-const { data, isLoading } = useQuery(
+const { data, isLoading: queryLoading } = useQuery(
   computed(() => ({
-    ...saBaiAPIEndpointsDentalGetByVisitGetEndpointQueryOptions(
+    ...withNoRecordAsNull(saBaiAPIEndpointsDentalGetByVisitGetEndpointQueryOptions(
       { path: { visitId: props.visitId } },
       apiConfig,
-    ),
+    )),
     enabled: !!props.visitId,
     retry: false,
   })),
 )
+
+// Only the first load replaces the form with the spinner and loads the record into it. A refetch with no
+// data (a failed lookup) turns isLoading on again; reacting to that would remount the form and reset what
+// was typed (see useFirstLoad). Later changes to the record itself still reload the form.
+const isLoading = useFirstLoad(queryLoading, () => props.visitId)
 
 const save = useMutation(
   saBaiAPIEndpointsDentalUpsertByVisitPutEndpointMutationOptions(apiConfig),

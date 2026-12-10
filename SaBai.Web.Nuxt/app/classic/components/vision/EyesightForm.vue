@@ -121,6 +121,7 @@ const EYE_SECTIONS: {
 
 <script setup lang="ts">
 import { onMounted, ref, watch } from 'vue'
+import { useFirstLoad } from '~/composables/useFirstLoad'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/vue-query'
 import {
   saBaiAPIEndpointsEyesightGetByVisitGetEndpointQueryOptions,
@@ -128,6 +129,7 @@ import {
   saBaiAPIEndpointsEyesightCreatePostEndpointMutationOptions,
   saBaiAPIEndpointsEyesightUpdateByVisitPatchEndpointMutationOptions,
 } from '#classic/sdk-hooks'
+import { withNoRecordAsNull } from '~/utils/apiErrors'
 import { useFormContext } from '~/classic/lib/form'
 import { HiOutlineEye } from '~/classic/icons'
 import { apiConfig } from '~/classic/lib/api/config'
@@ -169,14 +171,19 @@ const reset = resetCtx as unknown as (
 // Fetch the visit's eyesight. The API responds 400 when the visit has no
 // eyesight yet; that is an expected "empty form" state, so disable retries
 // and let the error fall through to a blank form.
-const { data: eyesightData, isLoading: eyesightLoading } = useQuery({
-  ...saBaiAPIEndpointsEyesightGetByVisitGetEndpointQueryOptions(
+const { data: eyesightData, isLoading: eyesightQueryLoading } = useQuery({
+  ...withNoRecordAsNull(saBaiAPIEndpointsEyesightGetByVisitGetEndpointQueryOptions(
     { path: { visitId: props.visitId } },
     apiConfig,
-  ),
+  )),
   enabled: !!props.visitId,
   retry: false,
 })
+
+// Only the first load replaces the form with the spinner and loads the record into it. A refetch with no
+// data (a failed lookup) turns isLoading on again; reacting to that would remount the form and reset what
+// was typed (see useFirstLoad). Later changes to the record itself still reload the form.
+const eyesightLoading = useFirstLoad(eyesightQueryLoading)
 
 const queryClient = useQueryClient()
 

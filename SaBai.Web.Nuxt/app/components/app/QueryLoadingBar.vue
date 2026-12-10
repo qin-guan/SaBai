@@ -7,8 +7,8 @@ import { useIsFetching } from '@tanstack/vue-query'
  * a moment, so quick refreshes don't flicker, and is decorative: every list
  * has its own loading message, so it is hidden from assistive tech.
  *
- * About one in three appearances swaps the sky-blue slide for a small pixel
- * Nyan Cat leading a JetBrains-style seven-band rainbow streak (same slide).
+ * About one in three appearances swaps the sky-blue slide for the plugin
+ * Nyan Cat sprite (native 32×32) on a JetBrains-style seven-band streak.
  */
 const SHOW_AFTER_MS = 250
 const NYAN_CHANCE = 1 / 3
@@ -35,10 +35,10 @@ onBeforeUnmount(() => clearTimeout(timer))
 <template>
   <div
     aria-hidden="true"
-    class="query-loading-bar pointer-events-none fixed inset-x-0 top-0 z-[70] overflow-visible transition-[height,opacity] duration-200"
+    class="query-loading-bar pointer-events-none fixed inset-x-0 z-[70] overflow-visible transition-[height,opacity,top] duration-200"
     :class="[
       visible ? 'opacity-100' : 'opacity-0',
-      visible && nyan ? 'query-loading-bar--nyan h-[7px]' : 'h-0.5',
+      visible && nyan ? 'query-loading-bar--nyan top-px h-[7px]' : 'top-0 h-0.5',
     ]"
     :data-loading="visible || undefined"
     :data-nyan="nyan || undefined"
@@ -53,7 +53,7 @@ onBeforeUnmount(() => clearTimeout(timer))
         v-if="nyan"
         class="query-loading-nyan-slide absolute inset-y-0 w-[38%] max-w-sm overflow-visible"
       >
-        <div class="query-loading-nyan-trail absolute inset-y-0 inset-x-0 min-w-0 pe-3" />
+        <div class="query-loading-nyan-trail absolute inset-y-0 inset-x-0 min-w-0 pe-4" />
         <img
           src="/nyan-cat.png"
           alt=""
@@ -111,16 +111,16 @@ onBeforeUnmount(() => clearTimeout(timer))
     0 0 0 1px rgb(0 0 0 / 6%);
 }
 
+/* Native 32×32 asset — no downscale (scaling pixels looks wrong). */
 .query-loading-nyan-cat {
   position: absolute;
   top: 100%;
   inset-inline-end: 0;
-  width: 16px;
-  height: 16px;
+  width: 32px;
+  height: 32px;
+  max-width: none;
   translate: 50% 0;
   image-rendering: pixelated;
-  opacity: 0.9;
-  filter: drop-shadow(0 0 0.5px rgb(0 0 0 / 15%));
 }
 
 @keyframes query-loading-slide {
@@ -149,11 +149,11 @@ onBeforeUnmount(() => clearTimeout(timer))
   }
 
   .query-loading-nyan-trail {
-    inset-inline-end: 4.5rem;
+    inset-inline-end: 2.25rem;
   }
 
   .query-loading-nyan-cat {
-    inset-inline-end: 4.5rem;
+    inset-inline-end: 2.25rem;
     translate: 50% 0;
   }
 }

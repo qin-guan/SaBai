@@ -909,6 +909,7 @@ export const createOrder = defineOfflineMutation({
           visitId: c.visitId,
           visitDate: c.visitDate,
           diagnoses: c.diagnoses,
+          createdAt: vars.createdAt,
         }))
       adjustVisitPharmacyJourney(queryClient, c.visitId, `${vars.id}:create`, journey => ({
         ...journey,
@@ -939,7 +940,7 @@ function describeOrderUpdate(vars: UpdateOrderVars) {
     return `Dispense ${name}: ${formatQuantity(vars.quantity ?? vars.before.quantity, vars.before.unit)}${forPatient}${vars.allocations ? ' from chosen batches' : ''}`
   if (vars.status === 'CANCELLED') return `Cancel order ${name}${forPatient}`
   if (vars.prepared !== undefined && vars.dosageInstructions === undefined && vars.quantity === undefined)
-    return `${vars.prepared ? 'Mark prepared' : 'Mark not prepared'}: ${name}${forPatient}`
+    return `${vars.prepared ? 'Mark packed' : 'Move back to waiting'}: ${name}${forPatient}`
   return `Change order ${name}${forPatient}`
 }
 

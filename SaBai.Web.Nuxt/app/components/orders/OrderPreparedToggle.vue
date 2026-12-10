@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /**
- * "Prepared": the pharmacist has set the order aside, ready to hand over. A
+ * "Packed": the pharmacist has set the order aside, ready to hand over. A
  * step before dispensing (which takes it off the shelf), so it never changes
  * stock or status. Pharmacists get a checkbox; everyone else only sees the
  * mark once it is set.
@@ -30,14 +30,14 @@ const prepared = computed(() => !!props.preparedAt)
       class="size-4 accent-primary touch:size-5"
       :checked="prepared"
       :disabled="props.busy"
-      :aria-label="`${props.label}: prepared`"
+      :aria-label="`${props.label}: packed`"
       data-prepared-toggle
       @change="emit('toggle', ($event.target as HTMLInputElement).checked)"
     >
-    {{ prepared ? 'Prepared' : 'Mark prepared' }}
+    {{ prepared ? 'Packed' : 'Mark packed' }}
     <time v-if="props.preparedAt" :datetime="props.preparedAt" class="font-normal tabular-nums">{{ formatLogTime(props.preparedAt) }}</time>
   </label>
   <p v-else-if="prepared" class="text-xs font-semibold text-success" data-prepared-label>
-    Prepared <time :datetime="props.preparedAt!" class="font-normal tabular-nums">{{ formatLogTime(props.preparedAt!) }}</time>
+    Packed <time :datetime="props.preparedAt!" class="font-normal tabular-nums">{{ formatLogTime(props.preparedAt!) }}</time>
   </p>
 </template>

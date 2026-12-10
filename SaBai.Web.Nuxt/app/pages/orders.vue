@@ -4,7 +4,8 @@ import { toast } from 'vue-sonner'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select'
-import type { MedicationOrder, OrderSnapshot, PharmacyOrderItem, PharmacyVisitBundle } from '~/offline/mutations/medication'
+import type { MedicationOrder, OrderSnapshot, PharmacyOrderItem } from '~/offline/mutations/medication'
+import { queueCards, type BoardCard } from '~/utils/orderBoard'
 
 useHead({ title: "Orders & dispensing · Sa'Bai" })
 
@@ -129,6 +130,75 @@ const filteredQueue = computed(() => sortPharmacyQueue(filterPharmacyQueue(pharm
 })))
 const shownQueue = computed(() => countPharmacyQueue(filteredQueue.value))
 
+// The board: pending orders (Waiting, then Packed once marked) and the dispensed ones.
+const dispensedCards = computed<BoardCard[]>(() => {
+  const query = search.value.trim().toLowerCase()
+  return (allOrders.value ?? [])
+    .filter((o) => {
+      if (o.status !== 'DISPENSED')
+        return false
+      if (filterVisit.value)
+        return visitByOrder.value.get(o.id) === filterVisit.value
+      const displayId = o.patientDisplayId ?? ''
+      if (filterPatient.value && displayId.toLowerCase() !== filterPatient.value.toLowerCase() && !(o.patientName ?? '').toLowerCase().includes(filterPatient.value.toLowerCase()))
+        return false
+      if (villageCode.value && !displayId.startsWith(villageCode.value))
+        return false
+      if (!query)
+        return true
+      return o.activeIngredientName.toLowerCase().includes(query)
+        || o.dosageInstructions.toLowerCase().includes(query)
+        || (o.remarks ?? '').toLowerCase().includes(query)
+        || (o.patientName ?? '').toLowerCase().includes(query)
+        || displayId.toLowerCase().includes(query)
+        || o.allocations.some(a => a.brandName.toLowerCase().includes(query) || a.location.toLowerCase().includes(query))
+    })
+    .map((o): BoardCard => ({
+      id: o.id,
+      lane: 'dispensed',
+      patientName: o.patientName ?? patientNameByOrder.value.get(o.id) ?? 'Patient',
+      patientDisplayId: o.patientDisplayId ?? null,
+      villageCode: null,
+      medicationName: o.activeIngredientName,
+      quantity: o.quantity,
+      unit: o.unitOfMeasurement,
+      dosageInstructions: o.dosageInstructions,
+      remarks: o.remarks ?? null,
+      allocations: o.allocations,
+      isLowStock: false,
+      createdAt: o.createdAt,
+      preparedAt: o.preparedAt ?? null,
+      dispensedAt: o.dispensedAt,
+    }))
+})
+const boardCards = computed<BoardCard[]>(() => [
+  ...queueCards(filteredQueue.value, { remarksOf: id => ordersById.value.get(id)?.remarks }),
+  ...dispensedCards.value,
+])
+const boardLoading = computed(() => queuePending.value && !pharmacyQueue.value)
+const allergyOf = (displayId: string | null) => (displayId ? patientOf(displayId)?.drugAllergy : null)
+
+// Board actions: the card knows its order; the writes are the ones the queue always used.
+const cardPatient = (card: BoardCard) => card.patientName
+function cardDispense(card: BoardCard) {
+  if (card.item)
+    dispense(card.id, snapshotOf(card.item), card.visitId, cardPatient(card))
+}
+function cardPrepare(card: BoardCard, prepared: boolean) {
+  if (card.item)
+    setPrepared(card.id, prepared, snapshotOf(card.item), card.visitId, cardPatient(card))
+}
+function cardChange(card: BoardCard) {
+  startChange(card.id, card.visitId, cardPatient(card))
+}
+function cardCancel(card: BoardCard) {
+  startCancel(card.id, card.visitId, cardPatient(card))
+}
+function cardChangeBatch(card: BoardCard) {
+  if (card.item && card.visitId)
+    startRebatch(card.item, card.visitId, cardPatient(card))
+}
+
 const filteredHistory = computed(() => {
   let orders = allOrders.value ?? []
   if (view.value === 'dispensed') orders = orders.filter(o => o.status === 'DISPENSED')
@@ -151,9 +221,7 @@ const hasFilters = computed(() => !!search.value.trim() || (view.value === 'queu
 
 // Both lists render a page at a time and add more as they are scrolled.
 const listResetOn = [view, search, villageCode, lowStockOnly, filterPatient, filterVisit]
-const queueList = useIncrementalList(filteredQueue, { pageSize: 20, resetOn: listResetOn, key: 'orders:queue' })
 const historyList = useIncrementalList(filteredHistory, { resetOn: listResetOn, key: 'orders:history' })
-const visibleQueue = queueList.visible
 const visibleHistory = historyList.visible
 // The actions column shows when any listed order has one, rendered yet or not.
 const historyHasActions = computed(() =>
@@ -267,10 +335,6 @@ function dispense(orderId: string, before: OrderSnapshot, visitId?: string, pati
   dispenseWithUndo([{ orderId, before, visitId, patientName }])
 }
 
-function dispenseAll(visit: PharmacyVisitBundle, patientName: string) {
-  dispenseWithUndo(visit.orders.map(item => ({ orderId: item.orderId, before: snapshotOf(item), visitId: visit.visitId, patientName })))
-}
-
 /** Ticks or unticks "Prepared" on a pending order. Not dispensing: stock and status stay as they are. */
 async function setPrepared(orderId: string, prepared: boolean, before: OrderSnapshot, visitId?: string, patientName?: string) {
   try {
@@ -284,7 +348,7 @@ async function setPrepared(orderId: string, prepared: boolean, before: OrderSnap
       visitId,
       patientName,
     })
-    notifySaved(outcome, `${before.ingredientName}${patientName ? ` for ${patientName}` : ''} marked ${prepared ? 'prepared' : 'not prepared'}.`)
+    notifySaved(outcome, `${before.ingredientName}${patientName ? ` for ${patientName}` : ''} ${prepared ? 'packed' : 'moved back to waiting'}.`)
   }
   catch (err) {
     toast.error(getApiErrorMessage(err, `Couldn't update ${before.ingredientName}.`))
@@ -339,7 +403,7 @@ async function handleDelete(order: MedicationOrder) {
   <div class="flex flex-col gap-4 pb-8">
     <PageHeader
       title="Orders"
-      description="Pick each pending order from its batches, hand it over, then mark it dispensed."
+      description="Pack each order from its batches, then hand it over and mark it dispensed."
       :breadcrumbs="[{ label: 'Home', to: '/' }, { label: 'Orders' }]"
     />
 
@@ -425,59 +489,23 @@ async function handleDelete(order: MedicationOrder) {
         </template>
       </FilterBar>
 
-      <!-- The queue: pending orders by patient and visit. The first card closes the filter strip above. -->
-      <div v-if="view === 'queue'" class="flex flex-col gap-3" data-orders-queue>
-        <StateMessage v-if="queuePending && !pharmacyQueue" kind="loading" message="Loading the dispensing queue…" class="border border-border bg-card" />
+      <!-- The board: Waiting → Packed → Dispensed. -->
+      <div v-if="view === 'queue'" data-orders-queue>
+        <StateMessage v-if="boardLoading" kind="loading" message="Loading the dispensing queue…" class="border border-border bg-card" />
         <StateMessage v-else-if="queueError && !pharmacyQueue" kind="error" :message="describeLoadError(queueErr, 'Couldn\'t load the queue. Check the connection and reload.')" />
-        <div
-          v-else-if="filteredQueue.length === 0"
-          class="flex flex-col items-center gap-2 border border-border bg-card px-3 py-10 text-center"
-          role="status"
-        >
-          <template v-if="hasFilters || isDeepLinked">
-            <p class="text-xs text-muted-foreground touch:text-sm">
-              No pending orders{{ isDeepLinked ? ' for this ' + (filterVisit ? 'visit' : 'patient') : ' match these filters' }}.
-            </p>
-            <Button variant="outline" size="sm" @click="clearFilters(); isDeepLinked && clearDeepLink()">
-              Show the whole queue
-            </Button>
-          </template>
-          <template v-else>
-            <p class="font-semibold">
-              Nothing to dispense
-            </p>
-            <p class="text-xs text-muted-foreground touch:text-sm">
-              Orders appear here as soon as a doctor places them in a consult.
-            </p>
-            <Button variant="outline" size="sm" @click="view = 'dispensed'">
-              See dispensed orders
-            </Button>
-          </template>
-        </div>
-        <OrderQueueCard
-          v-for="group in visibleQueue"
+        <OrderBoard
           v-else
-          :key="group.patient.displayId"
-          :group="group"
-          :patient="patientOf(group.patient.displayId)"
-          :orders="ordersById"
-          :dispensing="dispensing"
+          :cards="boardCards"
           :can-prepare="canPrepare"
-          @prepare="(order, visit, prepared) => setPrepared(order.orderId, prepared, snapshotOf(order), visit.visitId, group.patient.name)"
-          @dispense="(order, visit) => dispense(order.orderId, snapshotOf(order), visit.visitId, group.patient.name)"
-          @dispense-all="visit => dispenseAll(visit, group.patient.name)"
-          @change="(order, visit) => startChange(order.orderId, visit.visitId, group.patient.name)"
-          @cancel="(order, visit) => startCancel(order.orderId, visit.visitId, group.patient.name)"
-          @change-batch="(order, visit) => startRebatch(order, visit.visitId, group.patient.name)"
-        />
-        <InfiniteListSentinel
-          v-if="filteredQueue.length > 0"
-          :has-more="queueList.hasMore.value"
-          :shown="visibleQueue.length"
-          :total="filteredQueue.length"
-          noun="patients"
-          class="border border-border bg-card"
-          @more="queueList.showMore()"
+          :dispensing="dispensing"
+          :allergy-of="allergyOf"
+          :reset-key="[search, villageCode, lowStockOnly, filterPatient, filterVisit].join('|')"
+          :filtered="hasFilters || isDeepLinked"
+          @prepare="cardPrepare"
+          @dispense="cardDispense"
+          @change="cardChange"
+          @cancel="cardCancel"
+          @change-batch="cardChangeBatch"
         />
       </div>
 

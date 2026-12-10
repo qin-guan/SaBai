@@ -25,6 +25,8 @@ export function createSaBaiAPIEndpointsOrdersListGetResponse<TData extends Parti
     preparedAt: faker.date.anytime().toISOString(),
     createdAt: faker.date.anytime().toISOString(),
     allocations: createSystemCollectionsGenericIReadOnlyListOfSaBaiAPIEndpointsOrdersAllocationDetails(),
+    patientName: faker.string.alpha(),
+    patientDisplayId: faker.string.alpha(),
   }
   return {
     ...defaultFakeData,

@@ -42,7 +42,34 @@ public sealed class Endpoint(AppDbContext db) : Endpoint<Request, List<Response>
             .Select(OrderDetails.Projection)
             .ToListAsync(ct);
 
-        await Send.OkAsync([.. orders.Select(OrderResponse.From)], ct);
+        // Who each order is for, so the pharmacy board can name the patient on dispensed orders too.
+        var consultIds = orders.Select(x => x.ConsultId).Distinct().ToList();
+        var patients = (
+            await db
+                .Consults.AsNoTracking()
+                .Where(x => consultIds.Contains(x.Id))
+                .Select(x => new
+                {
+                    x.Id,
+                    x.Visit.Patient.Name,
+                    x.Visit.Patient.Number,
+                    VillageCode = x.Visit.Patient.VillageCode != null
+                        ? x.Visit.Patient.VillageCode.Code
+                        : null,
+                })
+                .ToListAsync(ct)
+        ).ToDictionary(x => x.Id);
+
+        await Send.OkAsync(
+            [
+                .. orders.Select(x =>
+                    patients.TryGetValue(x.ConsultId, out var p)
+                        ? OrderResponse.From(x, p.Name, Patient.FormatDisplayId(p.VillageCode, p.Number))
+                        : OrderResponse.From(x)
+                ),
+            ],
+            ct
+        );
     }
 
     private static bool TryParseStatus(string value, out OrderStatus status)

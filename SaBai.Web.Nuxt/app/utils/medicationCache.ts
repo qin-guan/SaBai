@@ -329,7 +329,13 @@ export function upsertOrderInPharmacyQueue(
     if (orderExistsIndex === -1) {
       ordersCopy.push(orderItem);
     } else {
-      ordersCopy[orderExistsIndex] = orderItem;
+      // A re-applied edit keeps when the order was placed and packed.
+      const existing = ordersCopy[orderExistsIndex]!;
+      ordersCopy[orderExistsIndex] = {
+        ...orderItem,
+        createdAt: input.createdAt ?? existing.createdAt,
+        preparedAt: existing.preparedAt ?? null,
+      };
     }
     const diagnoses = visitBundle.diagnoses.length > 0 ? visitBundle.diagnoses : [...input.diagnoses];
     visitsCopy[visitIndex] = { ...visitBundle, orders: ordersCopy, diagnoses };

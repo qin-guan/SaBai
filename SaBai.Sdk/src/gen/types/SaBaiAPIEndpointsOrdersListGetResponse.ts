@@ -67,4 +67,6 @@ export type SaBaiAPIEndpointsOrdersListGetResponse = {
    */
   createdAt: string;
   allocations: SystemCollectionsGenericIReadOnlyListOfSaBaiAPIEndpointsOrdersAllocationDetails;
+  patientName?: string | null;
+  patientDisplayId?: string | null;
 };

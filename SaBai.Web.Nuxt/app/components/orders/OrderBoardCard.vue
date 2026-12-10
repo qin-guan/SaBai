@@ -31,7 +31,7 @@ const open = computed(() => props.card.lane !== 'dispensed')
 </script>
 
 <template>
-  <article class="flex flex-col gap-2 border border-l-[3px] bg-card p-2.5 shadow-xs" :class="card.lane === 'packed' ? 'border-l-info' : card.lane === 'dispensed' ? 'border-l-success' : 'border-l-warning'" :data-order-id="card.id">
+  <article class="flex flex-col gap-2 border border-l-[3px] bg-card p-2.5 shadow-xs" :class="card.lane === 'packed' ? 'border-l-primary' : card.lane === 'dispensed' ? 'border-l-success' : 'border-l-warning'" :data-order-id="card.id">
     <div class="flex items-start gap-2">
       <div class="min-w-0 flex-1">
         <p class="truncate text-sm font-semibold touch:text-base">
@@ -63,7 +63,7 @@ const open = computed(() => props.card.lane !== 'dispensed')
 
     <OrderAllocations :allocations="card.allocations" :unit="card.unit" :pending="open" :label="open ? 'Dispense from' : 'Dispensed from'" />
 
-    <p v-if="card.lane === 'packed' && card.preparedAt" class="text-xs font-semibold text-info">
+    <p v-if="card.lane === 'packed' && card.preparedAt" class="text-xs font-semibold text-primary">
       Packed <time :datetime="card.preparedAt" class="font-normal tabular-nums">{{ formatLogTime(card.preparedAt) }}</time>
     </p>
     <p v-else-if="card.lane === 'dispensed' && card.dispensedAt" class="text-xs font-semibold text-success">

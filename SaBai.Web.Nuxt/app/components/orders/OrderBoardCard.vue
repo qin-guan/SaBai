@@ -31,7 +31,7 @@ const open = computed(() => props.card.lane !== 'dispensed')
 </script>
 
 <template>
-  <article class="flex flex-col gap-2 border border-l-[3px] bg-card p-2.5 shadow-xs" :class="card.lane === 'packed' ? 'border-l-primary' : card.lane === 'dispensed' ? 'border-l-success' : 'border-l-warning'" :data-order-id="card.id">
+  <article class="flex flex-col gap-1.5 border border-l-[3px] bg-card p-2 shadow-xs" :class="card.lane === 'packed' ? 'border-l-primary' : card.lane === 'dispensed' ? 'border-l-success' : 'border-l-warning'" :data-order-id="card.id">
     <div class="flex items-start gap-2">
       <div class="min-w-0 flex-1">
         <p class="truncate text-sm font-semibold touch:text-base">

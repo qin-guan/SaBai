@@ -45,7 +45,7 @@ const shownLanes = computed(() => (isWide.value ? lanes.value : lanes.value.filt
 </script>
 
 <template>
-  <div class="flex flex-col gap-3" data-orders-board>
+  <div class="flex flex-col gap-2" data-orders-board>
     <!-- Narrow screens: the steps of the flow, one lane shown at a time. -->
     <div
       v-if="!isWide"
@@ -71,7 +71,7 @@ const shownLanes = computed(() => (isWide.value ? lanes.value : lanes.value.filt
       </button>
     </div>
 
-    <div class="grid gap-3 lg:grid-cols-3 lg:items-start">
+    <div class="grid gap-2 lg:grid-cols-3 lg:items-start">
       <section
         v-for="(lane, i) in shownLanes"
         :id="`order-lane-${lane.key}`"
@@ -89,7 +89,7 @@ const shownLanes = computed(() => (isWide.value ? lanes.value : lanes.value.filt
           <PhCaretRight v-if="i < shownLanes.length - 1" class="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
         </header>
 
-        <ul v-if="lane.count" class="flex flex-col gap-2 p-2" :aria-label="`${lane.label} orders`">
+        <ul v-if="lane.count" class="flex flex-col gap-1.5 p-1.5" :aria-label="`${lane.label} orders`">
           <li v-for="card in lane.visible" :key="card.id">
             <OrderBoardCard
               :card="card"

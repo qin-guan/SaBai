@@ -2,6 +2,8 @@ import { useQueryClient } from '@tanstack/vue-query'
 import { toast } from 'vue-sonner'
 import type { BroadcastItem } from '~/composables/useBroadcasts'
 import { createLiveRefresh } from '~/offline/liveRefresh'
+import { getOfflineRuntime } from '~/offline/runtime'
+import { parseShutdownNotice } from '~/offline/shutdownNotice'
 
 /** Away (app in the background, tablet asleep) for at least this long: reload what is on screen on return. */
 const AWAY_RELOAD_AFTER_MS = 10_000
@@ -19,6 +21,10 @@ const NO_CATCH_UP = new Set(['patient-face-search'])
  *   stale and refetch when next opened.
  * - `broadcast`: a message in the clinic chat. Shown as a toast that stays
  *   until dismissed (with a button to open the chat), unless the chat is open.
+ * - `shutdown`: the last event before the API goes down for an update. The
+ *   connectivity layer is told to expect the downtime (so being offline is
+ *   shown calmly, and recovery is probed for every few seconds), and the
+ *   stream is reopened as soon as the server is reachable again.
  *
  * Events sent while the stream was down are not replayed, so everything on
  * screen is refetched when the stream reopens, when the app comes back to the
@@ -35,6 +41,8 @@ export function useLiveStream() {
   let opened = false
   let hiddenAt: number | undefined
   let fallback: ReturnType<typeof setInterval> | undefined
+  let wasOfflineBefore = false
+  let unsubscribeConnectivity: (() => void) | undefined
 
   const refresh = createLiveRefresh({
     reload: root => void queryClient.invalidateQueries({ queryKey: [...root], refetchType: 'active' }),
@@ -93,6 +101,10 @@ export function useLiveStream() {
     }
   }
 
+  function onShutdown(event: MessageEvent<string>) {
+    getOfflineRuntime().connectivity.expectDowntime(parseShutdownNotice(event.data))
+  }
+
   function onOpen() {
     // Reopened after a drop: whatever was saved meanwhile was not announced.
     if (opened)
@@ -107,7 +119,21 @@ export function useLiveStream() {
     source = new EventSource(`${apiConfig.baseURL}/live/stream`, { withCredentials: true })
     source.addEventListener('broadcast', onBroadcast as EventListener)
     source.addEventListener('change', onChange as EventListener)
+    source.addEventListener('shutdown', onShutdown as EventListener)
     source.addEventListener('open', onOpen)
+  }
+
+  /**
+   * The proxy answers 502/503 while the API is down, which closes the
+   * EventSource for good (the browser only retries a dropped connection). So
+   * when the server is reachable again, reopen at once rather than at the next
+   * fallback tick; `onOpen` then reloads what is on screen.
+   */
+  function onConnectivityChange(state: { offline: boolean }) {
+    const wasOffline = wasOfflineBefore
+    wasOfflineBefore = state.offline
+    if (wasOffline && !state.offline && source?.readyState !== 1)
+      connect()
   }
 
   function onVisibilityChange() {
@@ -133,12 +159,16 @@ export function useLiveStream() {
 
   onMounted(() => {
     connect()
+    const { connectivity } = getOfflineRuntime()
+    wasOfflineBefore = connectivity.getState().offline
+    unsubscribeConnectivity = connectivity.subscribe(onConnectivityChange)
     document.addEventListener('visibilitychange', onVisibilityChange)
     fallback = setInterval(onFallbackTick, FALLBACK_RELOAD_MS)
   })
 
   onBeforeUnmount(() => {
     source?.close()
+    unsubscribeConnectivity?.()
     document.removeEventListener('visibilitychange', onVisibilityChange)
     clearInterval(fallback)
     refresh.dispose()

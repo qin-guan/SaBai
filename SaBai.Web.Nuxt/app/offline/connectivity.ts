@@ -8,12 +8,21 @@
  * offline, while there are queued writes to send, or while the app is on
  * screen, a cheap probe of the API's healthcheck runs on an interval, so the
  * user is warned of a lost connection without having to make a request first.
+ *
+ * The server can announce a planned update (`expectDowntime`). Being unreachable
+ * is then expected for a short window: it is still `offline` (queries pause,
+ * writes queue), but flagged `updating` so the UI stays calm, and it is probed
+ * often so the return is noticed within seconds.
  */
 
 export interface ConnectivityState {
   offline: boolean
   /** Device time (ms) the server was last reached, if known. */
   lastReachableAt?: number
+  /** The server announced a planned update and the window for it is still open. */
+  updating?: boolean
+  /** Device time (ms) the update window ends. */
+  updatingUntil?: number
 }
 
 export interface ConnectivityOptions {
@@ -24,6 +33,8 @@ export interface ConnectivityOptions {
   /** Called after each probe that reached the server and after each offline → online change. */
   onReachable?: () => void
   intervalMs?: number
+  /** Probe interval while an announced update is under way (default {@link UPDATE_PROBE_INTERVAL_MS}). */
+  updateIntervalMs?: number
   initialOffline?: boolean
 }
 
@@ -34,6 +45,13 @@ export interface Connectivity {
   reportReachable: () => void
   /** A request failed to reach the API. */
   reportNetworkFailure: () => void
+  /**
+   * The server will be down for about `ms` (it said so before closing the
+   * stream). Until then being offline is `updating`, not an alarm. The window
+   * ends when the deadline passes, or when the server answers again after having
+   * been seen unreachable; an answer while the old server is still draining does not.
+   */
+  expectDowntime: (ms: number) => void
   /** Probes now; resolves whether the API was reached. Concurrent calls share one probe. */
   probeNow: () => Promise<boolean>
   /** Starts listening to window events and the probe interval. */
@@ -43,6 +61,7 @@ export interface Connectivity {
 
 export const PROBE_INTERVAL_MS = 15_000
 export const PROBE_TIMEOUT_MS = 5_000
+export const UPDATE_PROBE_INTERVAL_MS = 2_000
 
 export function createConnectivity(options: ConnectivityOptions): Connectivity {
   let state: ConnectivityState = { offline: options.initialOffline ?? false }
@@ -50,6 +69,23 @@ export function createConnectivity(options: ConnectivityOptions): Connectivity {
   let probing: Promise<boolean> | undefined
   let timer: ReturnType<typeof setInterval> | undefined
   let detach: (() => void) | undefined
+  let updateProbeTimer: ReturnType<typeof setInterval> | undefined
+  let updateExpiryTimer: ReturnType<typeof setTimeout> | undefined
+  /** The server was unreachable at some point since the update notice. */
+  let seenDown = false
+
+  function clearUpdateTimers() {
+    clearInterval(updateProbeTimer)
+    clearTimeout(updateExpiryTimer)
+    updateProbeTimer = updateExpiryTimer = undefined
+  }
+
+  /** Closes the window (deadline passed) and tells listeners, so a still-unreachable server now alarms. */
+  function expireUpdate() {
+    clearUpdateTimers()
+    if (!state.updating) return
+    setState({ ...state, updating: false, updatingUntil: undefined })
+  }
 
   function setState(next: ConnectivityState) {
     const wasOffline = state.offline
@@ -59,12 +95,26 @@ export function createConnectivity(options: ConnectivityOptions): Connectivity {
   }
 
   function reportReachable() {
-    if (state.offline) setState({ offline: false, lastReachableAt: Date.now() })
-    else state = { ...state, lastReachableAt: Date.now() }
+    if (state.offline) {
+      clearUpdateTimers()
+      setState({ offline: false, lastReachableAt: Date.now() })
+    }
+    else {
+      state = { ...state, lastReachableAt: Date.now() }
+    }
   }
 
   function reportNetworkFailure() {
+    if (state.updating) seenDown = true
     if (!state.offline) setState({ ...state, offline: true })
+  }
+
+  function expectDowntime(ms: number) {
+    clearUpdateTimers()
+    seenDown = state.offline
+    updateExpiryTimer = setTimeout(expireUpdate, ms)
+    updateProbeTimer = setInterval(() => void probeNow(), options.updateIntervalMs ?? UPDATE_PROBE_INTERVAL_MS)
+    setState({ ...state, updating: true, updatingUntil: Date.now() + ms })
   }
 
   function probeNow(): Promise<boolean> {
@@ -105,6 +155,7 @@ export function createConnectivity(options: ConnectivityOptions): Connectivity {
     reportReachable,
     reportNetworkFailure,
     probeNow,
+    expectDowntime,
     start(target = globalThis as unknown as Window) {
       if (detach) return
       const onOnline = () => void probeNow()
@@ -121,6 +172,7 @@ export function createConnectivity(options: ConnectivityOptions): Connectivity {
     stop() {
       detach?.()
       detach = undefined
+      clearUpdateTimers()
     },
   }
 }

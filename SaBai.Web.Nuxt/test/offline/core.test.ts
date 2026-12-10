@@ -132,6 +132,82 @@ describe('connectivity', () => {
   })
 })
 
+describe('connectivity: announced downtime', () => {
+  beforeEach(() => vi.useFakeTimers())
+  afterEach(() => vi.useRealTimers())
+
+  function setup(ok: { value: boolean }) {
+    const probe = vi.fn(async () => ok.value)
+    const onReachable = vi.fn()
+    const c = createConnectivity({ probe, onReachable, intervalMs: 15_000 })
+    const seen: Array<{ offline: boolean, updating?: boolean }> = []
+    c.subscribe(s => seen.push({ offline: s.offline, updating: s.updating }))
+    c.start(new EventTarget() as unknown as Window)
+    return { c, probe, onReachable, seen }
+  }
+
+  it('probes every 2 s during the window even when nothing asks for probes', async () => {
+    const { c, probe } = setup({ value: true })
+    c.expectDowntime(30_000)
+    expect(c.getState()).toMatchObject({ updating: true, offline: false })
+    await vi.advanceTimersByTimeAsync(6_000)
+    expect(probe).toHaveBeenCalledTimes(3)
+    c.stop()
+  })
+
+  it('does not end the window on a success while the old server is still draining; it expires quietly', async () => {
+    const { c, seen } = setup({ value: true })
+    c.expectDowntime(10_000)
+    c.reportReachable()
+    await vi.advanceTimersByTimeAsync(4_000)
+    expect(c.getState().updating).toBe(true)
+    await vi.advanceTimersByTimeAsync(6_000)
+    expect(c.getState()).toMatchObject({ updating: false, offline: false })
+    expect(seen.map(s => s.offline)).not.toContain(true)
+    c.stop()
+  })
+
+  it('ends the window and replays when the server returns after having been seen down', async () => {
+    const ok = { value: true }
+    const { c, onReachable, seen } = setup(ok)
+    c.expectDowntime(30_000)
+    ok.value = false
+    await vi.advanceTimersByTimeAsync(2_000)
+    expect(c.getState()).toMatchObject({ offline: true, updating: true })
+    const before = onReachable.mock.calls.length
+    ok.value = true
+    await vi.advanceTimersByTimeAsync(2_000)
+    expect(c.getState().offline).toBe(false)
+    expect(c.getState().updating).toBeFalsy()
+    expect(onReachable.mock.calls.length).toBe(before + 1)
+    expect(seen.at(-1)).toMatchObject({ offline: false, updating: undefined })
+    // Timers are gone: no further fast probing and no late expiry notice.
+    const count = seen.length
+    await vi.advanceTimersByTimeAsync(60_000)
+    expect(seen.length).toBe(count)
+    c.stop()
+  })
+
+  it('on expiry while still offline, notifies listeners with updating false', async () => {
+    const { c, seen } = setup({ value: false })
+    c.expectDowntime(30_000)
+    await vi.advanceTimersByTimeAsync(29_000)
+    expect(c.getState()).toMatchObject({ offline: true, updating: true })
+    await vi.advanceTimersByTimeAsync(1_000)
+    expect(c.getState()).toMatchObject({ offline: true, updating: false })
+    expect(seen.at(-1)).toMatchObject({ offline: true, updating: false })
+    c.stop()
+  })
+
+  it('stop() clears the window timers', async () => {
+    const { c, probe } = setup({ value: true })
+    c.expectDowntime(30_000)
+    c.stop()
+    await vi.advanceTimersByTimeAsync(60_000)
+    expect(probe).not.toHaveBeenCalled()
+  })
+})
+
 describe('offline prefetch', () => {
   afterEach(() => resetPrefetchState())
 

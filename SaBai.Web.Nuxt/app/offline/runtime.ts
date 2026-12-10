@@ -152,6 +152,11 @@ export async function initOfflineRuntime(options: {
   return runtime
 }
 
+/** The server announced a planned update that is still within its expected window. */
+export function isServerUpdating(): boolean {
+  return runtime?.connectivity.getState().updating === true
+}
+
 export function getOfflineRuntime(): OfflineRuntime {
   if (!runtime) throw new Error('The offline runtime has not been started (see plugins/api.ts).')
   return runtime

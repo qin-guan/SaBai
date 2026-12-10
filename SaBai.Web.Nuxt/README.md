@@ -85,6 +85,10 @@ no reload button). `useLiveStream` (default layout) listens to the API's
   into one refetch; the rest are marked stale and refetch when opened.
 - **`broadcast`**: a clinic broadcast (a chat message), shown as a toast unless
   the chat is open on it.
+- **`shutdown`**: the last event before the API goes down for an update
+  (`{"expectedDowntimeSeconds":30}`, clamped to 1-120; the server then closes
+  the stream). `offline/connectivity.ts` opens an *updating* window: see
+  Offline. The stream is reopened as soon as the server is reachable again.
 
 Missed events are not replayed, so everything on screen is refetched when the
 stream reconnects, when the app returns to the foreground after 10 seconds or
@@ -103,6 +107,12 @@ The REST API is the only read and write path; offline support is in the client
   `meta: { persist: false }` are not saved. Each domain registers what to
   download for offline use (`registerOfflinePrefetch`); it runs after sign-in
   (at most every 30 minutes) and from *Download for offline use*.
+- **Planned updates**: after `shutdown` the server is still treated as offline
+  (queries pause, writes queue), but flagged `updating` for the announced time:
+  it is probed every 2 s, and the banner/badge say "Server is updating" (neutral,
+  no yellow app bar, no "went offline" toast). The window ends when the server
+  answers after having been seen down (outbox replays), or at the deadline; if
+  still unreachable then, the normal offline signalling appears.
 - **Writes**: a write that cannot reach the server goes into the **outbox**
   (IndexedDB) and is replayed in order when the connection is back. The UI is
   updated at once by editing the query cache. Every write, sent at once or

@@ -26,6 +26,8 @@ const items = shallowRef<readonly OutboxItem[]>([])
 const userId = ref<string | undefined>(undefined)
 const replaying = ref(false)
 const isOffline = ref(false)
+/** The server announced a planned update that is still within its expected window. */
+const updating = ref(false)
 const lastSyncedAt = ref<Date | null>(null)
 const prefetch = shallowRef<PrefetchState>(getPrefetchState())
 /** Online, yet the user's waiting writes have not gone out for {@link STALLED_AFTER_MS}. */
@@ -88,8 +90,10 @@ function bind() {
     refreshStalled()
   })
   isOffline.value = connectivity.getState().offline
+  updating.value = connectivity.getState().updating === true
   connectivity.subscribe((state) => {
     isOffline.value = state.offline
+    updating.value = state.updating === true
     refreshLastSynced()
     refreshStalled()
   })
@@ -115,12 +119,17 @@ export function useSyncState() {
     pending: pendingCount.value,
     failed: failedCount.value,
     stalled: stalled.value,
+    updating: updating.value,
   }))
   const attentionCount = computed(() =>
     ownItems.value.filter(item => item.status !== 'queued').length + parkedItems.value.length)
 
+  /** Unreachable because of an announced update: expected, not a lost connection. */
+  const isUpdating = computed(() => isOffline.value && updating.value)
+
   const statusLabel = computed(() => {
     if (attentionCount.value > 0) return `${attentionCount.value} need${attentionCount.value === 1 ? 's' : ''} attention`
+    if (isUpdating.value) return 'Updating…'
     if (isOffline.value) return pendingCount.value > 0 ? `Offline · ${pendingCount.value} pending` : 'Offline'
     if (replaying.value) return 'Syncing…'
     if (pendingCount.value > 0) return `${pendingCount.value} pending`
@@ -131,6 +140,8 @@ export function useSyncState() {
     /** Requests are failing to reach the server (or the browser reports no network). */
     isOffline: readonly(isOffline),
     isOnline: computed(() => !isOffline.value),
+    /** Offline during the window of an update the server announced; false again if it outlasts the window. */
+    isUpdating,
     /** The signed-in user's writes waiting to be sent, including ones held behind a conflict. */
     pendingCount,
     /** The user's conflict + rejected writes, plus other users' parked writes: someone has to act. */

@@ -20,7 +20,9 @@ const showShortcuts = ref(false)
 const showSearch = ref(false)
 const showFaceSearch = ref(false)
 const route = useRoute()
-const { isOffline } = useSyncState()
+const { isOffline, isUpdating } = useSyncState()
+/** Yellow chrome is for a lost connection, not for a server update that was announced. */
+const showOffline = computed(() => isOffline.value && !isUpdating.value)
 useLiveStream()
 useFeedbackPrompts()
 useSyncAlerts()
@@ -35,7 +37,7 @@ const sectionName = computed(() =>
  * (not only the sync badge) shows there is no connection.
  */
 const offlineChromeStyle = computed(() => {
-  if (!isOffline.value) return undefined
+  if (!showOffline.value) return undefined
   return {
     '--chrome': 'var(--sabai-yellow)',
     '--chrome-foreground': 'var(--sabai-yellow-foreground)',
@@ -113,9 +115,9 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
       <div ref="header" class="sticky top-0 z-30">
         <header
           class="flex items-center gap-2 bg-chrome px-2 py-1.5 pt-[max(0.375rem,env(safe-area-inset-top))] text-chrome-foreground shadow-sm"
-          :class="isOffline && 'border-b border-black/10'"
+          :class="showOffline && 'border-b border-black/10'"
           :style="offlineChromeStyle"
-          :data-offline="isOffline || undefined"
+          :data-offline="showOffline || undefined"
         >
           <SidebarTrigger
             class="size-8 text-chrome-foreground hover:bg-chrome-hover hover:text-chrome-foreground touch:size-11"

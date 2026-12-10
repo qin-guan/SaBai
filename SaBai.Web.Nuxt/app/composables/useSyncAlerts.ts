@@ -1,5 +1,5 @@
 import { toast } from 'vue-sonner'
-import { countChanges, WENT_OFFLINE_DETAIL, WENT_OFFLINE_MESSAGE } from '~/offline/syncWarning'
+import { connectionPhase, countChanges, UPDATED_MESSAGE, WENT_OFFLINE_DETAIL, WENT_OFFLINE_MESSAGE } from '~/offline/syncWarning'
 
 const CONNECTION_TOAST = 'sync-connection'
 const FAILED_TOAST = 'sync-failed'
@@ -10,14 +10,16 @@ const FAILED_TOAST = 'sync-failed'
  * this once; `SyncWarningBanner` keeps the state on screen afterwards.
  */
 export function useSyncAlerts(): void {
-  const { isOffline, pendingCount, failedCount } = useSyncState()
+  const { isOffline, isUpdating, pendingCount, failedCount } = useSyncState()
 
-  watch(isOffline, (offline) => {
-    if (offline) {
+  // Offline during an announced update says nothing here (the banner does, calmly).
+  // If the update outlasts its window the phase becomes 'offline' and the usual warning appears.
+  watch(() => connectionPhase(isOffline.value, isUpdating.value), (phase, before) => {
+    if (phase === 'offline') {
       toast.warning(WENT_OFFLINE_MESSAGE, { id: CONNECTION_TOAST, description: WENT_OFFLINE_DETAIL, duration: 12_000 })
     }
-    else {
-      toast.success('Back online.', {
+    else if (phase === 'online') {
+      toast.success(before === 'updating' ? UPDATED_MESSAGE : 'Back online.', {
         id: CONNECTION_TOAST,
         description: pendingCount.value > 0 ? `Sending ${countChanges(pendingCount.value)} saved on this device…` : undefined,
         duration: 5_000,

@@ -1,7 +1,8 @@
 import { toast } from 'vue-sonner'
 import type { OfflineMutationOutcome } from '~/offline/mutate'
 import { isNetworkError } from '~/offline/network'
-import { NOT_SENT_DETAIL, NOT_SENT_MESSAGE } from '~/offline/syncWarning'
+import { isServerUpdating } from '~/offline/runtime'
+import { NOT_SENT_DETAIL, NOT_SENT_MESSAGE, NOT_SENT_UPDATING_DETAIL, NOT_SENT_UPDATING_MESSAGE } from '~/offline/syncWarning'
 import { getApiErrorMessage } from '~/utils/apiErrors'
 import type { FeedbackAction } from '~/utils/feedback'
 import { requestFeedback } from '~/utils/feedbackRequests'
@@ -21,8 +22,13 @@ const NOT_SENT_TOAST_MS = 12_000
 /**
  * Warns that a write did not reach the server: it is saved on this device
  * only (the outbox) until the connection is back. A warning, never a success.
+ * During an announced server update it says so instead of "no connection".
  */
 export function notifyQueued(): void {
+  if (isServerUpdating()) {
+    toast.warning(NOT_SENT_UPDATING_MESSAGE, { description: NOT_SENT_UPDATING_DETAIL, duration: NOT_SENT_TOAST_MS })
+    return
+  }
   toast.warning(NOT_SENT_MESSAGE, { description: NOT_SENT_DETAIL, duration: NOT_SENT_TOAST_MS })
 }
 

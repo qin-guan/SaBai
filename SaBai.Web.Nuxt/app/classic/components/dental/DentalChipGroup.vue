@@ -14,7 +14,7 @@ const { control } = useFormContext()!
 
 <template>
   <Controller v-slot="{ field }" :name="name" :control="control">
-    <div role="radiogroup" :aria-label="label ?? name">
+    <div role="radiogroup" :aria-label="label ?? name" class="min-w-0">
       <label v-if="label" class="mb-1 block text-xs font-semibold text-slate-700">{{ label }}</label>
       <div class="flex flex-wrap gap-1.5">
         <button
@@ -24,7 +24,7 @@ const { control } = useFormContext()!
           role="radio"
           :aria-checked="field.value === option.value"
           :class="[
-            'rounded-full border px-3 py-1 text-xs transition',
+            'max-w-full rounded-full border px-3 py-1 text-left text-xs transition',
             field.value === option.value
               ? 'border-indigo-700 bg-indigo-700 font-semibold text-white'
               : 'border-slate-300 bg-white text-slate-700 hover:border-slate-400',

@@ -49,7 +49,7 @@ const onKeyDown = (event: KeyboardEvent) => {
 }
 
 const chipClass = (selected: boolean) => [
-  'rounded-full border px-3 py-1 text-xs transition',
+  'max-w-full rounded-full border px-3 py-1 text-left text-xs transition',
   selected
     ? 'border-indigo-700 bg-indigo-700 font-semibold text-white'
     : 'border-slate-300 bg-white text-slate-700 hover:border-slate-400',
@@ -110,7 +110,7 @@ const chipClass = (selected: boolean) => [
         :maxlength="NOTES_MAX"
         rows="4"
         placeholder="e.g. Deep caries, needs restorative treatment"
-        :class="inputClass"
+        :class="[inputClass, 'block resize-y']"
         @input="set('notes', ($event.target as HTMLTextAreaElement).value)"
       />
     </div>

@@ -1,7 +1,7 @@
-import type { LowVisionResults } from '~/utils/lowVision';
+import type { LowVisionResults } from '~/classic/lib/utils/lowVision';
 
 export type EyesightFormValues = {
-  /** Low-vision answers per acuity reading (see `~/utils/lowVision`). */
+  /** Low-vision answers per acuity reading (see `~/classic/lib/utils/lowVision`). */
   lowVisionResults?: LowVisionResults | null;
   rightEyeDegreeAfterGlasses?: string | null;
   leftEyeDegreeAfterGlasses?: string | null;

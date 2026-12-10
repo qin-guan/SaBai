@@ -1,9 +1,5 @@
 <script lang="ts">
-import {
-  LOW_VISION_CHECKS,
-  needsLowVisionChecks,
-  type LowVisionAnswers,
-} from '~/utils/lowVision'
+import type { LowVisionAnswers } from '~/classic/lib/utils/lowVision'
 import {
   CHART_LINES,
   formatReading,
@@ -289,7 +285,7 @@ const answerText = (value: boolean | null) =>
 /** "CF: Yes · HM: No · LP: Not recorded" for an eye that went through the low-vision checks. */
 const lowVisionReview = (answers?: LowVisionAnswers | null) =>
   answers
-    ? LOW_VISION_CHECKS.map(({ key, short }) => `${short}: ${answerText(answers[key])}`).join(' · ')
+    ? `CF: ${answerText(answers.fingers)} · HM: ${answerText(answers.hand)} · LP: ${answerText(answers.light)}`
     : ''
 
 /** The review table: per eye, the acuity and pinhole cells. */
@@ -309,7 +305,7 @@ const reviewRows = computed(() =>
       side,
       label,
       measured,
-      lowVision: measured ? lowVisionReview(state.value.results.lowVision?.[side]) : '',
+      lowVision: lowVisionReview(state.value.results.lowVision?.[side]),
       cells: [cell(keys.acuity, '–'), cell(keys.pinhole, 'Not needed')],
     }
   }),
@@ -474,11 +470,8 @@ const reviewRows = computed(() =>
       </template>
       <template v-else-if="lowVision">
         <h3 class="text-base font-bold text-slate-900">{{ eyeName }} eye: {{ lowVision.title }}</h3>
-        <p v-if="needsLowVisionChecks(unaided)">A reading of <strong class="font-mono">{{ unaided }}</strong>
-          needs all three checks: counting fingers, hand movement and light perception.
-          Keep the {{ otherEyeName }} eye covered.</p>
-        <p v-else>The patient could not read the top line. Go through all three checks, one
-          by one. Keep the {{ otherEyeName }} eye covered.</p>
+        <p>The patient could not read the top line. Keep the {{ otherEyeName }}
+          eye covered.</p>
         <p>{{ lowVision.todo }}</p>
         <p class="border-l-4 border-emerald-600 bg-slate-100 px-3 py-2">
           <span class="block text-xs font-semibold text-slate-500">Say to the patient</span>“{{ lowVision.say }}”</p>

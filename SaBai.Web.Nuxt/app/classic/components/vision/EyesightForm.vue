@@ -2,18 +2,17 @@
 import type { RegisterOptions } from '~/classic/lib/form'
 import { visualAcuitySchema, pinholeSchema } from '~/classic/lib/validation/eyesight'
 import type { EyesightFormValues } from '~/classic/types/eyesight'
+import type { GuideResults } from '~/classic/lib/utils/snellenGuide'
 import {
   ACUITY_FIELDS,
-  LOW_VISION_CHECKS,
-  lowVisionRequest,
+  lowVisionFromApi,
   needsLowVisionChecks,
-  normalizeLowVisionResults,
   type AcuityField,
   type LowVisionAnswers,
-} from '~/utils/lowVision'
+  type LowVisionResults,
+} from '~/classic/lib/utils/lowVision'
 
 const BLANK_EYESIGHT: EyesightFormValues = {
-  lowVisionResults: {},
   rightEyeDegreeAfterGlasses: '',
   leftEyeDegreeAfterGlasses: '',
   leftEyeDegree: '',
@@ -25,6 +24,7 @@ const BLANK_EYESIGHT: EyesightFormValues = {
   leftPrescribedGlassesDegree: '',
   rightPrescribedGlassesDegree: '',
   comments: '',
+  lowVisionResults: null,
 }
 
 // Validate a Visual Acuity field against the shared Zod schema so the client
@@ -40,13 +40,10 @@ const validatePinhole: RegisterOptions['validate'] = (value: unknown) => {
   return result.success || result.error.issues[0]?.message
 }
 
-const isAcuityField = (name: string): name is AcuityField =>
-  (ACUITY_FIELDS as readonly string[]).includes(name)
-
 const EYE_SECTIONS: {
   title: string
   fields: {
-    name: Exclude<keyof EyesightFormValues, 'lowVisionResults'>
+    name: keyof EyesightFormValues
     label: string
     registerOptions?: RegisterOptions
   }[]
@@ -117,6 +114,27 @@ const EYE_SECTIONS: {
     ],
   },
 ]
+
+const ACUITY_LABELS: Record<AcuityField, string> = {
+  leftEyeDegree: 'Left Eye Visual Acuity',
+  rightEyeDegree: 'Right Eye Visual Acuity',
+  leftEyeDegreeAfterGlasses: 'Left Eye After Glasses',
+  rightEyeDegreeAfterGlasses: 'Right Eye After Glasses',
+}
+
+const isAcuityField = (name: string): name is AcuityField =>
+  (ACUITY_FIELDS as readonly string[]).includes(name)
+
+/**
+ * The answers to send: one entry per reading, null where there are none. A
+ * reading sent without answers clears its stored answers, so every reading that
+ * still has answers must be sent with them.
+ */
+function lowVisionPayload(results: LowVisionResults | null | undefined) {
+  const out: Record<string, LowVisionAnswers | null> = {}
+  for (const field of ACUITY_FIELDS) out[field] = results?.[field] ?? null
+  return out
+}
 </script>
 
 <script setup lang="ts">
@@ -139,7 +157,6 @@ import Button from '~/classic/components/interactive/Button/Button.vue'
 import toast from '~/classic/lib/toast'
 import SnellenGuide from '~/classic/components/vision/SnellenGuide.vue'
 import LowVisionControls from '~/classic/components/vision/LowVisionControls.vue'
-import type { GuideResults } from '~/classic/lib/utils/snellenGuide'
 
 const props = defineProps<{
   visitId: string
@@ -194,8 +211,7 @@ const syncForm = () => {
   reset({
     ...BLANK_EYESIGHT,
     ...eyesightData.value,
-    // Records saved before the answers existed have none.
-    lowVisionResults: normalizeLowVisionResults(eyesightData.value?.lowVisionResults),
+    lowVisionResults: lowVisionFromApi(eyesightData.value?.lowVisionResults),
     visitSelect: props.visitSelect,
   })
 }
@@ -222,18 +238,22 @@ function openGuide(afterGlasses = false) {
 }
 
 function applyGuide(values: Partial<GuideResults>) {
-  const afterGlasses = !!guideFrom.value?.afterGlasses
   for (const eye of ['right', 'left'] as const) {
-    const reading = values[`${eye}EyeDegree`]
-    if (reading === undefined) continue
-    // After-glasses results go only into the after-glasses fields.
-    const field: AcuityField = afterGlasses
+    const acuity = values[`${eye}EyeDegree`]
+    if (acuity === undefined) continue
+    const field: AcuityField = guideFrom.value?.afterGlasses
       ? `${eye}EyeDegreeAfterGlasses`
       : `${eye}EyeDegree`
-    setValue(field, reading, { shouldDirty: true, shouldValidate: true })
-    // The guide's answers replace any earlier ones; a reading that did not need them has none.
-    setLowVisionAnswers(field, values.lowVision?.[eye] ?? null)
-    if (!afterGlasses) {
+    setValue(field, acuity, { shouldDirty: true, shouldValidate: true })
+    setValue(
+      'lowVisionResults',
+      {
+        ...getValues('lowVisionResults'),
+        [field]: values.lowVision?.[eye] ?? null,
+      },
+      { shouldDirty: true },
+    )
+    if (!guideFrom.value?.afterGlasses) {
       const pinhole = `${eye}EyePinhole` as const
       setValue(pinhole, values[pinhole] ?? '', {
         shouldDirty: true,
@@ -244,17 +264,18 @@ function applyGuide(values: Partial<GuideResults>) {
   guideFrom.value = null
 }
 
-function setLowVisionAnswers(field: AcuityField, answers: LowVisionAnswers | null) {
-  const next = { ...normalizeLowVisionResults(getValues('lowVisionResults')) }
-  if (answers) next[field] = answers
-  else delete next[field]
-  setValue('lowVisionResults', next, { shouldDirty: true })
-}
-
-/** Typing a reading replaces what the answers stood for, so they are dropped (the API does the same). */
+/** Typing a reading by hand discards its recorded answers. */
 function onReadingChange(name: string) {
-  if (isAcuityField(name) && getValues('lowVisionResults')?.[name])
-    setLowVisionAnswers(name, null)
+  if (isAcuityField(name)) {
+    setValue(
+      'lowVisionResults',
+      {
+        ...getValues('lowVisionResults'),
+        [name]: null,
+      },
+      { shouldDirty: true },
+    )
+  }
 }
 
 const onSubmit = (data: EyesightFormValues) => {
@@ -263,20 +284,22 @@ const onSubmit = (data: EyesightFormValues) => {
     return
   }
 
-  // A 6/60 or 6/120 reading needs all three checks once it or its answers changed.
+  // Changed 6/60 and 6/120 readings need all three low-vision checks.
+  const previousAnswers = lowVisionFromApi(eyesightData.value?.lowVisionResults)
   for (const field of ACUITY_FIELDS) {
     if (!needsLowVisionChecks(data[field] ?? '')) continue
     const answers = data.lowVisionResults?.[field]
-    const previous = normalizeLowVisionResults(eyesightData.value?.lowVisionResults)[field]
+    const previous = previousAnswers[field]
+    const checks = ['fingers', 'hand', 'light'] as const
     const changed =
-      data[field] !== eyesightData.value?.[field] ||
-      LOW_VISION_CHECKS.some(({ key }) => answers?.[key] !== previous?.[key])
-    if (changed && LOW_VISION_CHECKS.some(({ key }) => typeof answers?.[key] !== 'boolean')) {
-      const label = EYE_SECTIONS.flatMap((section) => section.fields).find(
-        (item) => item.name === field,
-      )?.label
+      (data[field] ?? '') !== (eyesightData.value?.[field] ?? '') ||
+      checks.some((check) => answers?.[check] !== previous?.[check])
+    if (
+      changed &&
+      checks.some((check) => typeof answers?.[check] !== 'boolean')
+    ) {
       toast.error(
-        `Complete counting fingers, hand movement, and light perception for ${label} before saving.`,
+        `Complete counting fingers, hand movement, and light perception for ${ACUITY_LABELS[field]} before saving.`,
       )
       return
     }
@@ -286,6 +309,7 @@ const onSubmit = (data: EyesightFormValues) => {
   const visitSelect = props.visitSelect
   const payload = {
     visitId,
+    lowVisionResults: lowVisionPayload(data.lowVisionResults),
     leftEyeDegree: data.leftEyeDegree || undefined,
     // After-glasses scores follow the pinhole rule: blank is sent as "" so
     // the API clears them on a reassessment.
@@ -301,11 +325,9 @@ const onSubmit = (data: EyesightFormValues) => {
     leftPrescribedGlassesDegree: data.leftPrescribedGlassesDegree || undefined,
     rightPrescribedGlassesDegree: data.rightPrescribedGlassesDegree || undefined,
     comments: data.comments || undefined,
-    // Answers travel with their readings; a reading typed without answers clears them on the server.
-    lowVisionResults: lowVisionRequest(data.lowVisionResults),
   }
 
-  const onSuccess = () => {
+  const onSuccess = (saved?: unknown) => {
     queryClient.invalidateQueries({
       queryKey: saBaiAPIEndpointsEyesightGetByVisitGetEndpointQueryKey({
         path: { visitId },
@@ -313,7 +335,23 @@ const onSubmit = (data: EyesightFormValues) => {
     })
     toast.success('Vision record saved successfully!')
 
-    reset({ ...data, visitSelect })
+
+    // Prefer the saved record: the API turns answers into the acuity they
+    // stand for, which the form should now show.
+    const record =
+      saved && typeof saved === 'object' && 'visitId' in saved
+        ? (saved as NonNullable<typeof eyesightData.value>)
+        : null
+    reset(
+      record
+        ? {
+            ...BLANK_EYESIGHT,
+            ...record,
+            lowVisionResults: lowVisionFromApi(record.lowVisionResults),
+            visitSelect,
+          }
+        : { ...data, visitSelect },
+    )
   }
   const onError = (error: unknown) =>
     toast.error(getApiErrorMessage(error, 'Failed to save vision record.'))

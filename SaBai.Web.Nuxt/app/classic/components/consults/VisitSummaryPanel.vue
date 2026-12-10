@@ -11,7 +11,6 @@ import { getApiErrorStatus } from '~/classic/lib/api/errors'
 import ClinicalFlagsPanel from '~/classic/components/consults/ClinicalFlagsPanel.vue'
 import LoadingSpinner from '~/classic/components/LoadingSpinner.vue'
 import { TextNodes } from '~/classic/components/scanFace/textNodes'
-import { lowVisionFindings } from '~/utils/lowVision'
 import {
   computeBmi,
   formatBloodPressure,
@@ -108,13 +107,51 @@ const eyesightError = computed(
     getApiErrorStatus(eyesightQuery.error.value) !== 404,
 )
 
-// Readings with recorded low-vision answers are judged by those answers, older ones by their code.
-const findings = computed(() => lowVisionFindings(eyesight.value))
-const labels = (names: string[]) => names.map((label) => ({ label }))
-const nlpEyes = computed(() => labels(findings.value.nlp))
-const hmEyes = computed(() => labels(findings.value.hm))
-const noCfEyes = computed(() => labels(findings.value.noCf))
-const noHmEyes = computed(() => labels(findings.value.noHm))
+const lowVision = computed(() => eyesight.value?.lowVisionResults)
+// A reading with independent answers is judged by the answers; legacy records
+// (no answers) fall back to the acuity code.
+const eyes = computed(() => {
+  const lv = lowVision.value
+  const e = eyesight.value
+  return [
+    {
+      label: 'Right eye',
+      answers: [lv?.rightEyeDegree, lv?.rightEyeDegreeAfterGlasses],
+      readings: [
+        lv?.rightEyeDegree ? null : e?.rightEyeDegree,
+        e?.rightEyePinhole,
+        lv?.rightEyeDegreeAfterGlasses ? null : e?.rightEyeDegreeAfterGlasses,
+      ],
+    },
+    {
+      label: 'Left eye',
+      answers: [lv?.leftEyeDegree, lv?.leftEyeDegreeAfterGlasses],
+      readings: [
+        lv?.leftEyeDegree ? null : e?.leftEyeDegree,
+        e?.leftEyePinhole,
+        lv?.leftEyeDegreeAfterGlasses ? null : e?.leftEyeDegreeAfterGlasses,
+      ],
+    },
+  ]
+})
+const hasReading = (code: string) =>
+  eyes.value.filter(({ readings }) =>
+    readings.some((value) => value?.trim().toUpperCase() === code),
+  )
+const nlpEyes = computed(() =>
+  eyes.value.filter(
+    ({ readings, answers }) =>
+      answers.some((answer) => answer?.light === false) ||
+      readings.some((value) => value?.trim().toUpperCase() === 'NLP'),
+  ),
+)
+const hmEyes = computed(() => hasReading('HM'))
+const noCfEyes = computed(() =>
+  eyes.value.filter(({ answers }) => answers.some((answer) => answer?.fingers === false)),
+)
+const noHmEyes = computed(() =>
+  eyes.value.filter(({ answers }) => answers.some((answer) => answer?.hand === false)),
+)
 
 const bloodPressure = computed(() =>
   formatBloodPressure(vitals.value?.systolic, vitals.value?.diastolic),

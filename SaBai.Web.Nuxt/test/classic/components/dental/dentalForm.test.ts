@@ -92,4 +92,10 @@ describe("dental referral drafts", () => {
     const referral = { id: "r", referredFor: "Orthodontic assessment" } as Parameters<typeof draftFromReferral>[0];
     expect(draftFromReferral(referral)).toMatchObject({ reason: "Other", otherReason: "Orthodontic assessment", priority: "", notes: "", facility: "" });
   });
+
+  it("keeps the brushing answer as the API sent it, like SaBai.Web (no legacy mapping)", () => {
+    const values = toFormValues({ id: DENTAL_ID, visitId: VISIT_ID, brushingFrequency: "Twice" } as Parameters<typeof toFormValues>[0]);
+    expect(values.brushingFrequency).toBe("Twice");
+    expect(toRequest(values).brushingFrequency).toBe("Twice");
+  });
 });

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { PhArrowsLeftRight, PhArrowUUpLeft, PhCheck, PhChecks, PhCheckSquare, PhPackage, PhPencilSimple, PhSquare, PhX } from '@phosphor-icons/vue'
+import { PhArrowsLeftRight, PhArrowUUpLeft, PhCheck, PhChecks, PhCheckSquare, PhPackage, PhPencilSimple, PhX } from '@phosphor-icons/vue'
 import { Button } from '@/components/ui/button'
 import { DropdownMenuItem } from '@/components/ui/dropdown-menu'
 import { formatVisitDate } from '@/utils/visit'
@@ -8,9 +8,10 @@ import type { BoardCard, BoardOrder } from '~/utils/orderBoard'
 /**
  * One patient visit on the pharmacy board: who it is for (once), the
  * diagnoses, and the medications as rows. The pharmacist packs one bag per
- * patient, so the card moves as a whole (Waiting → Packed → Dispensed) while
- * each row can be ticked as packed, dispensed on its own, changed or
- * cancelled. Dispensed cards are read-only.
+ * patient, so the card moves as a whole (Waiting → Packed → Dispensed): rows
+ * are packed with their Pack button (or "Pack all"), and only a fully packed
+ * card can be dispensed. Rows can be changed or cancelled; dispensed cards are
+ * read-only. The patient's name opens their record.
  */
 const props = defineProps<{
   card: BoardCard
@@ -33,7 +34,7 @@ const emit = defineEmits<{
 
 const open = computed(() => props.card.lane !== 'dispensed')
 const total = computed(() => props.card.orders.length)
-const allPacked = computed(() => props.card.packedCount >= total.value)
+const unpackedCount = computed(() => total.value - props.card.packedCount)
 const allBusy = computed(() => total.value > 0 && props.card.orders.every(o => props.dispensing.has(o.id)))
 const showProgress = computed(() => props.card.lane === 'waiting' && (total.value > 1 || props.card.packedCount > 0))
 const labelOf = (order: BoardOrder) => `${order.medicationName} for ${props.card.patientName}`
@@ -50,7 +51,18 @@ const isPacked = (order: BoardOrder) => open.value && !!order.preparedAt
     <header class="flex items-start gap-2">
       <div class="min-w-0 flex-1">
         <p class="truncate text-sm font-semibold touch:text-base">
-          {{ card.patientName }}
+          <NuxtLink
+            v-if="card.patientId"
+            :to="paths.patientDetail(card.patientId)"
+            class="underline decoration-border underline-offset-2 hover:decoration-current focus-visible:outline-2 focus-visible:outline-ring"
+            :aria-label="`Open ${card.patientName}'s record`"
+            data-patient-link
+          >
+            {{ card.patientName }}
+          </NuxtLink>
+          <template v-else>
+            {{ card.patientName }}
+          </template>
         </p>
         <p class="flex flex-wrap items-center gap-x-2 text-xs text-muted-foreground touch:text-sm">
           <PatientCode v-if="card.patientDisplayId" :id="card.patientDisplayId" :village-code="card.villageCode ?? null" :display-id="card.patientDisplayId" />
@@ -80,25 +92,7 @@ const isPacked = (order: BoardOrder) => open.value && !!order.preparedAt
         :data-order-id="order.id"
       >
         <div class="flex items-start gap-2">
-          <label
-            v-if="open && canPrepare"
-            class="-m-1 flex shrink-0 cursor-pointer items-center p-1 touch:min-h-11 touch:min-w-11 touch:justify-center"
-          >
-            <input
-              type="checkbox"
-              class="sr-only peer"
-              :checked="!!order.preparedAt"
-              :disabled="dispensing.has(order.id)"
-              :aria-label="`Mark ${labelOf(order)} as packed`"
-              :data-pack="!order.preparedAt ? '' : undefined"
-              :data-unpack="order.preparedAt ? '' : undefined"
-              data-prepared-toggle
-              @change="emit('prepare', order, ($event.target as HTMLInputElement).checked)"
-            >
-            <PhCheckSquare v-if="order.preparedAt" weight="fill" class="size-5 text-success peer-focus-visible:outline-2 peer-focus-visible:outline-ring" aria-hidden="true" />
-            <PhSquare v-else class="size-5 text-muted-foreground peer-focus-visible:outline-2 peer-focus-visible:outline-ring" aria-hidden="true" />
-          </label>
-          <PhCheckSquare v-else-if="isPacked(order)" weight="fill" class="mt-0.5 size-4 shrink-0 text-success" aria-hidden="true" />
+          <PhCheckSquare v-if="isPacked(order)" weight="fill" class="mt-0.5 size-4 shrink-0 text-success" aria-hidden="true" />
 
           <div class="min-w-0 flex-1" :class="isPacked(order) && 'opacity-75'">
             <p class="flex flex-wrap items-baseline justify-between gap-x-2 font-bold text-chrome">
@@ -117,9 +111,29 @@ const isPacked = (order: BoardOrder) => open.value && !!order.preparedAt
           </div>
 
           <span v-if="open && dispensing.has(order.id)" class="shrink-0 text-xs font-semibold text-muted-foreground">Dispensing…</span>
+          <Button
+            v-if="open && canPrepare && !order.preparedAt"
+            variant="outline"
+            size="sm"
+            class="shrink-0"
+            :aria-label="`Pack ${labelOf(order)}`"
+            data-pack
+            @click="emit('prepare', order, true)"
+          >
+            <PhPackage aria-hidden="true" /> Pack
+          </Button>
           <RowActionsMenu v-if="open" :label="`More actions for ${labelOf(order)}`">
             <DropdownMenuItem
-              v-if="total > 1"
+              v-if="canPrepare && order.preparedAt"
+              class="touch:min-h-11 touch:text-sm"
+              :disabled="dispensing.has(order.id)"
+              data-unpack
+              @select="emit('prepare', order, false)"
+            >
+              <PhArrowUUpLeft aria-hidden="true" /> Unpack
+            </DropdownMenuItem>
+            <DropdownMenuItem
+              v-if="card.lane === 'packed' && total > 1"
               class="touch:min-h-11 touch:text-sm"
               :disabled="dispensing.has(order.id)"
               data-dispense
@@ -145,29 +159,28 @@ const isPacked = (order: BoardOrder) => open.value && !!order.preparedAt
           </RowActionsMenu>
         </div>
 
-        <div :class="canPrepare && open ? 'pl-7 touch:pl-12' : isPacked(order) ? 'pl-6' : ''">
+        <div :class="isPacked(order) && 'pl-6'">
           <OrderAllocations :allocations="order.allocations" :unit="order.unit" :pending="open" :label="open ? 'Dispense from' : 'Dispensed from'" />
           <p v-if="!open && order.dispensedAt" class="mt-0.5 text-xs font-semibold text-success">
             Dispensed <time :datetime="order.dispensedAt" class="font-normal tabular-nums">{{ formatLogTime(order.dispensedAt) }}</time>
           </p>
-          <p v-else-if="isPacked(order) && order.preparedAt && !canPrepare" class="mt-0.5 text-xs font-semibold text-primary">
+          <p v-else-if="isPacked(order) && order.preparedAt" class="mt-0.5 text-xs font-semibold text-primary">
             Packed <time :datetime="order.preparedAt" class="font-normal tabular-nums">{{ formatLogTime(order.preparedAt) }}</time>
           </p>
         </div>
       </li>
     </ul>
 
-    <footer v-if="open" class="flex flex-wrap items-center gap-1.5">
+    <footer v-if="card.lane === 'packed' || (canPrepare && card.lane === 'waiting' && unpackedCount > 1)" class="flex flex-wrap items-center gap-1.5">
       <Button
-        v-if="canPrepare && card.lane === 'waiting' && !allPacked"
-        variant="outline"
+        v-if="card.lane === 'waiting'"
         size="sm"
-        :disabled="allBusy"
+        class="ml-auto"
         :aria-label="`Pack all medications for ${card.patientName}`"
         data-pack-all
         @click="emit('prepareAll', true)"
       >
-        <PhPackage aria-hidden="true" /> Pack all
+        <PhPackage aria-hidden="true" /> Pack all ({{ unpackedCount }})
       </Button>
       <Button
         v-if="canPrepare && card.lane === 'packed'"
@@ -180,6 +193,7 @@ const isPacked = (order: BoardOrder) => open.value && !!order.preparedAt
         <PhArrowUUpLeft aria-hidden="true" /> Move back to waiting
       </Button>
       <Button
+        v-if="card.lane === 'packed'"
         variant="success"
         size="sm"
         class="ml-auto"

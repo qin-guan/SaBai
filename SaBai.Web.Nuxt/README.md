@@ -242,6 +242,8 @@ by patient and visit, each with the batches it will be dispensed from. The
 other cells are the history (dispensed, cancelled, all); the view is kept in
 the URL (`?view=dispensed`).
 
+- A visit is packed first (*Pack* on a medication, or *Pack all*) and can be
+  dispensed only once every medication is packed.
 - *Dispense* uses the batches shown. They are the system's (earliest expiry
   first) unless the pharmacist chose others.
 - *Change batch* (`ChangeBatchDialog`) lists the candidates from

@@ -13,8 +13,9 @@ useHead({ title: "Orders & dispensing · Sa'Bai" })
  * The pharmacist's orders. First the board: one card per patient visit (one
  * bag), moving Waiting → Packed → Dispensed, with the medications as rows,
  * each with the batches it will be dispensed from (the system's, unless the
- * pharmacist chose others with "Change batch"). Pack or dispense a whole visit
- * at once, or one medication at a time; change or cancel a row. Then the
+ * pharmacist chose others with "Change batch"). Pack a visit's medications (one
+ * at a time or all at once), then dispense it once it is all packed; change or
+ * cancel a row. Then the
  * history: dispensed, cancelled, or every order.
  *
  * The page owns the data and the writes; `OrderBoard` and
@@ -163,6 +164,7 @@ const dispensedBoardCards = computed<BoardCard[]>(() => {
     .map((o): DispensedOrderInput => ({
       visitId: String(o.visitId),
       patientName: o.patientName ?? patientNameByOrder.value.get(o.id) ?? 'Patient',
+      patientId: o.patientId != null ? String(o.patientId) : null,
       patientDisplayId: o.patientDisplayId ?? null,
       villageCode: null,
       order: {
@@ -182,7 +184,10 @@ const dispensedBoardCards = computed<BoardCard[]>(() => {
   return dispensedCards(inputs)
 })
 const boardCards = computed<BoardCard[]>(() => [
-  ...queueCards(filteredQueue.value, { remarksOf: id => ordersById.value.get(id)?.remarks }),
+  ...queueCards(filteredQueue.value, {
+    remarksOf: id => ordersById.value.get(id)?.remarks,
+    patientIdOf: displayId => patientOf(displayId)?.id?.toString(),
+  }),
   ...dispensedBoardCards.value,
 ])
 const boardLoading = computed(() => queuePending.value && !pharmacyQueue.value)

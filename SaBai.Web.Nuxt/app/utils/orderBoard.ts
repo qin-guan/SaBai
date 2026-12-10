@@ -45,6 +45,8 @@ export interface BoardCard {
   visitId: string;
   visitDate: string | null;
   patientName: string;
+  /** The patient's record id, when known (the card links to the record). */
+  patientId?: string | null;
   patientDisplayId: string | null;
   villageCode: string | null;
   diagnoses: readonly BoardDiagnosis[];
@@ -60,7 +62,10 @@ const oldestFirst = (a: BoardOrder, b: BoardOrder) => time(a.createdAt) - time(b
 /** Pending orders of the (filtered) queue as cards, one per visit. */
 export function queueCards(
   queue: readonly PharmacyQueue[],
-  extras: { remarksOf?: (orderId: string) => string | null | undefined } = {},
+  extras: {
+    remarksOf?: (orderId: string) => string | null | undefined;
+    patientIdOf?: (displayId: string) => string | null | undefined;
+  } = {},
 ): BoardCard[] {
   return queue.flatMap((group) =>
     group.visits.flatMap((visit): BoardCard[] => {
@@ -91,6 +96,7 @@ export function queueCards(
           visitId: visit.visitId,
           visitDate: visit.visitDate ?? null,
           patientName: group.patient.name,
+          patientId: extras.patientIdOf?.(group.patient.displayId) ?? null,
           patientDisplayId: group.patient.displayId,
           villageCode: group.patient.villageCode ?? null,
           diagnoses: visit.diagnoses ?? [],
@@ -107,6 +113,7 @@ export interface DispensedOrderInput {
   visitId: string;
   visitDate?: string | null;
   patientName: string;
+  patientId?: string | null;
   patientDisplayId: string | null;
   villageCode?: string | null;
   /** `dispensedAt` set, no `item`. */
@@ -132,6 +139,7 @@ export function dispensedCards(orders: readonly DispensedOrderInput[]): BoardCar
       visitId,
       visitDate: first.visitDate ?? null,
       patientName: first.patientName,
+      patientId: first.patientId ?? null,
       patientDisplayId: first.patientDisplayId,
       villageCode: first.villageCode ?? null,
       diagnoses: [],

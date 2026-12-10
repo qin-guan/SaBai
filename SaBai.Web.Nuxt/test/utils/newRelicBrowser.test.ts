@@ -26,6 +26,15 @@ describe('buildNewRelicBrowserOptions', () => {
     expect(buildNewRelicBrowserOptions(complete)).toBeNull()
   })
 
+  it('accepts all-digit ids that Nuxt runtime config has parsed into numbers', () => {
+    const options = buildNewRelicBrowserOptions(
+      { ...complete, accountId: 111, trustKey: 111, agentId: 222, applicationId: 333 },
+      { pageHost: 'clinic.example.com' },
+    )
+    expect(options!.info.applicationID).toBe('333')
+    expect(options!.loader_config).toMatchObject({ accountID: '111', trustKey: '111', agentID: '222' })
+  })
+
   it('builds agent options with distributed tracing and a same-origin beacon proxy', () => {
     const options = buildNewRelicBrowserOptions(complete, { pageHost: 'clinic.example.com' })
     expect(options).not.toBeNull()

@@ -13,12 +13,18 @@
 /** Same-origin path the Browser agent posts to; Nitro forwards to `*.nr-data.net`. */
 export const NEW_RELIC_BEACON_PROXY_PATH = '/nr'
 
+/**
+ * Nuxt parses `NUXT_PUBLIC_*` overrides with destr, so all-digit values such
+ * as account and application ids arrive as numbers, not strings.
+ */
+type ConfigValue = string | number | null
+
 export type NewRelicBrowserPublicConfig = {
-  accountId?: string
-  trustKey?: string
-  agentId?: string
-  licenseKey?: string
-  applicationId?: string
+  accountId?: ConfigValue
+  trustKey?: ConfigValue
+  agentId?: ConfigValue
+  licenseKey?: ConfigValue
+  applicationId?: ConfigValue
   /** Upstream beacon host, e.g. bam.nr-data.net (US), bam.eu01.nr-data.net (EU). */
   beacon?: string
 }
@@ -137,6 +143,6 @@ export function buildNewRelicBrowserOptions(
   }
 }
 
-function trim(value: string | undefined): string {
-  return value?.trim() ?? ''
+function trim(value: ConfigValue | undefined): string {
+  return value == null ? '' : String(value).trim()
 }

@@ -38,7 +38,7 @@ onBeforeUnmount(() => clearTimeout(timer))
     class="query-loading-bar pointer-events-none fixed inset-x-0 z-[70] overflow-visible transition-[height,opacity,top] duration-200"
     :class="[
       visible ? 'opacity-100' : 'opacity-0',
-      visible && nyan ? 'query-loading-bar--nyan top-px h-[7px]' : 'top-0 h-0.5',
+      visible && nyan ? 'query-loading-bar--nyan top-[7px] h-[7px]' : 'top-0 h-0.5',
     ]"
     :data-loading="visible || undefined"
     :data-nyan="nyan || undefined"
@@ -111,10 +111,15 @@ onBeforeUnmount(() => clearTimeout(timer))
     0 0 0 1px rgb(0 0 0 / 6%);
 }
 
-/* Native 32×32 asset — no downscale (scaling pixels looks wrong). */
+/*
+ * Native 32×32 asset — no downscale (scaling pixels looks wrong). The cat's
+ * body fills rows 6–24 of the sprite, so -12px puts its middle on the 7px
+ * stripe and the rainbow streams out from behind it; the bar sits 7px down
+ * in this mode so the cat is not clipped by the top of the viewport.
+ */
 .query-loading-nyan-cat {
   position: absolute;
-  top: 100%;
+  top: -12px;
   inset-inline-end: 0;
   width: 32px;
   height: 32px;

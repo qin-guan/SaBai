@@ -1122,7 +1122,7 @@ export function getServer() {
 
   server.registerTool("SaBaiAPIEndpointsLiveStreamGetEndpoint", {
     title: "Server-sent events: what changed, and clinic broadcasts, while connected",
-    description: "A `change` event (`{ \"areas\": [...] }`) each time a request saves data, naming the areas of data it touched (for example `orders`, `medication`, `patients`) and nothing else, so a client can reload the lists it is showing. A `broadcast` event per broadcast published, as on `/broadcasts/stream`. One connection carries both. Events sent while a client was disconnected are not replayed: reload on reconnect.",
+    description: "A `change` event (`{ \"areas\": [...] }`) each time a request saves data, naming the areas of data it touched (for example `orders`, `medication`, `patients`) and nothing else, so a client can reload the lists it is showing. A `broadcast` event per broadcast published, as on `/broadcasts/stream`. One connection carries both. A final `shutdown` event (`{ \"expectedDowntimeSeconds\": 30 }`) when the server is about to go offline for an update, after which the stream ends: reconnect once the downtime has passed. Events sent while a client was disconnected are not replayed: reload on reconnect.",
     outputSchema: z.object({ data: saBaiAPIEndpointsLiveStreamGetEndpointStatus204Schema }),
   }, async (ctx) => {
     return saBaiAPIEndpointsLiveStreamGetEndpointHandler(ctx)

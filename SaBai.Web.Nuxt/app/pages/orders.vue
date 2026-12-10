@@ -5,17 +5,19 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select'
 import type { MedicationOrder, OrderSnapshot, PharmacyOrderItem } from '~/offline/mutations/medication'
-import { queueCards, type BoardCard } from '~/utils/orderBoard'
+import { dispensedCards, queueCards, type BoardCard, type BoardOrder, type DispensedOrderInput } from '~/utils/orderBoard'
 
 useHead({ title: "Orders & dispensing · Sa'Bai" })
 
 /**
- * The pharmacist's orders. First the queue: pending orders by patient and
- * visit, each with the batches it will be dispensed from (the system's, unless
- * the pharmacist chose others with "Change batch"), to dispense, change or
- * cancel. Then the history: dispensed, cancelled, or every order.
+ * The pharmacist's orders. First the board: one card per patient visit (one
+ * bag), moving Waiting → Packed → Dispensed, with the medications as rows,
+ * each with the batches it will be dispensed from (the system's, unless the
+ * pharmacist chose others with "Change batch"). Pack or dispense a whole visit
+ * at once, or one medication at a time; change or cancel a row. Then the
+ * history: dispensed, cancelled, or every order.
  *
- * The page owns the data and the writes; `OrderQueueCard` and
+ * The page owns the data and the writes; `OrderBoard` and
  * `OrderHistoryTable` show them and report what was asked.
  */
 
@@ -130,10 +132,10 @@ const filteredQueue = computed(() => sortPharmacyQueue(filterPharmacyQueue(pharm
 })))
 const shownQueue = computed(() => countPharmacyQueue(filteredQueue.value))
 
-// The board: pending orders (Waiting, then Packed once marked) and the dispensed ones.
-const dispensedCards = computed<BoardCard[]>(() => {
+// The board: one card per patient visit. Pending orders (Waiting, then Packed once all are packed) and the dispensed ones.
+const dispensedBoardCards = computed<BoardCard[]>(() => {
   const query = search.value.trim().toLowerCase()
-  return (allOrders.value ?? [])
+  const inputs = (allOrders.value ?? [])
     .filter((o) => {
       if (o.status !== 'DISPENSED')
         return false
@@ -158,50 +160,73 @@ const dispensedCards = computed<BoardCard[]>(() => {
         || displayId.toLowerCase().includes(query)
         || o.allocations.some(a => a.brandName.toLowerCase().includes(query) || a.location.toLowerCase().includes(query))
     })
-    .map((o): BoardCard => ({
-      id: o.id,
-      lane: 'dispensed',
+    .map((o): DispensedOrderInput => ({
+      visitId: String(o.visitId),
       patientName: o.patientName ?? patientNameByOrder.value.get(o.id) ?? 'Patient',
       patientDisplayId: o.patientDisplayId ?? null,
       villageCode: null,
-      medicationName: o.activeIngredientName,
-      quantity: o.quantity,
-      unit: o.unitOfMeasurement,
-      dosageInstructions: o.dosageInstructions,
-      remarks: o.remarks ?? null,
-      allocations: o.allocations,
-      isLowStock: false,
-      createdAt: o.createdAt,
-      preparedAt: o.preparedAt ?? null,
-      dispensedAt: o.dispensedAt,
+      order: {
+        id: o.id,
+        medicationName: o.activeIngredientName,
+        quantity: o.quantity,
+        unit: o.unitOfMeasurement,
+        dosageInstructions: o.dosageInstructions,
+        remarks: o.remarks ?? null,
+        allocations: o.allocations,
+        isLowStock: false,
+        createdAt: o.createdAt,
+        preparedAt: o.preparedAt ?? null,
+        dispensedAt: o.dispensedAt,
+      },
     }))
+  return dispensedCards(inputs)
 })
 const boardCards = computed<BoardCard[]>(() => [
   ...queueCards(filteredQueue.value, { remarksOf: id => ordersById.value.get(id)?.remarks }),
-  ...dispensedCards.value,
+  ...dispensedBoardCards.value,
 ])
 const boardLoading = computed(() => queuePending.value && !pharmacyQueue.value)
 const allergyOf = (displayId: string | null) => (displayId ? patientOf(displayId)?.drugAllergy : null)
 
-// Board actions: the card knows its order; the writes are the ones the queue always used.
-const cardPatient = (card: BoardCard) => card.patientName
-function cardDispense(card: BoardCard) {
-  if (card.item)
-    dispense(card.id, snapshotOf(card.item), card.visitId, cardPatient(card))
+// Board actions: the card knows its visit, the row its order; the writes are the ones the queue always used.
+function cardDispense(card: BoardCard, order: BoardOrder) {
+  if (order.item)
+    dispense(order.id, snapshotOf(order.item), card.visitId, card.patientName)
 }
-function cardPrepare(card: BoardCard, prepared: boolean) {
-  if (card.item)
-    setPrepared(card.id, prepared, snapshotOf(card.item), card.visitId, cardPatient(card))
+/** One dispense (one undo toast) for every pending order of the visit that is not already on its way. */
+function cardDispenseAll(card: BoardCard) {
+  dispenseWithUndo(card.orders
+    .filter(o => o.item && !dispensing.value.has(o.id))
+    .map(o => ({ orderId: o.id, before: snapshotOf(o.item!), visitId: card.visitId, patientName: card.patientName })))
 }
-function cardChange(card: BoardCard) {
-  startChange(card.id, card.visitId, cardPatient(card))
+function cardPrepare(card: BoardCard, order: BoardOrder, prepared: boolean) {
+  if (order.item)
+    setPrepared(order.id, prepared, snapshotOf(order.item), card.visitId, card.patientName)
 }
-function cardCancel(card: BoardCard) {
-  startCancel(card.id, card.visitId, cardPatient(card))
+/** Packs (or unpacks) every order of the visit that is not yet in that state, with one summary toast. */
+async function cardPrepareAll(card: BoardCard, prepared: boolean) {
+  const todo = card.orders.filter(o => o.item && !!o.preparedAt !== prepared)
+  if (todo.length === 0)
+    return
+  const results = await Promise.all(todo.map(o =>
+    setPrepared(o.id, prepared, snapshotOf(o.item!), card.visitId, card.patientName, true)))
+  const failed = results.filter(ok => !ok).length
+  const done = todo.length - failed
+  const who = card.patientName ? ` for ${card.patientName}` : ''
+  if (failed === 0)
+    toast.success(prepared ? `Packed ${done} ${done === 1 ? 'order' : 'orders'}${who}.` : `Moved ${done} ${done === 1 ? 'order' : 'orders'}${who} back to waiting.`)
+  else
+    toast.error(`Couldn't update ${failed} of ${todo.length} orders${who}.${done ? ` ${done} updated.` : ''}`)
 }
-function cardChangeBatch(card: BoardCard) {
-  if (card.item && card.visitId)
-    startRebatch(card.item, card.visitId, cardPatient(card))
+function cardChange(card: BoardCard, order: BoardOrder) {
+  startChange(order.id, card.visitId, card.patientName)
+}
+function cardCancel(card: BoardCard, order: BoardOrder) {
+  startCancel(order.id, card.visitId, card.patientName)
+}
+function cardChangeBatch(card: BoardCard, order: BoardOrder) {
+  if (order.item)
+    startRebatch(order.item, card.visitId, card.patientName)
 }
 
 const filteredHistory = computed(() => {
@@ -351,7 +376,7 @@ function dispense(orderId: string, before: OrderSnapshot, visitId?: string, pati
 }
 
 /** Ticks or unticks "Prepared" on a pending order. Not dispensing: stock and status stay as they are. */
-async function setPrepared(orderId: string, prepared: boolean, before: OrderSnapshot, visitId?: string, patientName?: string) {
+async function setPrepared(orderId: string, prepared: boolean, before: OrderSnapshot, visitId?: string, patientName?: string, quiet = false): Promise<boolean> {
   try {
     const outcome = await updateOrder.mutateAsync({
       id: orderId,
@@ -363,10 +388,14 @@ async function setPrepared(orderId: string, prepared: boolean, before: OrderSnap
       visitId,
       patientName,
     })
-    notifySaved(outcome, `${before.ingredientName}${patientName ? ` for ${patientName}` : ''} ${prepared ? 'packed' : 'moved back to waiting'}.`)
+    if (!quiet)
+      notifySaved(outcome, `${before.ingredientName}${patientName ? ` for ${patientName}` : ''} ${prepared ? 'packed' : 'moved back to waiting'}.`)
+    return true
   }
   catch (err) {
-    toast.error(getApiErrorMessage(err, `Couldn't update ${before.ingredientName}.`))
+    if (!quiet)
+      toast.error(getApiErrorMessage(err, `Couldn't update ${before.ingredientName}.`))
+    return false
   }
 }
 
@@ -418,7 +447,7 @@ async function handleDelete(order: MedicationOrder) {
   <div class="flex flex-col gap-4 pb-8">
     <PageHeader
       title="Orders"
-      description="Pack each order from its batches, then hand it over and mark it dispensed."
+      description="Pack each patient's medications into one bag, then hand it over and mark it dispensed."
       :breadcrumbs="[{ label: 'Home', to: '/' }, { label: 'Orders' }]"
     />
 
@@ -495,7 +524,7 @@ async function handleDelete(order: MedicationOrder) {
         <template #count>
           <span role="status">
             <template v-if="view === 'queue' && pharmacyQueue">
-              {{ shownQueue.orders }} {{ shownQueue.orders === 1 ? 'order' : 'orders' }} · {{ shownQueue.patients }} {{ shownQueue.patients === 1 ? 'patient' : 'patients' }}
+              {{ shownQueue.orders }} {{ shownQueue.orders === 1 ? 'order' : 'orders' }} to dispense · {{ shownQueue.patients }} {{ shownQueue.patients === 1 ? 'patient' : 'patients' }}
             </template>
             <template v-else-if="view !== 'queue' && allOrders">
               {{ filteredHistory.length }} {{ filteredHistory.length === 1 ? 'order' : 'orders' }}
@@ -517,7 +546,9 @@ async function handleDelete(order: MedicationOrder) {
           :reset-key="[search, villageCode, lowStockOnly, filterPatient, filterVisit].join('|')"
           :filtered="hasFilters || isDeepLinked"
           @prepare="cardPrepare"
+          @prepare-all="cardPrepareAll"
           @dispense="cardDispense"
+          @dispense-all="cardDispenseAll"
           @change="cardChange"
           @cancel="cardCancel"
           @change-batch="cardChangeBatch"

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { PhCaretRight } from '@phosphor-icons/vue'
 import { useMediaQuery } from '@vueuse/core'
-import { cardsByLane, ORDER_LANES, type BoardCard, type OrderLane } from '~/utils/orderBoard'
+import { cardsByLane, countBoardOrders, ORDER_LANES, type BoardCard, type BoardOrder, type OrderLane } from '~/utils/orderBoard'
 
 /**
  * The pharmacy board: Waiting → Packed → Dispensed, one lane each, like the
@@ -19,11 +19,13 @@ const props = defineProps<{
   filtered: boolean
 }>()
 const emit = defineEmits<{
-  prepare: [card: BoardCard, prepared: boolean]
-  dispense: [card: BoardCard]
-  change: [card: BoardCard]
-  cancel: [card: BoardCard]
-  changeBatch: [card: BoardCard]
+  prepare: [card: BoardCard, order: BoardOrder, prepared: boolean]
+  prepareAll: [card: BoardCard, prepared: boolean]
+  dispense: [card: BoardCard, order: BoardOrder]
+  dispenseAll: [card: BoardCard]
+  change: [card: BoardCard, order: BoardOrder]
+  cancel: [card: BoardCard, order: BoardOrder]
+  changeBatch: [card: BoardCard, order: BoardOrder]
 }>()
 
 const byLane = computed(() => cardsByLane(props.cards))
@@ -35,6 +37,7 @@ const lists = {
 const lanes = computed(() => ORDER_LANES.map(l => ({
   ...l,
   count: byLane.value[l.key].length,
+  orderCount: countBoardOrders(byLane.value[l.key]),
   visible: lists[l.key].visible.value,
   hasMore: lists[l.key].hasMore.value,
 })))
@@ -67,6 +70,7 @@ const shownLanes = computed(() => (isWide.value ? lanes.value : lanes.value.filt
       >
         <span class="text-lg leading-tight font-bold tabular-nums" :class="lane.count === 0 && 'text-muted-foreground'">{{ lane.count }}</span>
         <span class="w-full truncate text-xs font-bold text-chrome">{{ lane.label }}</span>
+        <span class="w-full truncate text-xs text-muted-foreground tabular-nums">{{ lane.orderCount }} {{ lane.orderCount === 1 ? 'order' : 'orders' }}</span>
         <PhCaretRight v-if="i < lanes.length - 1" class="absolute top-1/2 -right-2 z-[1] size-4 -translate-y-1/2 border border-border bg-card p-0.5 text-muted-foreground" aria-hidden="true" />
       </button>
     </div>
@@ -84,23 +88,25 @@ const shownLanes = computed(() => (isWide.value ? lanes.value : lanes.value.filt
         <header v-if="isWide" class="sticky top-[var(--app-header-h)] z-[2] flex items-center gap-2 border-b border-border bg-band px-2.5 py-1.5">
           <h2 :id="`order-lane-${lane.key}-title`" class="min-w-0 flex-1 truncate text-sm font-bold text-chrome">
             {{ lane.label }}
-            <span class="ml-1 font-semibold text-muted-foreground tabular-nums">{{ lane.count }}</span>
+            <span class="ml-1 font-semibold text-muted-foreground tabular-nums">{{ lane.count }} {{ lane.count === 1 ? 'patient' : 'patients' }} · {{ lane.orderCount }} {{ lane.orderCount === 1 ? 'order' : 'orders' }}</span>
           </h2>
           <PhCaretRight v-if="i < shownLanes.length - 1" class="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
         </header>
 
-        <ul v-if="lane.count" class="flex flex-col gap-1.5 p-1.5" :aria-label="`${lane.label} orders`">
+        <ul v-if="lane.count" class="flex flex-col gap-1.5 p-1.5" :aria-label="`${lane.label} patients`">
           <li v-for="card in lane.visible" :key="card.id">
             <OrderBoardCard
               :card="card"
               :allergy="allergyOf(card.patientDisplayId)"
               :can-prepare="canPrepare"
-              :busy="dispensing.has(card.id)"
-              @prepare="prepared => emit('prepare', card, prepared)"
-              @dispense="emit('dispense', card)"
-              @change="emit('change', card)"
-              @cancel="emit('cancel', card)"
-              @change-batch="emit('changeBatch', card)"
+              :dispensing="dispensing"
+              @prepare="(order, prepared) => emit('prepare', card, order, prepared)"
+              @prepare-all="prepared => emit('prepareAll', card, prepared)"
+              @dispense="order => emit('dispense', card, order)"
+              @dispense-all="emit('dispenseAll', card)"
+              @change="order => emit('change', card, order)"
+              @cancel="order => emit('cancel', card, order)"
+              @change-batch="order => emit('changeBatch', card, order)"
             />
           </li>
         </ul>
@@ -112,7 +118,7 @@ const shownLanes = computed(() => (isWide.value ? lanes.value : lanes.value.filt
           :has-more="lane.hasMore"
           :shown="lane.visible.length"
           :total="lane.count"
-          noun="orders"
+          noun="patients"
           @more="lists[lane.key].showMore()"
         />
       </section>

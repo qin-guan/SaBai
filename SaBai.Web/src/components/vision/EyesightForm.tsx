@@ -9,7 +9,8 @@ import {
   saBaiAPIEndpointsEyesightUpdateByVisitPatchEndpointMutationOptions,
 } from "@sabai/sdk/hooks";
 import { apiConfig } from "@/lib/api/config";
-import { getApiErrorMessage } from "@/lib/api/errors";
+import { getApiErrorMessage, withNoRecordAsNull } from "@/lib/api/errors";
+import { useFirstLoad } from "@/hooks/useFirstLoad";
 import { visualAcuitySchema, pinholeSchema } from "@/lib/validation/eyesight";
 import LoadingSpinner from "@/components/LoadingSpinner";
 import { RHFInput } from "@/components/interactive/RHF/RHFInput";
@@ -251,17 +252,21 @@ export function EyesightForm({
     values: EyesightFormValues & { visitSelect: string },
   ) => void;
 
-  // Fetch the visit's eyesight. The API responds 400 when the visit has no
-  // eyesight yet; that is an expected "empty form" state, so disable retries
-  // and let the error fall through to a blank form.
-  const { data: eyesightData, isLoading: eyesightLoading } = useQuery({
-    ...saBaiAPIEndpointsEyesightGetByVisitGetEndpointQueryOptions(
-      { path: { visitId } },
-      apiConfig,
+  // Fetch the visit's eyesight. A visit with no eyesight yet answers 404,
+  // which withNoRecordAsNull caches as `null` (a blank form), not an error.
+  const { data: eyesightData, isLoading: eyesightQueryLoading } = useQuery({
+    ...withNoRecordAsNull(
+      saBaiAPIEndpointsEyesightGetByVisitGetEndpointQueryOptions(
+        { path: { visitId } },
+        apiConfig,
+      ),
     ),
     enabled: !!visitId,
     retry: false,
   });
+  // Only the first load may replace the form with a spinner: a background
+  // refetch must not unmount the form (and the guided test inside it).
+  const eyesightLoading = useFirstLoad(eyesightQueryLoading, visitId);
 
   const queryClient = useQueryClient();
 

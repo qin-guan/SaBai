@@ -19,7 +19,12 @@ import type {
 import { clsx } from "clsx";
 import toast from "react-hot-toast";
 import { apiConfig } from "@/lib/api/config";
-import { getApiErrorMessage, getApiErrorStatus } from "@/lib/api/errors";
+import {
+  getApiErrorMessage,
+  getApiErrorStatus,
+  withNoRecordAsNull,
+} from "@/lib/api/errors";
+import { useFirstLoad } from "@/hooks/useFirstLoad";
 import LoadingSpinner from "@/components/LoadingSpinner";
 import { Button } from "@/components/interactive/Button/Button";
 import { DentalAttachments } from "./DentalAttachments";
@@ -540,14 +545,19 @@ export function DentalForm({
   const queryClient = useQueryClient();
 
   // A visit without a dental consultation answers 404; that is just an empty form.
-  const { data, isLoading } = useQuery({
-    ...saBaiAPIEndpointsDentalGetByVisitGetEndpointQueryOptions(
-      { path: { visitId } },
-      apiConfig,
+  const { data, isLoading: queryLoading } = useQuery({
+    ...withNoRecordAsNull(
+      saBaiAPIEndpointsDentalGetByVisitGetEndpointQueryOptions(
+        { path: { visitId } },
+        apiConfig,
+      ),
     ),
     enabled: !!visitId,
     retry: false,
   });
+  // Only the first load may replace the form with a spinner: a background
+  // refetch must not unmount the form or reset what was typed.
+  const isLoading = useFirstLoad(queryLoading, visitId);
 
   const save = useMutation(
     saBaiAPIEndpointsDentalUpsertByVisitPutEndpointMutationOptions(apiConfig),

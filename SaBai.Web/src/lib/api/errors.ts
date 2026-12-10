@@ -1,3 +1,5 @@
+import type { QueryFunctionContext } from "@tanstack/react-query";
+
 /**
  * Helpers for reading errors thrown by @sabai/sdk.
  *
@@ -53,4 +55,57 @@ export function getApiErrorMessage(
   }
 
   return message ?? fallback;
+}
+
+/**
+ * The per-visit record lookups (vitals, eyesight, dental, child vitals,
+ * puberty) answer 404 when the record has not been taken yet; older handlers
+ * answered 400. Both mean "no record", not "something broke".
+ */
+export function isNoRecordError(error: unknown): boolean {
+  const status = getApiErrorStatus(error);
+  return status === 404 || status === 400;
+}
+
+/** Resolves to `null` when the lookup says "no record"; rethrows anything else. */
+export async function orNoRecord<T>(request: Promise<T>): Promise<T | null> {
+  try {
+    return await request;
+  } catch (error) {
+    if (isNoRecordError(error)) return null;
+    throw error;
+  }
+}
+
+/**
+ * Wraps an SDK record lookup's query options so "no record yet" is cached as
+ * `data: null` (status `success`) instead of an error.
+ *
+ * Why this matters: TanStack Query puts a query that has no data back into
+ * `status: "pending"` on every refetch, so `isLoading` flips to true again on
+ * each invalidation, reconnect or mutation refresh. A form gated on
+ * `isLoading` then unmounts and remounts (losing the guided vision test, or
+ * resetting typed input). A query with `null` data stays `success` while it
+ * refetches in the background.
+ *
+ * Spread the result over the SDK options:
+ * `useQuery({ ...withNoRecordAsNull(saBai...QueryOptions(...)), enabled })`.
+ */
+export function withNoRecordAsNull<TData>(options: {
+  queryKey: readonly unknown[];
+  queryFn?: ((context: never) => TData | Promise<TData>) | symbol;
+}): {
+  queryKey: readonly unknown[];
+  queryFn: (context: QueryFunctionContext) => Promise<TData | null>;
+} {
+  const { queryFn } = options;
+  if (typeof queryFn !== "function") {
+    throw new TypeError("withNoRecordAsNull needs the lookup's queryFn");
+  }
+  // Any other option on the lookup (staleTime, initialData...) passes through.
+  return {
+    ...options,
+    queryFn: (context: QueryFunctionContext) =>
+      orNoRecord(Promise.resolve(queryFn(context as never))),
+  };
 }

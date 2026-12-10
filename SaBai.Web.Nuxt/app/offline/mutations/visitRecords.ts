@@ -37,6 +37,7 @@ import type {
 } from '@sabai/sdk/types'
 import { defineOfflineMutation, requestOptions } from '~/offline/defineOfflineMutation'
 import { apiConfig, queryKeys } from '~/utils/api'
+import { orNoRecord } from '~/utils/apiErrors'
 import { withoutRemovedDentalFields } from '~/utils/dental'
 import { ACUITY_FIELDS, applyLowVision } from '~/utils/lowVision'
 
@@ -56,25 +57,31 @@ export type VitalsPuberty = SaBaiAPIEndpointsPubertyGetByVitalsGetResponse
 
 // ── Reads ────────────────────────────────────────────────────────────────
 
+/*
+ * One visit's (or vitals record's) saved record: `null` when none was recorded
+ * yet. The API answers 404 for "none"; that is an empty form, not a failed load,
+ * and must not leave the query without data (see `orNoRecord`).
+ */
+
 export const fetchVisitVitals = (visitId: string, signal?: AbortSignal) =>
-  saBaiAPIEndpointsVitalsGetByVisitGetEndpoint({ ...apiConfig, path: { visitId }, signal }).unwrap()
+  orNoRecord(saBaiAPIEndpointsVitalsGetByVisitGetEndpoint({ ...apiConfig, path: { visitId }, signal }).unwrap())
 
 /** Every visit's vitals of a patient (no dates: join to the visits by `visitId`). */
 export const fetchPatientVitals = (patientId: string, signal?: AbortSignal) =>
   saBaiAPIEndpointsVitalsListByPatientGetEndpoint({ ...apiConfig, path: { patientId }, signal }).unwrap()
 
-/** Child vitals / puberty of a vitals record. The API answers 404 when none was recorded. */
+/** Child vitals / puberty of a vitals record. */
 export const fetchChildVitals = (vitalsId: string, signal?: AbortSignal) =>
-  saBaiAPIEndpointsChildVitalsGetByVitalsGetEndpoint({ ...apiConfig, path: { vitalsId }, signal }).unwrap()
+  orNoRecord(saBaiAPIEndpointsChildVitalsGetByVitalsGetEndpoint({ ...apiConfig, path: { vitalsId }, signal }).unwrap())
 
 export const fetchPuberty = (vitalsId: string, signal?: AbortSignal) =>
-  saBaiAPIEndpointsPubertyGetByVitalsGetEndpoint({ ...apiConfig, path: { vitalsId }, signal }).unwrap()
+  orNoRecord(saBaiAPIEndpointsPubertyGetByVitalsGetEndpoint({ ...apiConfig, path: { vitalsId }, signal }).unwrap())
 
 export const fetchVisitEyesight = (visitId: string, signal?: AbortSignal) =>
-  saBaiAPIEndpointsEyesightGetByVisitGetEndpoint({ ...apiConfig, path: { visitId }, signal }).unwrap()
+  orNoRecord(saBaiAPIEndpointsEyesightGetByVisitGetEndpoint({ ...apiConfig, path: { visitId }, signal }).unwrap())
 
 export const fetchVisitDental = (visitId: string, signal?: AbortSignal) =>
-  saBaiAPIEndpointsDentalGetByVisitGetEndpoint({ ...apiConfig, path: { visitId }, signal }).unwrap()
+  orNoRecord(saBaiAPIEndpointsDentalGetByVisitGetEndpoint({ ...apiConfig, path: { visitId }, signal }).unwrap())
 
 export const fetchVisitConsults = (visitId: string, signal?: AbortSignal) =>
   saBaiAPIEndpointsConsultsListByVisitGetEndpoint({ ...apiConfig, path: { visitId }, signal }).unwrap()

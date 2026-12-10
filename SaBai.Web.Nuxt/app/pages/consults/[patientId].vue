@@ -11,6 +11,9 @@ const requestedConsultId = computed(() => {
   return raw.length > 0 ? raw : null
 })
 const { data: requestedConsult, isLoading: isConsultLoading } = useConsult(requestedConsultId)
+// Only its first load holds the page: a consult the server does not have (yet) has no data, and every
+// refetch would otherwise swap the page, consult form included, for the skeleton (see useFirstLoad).
+const showConsultLoading = useFirstLoad(isConsultLoading, requestedConsultId)
 
 const appliedConsultId = ref<string | null>(null)
 watch(
@@ -40,7 +43,7 @@ const formState = ref<ConsultFormState>({ amendingId: null, dirty: false })
     :patient="patient"
     :visits="visits"
     :selected-visit="selectedVisit"
-    :is-loading="isLoading || (requestedConsultId !== null && isConsultLoading)"
+    :is-loading="isLoading || (requestedConsultId !== null && showConsultLoading)"
     empty-message="This patient has no visits. Start a visit first to record a consult."
     choose-message="Choose a visit to record a consult."
   >

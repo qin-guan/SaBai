@@ -30,9 +30,8 @@ const SECTIONS = [
 ] as const
 
 const { data, isLoading } = useVisitDental(() => props.visitId)
-const loaded = ref(false)
-// Only the first load shows the loading message: a live refresh of a visit with no record yet must not remount the form.
-const showLoading = computed(() => !loaded.value && isLoading.value)
+// Only the first load shows the loading message: a refetch must not remount the form (see useFirstLoad).
+const showLoading = useFirstLoad(isLoading)
 // The same cached list DentalAttachments shows: its panel opens when there are files.
 const { data: attachments } = useDentalAttachments(() => props.visitId)
 const form = ref<DentalFormValues>(toDentalFormValues(null))
@@ -62,7 +61,6 @@ watch([data, isLoading], () => {
   // A draft that only differed in the removed referral fields is no draft at all.
   if (JSON.stringify(form.value) === JSON.stringify(values))
     draft.clear(values)
-  loaded.value = true
 }, { immediate: true })
 
 function addDiagnosis() {

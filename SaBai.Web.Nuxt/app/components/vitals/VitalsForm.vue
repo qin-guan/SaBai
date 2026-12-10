@@ -38,10 +38,9 @@ const blank = (): VitalsFormValues => ({
 })
 
 const { data: vitalData, isLoading } = useVisitVitals(() => props.visitId)
-const loaded = ref(false)
 const submitting = ref(false)
-// Only the first load shows the loading message: later lookups (after a save) leave the form alone.
-const showLoading = computed(() => !loaded.value && isLoading.value)
+// Only the first load shows the loading message: later lookups (after a save, a live refresh) leave the form alone.
+const showLoading = useFirstLoad(isLoading)
 const form = ref<VitalsFormValues>(blank())
 const draft = useFormDraft(() => `vitals:${props.visitId}`, form)
 /** What the server holds; the form is dirty when it differs. */
@@ -70,7 +69,6 @@ watch(
     // A draft from when child vitals and puberty were on this form still has them: they are dropped.
     const { child: _child, puberty: _puberty, ...resumed } = draft.resume(values) as VitalsFormValues & { child?: unknown, puberty?: unknown }
     form.value = { ...values, ...resumed }
-    loaded.value = true
   },
   { immediate: true },
 )

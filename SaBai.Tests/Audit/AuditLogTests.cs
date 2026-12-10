@@ -184,4 +184,29 @@ public sealed class AuditLogTests(AppFixture fixture)
         await Assert.That(first.NextBefore).IsEqualTo(first.Entries[^1].Id);
         await Assert.That(second!.Entries.All(x => x.Id < first.Entries[^1].Id)).IsTrue();
     }
+
+    [Test]
+    public async Task GetPatient_RecordsAReadInTheAuditLog()
+    {
+        // Arrange
+        var client = fixture.CreateApiClient();
+        await client.LoginAsync();
+        var me = await client.WhoAmIAsync();
+        var villageId = await ClinicSetup.CreateVillageAsync(client);
+        var (patientId, _) = await ClinicSetup.RegisterPatientAsync(client, villageId);
+
+        // Act
+        var viewed = await client.GetAsync($"/patients/{patientId}");
+        var log = await client.GetFromJsonAsync<AuditLogResponse>(
+            $"/audit-logs?entityType=Patient&entityId={patientId}&action=Read",
+            ApiJson.Options
+        );
+
+        // Assert
+        await Assert.That(viewed.IsSuccessStatusCode).IsTrue();
+        var read = log!.Entries.Single(x => x.Request == $"GET /patients/{patientId}");
+        await Assert.That(read.Action).IsEqualTo(AuditAction.Read);
+        await Assert.That(read.UserId).IsEqualTo(me.Id);
+        await Assert.That(read.EntityId).IsEqualTo(patientId.ToString());
+    }
 }

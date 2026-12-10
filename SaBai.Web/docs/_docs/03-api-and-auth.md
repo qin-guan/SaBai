@@ -204,10 +204,12 @@ On the web side:
 
 The API records an audit entry for every row created, updated or deleted through
 `AppDbContext` (an EF Core `SaveChangesInterceptor`, `SaBai.API/Data/AuditInterceptor.cs`),
-plus sign-ins, failed sign-ins and sign-outs. Each entry keeps the staff user, time,
-request (`PATCH /village-codes/3`), client IP and the old/new value of each changed
-column. Password hashes, security stamps and two-factor tokens are stored as
-`[redacted]`.
+plus sign-ins, failed sign-ins and sign-outs, and PHI access (successful GETs of clinical
+routes, face searches, exports such as PDF/`$everything`, and replayed creates).
+Patient photo downloads are excluded so list avatars do not flood the log. Each entry
+keeps the staff user, time, request (`PATCH /village-codes/3`), client IP and the
+old/new value of each changed column. Password hashes, security stamps and two-factor
+tokens are stored as `[redacted]`.
 
 | Endpoint | Purpose |
 | --- | --- |

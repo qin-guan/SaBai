@@ -32,6 +32,11 @@ distributed tracing on, so same-origin `/api` calls carry W3C trace headers that
 SaBai.API continues via OpenTelemetry — end-to-end traces in New Relic when the
 API also exports OTLP there. Leave the vars empty to keep RUM off.
 
+Analytics are posted to same-origin `/nr` and Nitro proxies them to
+`bam*.nr-data.net` (configured beacon). That keeps RUM working when ad blockers
+would otherwise block New Relic's domain — the same pattern as `/api` for the
+clinic API. Session cookies and client IP headers are stripped on that hop.
+
 ## Structure
 
 | Path | What |

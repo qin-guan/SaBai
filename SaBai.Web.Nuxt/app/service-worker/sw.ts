@@ -22,11 +22,11 @@ cleanupOutdatedCaches()
 precacheAndRoute(self.__WB_MANIFEST ?? [])
 
 // SPA navigation fallback to the precached shell (`/`, see nuxt.config.ts),
-// never intercepting the API.
+// never intercepting the API or the New Relic beacon proxy.
 try {
   registerRoute(
     new NavigationRoute(createHandlerBoundToURL('/'), {
-      denylist: [/^\/api\//],
+      denylist: [/^\/api\//, /^\/nr(?:\/|$)/],
     }),
   )
 } catch {

@@ -72,7 +72,9 @@ NEWRELICBROWSERBEACON=bam.nr-data.net
 
 Same-origin `/api` fetches get W3C `traceparent` / `tracestate` headers from the
 Browser agent; the Nuxt proxy forwards them to SaBai.API so New Relic can join
-browser and API spans on one distributed trace.
+browser and API spans on one distributed trace. RUM analytics themselves are
+posted to same-origin `/nr` and proxied by Nuxt to `bam*.nr-data.net`, so ad
+blockers that deny New Relic's domain do not drop Browser data.
 
 Nothing is provisioned on the hosted services. The API applies its EF Core
 migrations on startup, so the database user must be able to create tables. The

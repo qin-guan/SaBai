@@ -161,14 +161,6 @@ const eyeRows = computed(() => {
             </div>
           </dl>
         </section>
-        <div class="border-b border-border px-2 py-1.5">
-          <p class="text-xs font-semibold text-muted-foreground touch:text-sm">
-            Urinalysis diagnostics
-          </p>
-          <p class="whitespace-pre-wrap">
-            {{ show(vitals.urineTest) }}
-          </p>
-        </div>
         <div class="border-b border-border px-2 py-1.5" data-testid="registration-remarks">
           <p class="text-xs font-semibold text-muted-foreground touch:text-sm">
             Registration remarks

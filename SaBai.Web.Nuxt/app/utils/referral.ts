@@ -155,6 +155,17 @@ export function referralPriorityBadgeClass(priority: SaBaiAPIDomainReferralPrior
   return STATUS_TONE_CLASSES[referralPriorityTone(priority)]
 }
 
+const REFERRAL_PRIORITY_RANK: Record<SaBaiAPIDomainReferralPriorityKey, number> = { Urgent: 0, Early: 1, Routine: 2 }
+
+/**
+ * Referrals with urgent ones first, then early ones, then the rest, each in
+ * the order given (the sort is stable). Lanes on the referrals board use it.
+ */
+export function sortReferralsByPriority<T extends { priority?: SaBaiAPIDomainReferralPriorityKey | null }>(items: readonly T[]): T[] {
+  const rank = (item: T) => (item.priority ? REFERRAL_PRIORITY_RANK[item.priority] ?? 2 : 2)
+  return [...items].sort((a, b) => rank(a) - rank(b))
+}
+
 export const UNASSIGNED_PN_ON_RUN_KEY = '__unassigned__'
 /** The run filter's value for referrals not scheduled on any run. */
 export const UNSCHEDULED_RUN_KEY = '__unscheduled__'
@@ -238,6 +249,14 @@ export const REFERRAL_STATUS_GROUPS = [
   { key: 'None', label: 'None', states: ['None'] },
 ] as const satisfies readonly { key: string, label: string, states: readonly SaBaiAPIDomainReferralStateKey[] }[]
 export type ReferralStatusGroup = (typeof REFERRAL_STATUS_GROUPS)[number]['key']
+
+/** The board's lanes, in the order a referral moves through them (New → … → Completed). */
+export const REFERRAL_PIPELINE_GROUPS = REFERRAL_STATUS_GROUPS.filter(g => g.key !== 'None')
+
+/** The status group (board lane) a referral state belongs to. */
+export function referralStatusGroupOf(state: SaBaiAPIDomainReferralStateKey): ReferralStatusGroup {
+  return REFERRAL_STATUS_GROUPS.find(g => (g.states as readonly string[]).includes(state))?.key ?? 'None'
+}
 
 /** Whether a referral state belongs to a status group (no group = every referral). */
 export function inReferralStatusGroup(state: SaBaiAPIDomainReferralStateKey, group: ReferralStatusGroup | null): boolean {

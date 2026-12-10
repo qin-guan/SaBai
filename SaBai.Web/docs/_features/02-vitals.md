@@ -47,7 +47,6 @@ All fields are optional. The form is grouped into sections:
 - History of Diabetes Mellitus?: Radio (Yes / No)
 
 **Notes**
-- Urinalysis Diagnostics (Leukocytes, Nitrites, Protein notes): Free-text
 - Additional Clinical Remarks: Free-text
 
 ### Saving

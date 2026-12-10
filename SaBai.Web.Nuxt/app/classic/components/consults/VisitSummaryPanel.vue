@@ -187,12 +187,6 @@ const bloodPressure = computed(() =>
           <ReadOnlyField label="HbA1c" :value="vitals?.hba1c" />
           <DiabetesField :value="vitals?.diabetesMellitus ?? null" />
         </VitalsGroup>
-
-        <ReadOnlyField
-          label="Urinalysis Diagnostics"
-          :value="vitals?.urineTest"
-          className="w-full"
-        />
       </div>
 
       <div class="space-y-4">

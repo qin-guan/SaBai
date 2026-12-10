@@ -76,7 +76,7 @@ export const PATIENT_NAV_ITEMS: NavItem[] = [
  * patient's whole journey is visible from any of them.
  */
 export const STATION_NAV_ITEMS: NavItem[] = [
-  { name: 'Vitals', station: 'vitals', href: paths.patient('vitals'), icon: PhHeartbeat, keywords: 'bp blood pressure height weight bmi temperature heart rate pulse glucose hba1c hemocue urine growth chart' },
+  { name: 'Vitals', station: 'vitals', href: paths.patient('vitals'), icon: PhHeartbeat, keywords: 'bp blood pressure height weight bmi temperature heart rate pulse glucose hba1c hemocue growth chart' },
   { name: 'Vision', station: 'vision', href: paths.patient('vision'), icon: PhEyeglasses, keywords: 'eye eyesight glasses acuity pinhole astigmatism prescription' },
   { name: 'Consults', navLabel: 'Consult', station: 'consults', href: paths.patient('consults'), icon: PhStethoscope, keywords: 'consult doctor diagnosis plan history' },
   { name: 'Dental', station: 'dental', href: paths.patient('dental'), icon: PhTooth, keywords: 'teeth tooth dentist oral caries' },

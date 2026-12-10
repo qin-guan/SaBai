@@ -320,7 +320,7 @@ function applyGuide(values: Partial<GuideResults>) {
         <FormSection v-for="section in SECTIONS" :key="section.title" :title="section.title">
           <template v-if="section.title === 'Visual acuity after glasses'" #actions>
             <Button variant="outline" size="sm" @click="openGuide(true)">
-              <PhEye aria-hidden="true" /> Guided test after glasses
+              <PhEye aria-hidden="true" /> Guided test
             </Button>
           </template>
           <div class="grid grid-cols-1 gap-x-4 gap-y-3 md:grid-cols-2">

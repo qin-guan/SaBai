@@ -374,8 +374,8 @@ use `StatTile`.
 
 Reference and good-to-have sections start collapsed so screens show the work
 first: the station journey, the record's current visit and visit history,
-profile photo, previous consults, growth charts, and the optional vitals notes
-(urinalysis, remarks — open when they already hold text). The header keeps a
+profile photo, previous consults, growth charts, and the optional vitals
+remarks (open when they already hold text). The header keeps a
 one-line summary; opening or closing one is remembered on the device
 (`AppPanel collapsible collapse-key="…"`, `usePersistedToggle`). Collapsed
 content stays mounted, so typed input is kept.

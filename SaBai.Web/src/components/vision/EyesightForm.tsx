@@ -443,7 +443,7 @@ export function EyesightForm({
           </h2>
           {section.title === "Visual Acuity After Glasses" && (
             <Button
-              title="Guided test after glasses"
+              title="Guided test"
               icon={<HiOutlineEye aria-hidden className="h-4 w-4" />}
               colour="white"
               variant="outline"

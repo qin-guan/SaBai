@@ -9,6 +9,7 @@ import { saBaiAPIEndpointsOrdersAllocationChoiceSchema } from './saBaiAPIEndpoin
 
 export const saBaiAPIEndpointsOrdersUpdatePatchRequestSchema = z.object({
   status: z.union([z.null(), saBaiAPIDomainOrderStatusSchema]).optional(),
+  prepared: z.boolean().nullish(),
   dosageInstructions: z.string().nullish(),
   remarks: z.string().nullish(),
   quantity: z.int32().nullish(),

@@ -272,6 +272,8 @@ export function upsertOrderInPharmacyQueue(
     visitId: string;
     visitDate: string;
     diagnoses: readonly SaBaiAPIEndpointsPharmacyOrdersGetDiagnosisItem[];
+    /** When the order was placed (default: now). */
+    createdAt?: string;
   },
 ): PharmacyQueue[] {
   const orderItem: PharmacyQueueOrder = {
@@ -283,6 +285,8 @@ export function upsertOrderInPharmacyQueue(
     dosageInstructions: input.dosageInstructions,
     isLowStock: input.isLowStock,
     allocations: [...input.allocations],
+    createdAt: input.createdAt ?? new Date().toISOString(),
+    preparedAt: null,
   };
 
   const queueCopy = [...queue];
@@ -351,6 +355,8 @@ export function patchOrderInPharmacyQueue(
     unitOfMeasurement?: string;
     quantity?: number;
     allocations?: readonly OrderAllocation[];
+    /** When a pharmacist prepared it; null clears the mark. */
+    preparedAt?: string | null;
   },
 ): PharmacyQueue[] {
   if (patch.status === "DISPENSED" || patch.status === "CANCELLED") {

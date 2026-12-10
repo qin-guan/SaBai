@@ -56,6 +56,9 @@ const rebatching = ref<{
 } | null>(null)
 const dispensing = ref(new Set<string>())
 
+// Marking an order prepared is for the pharmacy roles (the API's PharmacyWork).
+const canPrepare = computed(() => !!user.value?.roles.some(r => ['admin', 'member', 'pharmacist'].includes(r)))
+
 // Deleting an order is for the doctor roles (the API's DoctorWork).
 const canDelete = computed(() => !!user.value?.roles.some(r => ['admin', 'member', 'doctor'].includes(r)))
 
@@ -114,7 +117,7 @@ const cells = computed<{ key: View, label: string, count: number | null, detail:
   { key: 'all', label: 'All orders', count: allOrders.value ? allOrders.value.length : null, detail: 'every status' },
 ])
 
-const filteredQueue = computed(() => filterPharmacyQueue(pharmacyQueue.value ?? [], {
+const filteredQueue = computed(() => sortPharmacyQueue(filterPharmacyQueue(pharmacyQueue.value ?? [], {
   query: search.value,
   villageCode: villageCode.value,
   lowStockOnly: lowStockOnly.value,
@@ -123,7 +126,7 @@ const filteredQueue = computed(() => filterPharmacyQueue(pharmacyQueue.value ?? 
 }, {
   remarksOf: id => ordersById.value.get(id)?.remarks,
   patientIdOf: displayId => patientOf(displayId)?.id?.toString(),
-}))
+})))
 const shownQueue = computed(() => countPharmacyQueue(filteredQueue.value))
 
 const filteredHistory = computed(() => {
@@ -141,7 +144,7 @@ const filteredHistory = computed(() => {
       || o.allocations.some(a => a.brandName.toLowerCase().includes(query) || a.location.toLowerCase().includes(query)),
     )
   }
-  return orders
+  return sortOrdersForPharmacy(orders)
 })
 
 const hasFilters = computed(() => !!search.value.trim() || (view.value === 'queue' && (!!villageCode.value || lowStockOnly.value)))
@@ -205,6 +208,26 @@ async function dispense(orderId: string, before: OrderSnapshot, visitId?: string
   }
   finally {
     dispensing.value.delete(orderId)
+  }
+}
+
+/** Ticks or unticks "Prepared" on a pending order. Not dispensing: stock and status stay as they are. */
+async function setPrepared(orderId: string, prepared: boolean, before: OrderSnapshot, visitId?: string, patientName?: string) {
+  try {
+    const outcome = await updateOrder.mutateAsync({
+      id: orderId,
+      changeId: uuidv7(),
+      prepared,
+      preparedById: user.value?.id ?? null,
+      preparedAt: new Date().toISOString(),
+      before,
+      visitId,
+      patientName,
+    })
+    notifySaved(outcome, `${before.ingredientName}${patientName ? ` for ${patientName}` : ''} marked ${prepared ? 'prepared' : 'not prepared'}.`)
+  }
+  catch (err) {
+    toast.error(getApiErrorMessage(err, `Couldn't update ${before.ingredientName}.`))
   }
 }
 
@@ -384,6 +407,8 @@ async function handleDelete(order: MedicationOrder) {
           :patient="patientOf(group.patient.displayId)"
           :orders="ordersById"
           :dispensing="dispensing"
+          :can-prepare="canPrepare"
+          @prepare="(order, visit, prepared) => setPrepared(order.orderId, prepared, snapshotOf(order), visit.visitId, group.patient.name)"
           @dispense="(order, visit) => dispense(order.orderId, snapshotOf(order), visit.visitId, group.patient.name)"
           @dispense-all="visit => dispenseAll(visit, group.patient.name)"
           @change="(order, visit) => startChange(order.orderId, visit.visitId, group.patient.name)"
@@ -419,7 +444,9 @@ async function handleDelete(order: MedicationOrder) {
           :has-actions="historyHasActions"
           :can-delete="canDelete"
           :dispensing="dispensing"
+          :can-prepare="canPrepare"
           :patient-names="patientNameByOrder"
+          @prepare="(order, prepared) => setPrepared(order.id, prepared, orderSnapshot(order), visitByOrder.get(order.id), patientNameByOrder.get(order.id))"
           :batches-label="view === 'dispensed' ? 'Dispensed from' : 'Batches'"
           @dispense="order => dispense(order.id, orderSnapshot(order), visitByOrder.get(order.id), patientNameByOrder.get(order.id))"
           @change="order => startChange(order.id, visitByOrder.get(order.id), patientNameByOrder.get(order.id))"

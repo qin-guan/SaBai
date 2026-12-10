@@ -26,6 +26,8 @@ public sealed class Endpoint(AppDbContext db) : EndpointWithoutRequest<List<Resp
                 x.Id,
                 x.Quantity,
                 x.DosageInstructions,
+                x.CreatedAt,
+                x.PreparedAt,
                 MedicationName = x.MedicationActiveIngredient.Name,
                 x.MedicationActiveIngredient.UnitOfMeasurement,
                 IngredientId = x.MedicationActiveIngredientId,
@@ -95,19 +97,25 @@ public sealed class Endpoint(AppDbContext db) : EndpointWithoutRequest<List<Resp
 
         var grouped = usable
             .GroupBy(x => x.PatientId!.Value)
-            .OrderBy(x => x.Key)
+            // Patients with something still to prepare first, the one with the newest such order on top.
+            .OrderBy(x => x.All(row => row.PreparedAt is not null))
+            .ThenByDescending(x => x.Where(row => row.PreparedAt is null).Max(row => (DateTimeOffset?)row.CreatedAt) ?? x.Max(row => row.CreatedAt))
+            .ThenBy(x => x.Key)
             .Select(patientGroup =>
             {
                 var header = patientGroup.First();
                 var visits = patientGroup
                     .GroupBy(x => x.VisitId!.Value)
-                    .OrderBy(x => x.Min(row => row.VisitDate))
+                    .OrderBy(x => x.All(row => row.PreparedAt is not null))
+                    .ThenByDescending(x => x.Where(row => row.PreparedAt is null).Max(row => (DateTimeOffset?)row.CreatedAt) ?? x.Max(row => row.CreatedAt))
                     .ThenBy(x => x.Key)
                     .Select(visitGroup =>
                     {
                         var visit = visitGroup.First();
                         var orders = visitGroup
-                            .OrderBy(x => x.Id)
+                            .OrderBy(x => x.PreparedAt != null)
+                            .ThenByDescending(x => x.CreatedAt)
+                            .ThenByDescending(x => x.Id)
                             .Select(x => new PharmacyOrderItem(
                                 x.Id,
                                 x.IngredientId,
@@ -116,7 +124,9 @@ public sealed class Endpoint(AppDbContext db) : EndpointWithoutRequest<List<Resp
                                 x.Quantity,
                                 x.FallBelow > activeByIngredient.GetValueOrDefault(x.IngredientId),
                                 x.DosageInstructions,
-                                x.Allocations
+                                x.Allocations,
+                                x.CreatedAt,
+                                x.PreparedAt
                             ))
                             .ToList();
                         var visitDiagnoses = diagnoses

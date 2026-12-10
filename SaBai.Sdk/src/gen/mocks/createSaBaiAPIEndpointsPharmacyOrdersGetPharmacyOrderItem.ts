@@ -17,6 +17,8 @@ export function createSaBaiAPIEndpointsPharmacyOrdersGetPharmacyOrderItem<TData 
     isLowStock: faker.datatype.boolean(),
     dosageInstructions: faker.string.alpha(),
     allocations: createSystemCollectionsGenericIReadOnlyListOfSaBaiAPIEndpointsOrdersAllocationDetails(),
+    createdAt: faker.date.anytime().toISOString(),
+    preparedAt: faker.date.anytime().toISOString(),
   }
   return {
     ...defaultFakeData,

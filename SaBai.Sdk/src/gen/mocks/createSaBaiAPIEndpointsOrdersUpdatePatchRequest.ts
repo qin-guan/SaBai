@@ -11,6 +11,7 @@ import { fakerEN as faker } from '@faker-js/faker'
 export function createSaBaiAPIEndpointsOrdersUpdatePatchRequest<TData extends Partial<SaBaiAPIEndpointsOrdersUpdatePatchRequest> = object>(data?: TData) {
   const defaultFakeData = {
     status: faker.helpers.arrayElement([null, createSaBaiAPIDomainOrderStatus()]),
+    prepared: faker.datatype.boolean(),
     dosageInstructions: faker.string.alpha(),
     remarks: faker.string.alpha(),
     quantity: faker.number.int(),

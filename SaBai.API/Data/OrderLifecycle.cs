@@ -307,6 +307,23 @@ public static class OrderLifecycle
         order.DispensedAt = at;
     }
 
+    /// <summary>
+    /// Marks a pending order as prepared (set aside, ready to hand out) or clears the mark. Stock
+    /// and status are untouched; dispensing is a separate step. Setting it again keeps who and when.
+    /// </summary>
+    /// <exception cref="BadRequestException">The order is no longer pending.</exception>
+    public static void SetPrepared(AppDbContext db, Order order, bool prepared, Guid userId, DateTimeOffset at)
+    {
+        EnsurePending(order);
+        if (prepared == (order.PreparedAt is not null))
+        {
+            return;
+        }
+
+        order.PreparedById = prepared ? userId : null;
+        order.PreparedAt = prepared ? at : null;
+    }
+
     /// <exception cref="BadRequestException">The order was already dispensed or cancelled.</exception>
     public static void EnsurePending(Order order)
     {

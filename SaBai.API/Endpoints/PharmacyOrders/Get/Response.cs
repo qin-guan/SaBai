@@ -21,7 +21,7 @@ public sealed record VisitBundle(
 /// A pending medication order waiting to be dispensed. <c>MedicationName</c> is the active
 /// ingredient and <c>UnitOfMeasurement</c> the unit its quantities count; <c>Allocations</c> lists the brand and batch (with its location) to take each part
 /// from. <c>IsLowStock</c>: the ingredient's available (unreserved) active stock is below its
-/// <c>FallBelow</c>.
+/// <c>FallBelow</c>. <c>PreparedAt</c> is set once a pharmacist has prepared the order (not yet dispensed).
 /// </summary>
 public sealed record PharmacyOrderItem(
     Guid OrderId,
@@ -31,7 +31,9 @@ public sealed record PharmacyOrderItem(
     int Quantity,
     bool IsLowStock,
     string DosageInstructions,
-    IReadOnlyList<AllocationDetails> Allocations
+    IReadOnlyList<AllocationDetails> Allocations,
+    DateTimeOffset CreatedAt,
+    DateTimeOffset? PreparedAt
 );
 
 /// <summary>Diagnosis recorded on one of the visit's consults.</summary>

@@ -35,7 +35,10 @@ public sealed class Endpoint(AppDbContext db) : Endpoint<Request, List<Response>
         }
 
         var orders = await query
-            .OrderByDescending(x => x.Id)
+            // Orders still waiting for the pharmacist to prepare them come first; each group newest first.
+            .OrderByDescending(x => x.Status == OrderStatus.Pending && x.PreparedAt == null)
+            .ThenByDescending(x => x.CreatedAt)
+            .ThenByDescending(x => x.Id)
             .Select(OrderDetails.Projection)
             .ToListAsync(ct);
 

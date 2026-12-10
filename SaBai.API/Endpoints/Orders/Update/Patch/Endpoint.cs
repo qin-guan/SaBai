@@ -26,6 +26,11 @@ public sealed class Endpoint(AppDbContext db) : Endpoint<Request, Response>
             throw new ForbiddenException("Only pharmacy staff can choose the stock batches of an order.");
         }
 
+        if (req.Prepared is not null && !StaffRoles.PharmacyWork.Any(User.IsInRole))
+        {
+            throw new ForbiddenException("Only pharmacy staff can mark an order as prepared.");
+        }
+
         var picks = req.Allocations?.ToPicks();
         await OrderLifecycle.RunAsync(
             db,
@@ -46,6 +51,11 @@ public sealed class Endpoint(AppDbContext db) : Endpoint<Request, Response>
                 if (picks is not null)
                 {
                     await OrderLifecycle.ReallocateAsync(db, order, picks, token);
+                }
+
+                if (req.Prepared is { } prepared)
+                {
+                    OrderLifecycle.SetPrepared(db, order, prepared, userId, DateTimeOffset.UtcNow);
                 }
 
                 switch (req.Status)

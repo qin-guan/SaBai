@@ -20,6 +20,8 @@ public sealed record OrderDetails(
     string? Remarks,
     Guid? DispensedById,
     DateTimeOffset? DispensedAt,
+    Guid? PreparedById,
+    DateTimeOffset? PreparedAt,
     DateTimeOffset CreatedAt,
     IReadOnlyList<AllocationDetails> Allocations
 )
@@ -36,6 +38,8 @@ public sealed record OrderDetails(
         x.Remarks,
         x.DispensedById,
         x.DispensedAt,
+        x.PreparedById,
+        x.PreparedAt,
         x.CreatedAt,
         x.Allocations.AsQueryable()
             .OrderBy(i => i.Stock.Expiry)

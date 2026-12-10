@@ -21,6 +21,8 @@ export function createSaBaiAPIEndpointsOrdersUpdatePatchResponse<TData extends P
     remarks: faker.string.alpha(),
     dispensedById: faker.string.uuid(),
     dispensedAt: faker.date.anytime().toISOString(),
+    preparedById: faker.string.uuid(),
+    preparedAt: faker.date.anytime().toISOString(),
     createdAt: faker.date.anytime().toISOString(),
     allocations: createSystemCollectionsGenericIReadOnlyListOfSaBaiAPIEndpointsOrdersAllocationDetails(),
   }

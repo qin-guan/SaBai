@@ -8,6 +8,7 @@ import type { SaBaiAPIEndpointsOrdersAllocationChoice } from './SaBaiAPIEndpoint
 
 export type SaBaiAPIEndpointsOrdersUpdatePatchRequest = {
   status?: null | SaBaiAPIDomainOrderStatusKey;
+  prepared?: boolean | null;
   dosageInstructions?: string | null;
   remarks?: string | null;
   /**

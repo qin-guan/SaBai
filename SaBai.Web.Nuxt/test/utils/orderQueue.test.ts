@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { PharmacyQueue } from "~/utils/medicationCache";
-import { countPharmacyQueue, filterPharmacyQueue } from "~/utils/orderQueue";
+import { countPharmacyQueue, filterPharmacyQueue, sortOrdersForPharmacy, sortPharmacyQueue } from "~/utils/orderQueue";
 
 const order = (orderId: string, medicationName: string, extra: Partial<PharmacyQueue["visits"][number]["orders"][number]> = {}) => ({
   orderId,
@@ -11,6 +11,8 @@ const order = (orderId: string, medicationName: string, extra: Partial<PharmacyQ
   isLowStock: false,
   dosageInstructions: "1 tablet daily",
   allocations: [],
+  createdAt: "2026-11-22T08:00:00Z",
+  preparedAt: null,
   ...extra,
 });
 
@@ -75,5 +77,57 @@ describe("filterPharmacyQueue", () => {
     expect(ids(filterPharmacyQueue(queue, { patient: "PC0007" }))).toEqual(["o3"]);
     expect(ids(filterPharmacyQueue(queue, { patient: "patient-uuid" }, { patientIdOf: (d) => (d === "KS0001" ? "patient-uuid" : null) }))).toEqual(["o1", "o2", "o0"]);
     expect(filterPharmacyQueue(queue, { patient: "nobody" })).toEqual([]);
+  });
+});
+
+describe("sorting for the pharmacist", () => {
+  it("lists orders to prepare first, the latest on top, then prepared ones latest first, then history", () => {
+    const rows = [
+      { id: "prepared-new", status: "PENDING", createdAt: "2026-11-25T00:00:00Z", preparedAt: "2026-11-25T01:00:00Z" },
+      { id: "dispensed", status: "DISPENSED", createdAt: "2026-11-26T00:00:00Z", preparedAt: null },
+      { id: "waiting-old", status: "PENDING", createdAt: "2026-11-20T00:00:00Z", preparedAt: null },
+      { id: "waiting-new", status: "PENDING", createdAt: "2026-11-24T00:00:00Z", preparedAt: null },
+      { id: "prepared-old", status: "PENDING", createdAt: "2026-11-21T00:00:00Z", preparedAt: "2026-11-21T01:00:00Z" },
+    ];
+    expect(sortOrdersForPharmacy(rows).map((r) => r.id)).toEqual([
+      "waiting-new",
+      "waiting-old",
+      "dispensed",
+      "prepared-new",
+      "prepared-old",
+    ]);
+  });
+
+  it("puts the patient and visit with the newest unprepared order first, fully prepared ones last", () => {
+    const q: PharmacyQueue[] = [
+      {
+        patient: { displayId: "A", name: "All prepared", villageCode: null },
+        visits: [{ visitId: "va", visitDate: "2026-11-30T00:00:00Z", diagnoses: [], orders: [order("a1", "X", { createdAt: "2026-11-30T00:00:00Z", preparedAt: "2026-11-30T01:00:00Z" })] }],
+      },
+      {
+        patient: { displayId: "B", name: "Older waiting", villageCode: null },
+        visits: [{ visitId: "vb", visitDate: "2026-11-10T00:00:00Z", diagnoses: [], orders: [order("b1", "X", { createdAt: "2026-11-10T00:00:00Z" })] }],
+      },
+      {
+        patient: { displayId: "C", name: "Newer waiting", villageCode: null },
+        visits: [
+          { visitId: "vc1", visitDate: "2026-11-12T00:00:00Z", diagnoses: [], orders: [order("c1", "X", { createdAt: "2026-11-12T00:00:00Z" })] },
+          {
+            visitId: "vc2",
+            visitDate: "2026-11-15T00:00:00Z",
+            diagnoses: [],
+            orders: [
+              order("c2", "X", { createdAt: "2026-11-15T00:00:00Z", preparedAt: "2026-11-15T01:00:00Z" }),
+              order("c3", "X", { createdAt: "2026-11-14T00:00:00Z" }),
+            ],
+          },
+        ],
+      },
+    ];
+    const sorted = sortPharmacyQueue(q);
+    expect(sorted.map((g) => g.patient.displayId)).toEqual(["C", "B", "A"]);
+    // c1 (11-12) is older than c3 (11-14), the newest unprepared order, so visit vc2 leads.
+    expect(sorted[0]!.visits.map((v) => v.visitId)).toEqual(["vc2", "vc1"]);
+    expect(sorted[0]!.visits[0]!.orders.map((o) => o.orderId)).toEqual(["c3", "c2"]);
   });
 });

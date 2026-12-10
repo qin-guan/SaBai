@@ -15,6 +15,13 @@ public sealed record Request
     /// <summary><c>DISPENSED</c> or <c>CANCELLED</c>; omit (or <c>PENDING</c>) to only change fields.</summary>
     public OrderStatus? Status { get; init; }
 
+    /// <summary>
+    /// Pharmacists only: <c>true</c> marks the pending order as prepared (set aside and ready to
+    /// hand out), <c>false</c> clears it. This is not dispensing: stock and status do not change.
+    /// Omit to leave it as it is.
+    /// </summary>
+    public bool? Prepared { get; init; }
+
     public string? DosageInstructions { get; init; }
 
     /// <summary>Blank clears the remarks.</summary>

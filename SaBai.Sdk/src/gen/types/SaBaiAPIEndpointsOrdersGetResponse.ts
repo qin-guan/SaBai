@@ -50,6 +50,18 @@ export type SaBaiAPIEndpointsOrdersGetResponse = {
   dispensedAt: string | null;
   /**
    * @description
+   * Format: `uuid`
+   * @type string
+   */
+  preparedById: string | null;
+  /**
+   * @description
+   * Format: `date-time`
+   * @type string
+   */
+  preparedAt: string | null;
+  /**
+   * @description
    * Format: `date-time`
    * @type string
    */

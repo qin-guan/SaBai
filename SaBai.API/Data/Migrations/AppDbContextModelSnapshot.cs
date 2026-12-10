@@ -931,6 +931,12 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                 b.Property<Guid>("MedicationActiveIngredientId")
                     .HasColumnType("uuid");
 
+                b.Property<DateTimeOffset?>("PreparedAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<Guid?>("PreparedById")
+                    .HasColumnType("uuid");
+
                 b.Property<int>("Quantity")
                     .HasColumnType("integer");
 
@@ -955,6 +961,8 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                 b.HasIndex("DispensedById");
 
                 b.HasIndex("MedicationActiveIngredientId");
+
+                b.HasIndex("PreparedById");
 
                 b.HasIndex("Status");
 
@@ -2149,11 +2157,18 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .OnDelete(DeleteBehavior.Restrict)
                     .IsRequired();
 
+                b.HasOne("SaBai.API.Domain.StaffUser", "PreparedBy")
+                    .WithMany()
+                    .HasForeignKey("PreparedById")
+                    .OnDelete(DeleteBehavior.Restrict);
+
                 b.Navigation("Consult");
 
                 b.Navigation("DispensedBy");
 
                 b.Navigation("MedicationActiveIngredient");
+
+                b.Navigation("PreparedBy");
             });
 
         modelBuilder.Entity("SaBai.API.Domain.OrderAllocation", b =>

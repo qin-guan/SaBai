@@ -314,6 +314,16 @@ public sealed class Order : ITrackedEntity
 
     public DateTimeOffset? DispensedAt { get; set; }
 
+    /// <summary>
+    /// Who set the order aside (counted, labelled, bagged) and when. Null while it is not prepared.
+    /// Preparing is a step before dispensing and does not touch stock or the order's status.
+    /// </summary>
+    public Guid? PreparedById { get; set; }
+
+    public StaffUser? PreparedBy { get; set; }
+
+    public DateTimeOffset? PreparedAt { get; set; }
+
     public DateTimeOffset CreatedAt { get; set; }
 
     /// <summary>

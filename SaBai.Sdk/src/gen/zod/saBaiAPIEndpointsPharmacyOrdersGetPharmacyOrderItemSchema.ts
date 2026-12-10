@@ -15,4 +15,6 @@ export const saBaiAPIEndpointsPharmacyOrdersGetPharmacyOrderItemSchema = z.objec
   isLowStock: z.boolean(),
   dosageInstructions: z.string(),
   allocations: systemCollectionsGenericIReadOnlyListOfSaBaiAPIEndpointsOrdersAllocationDetailsSchema,
+  createdAt: z.iso.datetime(),
+  preparedAt: z.iso.datetime().nullable(),
 })

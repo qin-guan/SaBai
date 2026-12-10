@@ -28,6 +28,8 @@ const props = defineProps<{
   orders: ReadonlyMap<string, MedicationOrder>
   /** Ids of the orders being dispensed right now. */
   dispensing: ReadonlySet<string>
+  /** Pharmacy roles can tick "Prepared". */
+  canPrepare?: boolean
 }>()
 const emit = defineEmits<{
   dispense: [order: PharmacyOrderItem, visit: PharmacyVisitBundle]
@@ -35,6 +37,7 @@ const emit = defineEmits<{
   change: [order: PharmacyOrderItem, visit: PharmacyVisitBundle]
   cancel: [order: PharmacyOrderItem, visit: PharmacyVisitBundle]
   changeBatch: [order: PharmacyOrderItem, visit: PharmacyVisitBundle]
+  prepare: [order: PharmacyOrderItem, visit: PharmacyVisitBundle, prepared: boolean]
 }>()
 
 const name = computed(() => props.group.patient.name)
@@ -129,6 +132,12 @@ const sex = computed(() => (props.patient?.gender === 'female' ? 'F' : props.pat
                 {{ order.medicationName }}
                 <StockLevelBadge :low="order.isLowStock" />
               </span>
+              <OrderPreparedToggle
+                :prepared-at="order.preparedAt"
+                :editable="!!props.canPrepare"
+                :label="order.medicationName"
+                @toggle="prepared => emit('prepare', order, visit, prepared)"
+              />
             </TableCell>
             <TableCell data-label="Quantity" class="text-right font-bold break-words tabular-nums md:whitespace-normal">
               {{ formatQuantity(order.quantity, unitOf(order)) }}

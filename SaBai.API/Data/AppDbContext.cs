@@ -742,6 +742,11 @@ public class AppDbContext(DbContextOptions<AppDbContext> options)
                 .WithMany()
                 .HasForeignKey(x => x.DispensedById)
                 .OnDelete(DeleteBehavior.Restrict);
+            entity
+                .HasOne(x => x.PreparedBy)
+                .WithMany()
+                .HasForeignKey(x => x.PreparedById)
+                .OnDelete(DeleteBehavior.Restrict);
         });
 
         modelBuilder.Entity<OrderAllocation>(entity =>

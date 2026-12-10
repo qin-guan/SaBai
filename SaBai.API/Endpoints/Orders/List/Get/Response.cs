@@ -17,6 +17,8 @@ public sealed record Response(
     string? Remarks,
     Guid? DispensedById,
     DateTimeOffset? DispensedAt,
+    Guid? PreparedById,
+    DateTimeOffset? PreparedAt,
     DateTimeOffset CreatedAt,
     IReadOnlyList<AllocationDetails> Allocations
 )
@@ -34,6 +36,8 @@ public sealed record Response(
             d.Remarks,
             d.DispensedById,
             d.DispensedAt,
+            d.PreparedById,
+            d.PreparedAt,
             d.CreatedAt,
             d.Allocations
         );

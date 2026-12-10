@@ -15,6 +15,8 @@ const props = withDefaults(defineProps<{
   /** The doctor roles may delete a cancelled order. */
   canDelete: boolean
   dispensing: ReadonlySet<string>
+  /** Pharmacy roles can tick "Prepared" on pending orders. */
+  canPrepare?: boolean
   /** Patient names by order id, for the pending orders the queue knows. */
   patientNames?: ReadonlyMap<string, string>
   /** Heading of the batches column ("Dispensed from" when only dispensed orders are listed). */
@@ -31,6 +33,7 @@ const emit = defineEmits<{
   change: [order: MedicationOrder]
   cancel: [order: MedicationOrder]
   changeBatch: [order: MedicationOrder]
+  prepare: [order: MedicationOrder, prepared: boolean]
   delete: [order: MedicationOrder]
 }>()
 
@@ -67,6 +70,14 @@ const hasActions = computed(() => props.hasActions ?? props.orders.some(o => o.s
         <!-- From tablet width the times sit under the status, so the table fits without an Ordered column. -->
         <TableCell data-label="Status" class="whitespace-nowrap">
           <OrderStatusBadge :status="order.status" />
+          <OrderPreparedToggle
+            v-if="order.status === 'PENDING'"
+            class="mt-1"
+            :prepared-at="order.preparedAt"
+            :editable="!!props.canPrepare"
+            :label="order.activeIngredientName"
+            @toggle="prepared => emit('prepare', order, prepared)"
+          />
           <p v-if="order.status === 'DISPENSED' && order.dispensedAt" class="mt-0.5 text-xs text-muted-foreground tabular-nums touch:text-xs">
             <span class="max-md:hidden">Dispensed </span><time :datetime="order.dispensedAt">{{ formatLogTime(order.dispensedAt) }}</time>
           </p>

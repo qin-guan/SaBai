@@ -29,4 +29,16 @@ export type SaBaiAPIEndpointsPharmacyOrdersGetPharmacyOrderItem = {
   isLowStock: boolean;
   dosageInstructions: string;
   allocations: SystemCollectionsGenericIReadOnlyListOfSaBaiAPIEndpointsOrdersAllocationDetails;
+  /**
+   * @description
+   * Format: `date-time`
+   * @type string
+   */
+  createdAt: string;
+  /**
+   * @description
+   * Format: `date-time`
+   * @type string
+   */
+  preparedAt: string | null;
 };

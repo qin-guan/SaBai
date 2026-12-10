@@ -468,6 +468,64 @@ public sealed class OrderAllocationTests(AppFixture fixture)
     }
 
     [Test]
+    public async Task Prepared_PharmacistMarksPendingOrder_WithoutDispensingOrTouchingStock()
+    {
+        // Arrange
+        var pharmacist = fixture.CreateApiClient();
+        await pharmacist.LoginAsync(ClinicApi.PharmacistEmail);
+        var doctor = fixture.CreateApiClient();
+        await doctor.LoginAsync(ClinicApi.DoctorEmail);
+        var suffix = ClinicSetup.Suffix();
+        var ingredientId = await CreateIngredientAsync(pharmacist, suffix);
+        var brandId = await CreateBrandForAsync(pharmacist, ingredientId, $"P-{suffix}");
+        var stockId = await CreateStockAsync(pharmacist, brandId, 20, $"prep-{suffix}");
+        var consultId = await CreateConsultIdAsync(doctor);
+        var olderId = await CreateOrderAsync(doctor, consultId, ingredientId, 2);
+        var newerId = await CreateOrderAsync(doctor, consultId, ingredientId, 3);
+        var before = await BatchAsync(pharmacist, stockId);
+
+        // Act
+        var forbidden = await doctor.PatchAsJsonAsync(
+            $"/orders/{newerId}",
+            new { prepared = true },
+            ApiJson.Options
+        );
+        var prepared = await pharmacist.PatchAsJsonAsync(
+            $"/orders/{newerId}",
+            new { prepared = true },
+            ApiJson.Options
+        );
+        var preparedOrder = await prepared.Content.ReadFromJsonAsync<JsonElement>(ApiJson.Options);
+        var afterPrepare = await BatchAsync(pharmacist, stockId);
+        var listed = await pharmacist.GetFromJsonAsync<List<JsonElement>>(
+            "/orders?status=PENDING",
+            ApiJson.Options
+        );
+        var mine = listed!.Where(x => ClinicSetup.ReadGuid(x, "id") == olderId || ClinicSetup.ReadGuid(x, "id") == newerId)
+            .Select(x => ClinicSetup.ReadGuid(x, "id"))
+            .ToList();
+        var cleared = await pharmacist.PatchAsJsonAsync(
+            $"/orders/{newerId}",
+            new { prepared = false },
+            ApiJson.Options
+        );
+        var clearedOrder = await cleared.Content.ReadFromJsonAsync<JsonElement>(ApiJson.Options);
+
+        // Assert
+        await Assert.That(forbidden.StatusCode).IsEqualTo(HttpStatusCode.Forbidden);
+        await Assert.That(prepared.StatusCode).IsEqualTo(HttpStatusCode.OK);
+        await Assert.That(preparedOrder.GetProperty("status").GetString()).IsEqualTo("PENDING");
+        await Assert.That(preparedOrder.GetProperty("preparedAt").ValueKind).IsEqualTo(JsonValueKind.String);
+        await Assert.That(preparedOrder.GetProperty("preparedById").ValueKind).IsEqualTo(JsonValueKind.String);
+        await Assert.That(preparedOrder.GetProperty("dispensedAt").ValueKind).IsEqualTo(JsonValueKind.Null);
+        await Assert.That(afterPrepare).IsEqualTo(before);
+        // The order still to prepare comes first even though it is the older one.
+        await Assert.That(mine).IsEquivalentTo(new[] { olderId, newerId });
+        await Assert.That(mine[0]).IsEqualTo(olderId);
+        await Assert.That(clearedOrder.GetProperty("preparedAt").ValueKind).IsEqualTo(JsonValueKind.Null);
+    }
+
+    [Test]
     public async Task OrderAndStockLists_CarryTheIngredientUnitAndBrandNames()
     {
         // Arrange

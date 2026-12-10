@@ -80,3 +80,48 @@ export function countPharmacyQueue(queue: readonly PharmacyQueue[]): { patients:
     orders: queue.reduce((n, group) => n + group.visits.reduce((m, visit) => m + visit.orders.length, 0), 0),
   };
 }
+
+const time = (iso: string | null | undefined) => (iso ? Date.parse(iso) || 0 : 0);
+
+/**
+ * The pharmacist's working order: orders still to prepare first, the latest
+ * of them on top, then the prepared ones, also latest first. Dispensed and
+ * cancelled orders are history and go by when they were placed, latest first.
+ */
+export function sortOrdersForPharmacy<T extends { status: string; createdAt: string; preparedAt?: string | null }>(
+  orders: readonly T[],
+): T[] {
+  const waiting = (order: T) => order.status === "PENDING" && !order.preparedAt;
+  return [...orders].sort(
+    (a, b) => Number(waiting(b)) - Number(waiting(a)) || time(b.createdAt) - time(a.createdAt),
+  );
+}
+
+/**
+ * The queue in the same order: within a visit the orders as above, and
+ * visits and patients by their newest order still to prepare (those with
+ * nothing left to prepare after those with something, by their newest order).
+ */
+export function sortPharmacyQueue(queue: readonly PharmacyQueue[]): PharmacyQueue[] {
+  const rank = (orders: readonly { createdAt: string; preparedAt?: string | null }[]): [number, number] => {
+    const unprepared = orders.filter((o) => !o.preparedAt);
+    const pool = unprepared.length > 0 ? unprepared : orders;
+    return [unprepared.length > 0 ? 0 : 1, Math.max(0, ...pool.map((o) => time(o.createdAt)))];
+  };
+  const byRank = <T>(items: readonly T[], ordersOf: (item: T) => readonly { createdAt: string; preparedAt?: string | null }[]) =>
+    items
+      .map((item) => ({ item, rank: rank(ordersOf(item)) }))
+      .sort((a, b) => a.rank[0] - b.rank[0] || b.rank[1] - a.rank[1])
+      .map((entry) => entry.item);
+
+  const groups = queue.map((group) => {
+    const visits = group.visits.map((visit) => ({
+      ...visit,
+      orders: [...visit.orders].sort(
+        (a, b) => Number(!!a.preparedAt) - Number(!!b.preparedAt) || time(b.createdAt) - time(a.createdAt),
+      ),
+    }));
+    return { ...group, visits: byRank(visits, (visit) => visit.orders) };
+  });
+  return byRank(groups, (group) => group.visits.flatMap((visit) => visit.orders));
+}

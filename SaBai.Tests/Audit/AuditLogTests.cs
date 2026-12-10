@@ -1,6 +1,7 @@
 using System.Net;
 using System.Net.Http.Json;
 using SaBai.API.Domain;
+using SaBai.API.Middleware;
 using SaBai.Tests.Patients;
 using SaBai.Tests.Support;
 using AuditLogResponse = SaBai.API.Endpoints.AuditLogs.List.Get.Response;
@@ -208,5 +209,47 @@ public sealed class AuditLogTests(AppFixture fixture)
         await Assert.That(read.Action).IsEqualTo(AuditAction.Read);
         await Assert.That(read.UserId).IsEqualTo(me.Id);
         await Assert.That(read.EntityId).IsEqualTo(patientId.ToString());
+    }
+
+    [Test]
+    public async Task OfflineDownloadReads_AreRecordedAsOneEntryPerRun()
+    {
+        // Arrange
+        var client = fixture.CreateApiClient();
+        await client.LoginAsync();
+        var me = await client.WhoAmIAsync();
+        var villageId = await ClinicSetup.CreateVillageAsync(client);
+        var (patientId, _) = await ClinicSetup.RegisterPatientAsync(client, villageId);
+        var runId = Guid.NewGuid();
+
+        Task<HttpResponseMessage> Download(string path)
+        {
+            var request = new HttpRequestMessage(HttpMethod.Get, path);
+            request.Headers.Add(PhiAccessAuditMiddleware.OfflineDownloadHeader, runId.ToString());
+            return client.SendAsync(request);
+        }
+
+        // Act
+        var downloads = new[]
+        {
+            await Download($"/patients/{patientId}"),
+            await Download($"/patients/{patientId}"),
+        };
+        var run = await client.GetFromJsonAsync<AuditLogResponse>(
+            $"/audit-logs?entityType={PhiAccessAuditMiddleware.OfflineDownloadEntityType}&entityId={runId}",
+            ApiJson.Options
+        );
+        var patient = await client.GetFromJsonAsync<AuditLogResponse>(
+            $"/audit-logs?entityType=Patient&entityId={patientId}",
+            ApiJson.Options
+        );
+
+        // Assert
+        await Assert.That(downloads[0].IsSuccessStatusCode).IsTrue();
+        await Assert.That(downloads[1].IsSuccessStatusCode).IsTrue();
+        var entry = run!.Entries.Single();
+        await Assert.That(entry.Action).IsEqualTo(AuditAction.Read);
+        await Assert.That(entry.UserId).IsEqualTo(me.Id);
+        await Assert.That(patient!.Entries.Any(x => x.Action == AuditAction.Read)).IsFalse();
     }
 }

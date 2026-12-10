@@ -1,3 +1,5 @@
+using System.Collections.Concurrent;
+using Microsoft.EntityFrameworkCore;
 using SaBai.API.Data;
 using SaBai.API.Domain;
 
@@ -9,6 +11,26 @@ namespace SaBai.API.Middleware;
 /// </summary>
 public sealed class PhiAccessAuditMiddleware(RequestDelegate next)
 {
+    /// <summary>
+    /// Sent by the web app on the reads of one "download for offline use" run, with that
+    /// run's id (a GUID). The run reads hundreds of records nobody is looking at, so it is
+    /// recorded as one <see cref="OfflineDownloadEntityType"/> entry instead of one per request.
+    /// </summary>
+    public const string OfflineDownloadHeader = "X-SaBai-Offline-Download";
+
+    /// <summary>Entity type of the single entry that stands for an offline download run.</summary>
+    public const string OfflineDownloadEntityType = "OfflineDownload";
+
+    public const string OfflineDownloadDetails =
+        "Patient lists and recent patient records were copied to the device for offline use. "
+        + "The individual reads of this download are not listed.";
+
+    /// <summary>How long a run id keeps grouping reads; a download takes minutes.</summary>
+    private static readonly TimeSpan OfflineDownloadWindow = TimeSpan.FromHours(1);
+
+    /// <summary>Runs already recorded (user, run id) and when, so only the first read asks the database.</summary>
+    private static readonly ConcurrentDictionary<(Guid UserId, Guid RunId), DateTimeOffset> RecordedDownloads = new();
+
     private static readonly (string Prefix, string EntityType)[] PhiPrefixes =
     [
         ("/patients", nameof(Patient)),
@@ -33,7 +55,7 @@ public sealed class PhiAccessAuditMiddleware(RequestDelegate next)
         ("/fhir/r4", "FhirResource"),
     ];
 
-    public async Task InvokeAsync(HttpContext context, AuditTrail audit)
+    public async Task InvokeAsync(HttpContext context, AuditTrail audit, AppDbContext db, TimeProvider clock)
     {
         await next(context);
 
@@ -95,6 +117,13 @@ public sealed class PhiAccessAuditMiddleware(RequestDelegate next)
             || path.EndsWith("/content", StringComparison.OrdinalIgnoreCase)
             || path.EndsWith("/$everything", StringComparison.OrdinalIgnoreCase);
 
+        // Exports and face searches are always listed one by one.
+        if (isRead && !isExport && OfflineDownloadRun(context) is { } run)
+        {
+            await RecordOfflineDownloadAsync(run.UserId, run.RunId, audit, db, clock, context.RequestAborted);
+            return;
+        }
+
         var action = isExport ? AuditAction.Exported : AuditAction.Read;
         var entityId = ExtractEntityId(path);
 
@@ -104,6 +133,82 @@ public sealed class PhiAccessAuditMiddleware(RequestDelegate next)
             entityId: entityId,
             ct: context.RequestAborted
         );
+    }
+
+    /// <summary>The signed-in user and run id of a request marked as part of an offline download.</summary>
+    private static (Guid UserId, Guid RunId)? OfflineDownloadRun(HttpContext context)
+    {
+        if (
+            !Guid.TryParse(context.Request.Headers[OfflineDownloadHeader].ToString(), out var runId)
+            || AuditActor.From(context).UserId is not { } userId
+        )
+        {
+            return null;
+        }
+
+        return (userId, runId);
+    }
+
+    /// <summary>Writes the run's one entry on its first read; later reads of the run add nothing.</summary>
+    private static async Task RecordOfflineDownloadAsync(
+        Guid userId,
+        Guid runId,
+        AuditTrail audit,
+        AppDbContext db,
+        TimeProvider clock,
+        CancellationToken ct
+    )
+    {
+        var now = clock.GetUtcNow();
+        var since = now - OfflineDownloadWindow;
+        if (RecordedDownloads.TryGetValue((userId, runId), out var recordedAt) && recordedAt > since)
+        {
+            return;
+        }
+
+        foreach (var (key, at) in RecordedDownloads)
+        {
+            if (at <= since)
+            {
+                RecordedDownloads.TryRemove(key, out _);
+            }
+        }
+
+        // Claimed before the first await, so the run's concurrent reads do not each write an entry.
+        // A run id reused after the window is a new entry: it cannot hide reads indefinitely.
+        if (!RecordedDownloads.TryAdd((userId, runId), now))
+        {
+            return;
+        }
+
+        try
+        {
+            // Another instance, or this one before a restart, may have recorded the run.
+            var entityId = runId.ToString();
+            var recorded = await db.AuditLogs.AnyAsync(
+                x =>
+                    x.UserId == userId
+                    && x.EntityType == OfflineDownloadEntityType
+                    && x.EntityId == entityId
+                    && x.OccurredAt > since,
+                ct
+            );
+            if (!recorded)
+            {
+                await audit.RecordAsync(
+                    AuditAction.Read,
+                    entityType: OfflineDownloadEntityType,
+                    entityId: entityId,
+                    details: OfflineDownloadDetails,
+                    ct: ct
+                );
+            }
+        }
+        catch
+        {
+            RecordedDownloads.TryRemove((userId, runId), out _);
+            throw;
+        }
     }
 
     /// <summary>Matches <c>/patients/{guid}/photo</c>.</summary>

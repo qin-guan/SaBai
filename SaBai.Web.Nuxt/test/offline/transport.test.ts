@@ -1,5 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { isNetworkError } from '~/offline/network'
+import { QueryClient } from '@tanstack/vue-query'
+import { OFFLINE_DOWNLOAD_HEADER, registerOfflinePrefetch, runOfflinePrefetch } from '~/offline/prefetch'
 import { apiTransport, setTransportHooks } from '~/offline/transport'
 
 type Request = Parameters<typeof apiTransport>[0]
@@ -20,6 +22,18 @@ describe('apiTransport', () => {
     vi.unstubAllGlobals()
     vi.clearAllMocks()
     fetchMock.mockReset()
+  })
+
+  it('names the offline download run on a request made with a marked signal only', async () => {
+    fetchMock.mockImplementation(async () => new Response('{}', { status: 200, headers: { 'Content-Type': 'application/json' } }))
+    registerOfflinePrefetch('transport-test', async (queryClient) => {
+      await queryClient.fetchQuery({ queryKey: ['transport-download'], queryFn: ({ signal }) => apiTransport(request({ signal })) })
+    })
+    await runOfflinePrefetch(new QueryClient())
+    await apiTransport(request({ signal: new AbortController().signal }))
+    const [download, other] = fetchMock.mock.calls.slice(-2).map(call => (call[0] as globalThis.Request).headers.get(OFFLINE_DOWNLOAD_HEADER))
+    expect(download).toMatch(/^[0-9a-f-]{36}$/)
+    expect(other).toBeNull()
   })
 
   it('merges options.headers into the request and records the server Date of a success', async () => {

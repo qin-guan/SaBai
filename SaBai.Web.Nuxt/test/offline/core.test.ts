@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createConnectivity } from '~/offline/connectivity'
 import { defineOfflineMutation, getOfflineMutation, listOfflineMutationKeys, requestOptions } from '~/offline/defineOfflineMutation'
 import { classifyReplayError, isNetworkError, NetworkError } from '~/offline/network'
-import { getPrefetchState, maybeRunOfflinePrefetch, registerOfflinePrefetch, resetPrefetchState, runOfflinePrefetch } from '~/offline/prefetch'
+import { getPrefetchState, maybeRunOfflinePrefetch, offlineDownloadRunId, registerOfflinePrefetch, resetPrefetchState, runOfflinePrefetch } from '~/offline/prefetch'
 import { sanitizePersistedClient, shouldPersistQuery } from '~/offline/queryPersistence'
 import { clearServerTime, recordServerDate, serverTimeAt } from '~/offline/serverTime'
 import { httpError, newQueryClient } from './helpers'
@@ -161,6 +161,24 @@ describe('offline prefetch', () => {
     expect(final.running).toBe(false)
     // Only complete runs count for the interval.
     expect(final.lastRunAt).toBeUndefined()
+  })
+
+  it('marks the signals of the queries a run fetches with one run id, and no others', async () => {
+    const seen: (string | undefined)[] = []
+    const queryFn = ({ signal }: { signal: AbortSignal }) => {
+      seen.push(offlineDownloadRunId(signal))
+      return Promise.resolve(1)
+    }
+    registerOfflinePrefetch('test-0', async (queryClient) => {
+      await queryClient.fetchQuery({ queryKey: ['download-a'], queryFn })
+      await queryClient.ensureQueryData({ queryKey: ['download-b'], queryFn })
+    })
+    for (let i = 1; i < 6; i++) registerOfflinePrefetch(`test-${i}`, async () => {})
+    const qc = newQueryClient()
+    await runOfflinePrefetch(qc)
+    await qc.fetchQuery({ queryKey: ['screen'], queryFn })
+    expect(seen[0]).toMatch(/^[0-9a-f-]{36}$/)
+    expect(seen).toEqual([seen[0], seen[0], undefined])
   })
 
   it('re-registering a name replaces it', async () => {

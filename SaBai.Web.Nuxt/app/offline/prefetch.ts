@@ -18,6 +18,12 @@ import { readLocal, writeLocal } from './storage'
  * runner runs them with bounded concurrency after sign-in while online (at
  * most once per {@link PREFETCH_MIN_INTERVAL_MS}) and from "Download for
  * offline use" on the sync page.
+ *
+ * The requests a run makes through the query client it is given are marked
+ * with the run's id (see {@link offlineDownloadRunId}), so the API records the
+ * whole download as one audit entry instead of one per patient read. Fetch
+ * through that client (`fetchQuery`, `ensureQueryData`) and pass the query's
+ * `signal` on, or the reads are audited one by one.
  */
 
 export type OfflinePrefetchFn = (queryClient: QueryClient) => Promise<void>
@@ -41,6 +47,47 @@ export interface PrefetchState {
   failed: string[]
   /** Device time (ms) the last run finished. */
   lastRunAt?: number
+}
+
+/** Header naming the offline download run a request belongs to (PhiAccessAuditMiddleware.OfflineDownloadHeader). */
+export const OFFLINE_DOWNLOAD_HEADER = 'X-SaBai-Offline-Download'
+
+/** The abort signals of requests made by an offline download run, by run id. */
+const downloadSignals = new WeakMap<AbortSignal, string>()
+
+/** The id of the offline download run that made the request with this signal, if one did. */
+export function offlineDownloadRunId(signal: AbortSignal | null | undefined): string | undefined {
+  return signal ? downloadSignals.get(signal) : undefined
+}
+
+const FETCH_METHODS = new Set<PropertyKey>(['fetchQuery', 'ensureQueryData', 'prefetchQuery', 'fetchInfiniteQuery', 'ensureInfiniteQueryData', 'prefetchInfiniteQuery'])
+
+/**
+ * The query client handed to prefetches: the same client, but the queries it
+ * fetches mark their signal as belonging to run `runId`. Screens fetching
+ * meanwhile use the real client and are not marked.
+ */
+function downloadClient(queryClient: QueryClient, runId: string): QueryClient {
+  function mark(options: unknown): unknown {
+    const queryFn = (options as { queryFn?: unknown } | undefined)?.queryFn
+    if (typeof queryFn !== 'function') return options
+    return {
+      ...(options as object),
+      queryFn: (context: { signal?: AbortSignal }) => {
+        if (context.signal) downloadSignals.set(context.signal, runId)
+        return queryFn(context)
+      },
+    }
+  }
+  return new Proxy(queryClient, {
+    get(target, property) {
+      const value: unknown = Reflect.get(target, property, target)
+      if (typeof value !== 'function') return value
+      // Bound to the real client: its private fields are not reachable through the proxy.
+      if (FETCH_METHODS.has(property)) return (options: unknown, ...rest: unknown[]) => value.call(target, mark(options), ...rest)
+      return value.bind(target)
+    },
+  })
 }
 
 /** The roles the API lets read clinical records and clinic lists (villages, medication, visits). */
@@ -89,6 +136,7 @@ export function runOfflinePrefetch(
       .filter(([, entry]) => !entry.roles || entry.roles.some(role => roles?.includes(role)))
       .map(([name, entry]) => [name, entry.fn] as const)
     const failed: string[] = []
+    const client = downloadClient(queryClient, crypto.randomUUID())
     let done = 0
     setState({ ...state, running: true, total: queue.length, done: 0, failed: [] })
 
@@ -96,7 +144,7 @@ export function runOfflinePrefetch(
       for (let next = queue.shift(); next; next = queue.shift()) {
         const [name, fn] = next
         try {
-          await fn(queryClient)
+          await fn(client)
         }
         catch (error) {
           console.warn(`Offline download "${name}" failed`, error)

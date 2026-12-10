@@ -1,5 +1,6 @@
 import type { saBaiAPIEndpointsHealthcheckGetEndpoint } from '@sabai/sdk/clients'
 import { GATEWAY_STATUSES, NetworkError } from './network'
+import { OFFLINE_DOWNLOAD_HEADER, offlineDownloadRunId } from './prefetch'
 
 /**
  * The `fetch` transport every @sabai/sdk call goes through (it is part of
@@ -7,6 +8,8 @@ import { GATEWAY_STATUSES, NetworkError } from './network'
  * transport does, it:
  * - merges `options.headers` into the request headers, which is how offline
  *   mutations pass `If-Unmodified-Since` (see `requestOptions`);
+ * - names the offline download run on the requests one makes, so the API
+ *   audits the download once (see `offline/prefetch.ts`);
  * - times requests out, so a Wi-Fi network without an uplink fails fast
  *   instead of hanging (uploads get longer);
  * - rethrows a failed `fetch` as `NetworkError`, so it cannot be mistaken for
@@ -111,10 +114,15 @@ export const apiTransport: SdkTransport = async (request: ResolvedRequest): Prom
   if (request.signal?.aborted) onCallerAbort()
   else request.signal?.addEventListener('abort', onCallerAbort, { once: true })
 
+  const downloadRunId = offlineDownloadRunId(request.signal)
   const init: RequestInit = {
     ...fetchOptions,
     method: request.method,
-    headers: { ...request.headers, ...headersToRecord(extraHeaders) },
+    headers: {
+      ...request.headers,
+      ...headersToRecord(extraHeaders),
+      ...(downloadRunId ? { [OFFLINE_DOWNLOAD_HEADER]: downloadRunId } : {}),
+    },
     body: request.body,
     signal: controller.signal,
   }

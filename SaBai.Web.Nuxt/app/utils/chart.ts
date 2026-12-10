@@ -69,6 +69,8 @@ export interface FlowsheetPatient {
 export interface FlowsheetRow {
   key: string;
   label: string;
+  /** Compact name for narrow screens, so the measurement column stays slim. */
+  shortLabel: string;
   unit: string;
   /** One cell per column, in column order; null when not recorded at that visit. */
   cells: (FlowsheetCell | null)[];
@@ -99,20 +101,21 @@ function bloodPressureCell(v: FlowsheetVitals): FlowsheetCell | null {
 const ROW_DEFS: {
   key: string;
   label: string;
+  shortLabel: string;
   unit: string;
   field?: FlagVitalsField;
   cell: (v: FlowsheetVitals) => FlowsheetCell | null;
 }[] = [
-  { key: "height", label: "Height", unit: "cm", field: "height", cell: (v) => num(v.height) },
-  { key: "weight", label: "Weight", unit: "kg", field: "weight", cell: (v) => num(v.weight) },
-  { key: "bmi", label: "BMI", unit: "kg/m²", cell: bmiCell },
-  { key: "bloodPressure", label: "Blood pressure", unit: "mmHg", field: "bloodPressure", cell: bloodPressureCell },
-  { key: "heartRate", label: "Heart rate", unit: "bpm", cell: (v) => num(v.heartRate) },
-  { key: "temperature", label: "Temperature", unit: "°C", field: "temperature", cell: (v) => num(v.temperature) },
-  { key: "haemoglobin", label: "Haemoglobin", unit: "g/dL", field: "hemocueCount", cell: (v) => num(v.hemocueCount) },
-  { key: "glucoseFasting", label: "Fasting glucose", unit: "mmol/L", field: "bloodGlucoseFasting", cell: (v) => num(v.bloodGlucoseFasting) },
-  { key: "glucoseNonFasting", label: "Non-fasting glucose", unit: "mmol/L", field: "bloodGlucoseNonFasting", cell: (v) => num(v.bloodGlucoseNonFasting) },
-  { key: "hba1c", label: "HbA1c", unit: "%", field: "hba1c", cell: (v) => num(v.hba1c) },
+  { key: "height", label: "Height", shortLabel: "Ht", unit: "cm", field: "height", cell: (v) => num(v.height) },
+  { key: "weight", label: "Weight", shortLabel: "Wt", unit: "kg", field: "weight", cell: (v) => num(v.weight) },
+  { key: "bmi", label: "BMI", shortLabel: "BMI", unit: "kg/m²", cell: bmiCell },
+  { key: "bloodPressure", label: "Blood pressure", shortLabel: "BP", unit: "mmHg", field: "bloodPressure", cell: bloodPressureCell },
+  { key: "heartRate", label: "Heart rate", shortLabel: "HR", unit: "bpm", cell: (v) => num(v.heartRate) },
+  { key: "temperature", label: "Temperature", shortLabel: "Temp", unit: "°C", field: "temperature", cell: (v) => num(v.temperature) },
+  { key: "haemoglobin", label: "Haemoglobin", shortLabel: "Hb", unit: "g/dL", field: "hemocueCount", cell: (v) => num(v.hemocueCount) },
+  { key: "glucoseFasting", label: "Fasting glucose", shortLabel: "FBG", unit: "mmol/L", field: "bloodGlucoseFasting", cell: (v) => num(v.bloodGlucoseFasting) },
+  { key: "glucoseNonFasting", label: "Non-fasting glucose", shortLabel: "RBG", unit: "mmol/L", field: "bloodGlucoseNonFasting", cell: (v) => num(v.bloodGlucoseNonFasting) },
+  { key: "hba1c", label: "HbA1c", shortLabel: "HbA1c", unit: "%", field: "hba1c", cell: (v) => num(v.hba1c) },
 ];
 
 /** Flags that depend on the patient's age and sex; left out while the patient is unknown. */
@@ -158,6 +161,7 @@ export function buildVitalsFlowsheet(
   const rows = ROW_DEFS.map((def) => ({
     key: def.key,
     label: def.label,
+    shortLabel: def.shortLabel,
     unit: def.unit,
     cells: records.map((record, i) => {
       const cell = def.cell(record);

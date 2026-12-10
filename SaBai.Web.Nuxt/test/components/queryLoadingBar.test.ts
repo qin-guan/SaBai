@@ -53,7 +53,8 @@ describe('QueryLoadingBar', () => {
 
     const bar = document.querySelector('[data-query-loading-bar]')
     expect(bar?.getAttribute('data-nyan')).toBe('true')
-    expect(bar?.querySelector('.query-loading-nyan-cat svg')).not.toBeNull()
+    expect(bar?.querySelector('.query-loading-nyan-cat')).not.toBeNull()
+    expect(bar?.querySelector('.query-loading-nyan-slide')).not.toBeNull()
     expect(bar?.querySelector('.query-loading-nyan-trail')).not.toBeNull()
   })
 

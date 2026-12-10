@@ -63,13 +63,28 @@ public sealed class Endpoint(AppDbContext db, PushNotifier notifier) : Endpoint<
 
         if (placed)
         {
-            // No patient details: they would show on a lock screen.
+            // The patient's number identifies them to the pharmacy, but their name stays out: it
+            // would show on a lock screen.
+            var patient = await db
+                .Consults.AsNoTracking()
+                .Where(x => x.Id == req.ConsultId)
+                .Select(x => new
+                {
+                    x.Visit.Patient.Number,
+                    VillageCode = x.Visit.Patient.VillageCode != null
+                        ? x.Visit.Patient.VillageCode.Code
+                        : null,
+                })
+                .FirstOrDefaultAsync(ct);
+            var body = patient is null
+                ? "An order is waiting to be dispensed."
+                : $"An order for patient {Patient.FormatDisplayId(patient.VillageCode, patient.Number)} is waiting to be dispensed.";
             await notifier.NotifyRoleAsync(
                 StaffRoles.Pharmacist,
                 StaffNotificationKind.Order,
                 new PushNotification(
                     "New medication order",
-                    "An order is waiting to be dispensed.",
+                    body,
                     Url: "/orders",
                     Tag: $"order-{orderId}"
                 ),

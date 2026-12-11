@@ -265,7 +265,20 @@ const amendMutation = useOfflineMutation(updateConsult)
 const createReferral = useCreateReferral()
 const { data: referralRuns } = useReferralRunsList()
 const createOrderMutation = useCreateOrder()
-const isSaving = computed(() => consultMutation.isPending.value || amendMutation.isPending.value)
+// True for the whole of a save: the consult, then its referral and orders one by one. The consult
+// request alone is not enough: once it answers, the button, Ctrl+S and the leave dialog's Save
+// would send the same consult again, as a new one, while the orders were still being placed.
+const submitting = ref(false)
+const isSaving = computed(() => submitting.value || consultMutation.isPending.value || amendMutation.isPending.value)
+
+// The new consult's id, chosen on the first save of what is in the form and kept until the form is
+// clean again (saved, discarded or emptied). The create endpoint answers a resend with the same id
+// from the consult it already has, so saving again after an error that came after the server had
+// stored it (the doctor sees "Couldn't save") cannot make a second consult.
+let newConsultId: string | null = null
+watch(() => props.visitId, () => {
+  newConsultId = null
+})
 
 function referralContext(consultDate: string): CreateReferralContext | undefined {
   const { patient, visit } = props
@@ -287,10 +300,24 @@ function referralContext(consultDate: string): CreateReferralContext | undefined
   }
 }
 
+/**
+ * Saves the form, once at a time: a press of Save, Ctrl+S or the leave dialog's Save while a save
+ * is still running is ignored rather than sending the consult a second time.
+ */
 async function submit() {
   // The choice panel has nothing to save (the Ctrl+S shortcut still reaches here).
   if (isSaving.value || showChoice.value)
     return
+  submitting.value = true
+  try {
+    await save()
+  }
+  finally {
+    submitting.value = false
+  }
+}
+
+async function save() {
   const parsed = consultFormSchema.safeParse(form.value)
   const stockErrors = orderStockErrors()
   if (!parsed.success || Object.keys(stockErrors).length > 0) {
@@ -322,7 +349,8 @@ async function submit() {
     }
   }
   errors.value = {}
-  const consultId = uuidv7()
+  newConsultId ??= uuidv7()
+  const consultId = newConsultId
   const consultDate = new Date().toISOString()
 
   let outcome
@@ -353,6 +381,11 @@ async function submit() {
   serviceTimer.saved()
   notifySaved(outcome, 'Consult saved.', 'consult.save')
   rememberConsult(user.value?.id, props.patient?.id, props.visitId)
+  // The consult is saved (or queued): clear the form and its draft now, not after the referral and
+  // orders below, which can take seconds on clinic Wi-Fi. Until then the form still held the
+  // consult as unsaved input, so leaving the page offered to save it again and the restored draft
+  // could be saved again too. The rest works from `data`.
+  resetForm()
 
   if (hasReferral) {
     try {
@@ -420,8 +453,6 @@ async function submit() {
   else if (data.orders.length > 0 && !outcome.queued) {
     toast.success(data.orders.length === 1 ? 'Medication order placed.' : `${data.orders.length} medication orders placed.`)
   }
-
-  resetForm()
 }
 
 /** Saves the amended text, diagnoses and (when already referred) referral summary and notes. */
@@ -461,6 +492,11 @@ useSaveShortcut(submit)
 
 // A new consult resets the form when saved, so anything differing from the baseline is unsaved.
 const isDirty = computed(() => JSON.stringify(form.value) !== JSON.stringify(baseline()))
+// A clean form holds no consult, so its next save is a new one with a new id.
+watch(isDirty, (dirty) => {
+  if (!dirty)
+    newConsultId = null
+})
 const guard = useUnsavedChangesGuard(isDirty, {
   save: submit,
   discard: resetForm,
@@ -468,6 +504,7 @@ const guard = useUnsavedChangesGuard(isDirty, {
 
 /** Puts the form back to its baseline, taking the latest carried history now rather than waiting for the watcher. */
 function resetForm() {
+  newConsultId = null
   carry.value = history.pastMedicalHistory.value
   form.value = baseline()
   draft.clear(form.value)

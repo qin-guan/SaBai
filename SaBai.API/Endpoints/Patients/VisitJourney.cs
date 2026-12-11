@@ -8,14 +8,16 @@ namespace SaBai.API.Endpoints.Patients;
 /// (optional) → pharmacy (optional). Lets staff see a patient's journey at a
 /// glance without loading each station's record.
 /// </summary>
-/// <param name="Vitals">Vitals have been recorded.</param>
+/// <param name="Vitals">Vitals have been recorded: the visit's vitals hold at least one measurement. Registering a
+/// child with child-health or puberty answers opens an empty vitals record to hang them on; that alone is not vitals
+/// taken, so the patient stays in the vitals queue.</param>
 /// <param name="Vision">An eyesight record exists.</param>
 /// <param name="Consult">At least one consult has been recorded.</param>
 /// <param name="Dental">A dental consult has been recorded.</param>
 /// <param name="DentalReferred">A consult referred the patient to dental.</param>
 /// <param name="PharmacyOrders">Medication orders from this visit's consults, excluding cancelled ones.</param>
 /// <param name="PharmacyPending">Orders still waiting to be dispensed.</param>
-/// <param name="VitalsAt">When vitals were first recorded (null if unknown).</param>
+/// <param name="VitalsAt">When the vitals record was first saved (null if unknown or no measurement yet).</param>
 /// <param name="VisionAt">When the eyesight record was first saved (null if unknown).</param>
 /// <param name="ConsultAt">When the first consult was recorded.</param>
 /// <param name="DentalAt">When the dental consult was first saved (null if unknown).</param>
@@ -72,8 +74,25 @@ public sealed record VisitJourney(
             .Select(x => new
             {
                 x.Id,
+                // Any measurement the vitals form records; child vitals and puberty answers don't count.
+                VitalsTaken = x.Vitals != null
+                    && (
+                        x.Vitals.Height != null
+                        || x.Vitals.Weight != null
+                        || x.Vitals.Temperature != null
+                        || x.Vitals.Systolic != null
+                        || x.Vitals.Diastolic != null
+                        || x.Vitals.HeartRate != null
+                        || x.Vitals.HemocueCount != null
+                        || x.Vitals.DiabetesMellitus != null
+                        || x.Vitals.UrineTest != null
+                        || x.Vitals.BloodGlucoseNonFasting != null
+                        || x.Vitals.BloodGlucoseFasting != null
+                        || x.Vitals.Hba1c != null
+                        || x.Vitals.Others != null
+                    ),
                 Journey = new VisitJourney(
-                    x.Vitals != null,
+                    false,
                     x.Eyesight != null,
                     x.Consults.Any(),
                     x.DentalConsult != null,
@@ -84,16 +103,24 @@ public sealed record VisitJourney(
                     x.Consults.SelectMany(c => c.Orders)
                         .Count(o => o.Status != OrderStatus.Cancelled),
                     x.Consults.SelectMany(c => c.Orders).Count(o => o.Status == OrderStatus.Pending),
-                    x.Vitals != null ? x.Vitals.RecordedAt : null,
+                    null,
                     x.Eyesight != null ? x.Eyesight.RecordedAt : null,
                     x.Consults.Min(c => (DateTimeOffset?)c.Date),
                     x.DentalConsult != null ? x.DentalConsult.RecordedAt : null,
                     x.Consults.SelectMany(c => c.Orders).Max(o => o.DispensedAt),
                     x.Status == Visit.AbandonedStatus
                 ),
+                VitalsRecordedAt = x.Vitals != null ? x.Vitals.RecordedAt : null,
             })
             .ToListAsync(ct);
 
-        return rows.ToDictionary(x => x.Id, x => x.Journey);
+        return rows.ToDictionary(
+            x => x.Id,
+            x => x.Journey with
+            {
+                Vitals = x.VitalsTaken,
+                VitalsAt = x.VitalsTaken ? x.VitalsRecordedAt : null,
+            }
+        );
     }
 }

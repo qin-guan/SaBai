@@ -123,6 +123,13 @@ describe('buildVitalsFlowsheet', () => {
     expect(temp.cells.map(c => c?.abnormal)).toEqual([true, false])
   })
 
+  it('flags tachycardia when heart rate is above 100 bpm', () => {
+    const sheet = buildVitalsFlowsheet(visits, [blank('v1', { heartRate: 100 }), blank('v3', { heartRate: 101 })])
+    const hr = sheet.rows.find(r => r.key === 'heartRate')!
+    expect(hr.cells.map(c => c?.abnormal)).toEqual([true, false])
+    expect(hr.cells[0]!.flag).toEqual({ severity: 'warning', direction: 'high' })
+  })
+
   it('shows a zero reading rather than treating it as missing', () => {
     const sheet = buildVitalsFlowsheet(visits, [blank('v1', { hba1c: 0 })])
     expect(sheet.rows.map(r => r.key)).toEqual(['hba1c'])

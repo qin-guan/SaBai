@@ -45,6 +45,9 @@ export const BP_THRESHOLDS = {
 /** Body temperature (°C) above this value is flagged as fever. */
 export const FEVER_THRESHOLD_C = 37.5;
 
+/** Heart rate (BPM) above this value is flagged as tachycardia. */
+export const TACHYCARDIA_THRESHOLD_BPM = 100;
+
 export type BloodPressureStatus = "Hypotension" | "Pre-HTN" | "HTN" | null;
 
 /**
@@ -100,4 +103,10 @@ export function describeBloodPressureThreshold(status: BloodPressureStatus): str
 export function isFever(temperatureC: number | null | undefined): boolean {
   if (temperatureC == null || Number.isNaN(temperatureC)) return false;
   return temperatureC > FEVER_THRESHOLD_C;
+}
+
+/** Tachycardia: heart rate above `TACHYCARDIA_THRESHOLD_BPM`. Missing or invalid readings are not tachycardia. */
+export function isTachycardia(heartRateBpm: number | null | undefined): boolean {
+  if (heartRateBpm == null || Number.isNaN(heartRateBpm)) return false;
+  return heartRateBpm > TACHYCARDIA_THRESHOLD_BPM;
 }

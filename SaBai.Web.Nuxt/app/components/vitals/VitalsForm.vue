@@ -8,6 +8,7 @@ import { FLAGGED_INPUT_CLASSES } from '~/components/app/FlagNote.vue'
 import { createVitals, updateVitals, type VitalsFields } from '~/offline/mutations/visitRecords'
 import type { FlagVitalsField } from '~/utils/clinicalFlags'
 import { BLOOD_PRESSURE_FLAG_LABELS, clinicalFlags, CRITICAL_THRESHOLDS, DIABETES_THRESHOLDS, flagContextFor, flaggedVitalMarks, lowHemoglobinLimit } from '~/utils/clinicalFlags'
+import { FEVER_THRESHOLD_C, TACHYCARDIA_THRESHOLD_BPM } from '~/utils/vitals'
 
 const props = defineProps<{
   visitId: string
@@ -101,6 +102,7 @@ const flagged = computed(() => {
     temperature: reading(v.temperature),
     systolic: reading(v.systolic),
     diastolic: reading(v.diastolic),
+    heartRate: reading(v.heartRate),
     hemocueCount: reading(v.hemocueCount),
     bloodGlucoseFasting: reading(v.bloodGlucoseFasting),
     bloodGlucoseNonFasting: reading(v.bloodGlucoseNonFasting),
@@ -261,7 +263,10 @@ const CHART_ROWS = 5
           <NumericInput :id="id" v-model="form.diastolic" size="lg" unit="mmHg" aria-label="Diastolic blood pressure (mmHg)" :class="flagClass('bloodPressure')" />
         </FormField>
         <FormField v-slot="{ id }" label="Heart rate">
-          <NumericInput :id="id" v-model="form.heartRate" size="lg" unit="BPM" aria-label="Heart rate (BPM)" />
+          <NumericInput :id="id" v-model="form.heartRate" size="lg" unit="BPM" aria-label="Heart rate (BPM)" :class="flagClass('heartRate')" />
+          <FlagNote v-if="flagged.heartRate" v-bind="flagged.heartRate">
+            Tachycardia (above {{ TACHYCARDIA_THRESHOLD_BPM }} BPM)
+          </FlagNote>
         </FormField>
         <FlagNote
           v-if="bloodPressureStatus && flagged.bloodPressure"

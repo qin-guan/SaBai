@@ -6,6 +6,7 @@ export type FlaggedVitals = {
   systolic?: number | null
   diastolic?: number | null
   temperature?: number | null
+  heartRate?: number | null
   height?: number | null
   weight?: number | null
 }
@@ -77,6 +78,7 @@ const vitalFlags = computed(() =>
     systolic: props.vitals?.systolic,
     diastolic: props.vitals?.diastolic,
     temperature: props.vitals?.temperature,
+    heartRate: props.vitals?.heartRate,
     height: props.vitals?.height,
     weight: props.vitals?.weight,
     dateOfBirth: props.patient.dateOfBirth,

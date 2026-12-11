@@ -46,6 +46,7 @@ import {
   collectVitalClinicalFlags,
   hasLowHeightAndWeight,
   isBloodPressureFlag,
+  isHeartRateFlag,
   type ClinicalFlag,
 } from "@/lib/utils/vitals";
 import { formatPatientNameWithId } from "@/lib/utils/patient";
@@ -244,6 +245,7 @@ function VitalsForm({
   const systolicValue = useWatch({ control, name: "systolic" });
   const diastolicValue = useWatch({ control, name: "diastolic" });
   const temperatureValue = useWatch({ control, name: "temperature" });
+  const heartRateValue = useWatch({ control, name: "heartRate" });
   const toNumber = (value: unknown) =>
     value == null || value === "" ? null : Number(value);
 
@@ -251,6 +253,7 @@ function VitalsForm({
     systolic: toNumber(systolicValue),
     diastolic: toNumber(diastolicValue),
     temperature: toNumber(temperatureValue),
+    heartRate: toNumber(heartRateValue),
     height: chartHeight,
     weight: chartWeight,
     dateOfBirth: patient.dateOfBirth,
@@ -258,8 +261,9 @@ function VitalsForm({
     asOf: new Date(visitDate),
   });
   const bloodPressureFlags = clinicalFlags.filter(isBloodPressureFlag);
+  const heartRateFlags = clinicalFlags.filter(isHeartRateFlag);
   const otherClinicalFlags = clinicalFlags.filter(
-    (flag) => !isBloodPressureFlag(flag),
+    (flag) => !isBloodPressureFlag(flag) && !isHeartRateFlag(flag),
   );
 
   // Fetch the visit's vitals. A visit with no vitals yet answers 404, which
@@ -469,6 +473,13 @@ function VitalsForm({
         </div>
 
         {bloodPressureFlags.map((flag) => (
+          <div key={flag.id} className="mt-4 flex items-center gap-2">
+            <FlagBadge flag={flag} />
+            <span className="text-xs text-text-muted">{flag.detail}</span>
+          </div>
+        ))}
+
+        {heartRateFlags.map((flag) => (
           <div key={flag.id} className="mt-4 flex items-center gap-2">
             <FlagBadge flag={flag} />
             <span className="text-xs text-text-muted">{flag.detail}</span>

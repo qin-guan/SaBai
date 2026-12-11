@@ -76,6 +76,9 @@ export const BP_THRESHOLDS = {
 /** Body temperature (°C) above this value is flagged as fever. */
 export const FEVER_THRESHOLD_C = 37.5;
 
+/** Heart rate (BPM) above this value is flagged as tachycardia. */
+export const TACHYCARDIA_THRESHOLD_BPM = 100;
+
 export type BloodPressureStatus = "Hypotension" | "Pre-HTN" | "HTN" | null;
 
 /**
@@ -142,6 +145,11 @@ export function isFever(temperatureC: number | null | undefined): boolean {
   return temperatureC > FEVER_THRESHOLD_C;
 }
 
+export function isTachycardia(heartRateBpm: number | null | undefined): boolean {
+  if (heartRateBpm == null || Number.isNaN(heartRateBpm)) return false;
+  return heartRateBpm > TACHYCARDIA_THRESHOLD_BPM;
+}
+
 export type ClinicalFlagSeverity = "warning" | "danger";
 
 export type ClinicalFlag = {
@@ -155,6 +163,7 @@ type VitalFlagInput = {
   systolic?: number | null;
   diastolic?: number | null;
   temperature?: number | string | null;
+  heartRate?: number | string | null;
   height?: number | string | null;
   weight?: number | string | null;
   dateOfBirth?: Date | string | null;
@@ -181,6 +190,7 @@ export function collectVitalClinicalFlags(
   const systolic = toOptionalNumber(input.systolic);
   const diastolic = toOptionalNumber(input.diastolic);
   const temperature = toOptionalNumber(input.temperature);
+  const heartRate = toOptionalNumber(input.heartRate);
   const height = toOptionalNumber(input.height);
   const weight = toOptionalNumber(input.weight);
 
@@ -201,6 +211,15 @@ export function collectVitalClinicalFlags(
       id: "fever",
       label: "Fever",
       detail: `Flagged when temperature > ${FEVER_THRESHOLD_C} °C`,
+      severity: "danger",
+    });
+  }
+
+  if (isTachycardia(heartRate)) {
+    flags.push({
+      id: "tachycardia",
+      label: "Tachycardia",
+      detail: `Flagged when heart rate > ${TACHYCARDIA_THRESHOLD_BPM} BPM`,
       severity: "danger",
     });
   }
@@ -238,6 +257,9 @@ export function collectVitalClinicalFlags(
 /** Whether a flag is a blood pressure flag (shown beside the BP fields). */
 export const isBloodPressureFlag = (flag: ClinicalFlag) =>
   ["hypotension", "pre-htn", "htn"].includes(flag.id);
+
+/** Whether a flag is a heart-rate flag (shown beside the HR field). */
+export const isHeartRateFlag = (flag: ClinicalFlag) => flag.id === "tachycardia";
 
 /**
  * Maps the recorded scoliosis text to the Yes/No wording of the consults flags

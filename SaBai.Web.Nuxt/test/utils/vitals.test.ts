@@ -5,6 +5,7 @@ import {
   classifyBloodPressure,
   describeBloodPressureThreshold,
   isFever,
+  isTachycardia,
 } from "~/utils/vitals";
 
 describe("computeBmi", () => {
@@ -102,5 +103,12 @@ describe("hypotension and fever", () => {
     expect(isFever(37.6)).toBe(true);
     expect(isFever(null)).toBe(false);
     expect(isFever(Number.NaN)).toBe(false);
+  });
+
+  it("flags heart rate above 100 only", () => {
+    expect(isTachycardia(100)).toBe(false);
+    expect(isTachycardia(101)).toBe(true);
+    expect(isTachycardia(null)).toBe(false);
+    expect(isTachycardia(Number.NaN)).toBe(false);
   });
 });

@@ -38,6 +38,7 @@ const VITALS = {
   systolic: 88,
   diastolic: 54,
   temperature: 38.2,
+  heartRate: 110,
   height: 95,
   weight: 12,
 };
@@ -62,6 +63,7 @@ describe("ClinicalFlagsPanel", () => {
     ).toBeInTheDocument();
     expect(screen.getByText("Hypotension")).toBeInTheDocument();
     expect(screen.getByText("Fever")).toBeInTheDocument();
+    expect(screen.getByText("Tachycardia")).toBeInTheDocument();
     expect(screen.getByText("Low Height")).toBeInTheDocument();
     expect(screen.getByText("Low Weight")).toBeInTheDocument();
 

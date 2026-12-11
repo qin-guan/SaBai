@@ -69,7 +69,7 @@ const vitalGroups = computed<{ title: string, rows: SummaryRow[] }[]>(() => {
       title: 'Cardiovascular / general',
       rows: [
         { label: 'Blood pressure', value: formatBloodPressure(v.systolic, v.diastolic), unit: 'mmHg', field: 'bloodPressure' },
-        { label: 'Heart rate', value: v.heartRate, unit: 'bpm' },
+        { label: 'Heart rate', value: v.heartRate, unit: 'bpm', field: 'heartRate' },
         { label: 'Body temperature', value: v.temperature, unit: '°C', field: 'temperature' },
         { label: 'Hemocue hemoglobin count', value: v.hemocueCount, unit: 'g/dL', field: 'hemocueCount' },
       ],

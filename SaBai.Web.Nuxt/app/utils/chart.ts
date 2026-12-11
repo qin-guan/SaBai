@@ -110,7 +110,7 @@ const ROW_DEFS: {
   { key: "weight", label: "Weight", shortLabel: "Wt", unit: "kg", field: "weight", cell: (v) => num(v.weight) },
   { key: "bmi", label: "BMI", shortLabel: "BMI", unit: "kg/m²", cell: bmiCell },
   { key: "bloodPressure", label: "Blood pressure", shortLabel: "BP", unit: "mmHg", field: "bloodPressure", cell: bloodPressureCell },
-  { key: "heartRate", label: "Heart rate", shortLabel: "HR", unit: "bpm", cell: (v) => num(v.heartRate) },
+  { key: "heartRate", label: "Heart rate", shortLabel: "HR", unit: "bpm", field: "heartRate", cell: (v) => num(v.heartRate) },
   { key: "temperature", label: "Temperature", shortLabel: "Temp", unit: "°C", field: "temperature", cell: (v) => num(v.temperature) },
   { key: "haemoglobin", label: "Haemoglobin", shortLabel: "Hb", unit: "g/dL", field: "hemocueCount", cell: (v) => num(v.hemocueCount) },
   { key: "glucoseFasting", label: "Fasting glucose", shortLabel: "FBG", unit: "mmol/L", field: "bloodGlucoseFasting", cell: (v) => num(v.bloodGlucoseFasting) },

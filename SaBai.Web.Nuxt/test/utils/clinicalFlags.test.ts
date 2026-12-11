@@ -43,6 +43,16 @@ describe('clinical flags', () => {
     expect(labels({ temperature: 37.6 }, null, adult)).toEqual(['Fever'])
   })
 
+  it('flags tachycardia when heart rate is above 100 bpm', () => {
+    expect(labels({ heartRate: 100 }, null, adult)).toEqual([])
+    expect(clinicalFlags({ heartRate: 101 }, null, adult)[0]).toMatchObject({
+      label: 'Tachycardia',
+      detail: '101 bpm (above 100)',
+      severity: 'warning',
+      direction: 'high',
+    })
+  })
+
   it('flags height and weight below the CDC 3rd percentile once the age in months is known', () => {
     const boy = { age: 8, gender: 'male', ageMonths: 96 } // P3 at 8y: about 116 cm, 20 kg
     expect(labels({ height: 105, weight: 15 }, null, boy)).toEqual(['Low height', 'Low weight'])
@@ -96,8 +106,9 @@ describe('clinical flags', () => {
       expect(severity({ temperature: 39.0 })).toEqual(['Fever:critical'])
     })
 
-    it('keeps pallor, scoliosis, low height and low weight as warnings', () => {
+    it('keeps pallor, scoliosis, tachycardia, low height and low weight as warnings', () => {
       expect(severity(null, adult, { pallor: true, scoliosis: 'curve' })).toEqual(['Pallor:warning', 'Scoliosis:warning'])
+      expect(severity({ heartRate: 120 })).toEqual(['Tachycardia:warning'])
       expect(severity({ height: 105, weight: 15 }, { age: 8, gender: 'male', ageMonths: 96 })).toEqual(['Low height:warning', 'Low weight:warning'])
     })
   })
@@ -141,12 +152,13 @@ describe('clinical flags', () => {
       expect(marks({ systolic: 85, diastolic: 55 })).toEqual({ bloodPressure: { severity: 'critical', direction: 'low' } })
     })
 
-    it('marks glucose, HbA1c and fever high, haemoglobin low', () => {
-      expect(marks({ bloodGlucoseFasting: 17, bloodGlucoseNonFasting: 12, hba1c: 7, temperature: 38, hemocueCount: 7.5 })).toEqual({
+    it('marks glucose, HbA1c, fever and tachycardia high, haemoglobin low', () => {
+      expect(marks({ bloodGlucoseFasting: 17, bloodGlucoseNonFasting: 12, hba1c: 7, temperature: 38, heartRate: 110, hemocueCount: 7.5 })).toEqual({
         bloodGlucoseFasting: { severity: 'critical', direction: 'high' },
         bloodGlucoseNonFasting: { severity: 'warning', direction: 'high' },
         hba1c: { severity: 'warning', direction: 'high' },
         temperature: { severity: 'warning', direction: 'high' },
+        heartRate: { severity: 'warning', direction: 'high' },
         hemocueCount: { severity: 'critical', direction: 'low' },
       })
     })

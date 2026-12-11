@@ -28,6 +28,7 @@ import {
   collectVitalClinicalFlags,
   hasLowHeightAndWeight,
   isBloodPressureFlag,
+  isHeartRateFlag,
 } from '~/classic/lib/utils/vitals'
 
 // `VitalsForm` of SaBai.Web's pages/vitals/[id]/index.tsx.
@@ -68,6 +69,7 @@ const lowHeightAndWeight = computed(() =>
 const systolicValue = useWatch({ control, name: 'systolic' })
 const diastolicValue = useWatch({ control, name: 'diastolic' })
 const temperatureValue = useWatch({ control, name: 'temperature' })
+const heartRateValue = useWatch({ control, name: 'heartRate' })
 const toNumber = (value: unknown) => (value == null || value === '' ? null : Number(value))
 
 const clinicalFlags = computed(() =>
@@ -75,6 +77,7 @@ const clinicalFlags = computed(() =>
     systolic: toNumber(systolicValue.value),
     diastolic: toNumber(diastolicValue.value),
     temperature: toNumber(temperatureValue.value),
+    heartRate: toNumber(heartRateValue.value),
     height: chartHeight.value,
     weight: chartWeight.value,
     dateOfBirth: props.patient.dateOfBirth,
@@ -83,8 +86,9 @@ const clinicalFlags = computed(() =>
   }),
 )
 const bloodPressureFlags = computed(() => clinicalFlags.value.filter(isBloodPressureFlag))
+const heartRateFlags = computed(() => clinicalFlags.value.filter(isHeartRateFlag))
 const otherClinicalFlags = computed(() =>
-  clinicalFlags.value.filter((flag) => !isBloodPressureFlag(flag)),
+  clinicalFlags.value.filter((flag) => !isBloodPressureFlag(flag) && !isHeartRateFlag(flag)),
 )
 
 // Fetch the visit's vitals. The API responds 400 when the visit has no vitals
@@ -267,6 +271,11 @@ const onSubmit = (data: VitalsFormOutput) => {
       </div>
 
       <div v-for="flag in bloodPressureFlags" :key="flag.id" class="mt-4 flex items-center gap-2">
+        <FlagBadge :flag="flag" />
+        <span class="text-xs text-text-muted">{{ flag.detail }}</span>
+      </div>
+
+      <div v-for="flag in heartRateFlags" :key="flag.id" class="mt-4 flex items-center gap-2">
         <FlagBadge :flag="flag" />
         <span class="text-xs text-text-muted">{{ flag.detail }}</span>
       </div>

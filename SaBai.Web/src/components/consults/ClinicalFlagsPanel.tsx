@@ -29,6 +29,7 @@ export type FlaggedVitals = {
   systolic?: number | null;
   diastolic?: number | null;
   temperature?: number | null;
+  heartRate?: number | null;
   height?: number | null;
   weight?: number | null;
 };
@@ -114,6 +115,7 @@ export function ClinicalFlagsPanel({
     systolic: vitals?.systolic,
     diastolic: vitals?.diastolic,
     temperature: vitals?.temperature,
+    heartRate: vitals?.heartRate,
     height: vitals?.height,
     weight: vitals?.weight,
     dateOfBirth: patient.dateOfBirth,

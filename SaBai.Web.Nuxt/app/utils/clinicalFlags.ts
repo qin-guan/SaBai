@@ -1,5 +1,12 @@
 import { ageInMonths, isBelowP3Months } from "./growthPercentile";
-import { type BloodPressureStatus, classifyBloodPressure, FEVER_THRESHOLD_C, isFever } from "./vitals";
+import {
+  type BloodPressureStatus,
+  classifyBloodPressure,
+  FEVER_THRESHOLD_C,
+  isFever,
+  isTachycardia,
+  TACHYCARDIA_THRESHOLD_BPM,
+} from "./vitals";
 
 /*
  * Findings the doctor should not miss, gathered from the visit's vitals and
@@ -24,6 +31,7 @@ export type FlagVitalsField =
   | "height"
   | "weight"
   | "bloodPressure"
+  | "heartRate"
   | "temperature"
   | "hemocueCount"
   | "bloodGlucoseFasting"
@@ -53,6 +61,7 @@ export interface FlagVitals {
   weight?: number | null;
   systolic?: number | null;
   diastolic?: number | null;
+  heartRate?: number | null;
   temperature?: number | null;
   hemocueCount?: number | null;
   diabetesMellitus?: boolean | null;
@@ -227,6 +236,15 @@ export function clinicalFlags(
     if (isFever(vitals.temperature)) {
       const severity: FlagSeverity = vitals.temperature! >= CRITICAL_THRESHOLDS.fever ? "critical" : "warning";
       flags.push({ label: "Fever", severity, fields: { temperature: severity }, direction: "high", detail: `${vitals.temperature} °C (above ${FEVER_THRESHOLD_C})` });
+    }
+    if (isTachycardia(vitals.heartRate)) {
+      flags.push({
+        label: "Tachycardia",
+        severity: "warning",
+        fields: { heartRate: "warning" },
+        direction: "high",
+        detail: `${vitals.heartRate} bpm (above ${TACHYCARDIA_THRESHOLD_BPM})`,
+      });
     }
 
     // CDC 2000 3rd percentile for age and sex (children and teens only; sex is male or female on the chart).

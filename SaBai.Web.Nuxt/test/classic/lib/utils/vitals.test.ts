@@ -5,9 +5,11 @@ import {
   classifyBloodPressure,
   hasLowHeightAndWeight,
   isFever,
+  isTachycardia,
   collectVitalClinicalFlags,
   formatScoliosisFlag,
   FEVER_THRESHOLD_C,
+  TACHYCARDIA_THRESHOLD_BPM,
 } from "~/classic/lib/utils/vitals";
 
 describe("computeBmi", () => {
@@ -121,15 +123,46 @@ describe("isFever", () => {
   });
 });
 
+describe("isTachycardia", () => {
+  it(`flags heart rates above ${TACHYCARDIA_THRESHOLD_BPM}`, () => {
+    expect(isTachycardia(101)).toBe(true);
+    expect(isTachycardia(140)).toBe(true);
+  });
+
+  it("does not flag heart rates at or below the threshold", () => {
+    expect(isTachycardia(TACHYCARDIA_THRESHOLD_BPM)).toBe(false);
+    expect(isTachycardia(72)).toBe(false);
+  });
+
+  it("ignores missing values", () => {
+    expect(isTachycardia(null)).toBe(false);
+    expect(isTachycardia(undefined)).toBe(false);
+  });
+});
+
 describe("collectVitalClinicalFlags", () => {
-  it("collects hypotension and fever flags", () => {
+  it("collects hypotension, fever and tachycardia flags", () => {
     const flags = collectVitalClinicalFlags({
       systolic: 88,
       diastolic: 55,
       temperature: 38.1,
+      heartRate: 110,
     });
 
-    expect(flags.map((flag) => flag.id)).toEqual(["hypotension", "fever"]);
+    expect(flags.map((flag) => flag.id)).toEqual([
+      "hypotension",
+      "fever",
+      "tachycardia",
+    ]);
+  });
+
+  it("flags tachycardia only when heart rate exceeds 100", () => {
+    expect(
+      collectVitalClinicalFlags({ heartRate: 100 }).map((flag) => flag.id),
+    ).toEqual([]);
+    expect(
+      collectVitalClinicalFlags({ heartRate: 101 }).map((flag) => flag.id),
+    ).toEqual(["tachycardia"]);
   });
 
   it("keeps Pre-HTN a warning and HTN a danger", () => {

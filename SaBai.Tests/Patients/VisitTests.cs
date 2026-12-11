@@ -51,6 +51,45 @@ public sealed class VisitTests(AppFixture fixture)
     }
 
     [Test]
+    public async Task Abandoned_VisitIsFlaggedInJourney_AndCannotBeResumed()
+    {
+        // Arrange
+        var client = fixture.CreateApiClient();
+        await client.LoginAsync();
+        var code = ClinicSamples.Code();
+        var village = await ClinicSamples.CreateVillageAsync(client, code);
+        var patient = await ClinicSamples.RegisterAsync(client, village.Id, $"Left {code}");
+
+        // Act
+        var abandoned = await client.PatchAsJsonAsync(
+            $"/visits/{patient.VisitId}",
+            new { status = "abandoned" },
+            ApiJson.Options
+        );
+        var reopened = await client.PatchAsJsonAsync(
+            $"/visits/{patient.VisitId}",
+            new { status = Visit.StartedStatus },
+            ApiJson.Options
+        );
+        var recorded = await client.PostAsJsonAsync(
+            "/vitals",
+            new { visitId = patient.VisitId },
+            ApiJson.Options
+        );
+        var latest = await client.GetFromJsonAsync<WithLatestVisitResponse>(
+            "/patients/with-latest-visit",
+            ApiJson.Options
+        );
+        var row = latest!.Patients.Single(x => x.Id == patient.Id);
+
+        // Assert
+        await Assert.That(abandoned.StatusCode).IsEqualTo(HttpStatusCode.OK);
+        await Assert.That(reopened.StatusCode).IsEqualTo(HttpStatusCode.Conflict);
+        await Assert.That(recorded.StatusCode).IsEqualTo(HttpStatusCode.Conflict);
+        await Assert.That(row.LastVisitJourney!.Abandoned).IsTrue();
+    }
+
+    [Test]
     public async Task Visits_IncludeJourney()
     {
         // Arrange

@@ -44,6 +44,8 @@ const journeySummary = computed(() => {
   const journey = props.selectedVisit?.journey
   if (!journey)
     return null
+  if (journey.abandoned)
+    return { lead: 'Visit abandoned', rest: ' · it cannot be resumed' }
   const next = nextStep(journey)
   const { done, total } = requiredProgress(journey)
   return next

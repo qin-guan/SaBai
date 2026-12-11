@@ -33,6 +33,8 @@ export interface Journey {
   consultAt?: string | null
   dentalAt?: string | null
   pharmacyAt?: string | null
+  /** Staff closed the visit because the patient left early: in no queue, and it cannot be resumed. */
+  abandoned?: boolean
 }
 
 export interface JourneyStep {
@@ -90,8 +92,10 @@ export function stepState(journey: Journey, key: StationKey): { state: StepState
   }
 }
 
-/** The first step still to do, or null when the journey is complete. */
+/** The first step still to do, or null when the journey is complete or the visit was abandoned. */
 export function nextStep(journey: Journey): JourneyStep | null {
+  if (journey.abandoned)
+    return null
   return journeySteps(journey).find(s => s.state === 'todo') ?? null
 }
 
@@ -109,6 +113,8 @@ export function requiredProgress(journey: Journey) {
  *  - pharmacy: has medication still to dispense.
  */
 export function isWaitingFor(journey: Journey, station: StationKey) {
+  if (journey.abandoned)
+    return false
   const { state } = stepState(journey, station)
   if (station === 'dental')
     return state !== 'done' && (journey.dentalReferred || journey.consult)
@@ -142,6 +148,7 @@ export type PatientJourneyStatus =
   | 'waiting:pharmacy'
   | 'complete'
   | 'unfinished'
+  | 'abandoned'
   | 'no-visit'
 
 export const PATIENT_JOURNEY_STATUS_OPTIONS: { value: PatientJourneyStatus, label: string }[] = [
@@ -153,6 +160,7 @@ export const PATIENT_JOURNEY_STATUS_OPTIONS: { value: PatientJourneyStatus, labe
   { value: 'waiting:pharmacy', label: 'Waiting for pharmacy' },
   { value: 'complete', label: 'Visit complete' },
   { value: 'unfinished', label: 'Left unfinished (over 12 h)' },
+  { value: 'abandoned', label: 'Abandoned' },
   { value: 'no-visit', label: 'No visit yet' },
 ]
 
@@ -171,14 +179,17 @@ export function matchesSinglePatientStatus(
     return !journey
   if (!journey)
     return false
-  const complete = nextStep(journey) === null
+  const abandoned = !!journey.abandoned
+  const complete = !abandoned && nextStep(journey) === null
   switch (status) {
+    case 'abandoned':
+      return abandoned
     case 'complete':
       return complete
     case 'in-progress':
-      return !complete && isRecentVisit(visitDate, now)
+      return !abandoned && !complete && isRecentVisit(visitDate, now)
     case 'unfinished':
-      return !complete && !isRecentVisit(visitDate, now)
+      return !abandoned && !complete && !isRecentVisit(visitDate, now)
     case 'waiting:vitals':
       return isQueuedFor(journey, visitDate, 'vitals', now)
     case 'waiting:vision':

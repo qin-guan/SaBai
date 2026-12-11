@@ -4,6 +4,26 @@ public sealed class Visit : ITrackedEntity
 {
     public const string StartedStatus = "started";
 
+    /// <summary>
+    /// The patient left before every station saw them and staff closed the visit. It no longer counts in
+    /// any station's queue and is final: it cannot be reopened or recorded into, a return starts a new visit.
+    /// </summary>
+    public const string AbandonedStatus = "abandoned";
+
+    public bool IsAbandoned =>
+        string.Equals(Status, AbandonedStatus, StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>Throws when the visit was abandoned, as records cannot be added to one.</summary>
+    public void EnsureNotAbandoned()
+    {
+        if (IsAbandoned)
+        {
+            throw new ConflictException(
+                "This visit was marked abandoned and cannot be resumed. Start a new visit for the patient."
+            );
+        }
+    }
+
     public Guid Id { get; set; } = Guid.CreateVersion7();
 
     public DateTimeOffset UpdatedAt { get; set; } = DateTimeOffset.UtcNow;

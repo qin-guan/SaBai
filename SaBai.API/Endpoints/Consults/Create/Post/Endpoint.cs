@@ -50,11 +50,12 @@ public sealed class Endpoint(AppDbContext db) : Endpoint<Request, Response>
 
     private async Task<Consult> InsertConsultAsync(Request req, Guid doctorId, CancellationToken ct)
     {
-        _ = await db.Visits.FirstOrNotFoundAsync(
+        var visit = await db.Visits.FirstOrNotFoundAsync(
             x => x.Id == req.VisitId,
             "Visit was not found.",
             ct
         );
+        visit.EnsureNotAbandoned();
         if (req.Diagnoses is not { Count: > 0 })
         {
             throw new BadRequestException("At least one diagnosis is required.");

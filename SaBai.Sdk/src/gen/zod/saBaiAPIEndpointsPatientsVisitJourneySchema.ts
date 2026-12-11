@@ -18,4 +18,5 @@ export const saBaiAPIEndpointsPatientsVisitJourneySchema = z.object({
   consultAt: z.iso.datetime().nullable(),
   dentalAt: z.iso.datetime().nullable(),
   pharmacyAt: z.iso.datetime().nullable(),
+  abandoned: z.boolean(),
 })

@@ -26,9 +26,10 @@ public sealed class Endpoint(AppDbContext db) : Endpoint<Request, Response>
         _ = EyesightRules.NormalizeAcuity(req.LeftEyeDegreeAfterGlasses);
         _ = EyesightRules.NormalizeAcuity(req.RightEyeDegreeAfterGlasses);
 
-        _ = await db
+        var visit = await db
             .Visits.AsNoTracking()
             .FirstOrNotFoundAsync(x => x.Id == req.VisitId, "Visit was not found.", ct);
+        visit.EnsureNotAbandoned();
 
         var existing = await db.Eyesights.FindExistingAsync(req.Id, x => x.VisitId == req.VisitId, ct);
         if (existing is null && await db.Eyesights.AnyAsync(x => x.VisitId == req.VisitId, ct))

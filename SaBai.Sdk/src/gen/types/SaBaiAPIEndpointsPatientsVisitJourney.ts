@@ -51,4 +51,5 @@ export type SaBaiAPIEndpointsPatientsVisitJourney = {
    * @type string
    */
   pharmacyAt: string | null;
+  abandoned: boolean;
 };

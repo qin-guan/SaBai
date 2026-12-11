@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { PhArrowRight, PhClockCounterClockwise, PhDotsThreeVertical, PhTrash } from '@phosphor-icons/vue'
+import { PhArrowRight, PhClockCounterClockwise, PhDotsThreeVertical, PhProhibit, PhTrash } from '@phosphor-icons/vue'
 import { Button } from '@/components/ui/button'
 import {
   DropdownMenu,
@@ -36,6 +36,9 @@ const nextIsMain = computed(() => !!next.value && !!current.value && isRecentVis
 useRememberPatient(patientId)
 const { isAdmin } = useCurrentUser()
 const confirmingDelete = ref(false)
+const confirmingAbandon = ref(false)
+/** Only a visit that is still open can be abandoned (and a recent one is still in the queues). */
+const canAbandon = computed(() => !!current.value && !current.value.journey.abandoned && !!next.value)
 
 async function onDeleted() {
   confirmingDelete.value = false
@@ -73,26 +76,39 @@ useHead({ title: "Patient · Sa'Bai" })
             :variant="nextIsMain ? 'outline' : 'success'"
           />
           <!-- Rare admin actions (the destructive one included) sit in a menu, away from the main action. -->
-          <DropdownMenu v-if="isAdmin">
+          <DropdownMenu v-if="isAdmin || canAbandon">
             <DropdownMenuTrigger as-child>
               <Button variant="ghost" size="icon" class="touch:size-11 max-sm:flex-none!" aria-label="More actions for this patient">
                 <PhDotsThreeVertical weight="bold" aria-hidden="true" />
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" class="min-w-44">
-              <DropdownMenuItem as-child class="touch:min-h-11 touch:text-sm">
-                <NuxtLink :to="paths.settingsAuditLog({ entityType: 'Patient', entityId: patient.id })">
-                  <PhClockCounterClockwise aria-hidden="true" /> Audit log
-                </NuxtLink>
+              <DropdownMenuItem v-if="canAbandon" class="touch:min-h-11 touch:text-sm" @select="confirmingAbandon = true">
+                <PhProhibit aria-hidden="true" /> Mark visit abandoned
               </DropdownMenuItem>
-              <DropdownMenuSeparator />
-              <DropdownMenuItem variant="destructive" class="touch:min-h-11 touch:text-sm" @select="confirmingDelete = true">
-                <PhTrash aria-hidden="true" /> Delete patient
-              </DropdownMenuItem>
+              <template v-if="isAdmin">
+                <DropdownMenuItem as-child class="touch:min-h-11 touch:text-sm">
+                  <NuxtLink :to="paths.settingsAuditLog({ entityType: 'Patient', entityId: patient.id })">
+                    <PhClockCounterClockwise aria-hidden="true" /> Audit log
+                  </NuxtLink>
+                </DropdownMenuItem>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem variant="destructive" class="touch:min-h-11 touch:text-sm" @select="confirmingDelete = true">
+                  <PhTrash aria-hidden="true" /> Delete patient
+                </DropdownMenuItem>
+              </template>
             </DropdownMenuContent>
           </DropdownMenu>
         </template>
       </PatientBanner>
+      <AbandonVisitDialog
+        v-if="confirmingAbandon && current"
+        :visit-id="current.id"
+        :patient-id="patient.id"
+        :name="patient.name"
+        @close="confirmingAbandon = false"
+        @abandoned="confirmingAbandon = false"
+      />
       <DeletePatientDialog
         v-if="confirmingDelete"
         :patient-id="patient.id"
@@ -106,7 +122,10 @@ useHead({ title: "Patient · Sa'Bai" })
           <!-- The one place to act on this screen: always open, navy header. -->
           <AppPanel title="Current visit" tone="primary">
             <template #headerActions>
-              <StatusBadge v-if="current && !next" tone="success" icon>
+              <StatusBadge v-if="current?.journey.abandoned" tone="warning" icon>
+                Abandoned
+              </StatusBadge>
+              <StatusBadge v-else-if="current && !next" tone="success" icon>
                 Complete
               </StatusBadge>
             </template>
@@ -145,7 +164,10 @@ useHead({ title: "Patient · Sa'Bai" })
                 </NuxtLink>
               </Button>
               <JourneyTracker :journey="current.journey" :patient-id="patient.id" :visit-id="current.id" />
-              <p class="text-xs text-muted-foreground touch:text-sm">
+              <p v-if="current.journey.abandoned" class="text-xs text-muted-foreground touch:text-sm">
+                This visit was abandoned and cannot be resumed. Start a new visit if the patient returns.
+              </p>
+              <p v-else class="text-xs text-muted-foreground touch:text-sm">
                 Tap a station to open it for this visit.
               </p>
             </div>

@@ -20,6 +20,7 @@ namespace SaBai.API.Endpoints.Patients;
 /// <param name="ConsultAt">When the first consult was recorded.</param>
 /// <param name="DentalAt">When the dental consult was first saved (null if unknown).</param>
 /// <param name="PharmacyAt">When the last order was dispensed.</param>
+/// <param name="Abandoned">Staff closed the visit because the patient left before being seen everywhere; it is in no station's queue and cannot be resumed.</param>
 /// <remarks>The timestamps let the client measure each station's throughput and estimate waits.</remarks>
 public sealed record VisitJourney(
     bool Vitals,
@@ -33,7 +34,8 @@ public sealed record VisitJourney(
     DateTimeOffset? VisionAt,
     DateTimeOffset? ConsultAt,
     DateTimeOffset? DentalAt,
-    DateTimeOffset? PharmacyAt
+    DateTimeOffset? PharmacyAt,
+    bool Abandoned
 )
 {
     public static readonly VisitJourney Empty = new(
@@ -48,7 +50,8 @@ public sealed record VisitJourney(
         null,
         null,
         null,
-        null
+        null,
+        false
     );
 
     /// <summary>Loads the journey of each visit in <paramref name="visitIds"/>, in one query.</summary>
@@ -85,7 +88,8 @@ public sealed record VisitJourney(
                     x.Eyesight != null ? x.Eyesight.RecordedAt : null,
                     x.Consults.Min(c => (DateTimeOffset?)c.Date),
                     x.DentalConsult != null ? x.DentalConsult.RecordedAt : null,
-                    x.Consults.SelectMany(c => c.Orders).Max(o => o.DispensedAt)
+                    x.Consults.SelectMany(c => c.Orders).Max(o => o.DispensedAt),
+                    x.Status == Visit.AbandonedStatus
                 ),
             })
             .ToListAsync(ct);

@@ -23,6 +23,7 @@ public sealed class Endpoint(AppDbContext db) : Endpoint<Request, DentalConsultR
         var visit = await db
             .Visits.AsNoTracking()
             .FirstOrNotFoundAsync(x => x.Id == req.VisitId, "Visit was not found.", ct);
+        visit.EnsureNotAbandoned();
 
         if (req.ImageFileId is Guid imageFileId)
         {

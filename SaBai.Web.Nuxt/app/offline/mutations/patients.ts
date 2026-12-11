@@ -205,6 +205,7 @@ export const blankJourney = (): PatientVisitJourney => ({
   consultAt: null,
   dentalAt: null,
   pharmacyAt: null,
+  abandoned: false,
 })
 
 function sortVisits(visits: PatientVisit[]): PatientVisit[] {

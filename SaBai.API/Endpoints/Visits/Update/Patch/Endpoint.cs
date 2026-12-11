@@ -2,6 +2,7 @@ using FastEndpoints;
 using Microsoft.EntityFrameworkCore;
 using SaBai.API.Auth;
 using SaBai.API.Data;
+using SaBai.API.Domain;
 
 namespace SaBai.API.Endpoints.Visits.Update.Patch;
 
@@ -49,7 +50,19 @@ public sealed class Endpoint(AppDbContext db) : Endpoint<Request, Response>
 
         if (req.Status is not null)
         {
-            visit.Status = req.Status.Trim();
+            var status = req.Status.Trim();
+            if (
+                visit.IsAbandoned
+                && !string.Equals(status, Visit.AbandonedStatus, StringComparison.OrdinalIgnoreCase)
+            )
+            {
+                // Abandoning is final: the patient's return starts a new visit.
+                visit.EnsureNotAbandoned();
+            }
+
+            visit.Status = string.Equals(status, Visit.AbandonedStatus, StringComparison.OrdinalIgnoreCase)
+                ? Visit.AbandonedStatus
+                : status;
         }
 
         await db.SaveChangesAsync(ct);

@@ -18,9 +18,10 @@ public sealed class Endpoint(AppDbContext db) : Endpoint<Request, Response>
 
     public override async Task HandleAsync(Request req, CancellationToken ct)
     {
-        _ = await db
+        var visit = await db
             .Visits.AsNoTracking()
             .FirstOrNotFoundAsync(x => x.Id == req.VisitId, "Visit was not found.", ct);
+        visit.EnsureNotAbandoned();
 
         var existing = await db.Vitals.FindExistingAsync(req.Id, x => x.VisitId == req.VisitId, ct);
         if (existing is null && await db.Vitals.AnyAsync(x => x.VisitId == req.VisitId, ct))

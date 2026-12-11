@@ -120,3 +120,25 @@ describe("matchesPatientStatus", () => {
     expect(matchesPatientStatus(j({ vitals: true, vision: true, consult: true }), old, ["complete"], now)).toBe(true);
   });
 });
+
+describe("abandoned visits", () => {
+  const abandoned = j({ abandoned: true, vitals: true });
+
+  it("is in no station's queue, even when recent", () => {
+    for (const station of ["vitals", "vision", "consults", "dental", "pharmacy"] as const) {
+      expect(isWaitingFor(abandoned, station)).toBe(false);
+      expect(isQueuedFor(abandoned, recent, station, now)).toBe(false);
+    }
+  });
+
+  it("has no next step", () => {
+    expect(nextStep(abandoned)).toBeNull();
+  });
+
+  it("matches only the abandoned status", () => {
+    expect(matchesPatientStatus(abandoned, recent, ["abandoned"], now)).toBe(true);
+    expect(matchesPatientStatus(abandoned, recent, ["in-progress", "complete", "waiting:vision"], now)).toBe(false);
+    expect(matchesPatientStatus(abandoned, old, ["unfinished"], now)).toBe(false);
+    expect(matchesPatientStatus(blank, recent, ["abandoned"], now)).toBe(false);
+  });
+});

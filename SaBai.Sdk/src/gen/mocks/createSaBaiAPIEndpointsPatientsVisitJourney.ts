@@ -20,6 +20,7 @@ export function createSaBaiAPIEndpointsPatientsVisitJourney<TData extends Partia
     consultAt: faker.date.anytime().toISOString(),
     dentalAt: faker.date.anytime().toISOString(),
     pharmacyAt: faker.date.anytime().toISOString(),
+    abandoned: faker.datatype.boolean(),
   }
   return {
     ...defaultFakeData,

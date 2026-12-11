@@ -130,7 +130,7 @@ const amendNote = computed(() => [
   'To add, change or cancel medication for this consult, go to Consults for this visit.',
   amendingWasReferred.value
     ? 'You can still change its referral summary and notes. The referral type and bus run stay the same.'
-    : "Amending won't add a referral. If the patient needs one, start a new consult.",
+    : "Amending won't add a referral. To refer the patient, use Add referral on this consult in Consults for this visit.",
 ].join(' '))
 const amendingWasReferred = computed(() =>
   Boolean(amending.value?.snapshot.referredFor && amending.value.snapshot.referredFor !== 'Not Referred'))

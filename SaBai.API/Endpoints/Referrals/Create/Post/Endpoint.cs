@@ -31,13 +31,15 @@ public sealed class Endpoint(AppDbContext db, PushNotifier notifier) : Endpoint<
 
         // The visit comes from the parent consult; patient, village and date are read through it.
         Guid visitId;
+        Consult? consult = null;
         if (kind == ReferralKind.Medical)
         {
-            visitId = (
-                await db
-                    .Consults.AsNoTracking()
-                    .FirstOrNotFoundAsync(x => x.Id == req.ConsultId, "Consult was not found.", ct)
-            ).VisitId;
+            consult = await db.Consults.FirstOrNotFoundAsync(
+                x => x.Id == req.ConsultId,
+                "Consult was not found.",
+                ct
+            );
+            visitId = consult.VisitId;
         }
         else
         {
@@ -86,6 +88,16 @@ public sealed class Endpoint(AppDbContext db, PushNotifier notifier) : Endpoint<
                 CreatedAt = DateTimeOffset.UtcNow,
             };
             db.Referrals.Add(referral);
+            // A referral started later from a consult saved as not referred is recorded on the consult
+            // too, as if it had been chosen in the form: the consult's PDF, the patient's chart and
+            // the amend form read the consult's own referral fields. A consult that already names a
+            // referral keeps it.
+            if (consult is not null && !Consult.IsReferred(consult.ReferredFor))
+            {
+                consult.ReferredFor = referral.ReferredFor;
+                consult.ReferralSummary = referral.ReferralSummary;
+                consult.ReferralNotes = referral.ReferralNotes;
+            }
             await db.SaveChangesAsync(ct);
             SaBaiMetrics.ReferralCreated(kind == ReferralKind.Medical ? "medical" : "dental");
             // No patient details: they would show on a lock screen.

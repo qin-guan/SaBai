@@ -11,7 +11,11 @@ public sealed record Request
     /// <summary>Id for the new record, chosen by the client; generated when omitted. Resending a create with the same id returns the existing record.</summary>
     public Guid? Id { get; init; }
 
-    /// <summary>The doctor's consult a medical referral is made from. Needs the referral roles.</summary>
+    /// <summary>
+    /// The doctor's consult a medical referral is made from: a new one or one saved earlier. Needs the
+    /// referral roles. When the consult was saved as not referred, its referred-for, summary and notes are
+    /// set from this referral.
+    /// </summary>
     public Guid? ConsultId { get; init; }
 
     /// <summary>The visit's dental consult a dental referral is made from. Needs the dental roles.</summary>

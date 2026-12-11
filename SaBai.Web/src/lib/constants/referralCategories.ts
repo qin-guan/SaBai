@@ -23,6 +23,10 @@ export const REFERRAL_CATEGORY_OPTIONS: DropdownOption[] =
     value: category,
   }));
 
+/** What a referral started from a saved consult can be for ("Not Referred" is not one). */
+export const REFERRAL_TYPE_OPTIONS: DropdownOption[] =
+  REFERRAL_CATEGORY_OPTIONS.filter((option) => option.value !== NOT_REFERRED);
+
 /** The API stores a referral summary in a varchar(255). */
 export const REFERRAL_SUMMARY_MAX_LENGTH = 255;
 

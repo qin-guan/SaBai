@@ -2,6 +2,9 @@ import { describe, expect, it } from 'vitest'
 import {
   changedReferralParts,
   consultReferralRows,
+  isConsultReferred,
+  REFERRAL_TYPE_OPTIONS,
+  withStartedReferral,
   inReferralStatusGroup,
   isAdultAt,
   isReferralStepStarted,
@@ -347,5 +350,34 @@ describe('consultReferralRows', () => {
 
   it('is empty for a consult that was not referred', () => {
     expect(consultReferralRows({ consultId: 'c1', referredFor: null }, undefined)).toEqual([])
+  })
+})
+
+describe('starting a referral from a saved consult', () => {
+  it('knows a consult saved as not referred', () => {
+    expect(isConsultReferred(null)).toBe(false)
+    expect(isConsultReferred('  ')).toBe(false)
+    expect(isConsultReferred('Not Referred')).toBe(false)
+    expect(isConsultReferred('not referred')).toBe(false)
+    expect(isConsultReferred('Diagnostic')).toBe(true)
+  })
+
+  it('offers every referral type but "Not referred"', () => {
+    expect(REFERRAL_TYPE_OPTIONS.map(o => o.value)).not.toContain('Not Referred')
+    expect(REFERRAL_TYPE_OPTIONS.map(o => o.value)).toContain('Diagnostic')
+  })
+
+  it('records the referral on a consult saved as not referred', () => {
+    const consult = { id: 'c1', referredFor: null, referralSummary: null, referralNotes: null }
+    expect(withStartedReferral(consult, { consultId: 'c1', referredFor: 'Chronic', referralSummary: ' Diabetes review ', referralNotes: 'HbA1c' }))
+      .toEqual({ id: 'c1', referredFor: 'Chronic', referralSummary: 'Diabetes review', referralNotes: 'HbA1c' })
+  })
+
+  it('leaves a consult that already names a referral, and other consults, as they are', () => {
+    const referred = { id: 'c1', referredFor: 'Diagnostic', referralSummary: 'Chest X-ray', referralNotes: null }
+    const other = { id: 'c2', referredFor: null }
+    const started = { consultId: 'c1', referredFor: 'Acute', referralSummary: 'Wound care' }
+    expect(withStartedReferral(referred, started)).toBe(referred)
+    expect(withStartedReferral(other, started)).toBe(other)
   })
 })

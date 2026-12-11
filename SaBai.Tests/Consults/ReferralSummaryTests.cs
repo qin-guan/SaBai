@@ -203,6 +203,64 @@ public sealed class ReferralSummaryTests(AppFixture fixture)
     }
 
     [Test]
+    public async Task CreateReferral_ForConsultSavedAsNotReferred_RecordsItOnTheConsult()
+    {
+        var client = fixture.CreateApiClient();
+        await client.LoginAsync();
+        var consultId = await NewConsultAsync(client);
+
+        var created = await client.PostAsJsonAsync(
+            "/referrals",
+            new { consultId, referredFor = "Chronic", referralSummary = " Diabetes review ", referralNotes = "HbA1c" },
+            ApiJson.Options
+        );
+        var consult = await (await client.GetAsync($"/consults/{consultId}")).Content.ReadFromJsonAsync<JsonElement>(ApiJson.Options);
+
+        await Assert.That(created.StatusCode).IsEqualTo(HttpStatusCode.Created);
+        await Assert.That(consult.GetProperty("referredFor").GetString()).IsEqualTo("Chronic");
+        await Assert.That(consult.GetProperty("referralSummary").GetString()).IsEqualTo("Diabetes review");
+        await Assert.That(consult.GetProperty("referralNotes").GetString()).IsEqualTo("HbA1c");
+    }
+
+    [Test]
+    public async Task CreateReferral_ForConsultAlreadyReferred_KeepsTheConsultsOwnReferral()
+    {
+        var client = fixture.CreateApiClient();
+        await client.LoginAsync();
+        var suffix = ClinicSetup.Suffix();
+        var villageId = await ClinicSetup.CreateVillageAsync(client, $"K{suffix}");
+        var (_, visitId) = await ClinicSetup.RegisterPatientAsync(client, villageId, $"Keep {suffix}");
+        var consultCreated = await client.PostAsJsonAsync(
+            "/consults",
+            new
+            {
+                visitId,
+                referredFor = "Diagnostic",
+                referralSummary = "Chest X-ray",
+                diagnoses = new[] { new { details = "cough", category = "Respiratory" } },
+            },
+            ApiJson.Options
+        );
+        var consultId = ClinicSetup.ReadGuid(
+            await consultCreated.Content.ReadFromJsonAsync<JsonElement>(ApiJson.Options),
+            "id"
+        );
+
+        var second = await client.PostAsJsonAsync(
+            "/referrals",
+            new { consultId, referredFor = "Acute", referralSummary = "Wound care" },
+            ApiJson.Options
+        );
+        var consult = await (await client.GetAsync($"/consults/{consultId}")).Content.ReadFromJsonAsync<JsonElement>(ApiJson.Options);
+        var byConsult = await (await client.GetAsync($"/consults/{consultId}/referrals")).Content.ReadFromJsonAsync<List<JsonElement>>(ApiJson.Options);
+
+        await Assert.That(second.StatusCode).IsEqualTo(HttpStatusCode.Created);
+        await Assert.That(consult.GetProperty("referredFor").GetString()).IsEqualTo("Diagnostic");
+        await Assert.That(consult.GetProperty("referralSummary").GetString()).IsEqualTo("Chest X-ray");
+        await Assert.That(byConsult!.Select(x => x.GetProperty("referredFor").GetString())).Contains("Acute");
+    }
+
+    [Test]
     public async Task ConsultReads_IncludeIsEditLocked()
     {
         var client = fixture.CreateApiClient();

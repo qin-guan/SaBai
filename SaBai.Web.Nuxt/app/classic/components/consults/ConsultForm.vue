@@ -296,7 +296,7 @@ const onSubmit = async (data: ConsultFormValues) => {
   if (referralBody) {
     if (referralError) {
       toast.error(
-        `Consult saved, but the referral could not be created: ${referralError}. Create it again from the referrals page.`,
+        `Consult saved, but the referral could not be created: ${referralError}. Add it again with Add Referral on the consult below.`,
         { duration: 10000 },
       )
     } else {

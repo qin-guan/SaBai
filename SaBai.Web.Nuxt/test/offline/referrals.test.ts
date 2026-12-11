@@ -20,6 +20,7 @@ import {
   type ReferralPartner,
   type ReferralRun,
 } from '~/offline/mutations/referrals'
+import type { VisitConsult } from '~/offline/mutations/visitRecords'
 import { queryKeys } from '~/utils/api'
 
 const consultId = '01930000-0000-7000-8000-000000000010'
@@ -323,5 +324,42 @@ describe('referral run optimistic edits', () => {
     qc.setQueryData<ReferralRun[]>(queryKeys.referralRuns(), [run('a', '2026-12-08', '09:00:00'), run('b', '2026-12-09', '09:00:00')])
     deleteReferralRun.optimistic!({ id: 'a', label: 'x' }, qc)
     expect(qc.getQueryData<ReferralRun[]>(queryKeys.referralRuns())!.map(r => r.id)).toEqual(['b'])
+  })
+})
+
+describe('a referral started from a saved consult', () => {
+  const visitId = '01930000-0000-7000-8000-000000000020'
+  const savedConsult = (referredFor: string | null) => ({
+    id: consultId,
+    visitId,
+    date: '2026-11-09T07:45:00Z',
+    pastMedicalHistory: null,
+    consultation: 'exam',
+    treatmentPlan: null,
+    referredFor,
+    referralSummary: referredFor ? 'Chest X-ray' : null,
+    referralNotes: null,
+    remarks: null,
+    doctorId: context.doctorId,
+    doctorNickname: 'Lim',
+    diagnoses: [],
+    isEditLocked: true,
+  })
+
+  it('marks a consult saved as not referred as referred, as the server does', () => {
+    const qc = new QueryClient()
+    qc.setQueryData<VisitConsult[]>(queryKeys.consults(visitId), [savedConsult(null)])
+    createReferral.optimistic!({ ...createVars, visitId, referredFor: 'Chronic', referralSummary: 'Diabetes review' }, qc)
+
+    expect(qc.getQueryData<VisitConsult[]>(queryKeys.consults(visitId))![0]).toMatchObject({ referredFor: 'Chronic', referralSummary: 'Diabetes review' })
+    expect(qc.getQueryData<ReferralListEntry[]>(queryKeys.referralsByConsult(consultId))).toHaveLength(1)
+  })
+
+  it('keeps the referral a consult already names', () => {
+    const qc = new QueryClient()
+    qc.setQueryData<VisitConsult[]>(queryKeys.consults(visitId), [savedConsult('Diagnostic')])
+    createReferral.optimistic!({ ...createVars, visitId, referredFor: 'Acute' }, qc)
+
+    expect(qc.getQueryData<VisitConsult[]>(queryKeys.consults(visitId))![0]).toMatchObject({ referredFor: 'Diagnostic', referralSummary: 'Chest X-ray' })
   })
 })

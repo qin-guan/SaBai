@@ -9,13 +9,15 @@ import type {
   SaBaiAPIEndpointsReferralsListByConsultGetResponse,
 } from "@sabai/sdk/types";
 import clsx from "clsx";
+import { useState } from "react";
 import toast from "react-hot-toast";
-import { HiOutlinePencilSquare } from "react-icons/hi2";
+import { HiOutlinePencilSquare, HiOutlinePlus } from "react-icons/hi2";
 import type { ConsultDto } from "@/lib/mappers/consult.mapper";
 import { isReferred } from "@/lib/constants/referralCategories";
 import { apiConfig } from "@/lib/api/config";
 import LoadingSpinner from "@/components/LoadingSpinner";
 import { formatVisitDate } from "@/lib/utils/visit";
+import ConsultReferralModal from "./ConsultReferralModal";
 
 /**
  * A single labelled block of read-only consult text. Renders nothing when the
@@ -110,6 +112,8 @@ const LOCKED_REASON =
  * A card for one saved consult: its date, notes, and diagnoses. The Edit
  * button is greyed out (and explains why on click) once the API reports the
  * consult as locked (`isEditLocked`, its 24-hour edit window has passed).
+ * Add Referral starts a referral from the consult at any time: a referral is
+ * its own record, so the edit window does not apply.
  */
 function ConsultCard({
   consult,
@@ -128,6 +132,7 @@ function ConsultCard({
       apiConfig,
     ),
   );
+  const [referralModalIsOpen, setReferralModalIsOpen] = useState(false);
   const editable = !consult.isEditLocked;
   const isBeingEdited = editingId === consult.id;
 
@@ -138,27 +143,44 @@ function ConsultCard({
         isBeingEdited ? "border-emerald-400" : "border-slate-200",
       )}
     >
+      {referralModalIsOpen && (
+        <ConsultReferralModal
+          consult={consult}
+          onClose={() => setReferralModalIsOpen(false)}
+        />
+      )}
       <div className="flex items-center justify-between">
         <p className="text-xs font-medium text-slate-400">
           {formatVisitDate(new Date(consult.date))}
         </p>
-        <button
-          type="button"
-          onClick={() =>
-            editable ? onEdit(consult) : toast.error(LOCKED_REASON)
-          }
-          title={editable ? "Edit consult" : LOCKED_REASON}
-          aria-disabled={!editable}
-          className={clsx(
-            "inline-flex items-center gap-1 rounded p-1 text-sm transition",
-            editable
-              ? "cursor-pointer text-slate-500 hover:bg-slate-100 hover:text-slate-700"
-              : "cursor-not-allowed text-slate-300",
-          )}
-        >
-          <HiOutlinePencilSquare className="h-4 w-4" />
-          Edit
-        </button>
+        <div className="flex items-center gap-1">
+          <button
+            type="button"
+            onClick={() => setReferralModalIsOpen(true)}
+            title="Add a referral to this consult"
+            className="inline-flex cursor-pointer items-center gap-1 rounded p-1 text-sm text-slate-500 transition hover:bg-slate-100 hover:text-slate-700"
+          >
+            <HiOutlinePlus className="h-4 w-4" />
+            Add Referral
+          </button>
+          <button
+            type="button"
+            onClick={() =>
+              editable ? onEdit(consult) : toast.error(LOCKED_REASON)
+            }
+            title={editable ? "Edit consult" : LOCKED_REASON}
+            aria-disabled={!editable}
+            className={clsx(
+              "inline-flex items-center gap-1 rounded p-1 text-sm transition",
+              editable
+                ? "cursor-pointer text-slate-500 hover:bg-slate-100 hover:text-slate-700"
+                : "cursor-not-allowed text-slate-300",
+            )}
+          >
+            <HiOutlinePencilSquare className="h-4 w-4" />
+            Edit
+          </button>
+        </div>
       </div>
       <Field label="Past Medical History" value={consult.pastMedicalHistory} />
       <Field label="Consultation" value={consult.consultation} />

@@ -47,6 +47,14 @@ public sealed class Consult : ITrackedEntity
     public ICollection<Order> Orders { get; set; } = [];
 
     public bool IsEditLocked(DateTimeOffset now) => now - Date > EditWindow;
+
+    /// <summary>
+    /// Whether a consult's <see cref="ReferredFor"/> names a referral: not blank and not the form's
+    /// "Not Referred" choice (which older clients and imports may have stored).
+    /// </summary>
+    public static bool IsReferred(string? referredFor) =>
+        !string.IsNullOrWhiteSpace(referredFor)
+        && !string.Equals(referredFor.Trim(), "Not Referred", StringComparison.OrdinalIgnoreCase);
 }
 
 public sealed class Diagnosis : ITrackedEntity

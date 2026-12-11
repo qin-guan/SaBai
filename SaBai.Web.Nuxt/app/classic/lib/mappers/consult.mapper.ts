@@ -138,11 +138,12 @@ export function toCreateConsultBody(
 }
 
 /**
- * The `POST /referrals` body for a saved consult, or null when the consult
- * was not referred. An unscheduled run is left out.
+ * The `POST /referrals` body for a saved consult (just saved by the consult
+ * form, or saved earlier and referred from its card), or null when the
+ * referral block says not referred. An unscheduled run is left out.
  */
 export function toCreateReferralBody(
-  values: ConsultCreateValues,
+  values: ConsultReferralValues,
   consultId: string,
 ) {
   if (!isReferred(values.referredFor)) return null;

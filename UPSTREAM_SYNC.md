@@ -171,6 +171,11 @@ Ported into `SaBai.Web` (and the API/Nuxt where noted):
   and `Consult`, accepted on consult create/update and `POST /referrals`, returned on every read.
   Both frontends show it. Editing a consult's summary through `PATCH /consults/{id}` also updates the
   summary on that consult's referrals (owner's choice), so the two copies never differ.
+- SaBai only: a referral can be started from a saved consult (Add referral on each consult under the
+  consult form, in all three UIs; any time, the 24-hour edit window does not apply). `POST /referrals`
+  for a consult saved as not referred also sets the consult's `ReferredFor`, `ReferralSummary` and
+  `ReferralNotes` from the referral, so the consult PDF, chart and amend form show it; a consult that
+  already names a referral keeps its own. Keep this when porting upstream changes to referral creation.
 - #418/#420/#421 referral runs: `ReferralRun` entity (date, time, accepting new referrals, unique
   date and time), `GET/POST/PUT/DELETE /referral-runs`, `POST /referral-runs/days` (09:00 and
   13:00), `POST /referrals` takes `referralRunId`, `PATCH /referrals/{id}/run`; referral reads carry

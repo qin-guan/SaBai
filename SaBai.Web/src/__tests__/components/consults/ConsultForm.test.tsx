@@ -448,7 +448,7 @@ describe("ConsultForm", () => {
 
       expect(
         await screen.findByText(
-          "Consult saved, but the referral could not be created: This referral run is not accepting new referrals.. Create it again from the referrals page.",
+          "Consult saved, but the referral could not be created: This referral run is not accepting new referrals.. Add it again with Add Referral on the consult below.",
         ),
       ).toBeInTheDocument();
       expect(mocks.createConsult).toHaveBeenCalledTimes(1);

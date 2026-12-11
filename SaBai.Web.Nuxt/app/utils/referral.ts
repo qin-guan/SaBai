@@ -98,6 +98,34 @@ export const REFERRAL_CATEGORY_OPTIONS: Option<ReferralCategory>[] = REFERRAL_CA
   label: category === 'AdvancedVision' ? 'Advanced vision (within clinic)' : category === 'Not Referred' ? 'Not referred' : category,
 }))
 
+/** Whether a consult's `referredFor` names a referral (not blank, not "Not Referred"). */
+export function isConsultReferred(referredFor: string | null | undefined): boolean {
+  const value = referredFor?.trim()
+  return !!value && value.toLowerCase() !== 'not referred'
+}
+
+/** The categories a referral started from a saved consult can be for ("Not referred" is not one). */
+export const REFERRAL_TYPE_OPTIONS: Option<ReferralCategory>[] = REFERRAL_CATEGORY_OPTIONS.filter(o => o.value !== 'Not Referred')
+
+/**
+ * What a consult saved as not referred records once a referral is started from it: the server
+ * copies the referral's type, summary and notes onto the consult (POST /referrals), so its PDF,
+ * the chart and the amend form show it. A consult that already names a referral keeps it.
+ */
+export function withStartedReferral<T extends { id: string, referredFor?: string | null, referralSummary?: string | null, referralNotes?: string | null }>(
+  consult: T,
+  referral: { consultId: string, referredFor: string, referralSummary?: string | null, referralNotes?: string | null },
+): T {
+  if (consult.id !== referral.consultId || isConsultReferred(consult.referredFor))
+    return consult
+  return {
+    ...consult,
+    referredFor: referral.referredFor,
+    referralSummary: referral.referralSummary?.trim() || null,
+    referralNotes: referral.referralNotes ?? null,
+  }
+}
+
 /**
  * What each referral state means (see utils/statusTone.ts): new is waiting for
  * the PN team, seen and outgoing are in progress, a completed outcome is done

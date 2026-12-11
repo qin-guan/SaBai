@@ -1,15 +1,16 @@
 <script setup lang="ts">
-import { computed, h, type FunctionalComponent } from 'vue'
+import { computed, h, ref, type FunctionalComponent } from 'vue'
 import { useQuery } from '@tanstack/vue-query'
 import { saBaiAPIEndpointsReferralsListByConsultGetEndpointQueryOptions } from '#classic/sdk-hooks'
 import type { SaBaiAPIEndpointsOrdersListGetResponse } from '@sabai/sdk/types'
 import toast from '~/classic/lib/toast'
 import { TextNodes } from '~/classic/components/scanFace/textNodes'
-import { HiOutlinePencilSquare } from '~/classic/icons'
+import { HiOutlinePencilSquare, HiOutlinePlus } from '~/classic/icons'
 import type { ConsultDto } from '~/classic/lib/mappers/consult.mapper'
 import { isReferred } from '~/classic/lib/constants/referralCategories'
 import { apiConfig } from '~/classic/lib/api/config'
 import { formatVisitDate } from '~/classic/lib/utils/visit'
+import ConsultReferralModal from './ConsultReferralModal.vue'
 
 /**
  * A single labelled block of read-only consult text. Renders nothing when the
@@ -34,6 +35,8 @@ const LOCKED_REASON =
  * A card for one saved consult: its date, notes, and diagnoses. The Edit
  * button is greyed out (and explains why on click) once the API reports the
  * consult as locked (`isEditLocked`, its 24-hour edit window has passed).
+ * Add Referral starts a referral from the consult at any time: a referral is
+ * its own record, so the edit window does not apply.
  */
 const props = defineProps<{
   consult: ConsultDto
@@ -51,6 +54,7 @@ const { data: referralsData } = useQuery(
   ),
 )
 const referrals = computed(() => referralsData.value ?? [])
+const referralModalIsOpen = ref(false)
 const editable = computed(() => !props.consult.isEditLocked)
 const isBeingEdited = computed(() => props.editingId === props.consult.id)
 
@@ -65,10 +69,25 @@ const handleEdit = () =>
       isBeingEdited ? 'border-emerald-400' : 'border-slate-200',
     ]"
   >
+    <ConsultReferralModal
+      v-if="referralModalIsOpen"
+      :consult="consult"
+      :onClose="() => (referralModalIsOpen = false)"
+    />
     <div class="flex items-center justify-between">
       <p class="text-xs font-medium text-slate-400">
         {{ formatVisitDate(new Date(consult.date)) }}
       </p>
+      <div class="flex items-center gap-1">
+      <button
+        type="button"
+        title="Add a referral to this consult"
+        class="inline-flex cursor-pointer items-center gap-1 rounded p-1 text-sm text-slate-500 transition hover:bg-slate-100 hover:text-slate-700"
+        @click="referralModalIsOpen = true"
+      >
+        <HiOutlinePlus class="h-4 w-4" />
+        Add Referral
+      </button>
       <button
         type="button"
         :title="editable ? 'Edit consult' : LOCKED_REASON"
@@ -84,6 +103,7 @@ const handleEdit = () =>
         <HiOutlinePencilSquare class="h-4 w-4" />
         Edit
       </button>
+      </div>
     </div>
     <Field label="Past Medical History" :value="consult.pastMedicalHistory" />
     <Field label="Consultation" :value="consult.consultation" />

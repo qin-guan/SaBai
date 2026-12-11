@@ -5,14 +5,17 @@ import type { SaBaiAPIEndpointsPatientsVisitsGetItem } from '@sabai/sdk/types'
 import type { PatientDetail } from '~/composables/usePatientData'
 import type { CreateOrderContext, MedicationOrder } from '~/offline/mutations/medication'
 import { ORDER_ROLES } from '~/offline/mutations/medication'
+import type { CreateReferralContext } from '~/offline/mutations/referrals'
+import { REFERRAL_WORK_ROLES } from '~/offline/mutations/referrals'
 import type { VisitConsult } from '~/offline/mutations/visitRecords'
 
 /**
  * The consults already saved for this visit (a visit can accumulate several),
  * shown beside the consult form. This is the one place a saved consult is shown:
- * each has its Amend action here (the form loads it), and its medication
- * orders. A pending order can still be changed or cancelled, and an order can
- * be added to a saved consult; dispensed and cancelled orders are read-only.
+ * each has its Amend action here (the form loads it), its referrals and its
+ * medication orders. A referral can be started from a saved consult (staff who
+ * work on referrals), and an order can be added to one; a pending order can
+ * still be changed or cancelled, dispensed and cancelled orders are read-only.
  * A reference panel (grey header), so it steps back from the form it sits
  * beside; it stays open by default because its Amend buttons are how a saved
  * consult is changed.
@@ -33,6 +36,7 @@ const consults = computed(() => data.value ?? [])
 
 const { user } = useCurrentUser()
 const canOrder = computed(() => !!user.value?.roles.some(r => ORDER_ROLES.includes(r)))
+const canRefer = computed(() => !!user.value?.roles.some(r => REFERRAL_WORK_ROLES.includes(r)))
 
 const { data: allOrders } = useOrders(undefined, { enabled: canOrder })
 const ordersByConsultId = computed(() => {
@@ -51,6 +55,7 @@ const { data: availability } = useIngredientAvailability({ enabled: canOrder })
 const unitOf = (ingredientId: string) => availability.value?.find(a => a.ingredientId === ingredientId)?.unitOfMeasurement
 
 const adding = ref<string | null>(null)
+const referring = ref<VisitConsult | null>(null)
 const changing = ref<MedicationOrder | null>(null)
 const cancelling = ref<MedicationOrder | null>(null)
 
@@ -69,6 +74,27 @@ const orderContext = computed<CreateOrderContext | undefined>(() => {
     isLowStock: false,
   }
 })
+
+/** Lets a referral made offline show in the referral list at once (the consult's doctor and date). */
+function referralContext(consult: VisitConsult): CreateReferralContext | undefined {
+  const { patient, visit } = props
+  if (!patient || !visit)
+    return undefined
+  return {
+    patientId: patient.id,
+    patientName: patient.name,
+    hasPhoto: patient.hasPhoto,
+    villageCodeId: visit.villageCodeId,
+    villageCode: visit.villageCode,
+    villageColorHex: visit.villageColorHex,
+    doctorId: consult.doctorId,
+    doctorNickname: consult.doctorNickname,
+    consultDate: consult.date,
+    patientDateOfBirth: patient.dateOfBirth,
+    patientGender: patient.gender,
+    patientContactNo: patient.contactNo,
+  }
+}
 
 const hasHighlightedConsult = computed(() =>
   !!props.highlightConsultId && consults.value.some(c => c.id === props.highlightConsultId),
@@ -187,7 +213,24 @@ const trailing = [
           </li>
         </ul>
       </div>
+      <div v-if="canRefer" class="flex flex-col gap-1.5 border-t border-border pt-2">
+        <div class="flex items-center justify-between gap-2">
+          <p class="text-xs font-semibold text-muted-foreground touch:text-sm">
+            Referrals
+          </p>
+          <Button size="sm" variant="add" type="button" :aria-label="`Add a referral to the consult from ${formatVisitDate(consult.date)}`" @click="referring = consult">
+            <PhPlus aria-hidden="true" /> Add referral
+          </Button>
+        </div>
+        <ConsultReferrals
+          :consult-id="consult.id"
+          :referred-for="consult.referredFor"
+          :referral-summary="consult.referralSummary"
+          :referral-notes="consult.referralNotes"
+        />
+      </div>
       <ConsultReferrals
+        v-else
         :consult-id="consult.id"
         :referred-for="consult.referredFor"
         :referral-summary="consult.referralSummary"
@@ -263,6 +306,12 @@ const trailing = [
       </template>
     </article>
   </AppPanel>
+  <ConsultReferralDialog
+    v-if="referring"
+    :consult="referring"
+    :context="referralContext(referring)"
+    @close="referring = null"
+  />
   <OrderDialog
     v-if="adding"
     :consult-id="adding"

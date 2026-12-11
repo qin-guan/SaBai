@@ -8,6 +8,8 @@ const mocks = vi.hoisted(() => ({
   consults: [] as unknown[],
   orders: [] as unknown[],
   referrals: {} as Record<string, unknown[]>,
+  createdReferrals: [] as unknown[],
+  createReferralError: null as Error | null,
 }));
 
 vi.mock("@sabai/sdk/hooks", async (importOriginal) => {
@@ -29,6 +31,17 @@ vi.mock("@sabai/sdk/hooks", async (importOriginal) => {
     }) => ({
       queryKey: ["referrals-by-consult", path.consultId],
       queryFn: () => Promise.resolve(mocks.referrals[path.consultId] ?? []),
+    }),
+    saBaiAPIEndpointsReferralRunsListGetEndpointQueryOptions: () => ({
+      queryKey: ["referral-runs"],
+      queryFn: () => Promise.resolve([]),
+    }),
+    saBaiAPIEndpointsReferralsCreatePostEndpointMutationOptions: () => ({
+      mutationFn: async ({ body }: { body: unknown }) => {
+        if (mocks.createReferralError) throw mocks.createReferralError;
+        mocks.createdReferrals.push(body);
+        return { id: "ref-new" };
+      },
     }),
   };
 });
@@ -65,6 +78,81 @@ describe("PreviousConsults", () => {
     toast.remove();
     mocks.orders = [];
     mocks.referrals = {};
+    mocks.createdReferrals = [];
+    mocks.createReferralError = null;
+  });
+
+  it("starts a referral from a saved consult, even a locked one", async () => {
+    const user = userEvent.setup();
+    mocks.consults = [consult({ id: "consult-9", isEditLocked: true })];
+    renderList();
+
+    await user.click(
+      await screen.findByRole("button", { name: "Add Referral" }),
+    );
+    const form = await screen.findByRole("form", { name: "Add referral" });
+    const type = within(form).getByLabelText(/Referred for/);
+    // A referral started here is always for something.
+    expect(
+      within(type).queryByRole("option", { name: "Not Referred" }),
+    ).not.toBeInTheDocument();
+
+    await user.click(
+      within(form).getByRole("button", { name: "Save Referral" }),
+    );
+    expect(
+      await within(form).findByText(/Missing Referred for/),
+    ).toBeInTheDocument();
+    expect(mocks.createdReferrals).toHaveLength(0);
+
+    await user.selectOptions(type, "Chronic");
+    await user.type(
+      within(form).getByLabelText("Referral Summary"),
+      " Diabetes review ",
+    );
+    await user.click(
+      within(form).getByRole("button", { name: "Save Referral" }),
+    );
+
+    expect(await screen.findByText("Referral submitted!")).toBeInTheDocument();
+    expect(mocks.createdReferrals).toEqual([
+      {
+        consultId: "consult-9",
+        referredFor: "Chronic",
+        referralSummary: "Diabetes review",
+        referralNotes: undefined,
+        referralRunId: undefined,
+      },
+    ]);
+    expect(
+      screen.queryByRole("form", { name: "Add referral" }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("keeps the referral form open when the referral is refused", async () => {
+    const user = userEvent.setup();
+    mocks.consults = [consult({})];
+    mocks.createReferralError = new Error("This run is closed.");
+    renderList();
+
+    await user.click(
+      await screen.findByRole("button", { name: "Add Referral" }),
+    );
+    const form = await screen.findByRole("form", { name: "Add referral" });
+    await user.selectOptions(
+      within(form).getByLabelText(/Referred for/),
+      "Acute",
+    );
+    await user.click(
+      within(form).getByRole("button", { name: "Save Referral" }),
+    );
+
+    expect(
+      await screen.findByText(/could not be created|run is closed/),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("form", { name: "Add referral" }),
+    ).toBeInTheDocument();
   });
 
   it("lets an unlocked consult be edited", async () => {
@@ -191,8 +279,8 @@ describe("PreviousConsults", () => {
 
     expect(within(second).getByText("Ibuprofen")).toBeInTheDocument();
     expect(within(second).queryByText("Referral")).not.toBeInTheDocument();
-    // Read-only: no order controls beyond the consult's Edit button.
-    expect(screen.getAllByRole("button")).toHaveLength(2);
+    // Read-only: no order controls beyond each consult's Edit and Add Referral buttons.
+    expect(screen.getAllByRole("button")).toHaveLength(4);
   });
 
   it("shows no orders or referral sections for a consult without any", async () => {

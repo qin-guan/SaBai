@@ -43,7 +43,8 @@ import { recordById, defineOfflineMutation, requestOptions } from '~/offline/def
 import { registerOfflinePrefetch } from '~/offline/prefetch'
 import { apiConfig, queryKeys } from '~/utils/api'
 import { getApiErrorStatus } from '~/utils/apiErrors'
-import type { GuardiansContacted, ReferralServiceClass } from '~/utils/referral'
+import { withStartedReferral, type GuardiansContacted, type ReferralServiceClass } from '~/utils/referral'
+import type { VisitConsult } from '~/offline/mutations/visitRecords'
 import { sortRuns } from '~/utils/referralRun'
 
 /**
@@ -310,6 +311,9 @@ export const createReferral = defineOfflineMutation({
       queryClient.setQueryData<ConsultReferral[]>(listKey, old => old?.filter(r => r.id !== vars.id))
     queryClient.setQueryData<ReferralListEntry[]>(queryKeys.referrals(), old => old?.filter(r => r.id !== vars.id))
     queryClient.removeQueries({ queryKey: queryKeys.referral(vars.id), exact: true })
+    // The consult may have been marked as referred by this referral (see `optimistic`).
+    if (!vars.dentalConsultId && vars.visitId)
+      void queryClient.invalidateQueries({ queryKey: queryKeys.consults(vars.visitId) })
   },
   send: (vars, ctx) =>
     saBaiAPIEndpointsReferralsCreatePostEndpoint({
@@ -335,6 +339,11 @@ export const createReferral = defineOfflineMutation({
     // A consult made offline has no cached list yet; start one.
     if (listKey)
       queryClient.setQueryData<ConsultReferral[]>(listKey, old => upsertById(old ?? [], created))
+    // A referral started from a consult saved as not referred is recorded on the consult too, as the server does.
+    if (!vars.dentalConsultId && vars.consultId && vars.visitId) {
+      const started = { ...vars, consultId: vars.consultId }
+      queryClient.setQueryData<VisitConsult[]>(queryKeys.consults(vars.visitId), old => old?.map(x => withStartedReferral(x, started)))
+    }
 
     const c = vars.context
     if (!c) return
@@ -389,6 +398,9 @@ export const createReferral = defineOfflineMutation({
     const listKey = parentListKey(vars)
     if (listKey)
       await queryClient.invalidateQueries({ queryKey: listKey })
+    // The server may have recorded the referral on its consult.
+    if (!vars.dentalConsultId && vars.visitId)
+      await queryClient.invalidateQueries({ queryKey: queryKeys.consults(vars.visitId) })
     // A run's referral count changed.
     if (vars.referralRunId) await queryClient.invalidateQueries({ queryKey: queryKeys.referralRuns() })
   },

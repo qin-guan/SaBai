@@ -33,7 +33,8 @@ function git(command: string): string | undefined {
  */
 function resolveAppGitInfo(): Record<string, string> {
   const fullSha =
-    process.env.APP_GIT_SHA || process.env.GITHUB_SHA || git("rev-parse HEAD");
+    process.env.APP_GIT_SHA || process.env.SOURCE_COMMIT ||
+    process.env.GITHUB_SHA || git("rev-parse HEAD");
   const shortSha = fullSha?.slice(0, 7);
   // Prefer an exact tag (release build), then the nearest describe, then the sha.
   const exactTag = git("describe --tags --exact-match");
@@ -45,6 +46,7 @@ function resolveAppGitInfo(): Record<string, string> {
   const ref =
     process.env.APP_GIT_REF ||
     exactTag ||
+    process.env.COOLIFY_BRANCH ||
     process.env.GITHUB_REF_NAME ||
     git("rev-parse --abbrev-ref HEAD");
 

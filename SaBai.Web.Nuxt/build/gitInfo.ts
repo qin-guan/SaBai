@@ -28,11 +28,11 @@ const runGit: Run = (command) => {
  * the app shows "dev".
  */
 export function resolveAppGitInfo(env: Record<string, string | undefined> = process.env, git: Run = runGit): AppGitInfo {
-  const fullSha = env.APP_GIT_SHA || env.GITHUB_SHA || env.VERCEL_GIT_COMMIT_SHA || git('rev-parse HEAD')
+  const fullSha = env.APP_GIT_SHA || env.SOURCE_COMMIT || env.GITHUB_SHA || env.VERCEL_GIT_COMMIT_SHA || git('rev-parse HEAD')
   const sha = fullSha?.trim().slice(0, 7) ?? ''
   const exactTag = git('describe --tags --exact-match')
   const describe = git('describe --tags --always')
-  const ref = exactTag || env.APP_GIT_REF || env.GITHUB_REF_NAME || env.VERCEL_GIT_COMMIT_REF || git('rev-parse --abbrev-ref HEAD') || ''
+  const ref = exactTag || env.APP_GIT_REF || env.COOLIFY_BRANCH || env.GITHUB_REF_NAME || env.VERCEL_GIT_COMMIT_REF || git('rev-parse --abbrev-ref HEAD') || ''
   const version = env.APP_VERSION?.trim() || exactTag || describe || sha
   return { version, sha, ref }
 }

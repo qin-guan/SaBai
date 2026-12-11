@@ -15,7 +15,10 @@ RUN pnpm --filter @sabai/sdk... build
 ARG APP_VERSION=""
 ARG APP_GIT_SHA=""
 ARG APP_GIT_REF=""
-ENV APP_VERSION=$APP_VERSION APP_GIT_SHA=$APP_GIT_SHA APP_GIT_REF=$APP_GIT_REF
+# Coolify passes these as build args (only if declared here).
+ARG SOURCE_COMMIT=""
+ARG COOLIFY_BRANCH=""
+ENV APP_VERSION=$APP_VERSION APP_GIT_SHA=$APP_GIT_SHA APP_GIT_REF=$APP_GIT_REF SOURCE_COMMIT=$SOURCE_COMMIT COOLIFY_BRANCH=$COOLIFY_BRANCH
 RUN pnpm --filter project-sabai... build
 
 FROM node:22-alpine AS runtime

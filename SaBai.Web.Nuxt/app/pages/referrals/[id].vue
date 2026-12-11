@@ -98,7 +98,7 @@ const unsavedLabel = computed(() => changedSteps.value.map(s => REFERRAL_PART_LA
         </div>
       </section>
 
-      <div class="grid gap-4 lg:grid-cols-[minmax(0,1fr)_19rem] lg:items-start">
+      <div class="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_19rem] lg:items-start">
         <!-- Summary first on phones (status is what people come to change); a side rail on laptops. -->
         <aside
           aria-label="Referral summary"

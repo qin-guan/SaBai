@@ -64,7 +64,7 @@ const summary = computed(() => `${heading.value}: ${items.value.join(', ')}`)
     </p>
     <p class="text-sm leading-snug font-bold">
       <template v-for="(item, index) in items" :key="item">
-        <span class="whitespace-nowrap">{{ item }}</span><span v-if="index < items.length - 1" class="font-normal text-white/70">, </span>
+        <span class="inline-block max-w-full break-words">{{ item }}</span><span v-if="index < items.length - 1" class="font-normal text-white/70">, </span>
       </template>
     </p>
   </div>

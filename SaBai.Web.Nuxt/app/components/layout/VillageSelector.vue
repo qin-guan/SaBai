@@ -45,7 +45,7 @@ const selected = computed({
         variant="outline"
         class="justify-start gap-2"
         :class="[
-          props.compact ? 'w-auto px-2' : 'w-full md:w-48 xl:w-56',
+          props.compact ? 'w-auto max-w-full min-w-0 px-2' : 'w-full md:w-48 xl:w-56',
           props.tone === 'chrome' && 'border-chrome-hover bg-chrome-hover text-chrome-foreground hover:bg-chrome-hover/80 hover:text-chrome-foreground',
         ]"
         aria-label="Village for new patients and visits"
@@ -53,9 +53,9 @@ const selected = computed({
         <PhMapPin v-if="!props.compact || !selectedVillage" aria-hidden="true" />
         <template v-if="selectedVillage">
           <span class="size-2.5 shrink-0" :style="{ backgroundColor: selectedVillage.colorHex }" aria-hidden="true" />
-          <span class="max-w-24 truncate" :class="props.compact && 'font-mono font-semibold'">{{ props.compact ? selectedVillage.code : selectedVillage.name }}</span>
+          <span class="max-w-24 min-w-0 truncate" :class="props.compact && 'font-mono font-semibold'">{{ props.compact ? selectedVillage.code : selectedVillage.name }}</span>
         </template>
-        <span v-else class="font-bold" :class="props.tone === 'chrome' ? 'text-chrome-foreground/80' : 'text-warning'">{{ props.compact ? 'Village' : 'Choose village' }}</span>
+        <span v-else class="min-w-0 truncate font-bold" :class="props.tone === 'chrome' ? 'text-chrome-foreground/80' : 'text-warning'">{{ props.compact ? 'Village' : 'Choose village' }}</span>
         <PhCaretDown class="ml-auto" aria-hidden="true" />
       </Button>
     </DropdownMenuTrigger>

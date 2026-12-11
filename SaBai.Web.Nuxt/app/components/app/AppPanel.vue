@@ -131,12 +131,12 @@ function toggle() {
           <h2
             v-if="props.title || $slots.title"
             :id="headingId"
-            class="flex min-w-0 shrink-0 items-center gap-2" :class="toneClasses.title"
+            class="flex max-w-full min-w-0 shrink-0 items-center gap-2" :class="toneClasses.title"
           >
             <component
               :is="props.collapsible ? 'button' : 'span'"
               :type="props.collapsible ? 'button' : undefined"
-              class="flex items-center gap-2 text-left"
+              class="flex min-w-0 items-center gap-2 text-left"
               :class="props.collapsible && 'cursor-pointer hover:underline touch:min-h-11'"
               :aria-expanded="props.collapsible ? open : undefined"
               :aria-controls="props.collapsible ? bodyId : undefined"
@@ -156,7 +156,7 @@ function toggle() {
                 aria-hidden="true"
               >{{ props.step }}</span>
               <slot name="title">
-                <span class="whitespace-nowrap">{{ props.title }}</span>
+                <span class="min-w-0 break-words">{{ props.title }}</span>
               </slot>
             </component>
           </h2>
@@ -189,12 +189,12 @@ function toggle() {
           <h2
             v-if="props.title || $slots.title"
             :id="headingId"
-            class="flex shrink-0 items-center gap-2" :class="toneClasses.title"
+            class="flex max-w-full min-w-0 shrink-0 items-center gap-2" :class="toneClasses.title"
           >
             <component
               :is="props.collapsible ? 'button' : 'span'"
               :type="props.collapsible ? 'button' : undefined"
-              class="flex items-center gap-2 text-left"
+              class="flex min-w-0 items-center gap-2 text-left"
               :class="props.collapsible && 'cursor-pointer hover:underline touch:min-h-11'"
               :aria-expanded="props.collapsible ? open : undefined"
               :aria-controls="props.collapsible ? bodyId : undefined"
@@ -214,7 +214,7 @@ function toggle() {
                 aria-hidden="true"
               >{{ props.step }}</span>
               <slot name="title">
-                <span class="whitespace-nowrap">{{ props.title }}</span>
+                <span class="min-w-0 break-words">{{ props.title }}</span>
               </slot>
             </component>
           </h2>

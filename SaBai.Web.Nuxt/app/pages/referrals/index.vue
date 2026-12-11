@@ -511,7 +511,7 @@ watch(matching, async () => {
 
       <div
         ref="board"
-        class="grid gap-3 lg:grid-cols-4 lg:items-stretch"
+        class="grid grid-cols-1 gap-3 lg:grid-cols-4 lg:items-stretch"
         aria-keyshortcuts="ArrowDown ArrowUp ArrowLeft ArrowRight Home End"
         @keydown="onBoardKeydown"
       >
@@ -583,7 +583,7 @@ watch(matching, async () => {
           <span class="hidden truncate text-xs text-muted-foreground sm:inline">Not in the New → Completed flow</span>
         </button>
         <div v-if="noneOpen" id="referral-lane-None" data-lane="None" @keydown="onBoardKeydown">
-          <ul class="grid gap-2 p-2 sm:grid-cols-2 lg:grid-cols-4" aria-label="Referrals with status None">
+          <ul class="grid grid-cols-1 gap-2 p-2 sm:grid-cols-2 lg:grid-cols-4" aria-label="Referrals with status None">
             <li v-for="r in noneLane.visible" :key="r.id">
               <ReferralCard v-model:selected-tags="filters.tags" :referral="r" :member-on-run-name="memberName(r.memberOnRunId)" />
             </li>

@@ -94,7 +94,7 @@ function sendComment() {
       </button>
     </template>
 
-    <form v-else-if="!sent" class="mt-2 grid gap-2" @submit.prevent="sendComment">
+    <form v-else-if="!sent" class="mt-2 grid grid-cols-1 gap-2" @submit.prevent="sendComment">
       <p class="text-xs text-muted-foreground">
         Rated {{ rating }} of 5. Omit patient details.
       </p>

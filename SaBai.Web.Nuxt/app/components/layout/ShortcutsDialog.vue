@@ -70,7 +70,7 @@ const groups = [
 
 <template>
   <AppDialog title="Keyboard shortcuts" size="md" @close="emit('close')">
-    <div class="grid gap-4 sm:grid-cols-2">
+    <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
       <section v-for="group in groups" :key="group.title">
         <h3 class="mb-1.5 border-b border-border pb-1 text-sm font-bold text-foreground">
           {{ group.title }}

@@ -41,7 +41,7 @@ const segmentState = (on: boolean) => (on ? 'bg-chrome text-white' : 'text-chrom
 </script>
 
 <template>
-  <div class="grid gap-3">
+  <div class="grid grid-cols-1 gap-3">
     <div class="flex flex-wrap items-end gap-x-3 gap-y-2">
       <div role="group" aria-label="Quick ranges" class="flex w-full border border-band-border bg-card sm:w-auto">
         <button
@@ -55,7 +55,7 @@ const segmentState = (on: boolean) => (on ? 'bg-chrome text-white' : 'text-chrom
           {{ preset.label }}
         </button>
       </div>
-      <div class="grid w-full gap-2 min-[340px]:grid-cols-2 sm:flex sm:w-auto sm:gap-3">
+      <div class="grid w-full grid-cols-1 gap-2 min-[340px]:grid-cols-2 sm:flex sm:w-auto sm:gap-3">
         <FormField v-slot="{ id }" label="From" class="min-w-0">
           <Input :id="id" v-model="range.from" type="date" class="min-w-0" :max="range.to || today" />
         </FormField>

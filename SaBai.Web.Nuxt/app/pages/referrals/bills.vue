@@ -470,7 +470,7 @@ function exportCsv() {
       <!-- Per-person balances: each card's balance is its key figure; the name says whose it is. -->
       <AppPanel title="Balances by person" description="Pay back each PN here. If you pay less, the rest stays owed. If you pay more, the extra is credit against their future bills.">
         <StateMessage v-if="!balances.length" message="No ledger entries yet. They appear when a PN pays a referral bill or you record a repayment." />
-        <div v-else class="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+        <div v-else class="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
           <div
             v-for="b in balances"
             :key="b.memberId"

@@ -75,7 +75,7 @@ const shownLanes = computed(() => (isWide.value ? lanes.value : lanes.value.filt
       </button>
     </div>
 
-    <div class="grid gap-2 lg:grid-cols-3 lg:items-start">
+    <div class="grid grid-cols-1 gap-2 lg:grid-cols-3 lg:items-start">
       <section
         v-for="(lane, i) in shownLanes"
         :id="`order-lane-${lane.key}`"

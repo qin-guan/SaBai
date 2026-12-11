@@ -74,10 +74,10 @@ const { open: showDetails, toggle: toggleDetails } = usePersistedToggle('patient
                 </dd>
               </div>
             </dl>
-            <span v-if="props.patient.tags?.length" class="flex flex-wrap items-center gap-1">
+            <span v-if="props.patient.tags?.length" class="flex max-w-full min-w-0 flex-wrap items-center gap-1">
               <span class="sr-only">Tags:</span>
-              <Badge v-for="tag in props.patient.tags" :key="tag" variant="secondary">
-                {{ tag }}
+              <Badge v-for="tag in props.patient.tags" :key="tag" variant="secondary" class="max-w-full min-w-0" :title="tag">
+                <span class="truncate">{{ tag }}</span>
               </Badge>
             </span>
             <button

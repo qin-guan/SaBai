@@ -3,6 +3,7 @@ import {
   PhArrowsClockwise,
   PhBell,
   PhFile,
+  PhFilePdf,
   PhPaperPlaneRight,
   PhPaperclip,
   PhTrash,
@@ -25,6 +26,8 @@ import {
 } from '@/components/ui/dropdown-menu'
 import type { BroadcastItem } from '~/composables/useBroadcasts'
 import { formatFileSize, readPickedFile, UPLOAD_ACCEPT } from '~/utils/attachments'
+import type { ChatAttachment } from '~/utils/chat'
+import type { PreviewFile } from '~/utils/filePreview'
 
 /**
  * The clinic conversation: every broadcast, oldest at the top, and a box to
@@ -32,6 +35,8 @@ import { formatFileSize, readPickedFile, UPLOAD_ACCEPT } from '~/utils/attachmen
  * notification to their devices. Its severity colours it (and the toast and
  * notification staff get), so a critical message stands out. It can carry
  * files and images (picked, or pasted into the box), shown under its text.
+ * An image or PDF opens in the preview dialog, where a message's files can be
+ * paged through; a Word document is downloaded.
  */
 const { items, isOwn, markSeen, isLoading, isError: queryFailed, error, refetch } = useChatConversation()
 const { isAdmin } = useCurrentUser()
@@ -40,6 +45,33 @@ const publishMutation = usePublishBroadcast()
 const deleteMutation = useDeleteBroadcast()
 
 const days = computed(() => chatDays(items.value, isOwn))
+
+/** What the preview dialog shows for each attachment that it can show (images and PDFs), by attachment id. */
+const previews = computed(() => {
+  const byId = new Map<string, PreviewFile>()
+  for (const item of items.value) {
+    for (const attachment of item.attachments ?? []) {
+      const file = toPreviewFile({
+        url: chatAttachmentUrl(item.id, attachment.id),
+        name: attachment.fileName,
+        contentType: attachment.contentType,
+        sizeBytes: attachment.sizeBytes,
+      })
+      if (file)
+        byId.set(attachment.id, file)
+    }
+  }
+  return byId
+})
+
+/** Opens the attachment in the preview, with the message's other images and PDFs to page through. */
+function onAttachmentClick(event: MouseEvent, item: BroadcastItem, attachment: ChatAttachment) {
+  previewOnClick(
+    event,
+    previews.value.get(attachment.id),
+    (item.attachments ?? []).map(x => previews.value.get(x.id) ?? null),
+  )
+}
 const isError = computed(() => queryFailed.value && !items.value.length)
 
 const SEVERITIES: { value: SaBaiAPIDomainBroadcastSeverityKey, label: string, hint: string, icon: Component, tone: string }[] = [
@@ -59,8 +91,8 @@ const tooLong = computed(() => text.value.trim().length > CHAT_BODY_MAX)
 const canSend = computed(() =>
   (!!text.value.trim() || pending.value.length > 0) && !tooLong.value && !sendMutation.isPending.value)
 
-// Files waiting to go with the message. Pictures get a preview, so a wrong one is noticed before everyone has it.
-interface PendingFile { file: File, name: string, size: number, preview?: string }
+// Files waiting to go with the message. Pictures and PDFs can be looked at first, so a wrong one is noticed before everyone has it.
+interface PendingFile { file: File, name: string, size: number, preview?: PreviewFile }
 const pending = ref<PendingFile[]>([])
 const fileInput = ref<HTMLInputElement>()
 const canAttach = computed(() => pending.value.length < CHAT_MAX_ATTACHMENTS && !sendMutation.isPending.value)
@@ -76,7 +108,7 @@ async function addFiles(picked: File[]) {
       added.push({
         ...item,
         file,
-        preview: /\.(jpe?g|png)$/i.test(item.name) ? URL.createObjectURL(file) : undefined,
+        preview: pendingPreview(file),
       })
     }
     catch {
@@ -104,16 +136,27 @@ function onPaste(event: ClipboardEvent) {
   void addFiles(files)
 }
 
+/** The picked file as the preview dialog shows it (from memory), when it is an image or a PDF. */
+function pendingPreview(file: File): PreviewFile | undefined {
+  const kind = previewKind({ fileName: file.name })
+  return kind ? { url: URL.createObjectURL(file), name: file.name, kind, sizeBytes: file.size } : undefined
+}
+
+function openPending(item: PendingFile) {
+  if (item.preview)
+    openFilePreview(pending.value.flatMap(x => x.preview ?? []), pending.value.filter(x => x.preview).indexOf(item))
+}
+
 function removePending(item: PendingFile) {
   if (item.preview)
-    URL.revokeObjectURL(item.preview)
+    URL.revokeObjectURL(item.preview.url)
   pending.value = pending.value.filter(x => x !== item)
 }
 
 function clearPending() {
   for (const item of pending.value) {
     if (item.preview)
-      URL.revokeObjectURL(item.preview)
+      URL.revokeObjectURL(item.preview.url)
   }
   pending.value = []
 }
@@ -310,8 +353,10 @@ function fullTime(iso: string) {
                       :href="chatAttachmentUrl(item.id, attachment.id)"
                       target="_blank"
                       rel="noopener noreferrer"
-                      class="block border border-border bg-background"
+                      class="block cursor-zoom-in border border-border bg-background"
                       :title="`${attachment.fileName} (${formatFileSize(attachment.sizeBytes)})`"
+                      aria-haspopup="dialog"
+                      @click="onAttachmentClick($event, item, attachment)"
                     >
                       <!-- A fixed height, so the conversation does not jump as pictures load. -->
                       <img
@@ -328,8 +373,11 @@ function fullTime(iso: string) {
                       target="_blank"
                       rel="noopener noreferrer"
                       class="flex items-center gap-2 border border-border bg-background px-2 py-1.5 text-foreground hover:bg-accent touch:min-h-11"
+                      :aria-haspopup="previews.has(attachment.id) ? 'dialog' : undefined"
+                      @click="onAttachmentClick($event, item, attachment)"
                     >
-                      <PhFile class="size-5 shrink-0 text-muted-foreground" aria-hidden="true" />
+                      <PhFilePdf v-if="previews.has(attachment.id)" class="size-5 shrink-0 text-destructive" aria-hidden="true" />
+                      <PhFile v-else class="size-5 shrink-0 text-muted-foreground" aria-hidden="true" />
                       <span class="flex min-w-0 flex-col">
                         <span class="break-all font-semibold underline underline-offset-2">{{ attachment.fileName }}</span>
                         <span class="text-xs text-muted-foreground tabular-nums">{{ formatFileSize(attachment.sizeBytes) }}</span>
@@ -379,12 +427,23 @@ function fullTime(iso: string) {
           :key="i"
           class="flex max-w-full items-center gap-1.5 border border-border bg-background py-0.5 pl-1.5 text-xs"
         >
-          <img v-if="item.preview" :src="item.preview" alt="" class="size-8 shrink-0 object-cover">
-          <PhFile v-else class="size-5 shrink-0 text-muted-foreground" aria-hidden="true" />
-          <span class="flex min-w-0 flex-col">
-            <span class="max-w-40 truncate font-semibold">{{ item.name }}</span>
-            <span class="text-muted-foreground tabular-nums">{{ formatFileSize(item.size) }}</span>
-          </span>
+          <component
+            :is="item.preview ? 'button' : 'span'"
+            :type="item.preview ? 'button' : undefined"
+            class="flex min-w-0 items-center gap-1.5 text-left touch:min-h-11"
+            :class="item.preview && 'cursor-zoom-in hover:underline'"
+            :aria-label="item.preview ? `Preview ${item.name}` : undefined"
+            :aria-haspopup="item.preview ? 'dialog' : undefined"
+            @click="openPending(item)"
+          >
+            <img v-if="item.preview?.kind === 'image'" :src="item.preview.url" alt="" class="size-8 shrink-0 object-cover">
+            <PhFilePdf v-else-if="item.preview" class="size-5 shrink-0 text-destructive" aria-hidden="true" />
+            <PhFile v-else class="size-5 shrink-0 text-muted-foreground" aria-hidden="true" />
+            <span class="flex min-w-0 flex-col">
+              <span class="max-w-40 truncate font-semibold">{{ item.name }}</span>
+              <span class="text-muted-foreground tabular-nums">{{ formatFileSize(item.size) }}</span>
+            </span>
+          </component>
           <button
             type="button"
             class="flex size-7 shrink-0 items-center justify-center text-muted-foreground hover:text-destructive touch:size-11"

@@ -72,6 +72,21 @@ the next page as it nears the viewport (or on its button). Back to a page shows
 as many rows as before. The audit log is paged by the server and loads older
 pages the same way.
 
+## File preview
+
+Images (JPEG, PNG) and PDFs open over the page in `FilePreviewDialog` (mounted
+once in the default layout) instead of downloading: chat attachments (also
+those not sent yet), a patient's files, dental attachments and the mouth photo,
+and the consult and referral PDFs. A file link calls `previewOnClick`; a
+Ctrl/Cmd click still opens the link itself, and a Word document is always a
+download. Several files (one message's, one patient's) can be paged through.
+
+PDFs are drawn by PDF.js (`PdfPages`, `utils/pdfjs.ts`), because mobile
+browsers show no PDF inside a page. It is loaded on the first PDF; its worker
+is precached with the app, and its data files (image decoders for scans, fonts,
+character maps) are served from `/pdfjs` and cached by the service worker when
+first used. The old design still opens files in a new tab.
+
 ## Live updates
 
 Nobody has to reload a page to see what a colleague saved (an installed app has

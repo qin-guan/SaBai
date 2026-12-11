@@ -26,7 +26,10 @@ function onClick(event: MouseEvent) {
   if (!isOnline.value) {
     event.preventDefault()
     toast.warning('The PDF needs an internet connection.')
+    return
   }
+  // Shown in the preview dialog, which also offers the download; a Ctrl/Cmd click still opens the link itself.
+  previewOnClick(event, { url: paths.consultPdf(props.consultId), name: 'Consult report.pdf', kind: 'pdf' })
 }
 </script>
 
@@ -41,6 +44,7 @@ function onClick(event: MouseEvent) {
       :href="paths.consultPdf(props.consultId)"
       target="_blank"
       rel="noopener noreferrer"
+      aria-haspopup="dialog"
       :title="isOnline ? `Open consult PDF report` : 'The PDF needs an internet connection.'"
       :aria-label="`Open consult PDF report`"
       @click="onClick"

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { PhCamera, PhFile, PhUploadSimple, PhX } from '@phosphor-icons/vue'
+import { PhCamera, PhFile, PhFileImage, PhFilePdf, PhUploadSimple, PhX } from '@phosphor-icons/vue'
 import { toast } from 'vue-sonner'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -7,7 +7,8 @@ import { fileContentUrl } from '@/composables/useDentalAttachments'
 import { formatFileSize, photoFileName, UPLOAD_ACCEPT, UPLOAD_TYPES_HINT, uploadFileError } from '@/utils/attachments'
 
 /**
- * The files uploaded for this patient, each opening in a new tab, with a picker
+ * The files uploaded for this patient (an image or PDF opens in the preview
+ * dialog, a Word document is downloaded), with a picker
  * to upload more (PDF, JPEG, PNG or DOCX) and a camera to photograph a paper
  * document. Uploading needs a connection; the list is served from the cache offline.
  */
@@ -17,6 +18,15 @@ const { isOnline } = useSyncState()
 const { data, isLoading, isError, error } = usePatientFiles(() => props.patientId)
 const upload = useUploadPatientFile(() => props.patientId)
 const files = computed(() => data.value ?? [])
+
+/** Each file as the preview dialog shows it (null for one that can only be downloaded), in list order. */
+const previews = computed(() => files.value.map(file => toPreviewFile({
+  url: fileContentUrl(file.id),
+  name: file.fileName,
+  // The stored name's extension is set by the API from the file's bytes.
+  typeName: file.storedFileName || file.fileName,
+  sizeBytes: file.sizeBytes,
+})))
 
 const description = ref('')
 const fileInput = ref<HTMLInputElement>()
@@ -161,14 +171,20 @@ const timeFormat = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', tim
     <StateMessage v-else-if="isError" kind="error" :message="describeLoadError(error, 'Couldn\'t load files.')" />
     <StateMessage v-else-if="files.length === 0" message="No files attached to this patient." />
     <ul v-else class="divide-y divide-border">
-      <li v-for="file in files" :key="file.id" class="flex items-start gap-2 px-3 py-2">
-        <PhFile class="mt-0.5 size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+      <li v-for="(file, i) in files" :key="file.id" class="flex items-start gap-2 px-3 py-2">
+        <component
+          :is="previews[i]?.kind === 'pdf' ? PhFilePdf : previews[i] ? PhFileImage : PhFile"
+          class="mt-0.5 size-4 shrink-0 text-muted-foreground"
+          aria-hidden="true"
+        />
         <div class="min-w-0 flex-1">
           <a
             :href="fileContentUrl(file.id)"
             target="_blank"
             rel="noopener noreferrer"
             class="font-semibold break-all text-primary underline-offset-2 hover:underline"
+            :aria-haspopup="previews[i] ? 'dialog' : undefined"
+            @click="previewOnClick($event, previews[i], previews)"
           >
             {{ file.fileName }}
           </a>

@@ -1,9 +1,21 @@
+import { createRequire } from 'node:module'
+import { dirname, join } from 'node:path'
 import tailwindcss from '@tailwindcss/vite'
 import { resolveAppGitInfo } from './build/gitInfo'
 
 // The SPA shell is rendered by the Nitro server, not emitted as a file, so the
 // service worker precaches it from `/` under a revision that changes per build.
 const appShellRevision = Date.now().toString(36)
+
+// PDF.js (the in-app PDF preview) fetches its data files when a PDF needs them:
+// image decoders for scans, the standard fonts, character maps and colour
+// profiles. They are served from /pdfjs (see app/utils/pdfjs.ts).
+const pdfjsDir = dirname(createRequire(import.meta.url).resolve('pdfjs-dist/package.json'))
+const pdfjsAssets = ['wasm', 'standard_fonts', 'cmaps', 'iccs'].map(name => ({
+  dir: join(pdfjsDir, name),
+  baseURL: `/pdfjs/${name}`,
+  maxAge: 60 * 60 * 24 * 30,
+}))
 
 // Commit/tag label for the sidebar, resolved once at build time (see build/gitInfo.ts).
 const gitInfo = resolveAppGitInfo()
@@ -91,7 +103,9 @@ export default defineNuxtConfig({
     filename: 'sw.ts',
     registerType: 'prompt',
     injectManifest: {
-      globPatterns: ['**/*.{js,css,html,ico,png,svg,woff2}'],
+      // mjs: the PDF.js worker. Its data files are cached when first used instead (sw.ts).
+      globPatterns: ['**/*.{js,mjs,css,html,ico,png,svg,woff2}'],
+      globIgnores: ['pdfjs/**'],
       additionalManifestEntries: [{ url: '/', revision: appShellRevision }],
     },
     manifest: {
@@ -119,6 +133,7 @@ export default defineNuxtConfig({
     // third), served to browsers that accept them. API responses are
     // compressed as they pass through the proxy (server/utils/proxyCompression.ts).
     compressPublicAssets: true,
+    publicAssets: pdfjsAssets,
   },
   fonts: {
     defaults: {

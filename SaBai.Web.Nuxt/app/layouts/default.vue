@@ -183,5 +183,6 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
     <FaceSearchDialog v-if="showFaceSearch" @close="showFaceSearch = false" />
     <ShortcutsDialog v-if="showShortcuts" @close="showShortcuts = false" />
     <ChatWindow />
+    <FilePreviewDialog />
   </SidebarProvider>
 </template>

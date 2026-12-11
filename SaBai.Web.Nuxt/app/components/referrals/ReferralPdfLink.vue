@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/button'
 import { paths } from '@/utils/paths'
 
 /**
- * Downloads a referral as a PDF (`GET /referrals/:id/pdf`, an attachment). Like
+ * Opens a referral's PDF (`GET /referrals/:id/pdf`) in the preview dialog. Like
  * the consult PDF, it is made by the server, so it needs a connection.
  */
 const props = withDefaults(
@@ -28,13 +28,16 @@ const props = withDefaults(
 
 const { isOnline } = useSyncState()
 
-const accessibleName = computed(() => (props.patientName ? `Download referral PDF for ${props.patientName}` : 'Download referral PDF'))
+const accessibleName = computed(() => (props.patientName ? `Open referral PDF for ${props.patientName}` : 'Open referral PDF'))
 
 function onClick(event: MouseEvent) {
   if (!isOnline.value) {
     event.preventDefault()
     toast.warning('The PDF needs an internet connection.')
+    return
   }
+  // Shown in the preview dialog, which also offers the download; a Ctrl/Cmd click still opens the link itself.
+  previewOnClick(event, { url: paths.referralPdf(props.referralId), name: props.patientName ? `Referral for ${props.patientName}.pdf` : 'Referral.pdf', kind: 'pdf' })
 }
 </script>
 
@@ -49,6 +52,7 @@ function onClick(event: MouseEvent) {
       :href="paths.referralPdf(props.referralId)"
       target="_blank"
       rel="noopener noreferrer"
+      aria-haspopup="dialog"
       :title="isOnline ? accessibleName : 'The PDF needs an internet connection'"
       :aria-label="accessibleName"
       @click="onClick"

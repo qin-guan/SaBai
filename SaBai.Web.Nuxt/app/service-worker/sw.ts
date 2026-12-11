@@ -84,6 +84,21 @@ registerRoute(
   }),
 )
 
+// PDF.js data files (image decoders, fonts, character maps), kept once a PDF has
+// needed them so the same kind of PDF also opens offline.
+registerRoute(
+  ({ url, request }) => request.method === 'GET' && url.pathname.startsWith('/pdfjs/'),
+  new StaleWhileRevalidate({
+    cacheName: 'sabai-pdfjs-assets',
+    plugins: [
+      new ExpirationPlugin({
+        maxEntries: 60,
+        maxAgeSeconds: 30 * 24 * 60 * 60,
+      }),
+    ],
+  }),
+)
+
 self.addEventListener('message', (event) => {
   if (event.data?.type === 'SKIP_WAITING') {
     void self.skipWaiting()

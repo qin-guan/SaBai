@@ -11,7 +11,8 @@ import { IMAGE_ACCEPT, IMAGE_TYPES_HINT, imageFileError, readPickedFile } from '
  * (`POST /files`, so it also shows in the patient's files) and its id goes into
  * the form (`v-model`), which links it when the consultation is saved.
  * Uploading needs a connection; the saved photo is shown from the cache offline
- * only if the browser already has the image.
+ * only if the browser already has the image. The photo opens full size in the
+ * preview dialog.
  */
 const imageFileId = defineModel<string | undefined>({ default: '' })
 const props = defineProps<{
@@ -116,12 +117,16 @@ function openCamera() {
 <template>
   <!-- Left-aligned like the rest of the form; the buttons are outline, so the green Save stays the one strong action. -->
   <div class="flex flex-col items-start gap-3">
-    <div
+    <button
       v-if="src && !failedToShow"
-      class="flex w-full max-w-sm items-center justify-center border border-border bg-muted"
+      type="button"
+      class="flex w-full max-w-sm cursor-zoom-in items-center justify-center border border-border bg-muted"
+      aria-label="Enlarge the mouth photo"
+      aria-haspopup="dialog"
+      @click="src && openFilePreview({ url: src, name: 'Mouth photo', kind: 'image' })"
     >
       <img :src="src" alt="Mouth photo" class="max-h-72 w-full object-contain" data-mouth-photo @error="failedToShow = true">
-    </div>
+    </button>
     <p v-else-if="src" class="text-sm text-muted-foreground touch:text-sm" role="status">
       A photo is attached but can't be shown right now.
     </p>

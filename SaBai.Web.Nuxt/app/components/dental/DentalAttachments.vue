@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { PhFile, PhTrash, PhUploadSimple } from '@phosphor-icons/vue'
+import { PhFile, PhFileImage, PhFilePdf, PhTrash, PhUploadSimple } from '@phosphor-icons/vue'
 import { toast } from 'vue-sonner'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -11,7 +11,8 @@ import { formatFileSize, readPickedFile, UPLOAD_ACCEPT, UPLOAD_TYPES_HINT, uploa
  * Files (X-rays, photos, reports) attached to the visit's dental consultation.
  * Each file is uploaded for the patient (`POST /files`) and then linked to the
  * consultation, so the consultation must be saved first. Uploading and removing
- * need a connection; the list is served from the cache offline.
+ * need a connection; the list is served from the cache offline. An image or
+ * PDF opens in the preview dialog; a Word document is downloaded.
  */
 const props = defineProps<{
   visitId: string
@@ -26,6 +27,14 @@ const attach = useAttachDentalFile(() => props.visitId, () => props.patientId)
 const remove = useRemoveDentalAttachment(() => props.visitId)
 
 const attachments = computed(() => data.value ?? [])
+
+/** Each attachment as the preview dialog shows it (null for one that can only be downloaded), in list order. */
+const previews = computed(() => attachments.value.map(attachment => toPreviewFile({
+  url: fileContentUrl(attachment.fileId),
+  name: attachment.fileName,
+  contentType: attachment.contentType,
+  sizeBytes: attachment.sizeBytes,
+})))
 const description = ref('')
 const fileInput = ref<HTMLInputElement>()
 const removing = ref<DentalAttachment | null>(null)
@@ -136,15 +145,21 @@ async function confirmRemove() {
     <StateMessage v-else-if="isError && !data" kind="error" :message="describeLoadError(error, 'Couldn\'t load attachments.')" />
     <StateMessage v-else-if="attachments.length === 0" message="No files attached." class="px-0! py-0!" />
     <ul v-else class="flex flex-col divide-y divide-border border border-border" aria-label="Attached files">
-      <li v-for="attachment in attachments" :key="attachment.id" class="flex flex-wrap items-center justify-between gap-2 bg-stripe px-3 py-2">
+      <li v-for="(attachment, i) in attachments" :key="attachment.id" class="flex flex-wrap items-center justify-between gap-2 bg-stripe px-3 py-2">
         <div class="flex min-w-0 items-start gap-2">
-          <PhFile class="mt-0.5 size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+          <component
+            :is="previews[i]?.kind === 'pdf' ? PhFilePdf : previews[i] ? PhFileImage : PhFile"
+            class="mt-0.5 size-4 shrink-0 text-muted-foreground"
+            aria-hidden="true"
+          />
           <div class="min-w-0">
             <a
               :href="fileContentUrl(attachment.fileId)"
               target="_blank"
               rel="noopener noreferrer"
               class="block break-all text-sm font-semibold text-primary underline-offset-2 hover:underline"
+              :aria-haspopup="previews[i] ? 'dialog' : undefined"
+              @click="previewOnClick($event, previews[i], previews)"
             >
               {{ attachment.fileName }}
             </a>

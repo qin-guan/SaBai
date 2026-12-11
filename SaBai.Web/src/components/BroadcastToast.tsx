@@ -31,16 +31,14 @@ export function showBroadcastToast(broadcast: BroadcastNotification) {
             </p>
           )}
         </div>
-        {broadcast.severity === "critical" && (
-          <button
-            type="button"
-            aria-label="Dismiss notification"
-            className="text-text-muted hover:cursor-pointer hover:text-text"
-            onClick={() => toast.dismiss(t.id)}
-          >
-            ×
-          </button>
-        )}
+        <button
+          type="button"
+          aria-label="Dismiss notification"
+          className="-m-1 flex size-8 shrink-0 items-center justify-center text-xl leading-none text-text-muted hover:cursor-pointer hover:text-text sm:size-8 max-sm:size-11 max-sm:text-2xl"
+          onClick={() => toast.dismiss(t.id)}
+        >
+          ×
+        </button>
       </div>
     ),
     {

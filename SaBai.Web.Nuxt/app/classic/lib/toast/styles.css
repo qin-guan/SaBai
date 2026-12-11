@@ -6,9 +6,20 @@
 /* Toaster: the wrapper of a visible toast */
 .rht-active {
   z-index: 9999;
+  touch-action: none;
 }
 .rht-active > * {
   pointer-events: auto;
+}
+.rht-toast-surface {
+  display: flex;
+  justify-content: inherit;
+  max-width: 100%;
+  touch-action: none;
+}
+.rht-swiping {
+  will-change: transform, opacity;
+  user-select: none;
 }
 
 /* ToastBar. :where() for zero specificity - allows Tailwind to override easily */

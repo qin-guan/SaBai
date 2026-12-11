@@ -2,7 +2,8 @@
 
 A Vue port of `react-hot-toast` 2.6.1, the toast library of `SaBai.Web`: same
 API, same defaults, same look and animations (the CSS goober generates there is
-in `styles.css`, with `rht-` class names).
+in `styles.css`, with `rht-` class names). Toasts can also be dismissed by
+swiping in any direction (useful on phones).
 
 ```ts
 import toast, { Toaster } from '~/classic/lib/toast'

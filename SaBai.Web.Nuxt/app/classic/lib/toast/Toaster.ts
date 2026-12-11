@@ -10,10 +10,14 @@ import {
   type VNodeChild,
 } from 'vue'
 import { ToastBar } from './ToastBar'
+import { toast } from './toast'
 import { resolveValue, type DefaultToastOptions, type Toast, type ToastPosition } from './types'
 import { useToaster } from './useToaster'
 import { prefersReducedMotion, renderValue, withUnits } from './utils'
 import './styles.css'
+
+/** Distance (px) before a swipe counts as dismiss. Same ballpark as vue-sonner. */
+const SWIPE_DISMISS_PX = 48
 
 const ToastWrapper = defineComponent({
   name: 'ToastWrapper',
@@ -25,11 +29,92 @@ const ToastWrapper = defineComponent({
     },
   },
   setup(props, { slots }) {
-    const el = ref<HTMLElement | null>(null)
+    // Outer keeps the stack's translateY; inner takes the swipe transform.
+    const outer = ref<HTMLElement | null>(null)
+    const surface = ref<HTMLElement | null>(null)
     let observer: MutationObserver | undefined
+    let pointerId: number | null = null
+    let startX = 0
+    let startY = 0
+    let axis: 'x' | 'y' | null = null
+    let swiping = false
+
+    const resetSwipe = () => {
+      pointerId = null
+      axis = null
+      swiping = false
+      const node = surface.value
+      if (node) {
+        node.style.transform = ''
+        node.style.opacity = ''
+        node.style.transition = ''
+        node.classList.remove('rht-swiping')
+      }
+    }
+
+    const onPointerDown = (event: PointerEvent) => {
+      if (event.button === 2) return
+      // Leave buttons (dismiss ×, actions) alone.
+      if ((event.target as HTMLElement | null)?.closest?.('button, a, input, textarea, select')) return
+      pointerId = event.pointerId
+      startX = event.clientX
+      startY = event.clientY
+      axis = null
+      swiping = false
+      surface.value?.setPointerCapture?.(event.pointerId)
+    }
+
+    const onPointerMove = (event: PointerEvent) => {
+      if (pointerId !== event.pointerId || !surface.value) return
+      const dx = event.clientX - startX
+      const dy = event.clientY - startY
+      if (!axis && (Math.abs(dx) > 6 || Math.abs(dy) > 6)) {
+        axis = Math.abs(dx) > Math.abs(dy) ? 'x' : 'y'
+        swiping = true
+        surface.value.classList.add('rht-swiping')
+        surface.value.style.transition = 'none'
+      }
+      if (!swiping || !axis) return
+      const amount = axis === 'x' ? dx : dy
+      surface.value.style.transform =
+        axis === 'x' ? `translateX(${amount}px)` : `translateY(${amount}px)`
+      surface.value.style.opacity = String(Math.max(0.35, 1 - Math.abs(amount) / 180))
+    }
+
+    const onPointerUp = (event: PointerEvent) => {
+      if (pointerId !== event.pointerId) return
+      const node = surface.value
+      const dx = event.clientX - startX
+      const dy = event.clientY - startY
+      const amount = axis === 'x' ? dx : axis === 'y' ? dy : 0
+      const shouldDismiss = swiping && Math.abs(amount) >= SWIPE_DISMISS_PX
+      if (shouldDismiss && node) {
+        const exit =
+          axis === 'x'
+            ? `translateX(${amount > 0 ? '120%' : '-120%'})`
+            : `translateY(${amount > 0 ? '120%' : '-120%'})`
+        node.style.transition = prefersReducedMotion()
+          ? 'opacity 120ms ease-out'
+          : 'transform 180ms ease-out, opacity 180ms ease-out'
+        node.style.transform = exit
+        node.style.opacity = '0'
+        toast.dismiss(props.id)
+        // Leave the exit transform until the toast is removed from the store.
+        pointerId = null
+        axis = null
+        swiping = false
+        return
+      }
+      if (node && swiping) {
+        node.style.transition = prefersReducedMotion()
+          ? 'opacity 120ms ease-out'
+          : 'transform 180ms ease-out, opacity 180ms ease-out'
+      }
+      resetSwipe()
+    }
 
     onMounted(() => {
-      const element = el.value
+      const element = outer.value
       if (element) {
         const updateHeight = () => {
           const height = element.getBoundingClientRect().height
@@ -44,10 +129,27 @@ const ToastWrapper = defineComponent({
         })
       }
     })
-    onBeforeUnmount(() => observer?.disconnect())
+    onBeforeUnmount(() => {
+      observer?.disconnect()
+      resetSwipe()
+    })
 
-    // `class` and `style` fall through to the div.
-    return () => h('div', { ref: el }, slots.default?.())
+    // Outer receives fallthrough `class` / `style` (stack position).
+    return () =>
+      h('div', { ref: outer }, [
+        h(
+          'div',
+          {
+            ref: surface,
+            class: 'rht-toast-surface',
+            onPointerdown: onPointerDown,
+            onPointermove: onPointerMove,
+            onPointerup: onPointerUp,
+            onPointercancel: resetSwipe,
+          },
+          slots.default?.(),
+        ),
+      ])
   },
 })
 

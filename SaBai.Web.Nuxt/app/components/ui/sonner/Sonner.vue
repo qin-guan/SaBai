@@ -15,6 +15,14 @@ import { Toaster as Sonner } from 'vue-sonner'
 
 const props = defineProps<ToasterProps>()
 const delegatedProps = reactiveOmit(props, 'class', 'toastOptions')
+
+const defaultToastOptions = {
+  classes: {
+    toast: 'rounded-none',
+    // Always-visible close control; size bumped for touch in CSS below.
+    closeButton: 'sabai-toast-close',
+  },
+}
 </script>
 
 <template>
@@ -31,11 +39,7 @@ const delegatedProps = reactiveOmit(props, 'class', 'toastOptions')
       '--gray5': 'var(--border)',
       '--gray12': 'var(--popover-foreground)',
     }"
-    :toast-options="props.toastOptions ?? {
-      classes: {
-        toast: 'rounded-none',
-      },
-    }"
+    :toast-options="props.toastOptions ?? defaultToastOptions"
     v-bind="delegatedProps"
   >
     <template #success-icon>
@@ -56,7 +60,32 @@ const delegatedProps = reactiveOmit(props, 'class', 'toastOptions')
       </div>
     </template>
     <template #close-icon>
-      <PhX class="size-4" />
+      <PhX class="size-5 touch:size-6" />
     </template>
   </Sonner>
 </template>
+
+<style>
+/*
+ * Sonner's close control is 20×20 and sits half outside the toast — fine with a
+ * mouse, hard to hit on a phone. On touch / narrow screens use a 44px target and
+ * keep it fully on the toast so a thumb can dismiss without missing.
+ */
+@media (max-width: 639px), (pointer: coarse) {
+  [data-sonner-toast][data-styled='true'] [data-close-button].sabai-toast-close {
+    width: 2.75rem;
+    height: 2.75rem;
+    /* Override sonner's corner transform that hangs the button off-toast. */
+    transform: none;
+    top: 0.35rem;
+    right: 0.35rem;
+    left: auto;
+    bottom: auto;
+  }
+
+  /* Room for the larger close control so the title is not covered. */
+  [data-sonner-toast][data-styled='true']:has([data-close-button]) {
+    padding-right: 3.25rem;
+  }
+}
+</style>

@@ -24,10 +24,9 @@ defineProps<{
       </p>
     </div>
     <button
-      v-if="broadcast.severity === 'critical'"
       type="button"
       aria-label="Dismiss notification"
-      class="text-text-muted hover:cursor-pointer hover:text-text"
+      class="-m-1 flex size-8 shrink-0 items-center justify-center text-xl leading-none text-text-muted hover:cursor-pointer hover:text-text touch:size-11 touch:text-2xl"
       @click="toast.dismiss(t.id)"
     >
       ×

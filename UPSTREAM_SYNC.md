@@ -3,7 +3,7 @@
 SaBai is a port of [NUS-Project-SaBai/project-sabai](https://github.com/NUS-Project-SaBai/project-sabai).
 Merges to upstream `dev` are ported here daily.
 
-Last synced upstream commit: `30da2ecf` (upstream `main`, which now contains `dev`; sync from `main`)
+Last synced upstream commit: `3531dc18` (upstream `main`, which now contains `dev`; sync from `main`)
 
 ## Mapping upstream changes
 
@@ -336,6 +336,13 @@ upstream made. `SaBai.Web`'s tests are not run by CI.
 - #542 (dental referral PDFs): already covered by SaBai's referral PDF. #541 (patient photo heading on
   station screens) and #540 (dental referral layout): both frontends.
 - Importer fixes from the owner's import run: blank diagnosis details import as `NIL`.
+
+## After `30da2ecf` (upstream `main` through `3531dc18`)
+
+- #546 (redirect every request to projectsabai.app): not ported. It retires upstream's own deployment by sending
+  its traffic to the canonical domain; SaBai serves that site itself, so a redirect here would point at itself.
+  Its test fix (relative dates in upstream's referral run schema tests) has no counterpart: SaBai.Web's run-date
+  tests pass a fixed clock.
 
 ## Dental referrals and registration fields (owner decisions, Dec 2026)
 

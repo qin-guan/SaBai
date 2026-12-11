@@ -4,7 +4,7 @@ import type { PatientDetail } from '~/composables/usePatientData'
 import { updatePatient } from '~/offline/mutations/patients'
 import type { PatientFormValues } from '~/utils/patientForm'
 import {
-  isUnder18,
+  registrationScreening,
   normalizeRegistration,
   registrationChanges,
   registrationErrors,
@@ -55,8 +55,8 @@ export function usePatientEditForm(
   /** What the patient record held when the form was loaded; registration edits are sent as changes from it. */
   const saved = ref(initial.registration)
   const errors = ref<Partial<Record<keyof PatientFormValues, string>>>({})
-  const under18 = computed(() => isUnder18(form.value.dateOfBirth))
-  const registrationFormErrors = computed(() => registrationErrors(form.value.registration, form.value.gender, under18.value))
+  const screening = computed(() => registrationScreening(form.value.dateOfBirth))
+  const registrationFormErrors = computed(() => registrationErrors(form.value.registration, form.value.gender, screening.value))
   const newPhoto = ref<string | null>(null)
   const isDirty = computed(() => JSON.stringify(form.value) !== baseline.value || !!newPhoto.value)
 
@@ -93,7 +93,7 @@ export function usePatientEditForm(
 
     const id = patient().id
     const values = form.value
-    const registration = registrationChanges(values.registration, saved.value, values.gender, under18.value)
+    const registration = registrationChanges(values.registration, saved.value, values.gender, screening.value)
     let outcome
     try {
       outcome = await mutateAsync({
@@ -160,5 +160,5 @@ export function usePatientEditForm(
     errors.value = {}
   }
 
-  return { form, draft, errors, registrationFormErrors, under18, newPhoto, isDirty, isSaving: isPending, submit, reset }
+  return { form, draft, errors, registrationFormErrors, screening, newPhoto, isDirty, isSaving: isPending, submit, reset }
 }

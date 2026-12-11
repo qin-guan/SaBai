@@ -1,12 +1,12 @@
 import type { SaBaiAPIEndpointsPatientsUpdatePatchRequest } from '@sabai/sdk/types'
-import { PUBERTY_MAX_ONSET_AGE, PUBERTY_SIGNS, toYesNo, yesNo, CHILD_VITALS_MAX_AGE } from './childVitals'
+import { CHILD_VITALS_MAX_AGE, PUBERTY_MAX_AGE, PUBERTY_MAX_ONSET_AGE, PUBERTY_SIGNS, toYesNo, yesNo } from './childVitals'
 import { calculateAge } from './patient'
 import { normalizeRegistrationRemarks } from './registrationRemarks'
 
 /*
- * The registration fields of the edit patient form (upstream #528): the remarks
- * and, for a patient under 18, scoliosis, pallor and the puberty milestones of
- * their gender. The API stores them on the patient's earliest visit. Like the
+ * The registration fields of the edit patient form (upstream #528): the remarks,
+ * scoliosis and pallor for a patient under 18, and the puberty milestones of
+ * their gender for a patient aged 18 or under. The API stores them on the patient's earliest visit. Like the
  * vitals form, every answer is held as text ('' = unanswered, 'true'/'false' for
  * yes/no) so the form can be compared and drafted.
  */
@@ -83,14 +83,21 @@ export function normalizeRegistration(values: Partial<PatientRegistrationValues>
   return out as PatientRegistrationValues
 }
 
-/** Scoliosis, pallor and puberty are only kept for a patient under 18 (by the date of birth after the edit). */
-export function isUnder18(dateOfBirth: string, asOf: Date | string = new Date()): boolean {
-  if (!dateOfBirth)
-    return false
-  const born = new Date(dateOfBirth)
-  if (Number.isNaN(born.getTime()))
-    return false
-  return calculateAge(born, asOf) < CHILD_VITALS_MAX_AGE
+/** Which registration fields are asked for a patient, by age. */
+export interface RegistrationScreening {
+  /** Scoliosis and pallor: under 18. */
+  childVitals: boolean
+  /** The puberty milestones: 18 or under. */
+  puberty: boolean
+}
+
+/** Judged by the date of birth after the edit; nothing is asked while it is not a date. */
+export function registrationScreening(dateOfBirth: string, asOf: Date | string = new Date()): RegistrationScreening {
+  const born = dateOfBirth ? new Date(dateOfBirth) : null
+  if (!born || Number.isNaN(born.getTime()))
+    return { childVitals: false, puberty: false }
+  const age = calculateAge(born, asOf)
+  return { childVitals: age < CHILD_VITALS_MAX_AGE, puberty: age <= PUBERTY_MAX_AGE }
 }
 
 /** The milestones asked for a gender, with the labels the vitals form uses. */
@@ -103,9 +110,9 @@ export function registrationPubertySigns(gender: string) {
 }
 
 /** Per-field messages for the puberty ages; empty when they are all fine. */
-export function registrationErrors(values: PatientRegistrationValues, gender: string, under18: boolean): Partial<Record<RegistrationAgeKey, string>> {
+export function registrationErrors(values: PatientRegistrationValues, gender: string, screening: RegistrationScreening): Partial<Record<RegistrationAgeKey, string>> {
   const errors: Partial<Record<RegistrationAgeKey, string>> = {}
-  if (!under18)
+  if (!screening.puberty)
     return errors
   for (const { sign } of registrationPubertySigns(gender)) {
     const age = values[`${sign}Age`].trim()
@@ -136,17 +143,19 @@ export function registrationChanges(
   values: PatientRegistrationValues,
   saved: PatientRegistrationValues,
   gender: string,
-  under18: boolean,
+  screening: RegistrationScreening,
 ): RegistrationFields | undefined {
   const out: RegistrationFields = {}
   if (values.registrationRemarks.trim() !== saved.registrationRemarks.trim())
     out.registrationRemarks = normalizeRegistrationRemarks(values.registrationRemarks) ?? ''
 
-  if (under18) {
+  if (screening.childVitals) {
     if (values.scoliosis.trim() !== saved.scoliosis.trim())
       out.scoliosis = values.scoliosis.trim()
     if (values.pallor !== saved.pallor && values.pallor !== '')
       out.pallor = toYesNo(values.pallor)
+  }
+  if (screening.puberty) {
     for (const { sign } of registrationPubertySigns(gender)) {
       const ageKey = `${sign}Age` as const
       const flag = values[sign]

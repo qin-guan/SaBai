@@ -52,6 +52,7 @@ describe('child vitals mapping', () => {
     expect(showChildVitals(18)).toBe(false)
     expect(showPuberty(7)).toBe(false)
     expect(showPuberty(8)).toBe(true)
-    expect(showPuberty(18)).toBe(false)
+    expect(showPuberty(18)).toBe(true)
+    expect(showPuberty(19)).toBe(false)
   })
 })

@@ -303,6 +303,26 @@ public sealed class RegistrationFieldsTests(AppFixture fixture)
     }
 
     [Test]
+    public async Task Patch_AtEighteen_PubertyIsStored_ButScoliosisAndPallorAreIgnored()
+    {
+        // Arrange
+        var client = await AdminAsync();
+        var eighteen = DateTimeOffset.UtcNow.AddYears(-18).AddMonths(-6).Date;
+        var patient = await RegisterAsync(client, "female", eighteen);
+
+        // Act
+        var response = await PatchAsync(client, patient.PatientId, new { scoliosis = "abnormal", pallor = true, menarche = true, menarcheAge = 13 });
+        var read = await GetPatientAsync(client, patient.PatientId);
+
+        // Assert
+        await Assert.That(response.StatusCode).IsEqualTo(HttpStatusCode.OK);
+        await Assert.That(IsNull(read, "scoliosis")).IsTrue();
+        await Assert.That(IsNull(read, "pallor")).IsTrue();
+        await Assert.That(read.GetProperty("menarche").GetBoolean()).IsTrue();
+        await Assert.That(read.GetProperty("menarcheAge").GetInt32()).IsEqualTo(13);
+    }
+
+    [Test]
     public async Task Patch_RegistrationFieldsForAPatientWithNoVisit_IsRefusedWithConflict_AndChangesNothing()
     {
         // Arrange

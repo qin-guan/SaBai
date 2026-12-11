@@ -68,7 +68,7 @@ type Patch = SaBaiAPIEndpointsPatientsUpdatePatchRequest;
  * They are stored on the patient's earliest visit, so a patient without a visit
  * answers 409 as soon as any is sent; leaving them out keeps demographic edits
  * working for that patient. Scoliosis, pallor and puberty are only offered for
- * a patient under 18 and only the milestones of `gender` are sent (the API
+ * a patient aged 18 or under and only the milestones of `gender` are sent (the API
  * rejects the other gender's); a milestone goes with its age as a unit.
  */
 export function toRegistrationPatch(

@@ -23,14 +23,14 @@ const yesNoOptions = [
 export function isPediatricDob(dateOfBirth: string | undefined) {
   if (!dateOfBirth) return false;
   // "T00:00:00" reads the day as local time; a bare date is UTC midnight, which
-  // is wrong around the 18th birthday west of UTC.
+  // is wrong around the 19th birthday west of UTC.
   const age = calculateAge(new Date(`${dateOfBirth}T00:00:00`));
   return Number.isFinite(age) && age < PEDIATRIC_AGE_THRESHOLD;
 }
 
 /**
  * Registration remarks for everyone; scoliosis, pallor and the puberty
- * milestones of the patient's gender (with ages) only under 18. Rendered inside
+ * milestones of the patient's gender (with ages) only at 18 or under. Rendered inside
  * the edit form's `FormProvider`, which also holds `dateOfBirth` and `gender`.
  */
 export function PatientRegistrationFields() {
@@ -49,7 +49,7 @@ export function PatientRegistrationFields() {
 
 /**
  * The child assessment (scoliosis, pallor) and the puberty milestones of the
- * patient's gender, shown only while the date of birth makes them under 18.
+ * patient's gender, shown only while the date of birth makes them 18 or under.
  * Used by the registration page and the edit patient form; needs a
  * `FormProvider` holding `dateOfBirth` and `gender`.
  */

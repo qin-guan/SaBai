@@ -14,7 +14,7 @@ import { isPediatricDob, yesNoOptions } from '~/classic/components/patient/patie
 
 /**
  * The child assessment (scoliosis, pallor) and the puberty milestones of the
- * patient's gender, shown only while the date of birth makes them under 18.
+ * patient's gender, shown only while the date of birth makes them 18 or under.
  * Used by the registration page and the edit patient form; needs a
  * `FormProvider` holding `dateOfBirth` and `gender`.
  */

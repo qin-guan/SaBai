@@ -10,8 +10,8 @@ export type PubertyItem = {
   ageLabel: string;
 };
 
-/** Patients below this age have their scoliosis, pallor and puberty recorded. */
-export const PEDIATRIC_AGE_THRESHOLD = 18;
+/** Patients below this age (18 or under) have their scoliosis, pallor and puberty recorded. */
+export const PEDIATRIC_AGE_THRESHOLD = 19;
 
 /**
  * The puberty milestones screened at registration, by gender (upstream's table).

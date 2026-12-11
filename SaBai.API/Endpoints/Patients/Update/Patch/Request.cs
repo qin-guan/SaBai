@@ -34,7 +34,7 @@ public sealed record Request
 
     // Registration fields (upstream #528), stored on the patient's earliest visit. Omitted stays unchanged;
     // the patient needs a visit (409 otherwise). Scoliosis, pallor and puberty are only kept for a patient
-    // under 18 by the date of birth after this update, and puberty only for the milestones of the
+    // aged 18 or under by the date of birth after this update, and puberty only for the milestones of the
     // patient's gender. Missing vitals, child vitals and puberty rows are created.
 
     /// <summary>Notes from registration: trimmed, at most 2000 characters; blank clears them.</summary>

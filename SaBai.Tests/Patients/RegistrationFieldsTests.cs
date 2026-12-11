@@ -303,7 +303,7 @@ public sealed class RegistrationFieldsTests(AppFixture fixture)
     }
 
     [Test]
-    public async Task Patch_AtEighteen_PubertyIsStored_ButScoliosisAndPallorAreIgnored()
+    public async Task Patch_ChildFieldsAtEighteen_AreStored()
     {
         // Arrange
         var client = await AdminAsync();
@@ -316,8 +316,8 @@ public sealed class RegistrationFieldsTests(AppFixture fixture)
 
         // Assert
         await Assert.That(response.StatusCode).IsEqualTo(HttpStatusCode.OK);
-        await Assert.That(IsNull(read, "scoliosis")).IsTrue();
-        await Assert.That(IsNull(read, "pallor")).IsTrue();
+        await Assert.That(read.GetProperty("scoliosis").GetString()).IsEqualTo("abnormal");
+        await Assert.That(read.GetProperty("pallor").GetBoolean()).IsTrue();
         await Assert.That(read.GetProperty("menarche").GetBoolean()).IsTrue();
         await Assert.That(read.GetProperty("menarcheAge").GetInt32()).IsEqualTo(13);
     }

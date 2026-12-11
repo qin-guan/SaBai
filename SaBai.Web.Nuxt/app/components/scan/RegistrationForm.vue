@@ -238,7 +238,7 @@ useKeyShortcut('Escape', () => emit('match'), { enabled: () => !isSaving.value }
           <PatientFields v-model="form" :errors="errors" />
           <RegistrationRemarksField v-model="form.registrationRemarks" :disabled="isSaving" />
         </div>
-        <FormSection v-if="showChildPanel" title="Child health assessment" hint="Examination findings for children under 18.">
+        <FormSection v-if="showChildPanel" title="Child health assessment" hint="Examination findings for children aged 18 or under.">
           <ChildAssessmentFields v-model="form.child" />
         </FormSection>
         <FormSection v-if="showPubertyPanel && pubertyGender" title="Puberty" hint="Signs of puberty seen so far, and the age they started.">

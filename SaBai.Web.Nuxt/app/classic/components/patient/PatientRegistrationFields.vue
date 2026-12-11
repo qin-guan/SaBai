@@ -5,7 +5,7 @@ import ChildRegistrationFields from '~/classic/components/patient/ChildRegistrat
 
 /**
  * Registration remarks for everyone; scoliosis, pallor and the puberty
- * milestones of the patient's gender (with ages) only under 18. Rendered inside
+ * milestones of the patient's gender (with ages) only at 18 or under. Rendered inside
  * the edit form's `FormProvider`, which also holds `dateOfBirth` and `gender`.
  */
 </script>

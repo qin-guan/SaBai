@@ -119,7 +119,7 @@ describe("EditPatientForm registration fields", () => {
     expect(screen.queryByRole("radiogroup", { name: PALLOR })).toBeNull();
   });
 
-  it("shows scoliosis, pallor and the boy's puberty milestones under 18", () => {
+  it("shows scoliosis, pallor and the boy's puberty milestones at 18 or under", () => {
     render(boy);
     expect(screen.getByLabelText(/^Scoliosis/)).toHaveValue("abnormal");
     expect(

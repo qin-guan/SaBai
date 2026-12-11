@@ -9,17 +9,15 @@ import type { ChildVitalsFields, PubertyFields, VitalsChildVitals, VitalsPuberty
  */
 
 /** Child vitals are offered for patients younger than this (years, at the visit). */
-export const CHILD_VITALS_MAX_AGE = 18
-/** The puberty assessment is offered from this age (years, at the visit) … */
+export const CHILD_VITALS_MAX_AGE = 19
+/** The puberty assessment is offered from this age (years, at the visit) up to `CHILD_VITALS_MAX_AGE`. */
 export const PUBERTY_MIN_AGE = 8
-/** … up to and including this one. */
-export const PUBERTY_MAX_AGE = 18
 
 /** Oldest age of onset the form accepts: well past the end of puberty. */
 export const PUBERTY_MAX_ONSET_AGE = 25
 
 export const showChildVitals = (age: number) => age < CHILD_VITALS_MAX_AGE
-export const showPuberty = (age: number) => age >= PUBERTY_MIN_AGE && age <= PUBERTY_MAX_AGE
+export const showPuberty = (age: number) => age >= PUBERTY_MIN_AGE && age < CHILD_VITALS_MAX_AGE
 
 export interface ChildVitalsValues {
   grossMotor: string

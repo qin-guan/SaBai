@@ -35,10 +35,7 @@ public sealed record RegistrationScreening(
 internal static class RegistrationFields
 {
     /// <summary>Child vitals are only screened below this age (upstream's PEDIATRIC_AGE_THRESHOLD).</summary>
-    public const int PediatricAgeYears = 18;
-
-    /// <summary>Puberty is screened up to and including this age.</summary>
-    public const int PubertyMaxAgeYears = 18;
+    public const int PediatricAgeYears = 19;
 
     // Dates are the clinic's calendar day (Cambodia has no DST), as on the referral PDF.
     private static readonly TimeSpan ClinicOffset = TimeSpan.FromHours(7);
@@ -69,14 +66,7 @@ internal static class RegistrationFields
             ))
             .FirstOrDefaultAsync(ct) ?? RegistrationScreening.Empty;
 
-    public static bool IsPediatric(DateTimeOffset dateOfBirth, DateTimeOffset now) =>
-        AgeYears(dateOfBirth, now) < PediatricAgeYears;
-
-    public static bool IsPubertyAge(DateTimeOffset dateOfBirth, DateTimeOffset now) =>
-        AgeYears(dateOfBirth, now) <= PubertyMaxAgeYears;
-
-    /// <summary>Whole years of age on the clinic's calendar day.</summary>
-    private static int AgeYears(DateTimeOffset dateOfBirth, DateTimeOffset now)
+    public static bool IsPediatric(DateTimeOffset dateOfBirth, DateTimeOffset now)
     {
         var birth = dateOfBirth.ToOffset(ClinicOffset);
         var today = now.ToOffset(ClinicOffset);
@@ -86,15 +76,14 @@ internal static class RegistrationFields
             age--;
         }
 
-        return age;
+        return age < PediatricAgeYears;
     }
 
     /// <summary>
     /// Upserts the registration fields the request carries onto the patient's earliest visit (missing
     /// vitals, child vitals and puberty rows are created), in the caller's <c>SaveChanges</c>. Omitted
-    /// fields stay as they are. Scoliosis and pallor are only kept for a patient under 18, and puberty for
-    /// one aged 18 or under, judged by the date of birth the patient has after this update (an older
-    /// patient's are ignored, as upstream does).
+    /// fields stay as they are. Scoliosis, pallor and puberty are only kept for a patient aged 18 or under, judged
+    /// by the date of birth the patient has after this update (an adult's are ignored, as upstream does).
     /// </summary>
     /// <exception cref="ConflictException">Registration fields were sent for a patient with no visit.</exception>
     public static async Task ApplyAsync(
@@ -141,10 +130,7 @@ internal static class RegistrationFields
             visit.RegistrationRemarks = VisitRemarks.Normalize(req.RegistrationRemarks);
         }
 
-        var now = DateTimeOffset.UtcNow;
-        hasChild &= IsPediatric(patient.DateOfBirth, now);
-        hasPuberty &= IsPubertyAge(patient.DateOfBirth, now);
-        if (!hasChild && !hasPuberty)
+        if (!IsPediatric(patient.DateOfBirth, DateTimeOffset.UtcNow) || (!hasChild && !hasPuberty))
         {
             return;
         }

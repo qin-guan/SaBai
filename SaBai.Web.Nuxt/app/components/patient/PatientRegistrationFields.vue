@@ -6,20 +6,18 @@ import {
   registrationPubertySigns,
   type PatientRegistrationValues,
   type RegistrationAgeKey,
-  type RegistrationScreening,
 } from '~/utils/patientRegistration'
 import { REGISTRATION_REMARKS_MAX_LENGTH } from '~/utils/registrationRemarks'
 
 /**
  * The registration details of "Edit Patient Details" (kept on the patient's
- * earliest visit): remarks for everyone, scoliosis and pallor for a patient
- * under 18, and for one aged 18 or under the puberty milestones of their gender
- * with the age they began.
+ * earliest visit): remarks for everyone, and for a patient aged 18 or under scoliosis,
+ * pallor and the puberty milestones of their gender with the age they began.
  */
 const model = defineModel<PatientRegistrationValues>({ required: true })
 const props = defineProps<{
   gender: string
-  screening: RegistrationScreening
+  pediatric: boolean
   errors?: Partial<Record<RegistrationAgeKey, string>>
 }>()
 
@@ -47,17 +45,17 @@ const signLabelIds = Object.fromEntries(
       />
     </FormField>
 
-    <div v-if="props.screening.childVitals" class="grid grid-cols-1 gap-3 sm:grid-cols-2">
-      <div class="flex min-w-0 flex-col gap-1.5">
-        <span :id="pallorLabelId" class="text-xs font-semibold touch:text-sm">Pallor present?</span>
-        <ChoiceGroup v-model="model.pallor" :labelledby="pallorLabelId" size="default" :options="YES_NO_TEXT_OPTIONS" />
+    <template v-if="props.pediatric">
+      <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+        <div class="flex min-w-0 flex-col gap-1.5">
+          <span :id="pallorLabelId" class="text-xs font-semibold touch:text-sm">Pallor present?</span>
+          <ChoiceGroup v-model="model.pallor" :labelledby="pallorLabelId" size="default" :options="YES_NO_TEXT_OPTIONS" />
+        </div>
+        <FormField v-slot="{ id }" label="Scoliosis" hint="e.g. None, or the curve seen">
+          <Input :id="id" v-model="model.scoliosis" />
+        </FormField>
       </div>
-      <FormField v-slot="{ id }" label="Scoliosis" hint="e.g. None, or the curve seen">
-        <Input :id="id" v-model="model.scoliosis" />
-      </FormField>
-    </div>
 
-    <template v-if="props.screening.puberty">
       <div v-if="signs.length" class="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <div v-for="item in signs" :key="item.sign" class="flex min-w-0 flex-col gap-1.5">
           <span :id="signLabelIds[item.sign]" class="text-xs font-semibold touch:text-sm">{{ item.label }}</span>

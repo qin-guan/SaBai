@@ -303,6 +303,31 @@ public sealed class RegistrationFieldsTests(AppFixture fixture)
     }
 
     [Test]
+    public async Task Patch_AtAge18_KeepsChildFieldsAndPuberty()
+    {
+        // Arrange: exactly 18 today on the clinic calendar (UTC+7). Postgres needs offset 0.
+        var client = await AdminAsync();
+        var clinicToday = DateTimeOffset.UtcNow.ToOffset(TimeSpan.FromHours(7)).Date;
+        var age18Birth = new DateTimeOffset(clinicToday.AddYears(-18), TimeSpan.Zero);
+        var patient = await RegisterAsync(client, "female", age18Birth);
+
+        // Act
+        var response = await PatchAsync(
+            client,
+            patient.PatientId,
+            new { scoliosis = "abnormal", pallor = true, menarche = true, menarcheAge = 13 }
+        );
+        var read = await GetPatientAsync(client, patient.PatientId);
+
+        // Assert
+        await Assert.That(response.StatusCode).IsEqualTo(HttpStatusCode.OK);
+        await Assert.That(read.GetProperty("scoliosis").GetString()).IsEqualTo("abnormal");
+        await Assert.That(read.GetProperty("pallor").GetBoolean()).IsTrue();
+        await Assert.That(read.GetProperty("menarche").GetBoolean()).IsTrue();
+        await Assert.That(read.GetProperty("menarcheAge").GetInt32()).IsEqualTo(13);
+    }
+
+    [Test]
     public async Task Patch_RegistrationFieldsForAPatientWithNoVisit_IsRefusedWithConflict_AndChangesNothing()
     {
         // Arrange

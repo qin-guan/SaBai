@@ -34,7 +34,7 @@ public sealed record RegistrationScreening(
 
 internal static class RegistrationFields
 {
-    /// <summary>Child vitals are only screened below this age (upstream's PEDIATRIC_AGE_THRESHOLD).</summary>
+    /// <summary>Child vitals and puberty are screened through this age inclusive (upstream's PEDIATRIC_AGE_THRESHOLD).</summary>
     public const int PediatricAgeYears = 18;
 
     // Dates are the clinic's calendar day (Cambodia has no DST), as on the referral PDF.
@@ -76,14 +76,14 @@ internal static class RegistrationFields
             age--;
         }
 
-        return age < PediatricAgeYears;
+        return age <= PediatricAgeYears;
     }
 
     /// <summary>
     /// Upserts the registration fields the request carries onto the patient's earliest visit (missing
     /// vitals, child vitals and puberty rows are created), in the caller's <c>SaveChanges</c>. Omitted
-    /// fields stay as they are. Scoliosis, pallor and puberty are only kept for a patient under 18, judged
-    /// by the date of birth the patient has after this update (an adult's are ignored, as upstream does).
+    /// fields stay as they are. Scoliosis, pallor and puberty are kept through age 18 inclusive, judged
+    /// by the date of birth the patient has after this update (an older adult's are ignored).
     /// </summary>
     /// <exception cref="ConflictException">Registration fields were sent for a patient with no visit.</exception>
     public static async Task ApplyAsync(

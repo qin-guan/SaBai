@@ -25,7 +25,7 @@ export function isPediatricDob(dateOfBirth: string | undefined) {
   // "T00:00:00" reads the day as local time; a bare date is UTC midnight, which
   // is wrong around the 18th birthday west of UTC.
   const age = calculateAge(new Date(`${dateOfBirth}T00:00:00`));
-  return Number.isFinite(age) && age < PEDIATRIC_AGE_THRESHOLD;
+  return Number.isFinite(age) && age <= PEDIATRIC_AGE_THRESHOLD;
 }
 
 /**

@@ -83,14 +83,14 @@ export function normalizeRegistration(values: Partial<PatientRegistrationValues>
   return out as PatientRegistrationValues
 }
 
-/** Scoliosis, pallor and puberty are only kept for a patient under 18 (by the date of birth after the edit). */
+/** Scoliosis, pallor and puberty are kept through age 18 inclusive (by the date of birth after the edit). */
 export function isUnder18(dateOfBirth: string, asOf: Date | string = new Date()): boolean {
   if (!dateOfBirth)
     return false
   const born = new Date(dateOfBirth)
   if (Number.isNaN(born.getTime()))
     return false
-  return calculateAge(born, asOf) < CHILD_VITALS_MAX_AGE
+  return calculateAge(born, asOf) <= CHILD_VITALS_MAX_AGE
 }
 
 /** The milestones asked for a gender, with the labels the vitals form uses. */

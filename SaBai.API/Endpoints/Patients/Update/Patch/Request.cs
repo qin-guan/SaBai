@@ -33,8 +33,8 @@ public sealed record Request
     public IReadOnlyList<string>? Tags { get; init; }
 
     // Registration fields (upstream #528), stored on the patient's earliest visit. Omitted stays unchanged;
-    // the patient needs a visit (409 otherwise). Scoliosis, pallor and puberty are only kept for a patient
-    // under 18 by the date of birth after this update, and puberty only for the milestones of the
+    // the patient needs a visit (409 otherwise). Scoliosis, pallor and puberty are kept through age 18
+    // inclusive by the date of birth after this update, and puberty only for the milestones of the
     // patient's gender. Missing vitals, child vitals and puberty rows are created.
 
     /// <summary>Notes from registration: trimmed, at most 2000 characters; blank clears them.</summary>

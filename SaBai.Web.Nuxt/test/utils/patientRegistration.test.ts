@@ -36,9 +36,10 @@ describe('registrationValues', () => {
 })
 
 describe('who is asked what', () => {
-  it('under 18 is by the date of birth', () => {
+  it('through age 18 inclusive is by the date of birth', () => {
     expect(isUnder18('2010-12-09T00:00:00Z', asOf)).toBe(true)
-    expect(isUnder18('2008-12-08T00:00:00Z', asOf)).toBe(false)
+    expect(isUnder18('2008-12-08T00:00:00Z', asOf)).toBe(true)
+    expect(isUnder18('2007-12-08T00:00:00Z', asOf)).toBe(false)
     expect(isUnder18('', asOf)).toBe(false)
   })
 

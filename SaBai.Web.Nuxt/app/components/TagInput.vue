@@ -148,12 +148,13 @@ function onKeydown(event: KeyboardEvent) {
         v-for="tag in model"
         :key="tag"
         variant="secondary"
-        class="gap-1 pr-1"
+        class="max-w-full min-w-0 gap-1 pr-1"
+        :title="tag"
       >
-        <span>{{ tag }}</span>
+        <span class="truncate">{{ tag }}</span>
         <button
           type="button"
-          class="rounded-sm p-0.5 text-muted-foreground hover:bg-muted-foreground/15 hover:text-foreground focus:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+          class="shrink-0 rounded-sm p-0.5 text-muted-foreground hover:bg-muted-foreground/15 hover:text-foreground focus:outline-none focus-visible:ring-1 focus-visible:ring-ring"
           :aria-label="`Remove tag ${tag}`"
           @click="removeTag(tag)"
         >

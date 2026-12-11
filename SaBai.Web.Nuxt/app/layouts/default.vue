@@ -125,7 +125,8 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
           />
           <div class="min-w-0 flex-1">
             <SearchTrigger class="max-sm:hidden" @open="showSearch = true" />
-            <p class="truncate text-base font-semibold text-chrome-foreground sm:hidden" aria-hidden="true">
+            <!-- Too narrow to read on small phones, where the bar's buttons need the room. -->
+            <p class="truncate text-base font-semibold text-chrome-foreground max-[420px]:hidden sm:hidden" aria-hidden="true">
               {{ sectionName }}
             </p>
           </div>

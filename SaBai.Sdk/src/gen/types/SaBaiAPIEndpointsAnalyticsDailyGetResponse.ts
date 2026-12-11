@@ -5,6 +5,7 @@
 
 import type { SaBaiAPIEndpointsAnalyticsAgeGroupKey } from './SaBaiAPIEndpointsAnalyticsAgeGroup'
 import type { SaBaiAPIEndpointsAnalyticsDailyGetDayStats } from './SaBaiAPIEndpointsAnalyticsDailyGetDayStats'
+import type { SaBaiAPIEndpointsAnalyticsDailyGetGenderStats } from './SaBaiAPIEndpointsAnalyticsDailyGetGenderStats'
 import type { SystemCollectionsGenericListOfSaBaiAPIEndpointsAnalyticsDailyGetDayStats } from './SystemCollectionsGenericListOfSaBaiAPIEndpointsAnalyticsDailyGetDayStats'
 import type { SystemCollectionsGenericListOfSaBaiAPIEndpointsAnalyticsDailyGetDiagnosisCategoryStats } from './SystemCollectionsGenericListOfSaBaiAPIEndpointsAnalyticsDailyGetDiagnosisCategoryStats'
 import type { SystemDateOnly } from './SystemDateOnly'
@@ -32,4 +33,5 @@ export type SaBaiAPIEndpointsAnalyticsDailyGetResponse = {
   days: SystemCollectionsGenericListOfSaBaiAPIEndpointsAnalyticsDailyGetDayStats;
   totals: SaBaiAPIEndpointsAnalyticsDailyGetDayStats;
   diagnosisCategories: SystemCollectionsGenericListOfSaBaiAPIEndpointsAnalyticsDailyGetDiagnosisCategoryStats;
+  genders: SaBaiAPIEndpointsAnalyticsDailyGetGenderStats;
 };

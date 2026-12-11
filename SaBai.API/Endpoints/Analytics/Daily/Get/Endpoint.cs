@@ -58,7 +58,7 @@ public sealed class Endpoint(AppDbContext db, TimeProvider clock)
             await db
                 .Visits.AsNoTracking()
                 .Where(x => x.Date >= start && x.Date < end)
-                .Select(x => new { x.Date, x.PatientId, x.Patient.DateOfBirth })
+                .Select(x => new { x.Date, x.PatientId, x.Patient.DateOfBirth, x.Patient.Gender })
                 .ToListAsync(ct)
         )
             .Where(x => age.Includes(x.DateOfBirth, x.Date))
@@ -227,7 +227,20 @@ public sealed class Endpoint(AppDbContext db, TimeProvider clock)
             .ThenBy(x => x.Category)
             .ToList();
 
-        await Send.OkAsync(new Response(from, to, offset, age, days, totals, categories), ct);
+        // Each patient once, like the patients-seen total.
+        var seenByGender = visits
+            .GroupBy(x => x.PatientId)
+            .Select(g => g.First().Gender)
+            .ToList();
+        var genders = new GenderStats(
+            seenByGender.Count(x => x == Gender.Male),
+            seenByGender.Count(x => x == Gender.Female)
+        );
+
+        await Send.OkAsync(
+            new Response(from, to, offset, age, days, totals, categories, genders),
+            ct
+        );
     }
 
     /// <summary>When something happened, and the date of birth of the patient it happened to.</summary>

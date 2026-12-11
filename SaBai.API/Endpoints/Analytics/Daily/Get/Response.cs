@@ -40,6 +40,9 @@ public sealed record DayStats(
 /// <param name="ByDay">One count per entry of <c>days</c>, in the same order.</param>
 public sealed record DiagnosisCategoryStats(DiagnosisCategory? Category, int Total, List<int> ByDay);
 
+/// <summary>Patients seen over the range by gender, each patient once.</summary>
+public sealed record GenderStats(int Male, int Female);
+
 /// <param name="Age">The age group counted.</param>
 /// <param name="Days">One entry per day from <c>from</c> to <c>to</c>, oldest first.</param>
 /// <param name="Totals">
@@ -47,6 +50,7 @@ public sealed record DiagnosisCategoryStats(DiagnosisCategory? Category, int Tot
 /// so it can be lower than the sum of the days. <c>date</c> is <c>from</c>.
 /// </param>
 /// <param name="DiagnosisCategories">Largest category first.</param>
+/// <param name="Genders">Distinct patients seen over the range, split by gender.</param>
 public sealed record Response(
     DateOnly From,
     DateOnly To,
@@ -54,5 +58,6 @@ public sealed record Response(
     AgeGroup Age,
     List<DayStats> Days,
     DayStats Totals,
-    List<DiagnosisCategoryStats> DiagnosisCategories
+    List<DiagnosisCategoryStats> DiagnosisCategories,
+    GenderStats Genders
 );

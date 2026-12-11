@@ -58,6 +58,7 @@ const comparedLabel = computed(() => (comparison.value ? rangeLabel(comparison.v
       </p>
       <SummaryTiles v-model:metric="metric" :totals="data.totals" :compared="comparedData?.totals" />
       <DailyBarChart v-model:metric="metric" :days="data.days" :compared="comparedData?.days" :compared-label="comparedLabel" />
+      <GenderBreakdown :genders="data.genders" :compared="comparedData?.genders" />
       <DiagnosisBreakdown :categories="data.diagnosisCategories" :compared="comparedData?.diagnosisCategories" />
       <StateMessage
         v-if="medications.isError.value && !medications.data.value"

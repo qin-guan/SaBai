@@ -6,6 +6,7 @@
 import type { SaBaiAPIEndpointsAnalyticsDailyGetResponse } from '../types/SaBaiAPIEndpointsAnalyticsDailyGetResponse'
 import { createSaBaiAPIEndpointsAnalyticsAgeGroup } from './createSaBaiAPIEndpointsAnalyticsAgeGroup'
 import { createSaBaiAPIEndpointsAnalyticsDailyGetDayStats } from './createSaBaiAPIEndpointsAnalyticsDailyGetDayStats'
+import { createSaBaiAPIEndpointsAnalyticsDailyGetGenderStats } from './createSaBaiAPIEndpointsAnalyticsDailyGetGenderStats'
 import { createSystemCollectionsGenericListOfSaBaiAPIEndpointsAnalyticsDailyGetDayStats } from './createSystemCollectionsGenericListOfSaBaiAPIEndpointsAnalyticsDailyGetDayStats'
 import { createSystemCollectionsGenericListOfSaBaiAPIEndpointsAnalyticsDailyGetDiagnosisCategoryStats } from './createSystemCollectionsGenericListOfSaBaiAPIEndpointsAnalyticsDailyGetDiagnosisCategoryStats'
 import { createSystemDateOnly } from './createSystemDateOnly'
@@ -20,6 +21,7 @@ export function createSaBaiAPIEndpointsAnalyticsDailyGetResponse<TData extends P
     days: createSystemCollectionsGenericListOfSaBaiAPIEndpointsAnalyticsDailyGetDayStats(),
     totals: createSaBaiAPIEndpointsAnalyticsDailyGetDayStats(),
     diagnosisCategories: createSystemCollectionsGenericListOfSaBaiAPIEndpointsAnalyticsDailyGetDiagnosisCategoryStats(),
+    genders: createSaBaiAPIEndpointsAnalyticsDailyGetGenderStats(),
   }
   return {
     ...defaultFakeData,

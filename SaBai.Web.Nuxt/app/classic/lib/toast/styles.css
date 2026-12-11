@@ -11,28 +11,6 @@
 .rht-active > * {
   pointer-events: auto;
 }
-
-/*
- * When a native <dialog showModal()> is open, elevateToastsAboveModal() puts
- * the toaster in the top layer via the Popover API. Reset the UA popover
- * chrome so fixed positioning and gutters stay as designed.
- */
-[data-rht-toaster][popover]:popover-open,
-[data-sonner-toaster][popover]:popover-open {
-  inset: unset;
-  margin: 0;
-  border: none;
-  padding: 0;
-  background: transparent;
-  overflow: visible;
-  max-width: none;
-  max-height: none;
-  pointer-events: none;
-}
-[data-rht-toaster][popover]:popover-open .rht-active > *,
-[data-sonner-toaster][popover]:popover-open [data-sonner-toast] {
-  pointer-events: auto;
-}
 .rht-toast-surface {
   display: flex;
   justify-content: inherit;

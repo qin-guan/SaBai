@@ -18,7 +18,7 @@ export interface ModalProps {
 import { onBeforeUnmount, onMounted, useTemplateRef } from 'vue'
 import { FaWindowClose } from '~/classic/icons'
 import Button from '~/classic/components/interactive/Button/Button.vue'
-import { elevateToastsAboveModal } from '~/utils/toastLayer'
+import { hostToastsInModal } from '~/utils/toastLayer'
 
 /**
  * A modal dialog that renders a centred modal with a backdrop. When a `title`
@@ -35,21 +35,26 @@ const props = withDefaults(defineProps<ModalProps>(), {
 })
 
 const dialogRef = useTemplateRef<HTMLDialogElement>('dialog')
+const toastHostRef = useTemplateRef<HTMLElement>('toastHost')
 let releaseToasts: (() => void) | undefined
+let openFrame: number | undefined
 
 onMounted(() => {
   const dialog = dialogRef.value
   if (dialog) {
-    requestAnimationFrame(() => {
+    openFrame = requestAnimationFrame(() => {
       dialog.showModal()
-      // showModal() puts the dialog in the top layer above any z-index; lift
-      // toasters into that layer so sync/broadcast toasts stay dismissible.
-      releaseToasts = elevateToastsAboveModal()
+      // showModal() makes everything outside the dialog inert (top-layer
+      // popovers too), so page toasters render inside it while it is open.
+      if (toastHostRef.value)
+        releaseToasts = hostToastsInModal(toastHostRef.value)
     })
   }
 })
 
 onBeforeUnmount(() => {
+  if (openFrame !== undefined)
+    cancelAnimationFrame(openFrame)
   releaseToasts?.()
   releaseToasts = undefined
 })
@@ -93,5 +98,7 @@ function handleCancel(e: Event) {
       <FaWindowClose class="text-red-500 text-2xl hover:text-red-700" />
     </button>
     <slot />
+    <!-- Out of flow so it never takes part in the dialog's flex layout; toasters are position: fixed. -->
+    <div ref="toastHost" class="absolute size-0" />
   </dialog>
 </template>

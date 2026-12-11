@@ -69,6 +69,9 @@ export function useFormDraft<T>(key: MaybeRefOrGetter<string>, form: Ref<T>) {
     timer = window.setTimeout(persist, 400)
   }, { deep: true })
 
+  // A form that differs from what was loaded holds back the automatic app update.
+  onScopeDispose(trackPendingWork(() => ready && JSON.stringify(form.value) !== baseline))
+
   // Flush on tab close / reload so the last keystrokes aren't lost.
   useEventListener(window, 'pagehide', persist)
   onBeforeUnmount(() => {

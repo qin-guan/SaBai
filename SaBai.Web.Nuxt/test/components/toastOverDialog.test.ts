@@ -1,7 +1,9 @@
-import { defineComponent, nextTick } from 'vue'
+import { defineComponent, nextTick, ref } from 'vue'
 import { describe, expect, it } from 'vitest'
 import { toast } from 'vue-sonner'
 import 'vue-sonner/style.css'
+import ClassicModal from '~/classic/components/interactive/Modal.vue'
+import { Toaster as ClassicToaster } from '~/classic/lib/toast'
 import AppDialog from '~/components/app/AppDialog.vue'
 import { Toaster } from '~/components/ui/sonner'
 import { mountWithApp, settle } from './support'
@@ -42,5 +44,39 @@ describe('toasts over a full-screen dialog', () => {
     // Toast targets are recognized so dialog outside-dismiss handlers leave the
     // vision guide open (see keepDialogOpenForToast).
     expect(document.querySelector('[data-slot="dialog-content"]')).toBeTruthy()
+  })
+
+  it('moves page toasters into an open classic modal, where a native dialog leaves them interactive', async () => {
+    // jsdom has no top layer; the dialog only needs to count as opened.
+    HTMLDialogElement.prototype.showModal ??= function (this: HTMLDialogElement) {
+      this.setAttribute('open', '')
+    }
+    const open = ref(true)
+    const Host = defineComponent({
+      components: { ClassicModal, ClassicToaster, Toaster },
+      setup: () => ({ open }),
+      template: `
+        <div id="page">
+          <ClassicModal v-if="open" title="Edit village"><p>Body</p></ClassicModal>
+          <ClassicToaster />
+          <Toaster />
+        </div>
+      `,
+    })
+
+    mountWithApp(Host, {})
+    // The modal opens on the next animation frame.
+    await new Promise(resolve => requestAnimationFrame(resolve))
+    await settle()
+
+    const dialog = document.querySelector('dialog')!
+    expect(dialog.querySelector('[data-rht-toaster]')).toBeTruthy()
+    expect(dialog.querySelector('[data-sonner-toaster]')).toBeTruthy()
+
+    open.value = false
+    await settle()
+    const page = document.getElementById('page')!
+    expect(page.querySelector('[data-rht-toaster]')).toBeTruthy()
+    expect(page.querySelector('[data-sonner-toaster]')).toBeTruthy()
   })
 })

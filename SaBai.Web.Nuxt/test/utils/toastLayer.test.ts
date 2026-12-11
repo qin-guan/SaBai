@@ -1,6 +1,6 @@
 /** @vitest-environment jsdom */
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { elevateToastsAboveModal, isToastEventTarget, keepDialogOpenForToast } from '~/utils/toastLayer'
+import { hostToastsInModal, isToastEventTarget, keepDialogOpenForToast, toastHost } from '~/utils/toastLayer'
 
 describe('isToastEventTarget', () => {
   afterEach(() => {
@@ -50,32 +50,22 @@ describe('keepDialogOpenForToast', () => {
   })
 })
 
-describe('elevateToastsAboveModal', () => {
-  afterEach(() => {
-    document.body.innerHTML = ''
-  })
+describe('hostToastsInModal', () => {
+  it('offers the most recently opened modal as the toast host, and falls back as they close', () => {
+    const first = document.createElement('div')
+    const second = document.createElement('div')
+    expect(toastHost.value).toBeNull()
 
-  it('opens and closes the toaster as a manual popover, ref-counted across modals', () => {
-    const toaster = document.createElement('div')
-    toaster.setAttribute('data-sonner-toaster', '')
-    const showPopover = vi.fn()
-    const hidePopover = vi.fn()
-    Object.assign(toaster, { showPopover, hidePopover })
-    document.body.appendChild(toaster)
+    const releaseFirst = hostToastsInModal(first)
+    expect(toastHost.value).toBe(first)
+    const releaseSecond = hostToastsInModal(second)
+    expect(toastHost.value).toBe(second)
 
-    const releaseFirst = elevateToastsAboveModal()
-    expect(toaster.getAttribute('popover')).toBe('manual')
-    expect(toaster.hasAttribute('data-sabai-toast-top-layer')).toBe(true)
-    expect(showPopover).toHaveBeenCalledOnce()
-
-    const releaseSecond = elevateToastsAboveModal()
-    expect(showPopover).toHaveBeenCalledOnce()
-
+    // Closing the one underneath leaves the top one in charge.
     releaseFirst()
-    expect(hidePopover).not.toHaveBeenCalled()
+    releaseFirst()
+    expect(toastHost.value).toBe(second)
     releaseSecond()
-    expect(hidePopover).toHaveBeenCalledOnce()
-    expect(toaster.hasAttribute('popover')).toBe(false)
-    expect(toaster.hasAttribute('data-sabai-toast-top-layer')).toBe(false)
+    expect(toastHost.value).toBeNull()
   })
 })

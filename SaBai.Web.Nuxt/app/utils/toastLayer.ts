@@ -4,6 +4,7 @@
  * dialog in the browser top layer above any z-index. Helpers here keep toasts
  * dismissible while a modal is open.
  */
+import { computed, shallowRef } from 'vue'
 
 /** True when the event target is inside a Sonner or classic toast container. */
 export function isToastEventTarget(target: EventTarget | null | undefined): boolean {
@@ -23,50 +24,30 @@ export function keepDialogOpenForToast(event: { defaultPrevented: boolean, preve
     event.preventDefault()
 }
 
-const TOP_LAYER_ATTR = 'data-sabai-toast-top-layer'
-let topLayerOwners = 0
+/**
+ * Native `<dialog showModal()>` makes everything outside the dialog inert, and
+ * that includes other top-layer elements: a toaster lifted with the Popover API
+ * shows above the dialog but still ignores taps. The only place a toast stays
+ * interactive is inside the dialog, so open modals offer a host element here and
+ * toasters teleport into the topmost one (`toastHost`).
+ */
+const toastHosts = shallowRef<HTMLElement[]>([])
+
+/** The element toasters should render into right now, or null for their normal place. */
+export const toastHost = computed<HTMLElement | null>(() => toastHosts.value.at(-1) ?? null)
 
 /**
- * Lift page toasters into the browser top layer so they stay above a native
- * `<dialog showModal()>`. Pair every call with the returned release function.
- * Safe with nested modals (ref-counted).
+ * Offer `host` (an element inside an open modal `<dialog>`) as the place for
+ * toasts while that dialog is open. Pair every call with the returned release
+ * function. Nested modals stack: the most recently opened one wins.
  */
-export function elevateToastsAboveModal(): () => void {
-  if (typeof document === 'undefined')
-    return () => {}
-
-  topLayerOwners += 1
-  if (topLayerOwners === 1) {
-    document.querySelectorAll<HTMLElement>('[data-sonner-toaster], [data-rht-toaster]').forEach((el) => {
-      if (!el.hasAttribute('popover'))
-        el.setAttribute('popover', 'manual')
-      el.setAttribute(TOP_LAYER_ATTR, '')
-      try {
-        el.showPopover()
-      }
-      catch {
-        // Older browsers without Popover API: toast may stay under the dialog.
-      }
-    })
-  }
-
+export function hostToastsInModal(host: HTMLElement): () => void {
+  toastHosts.value = [...toastHosts.value, host]
   let released = false
   return () => {
     if (released)
       return
     released = true
-    topLayerOwners = Math.max(0, topLayerOwners - 1)
-    if (topLayerOwners > 0)
-      return
-    document.querySelectorAll<HTMLElement>(`[${TOP_LAYER_ATTR}]`).forEach((el) => {
-      try {
-        el.hidePopover()
-      }
-      catch {
-        // ignore
-      }
-      el.removeAttribute(TOP_LAYER_ATTR)
-      el.removeAttribute('popover')
-    })
+    toastHosts.value = toastHosts.value.filter(el => el !== host)
   }
 }

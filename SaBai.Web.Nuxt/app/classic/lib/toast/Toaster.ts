@@ -1,4 +1,5 @@
 import {
+  Teleport,
   defineComponent,
   h,
   onBeforeUnmount,
@@ -14,6 +15,7 @@ import { toast } from './toast'
 import { resolveValue, type DefaultToastOptions, type Toast, type ToastPosition } from './types'
 import { useToaster } from './useToaster'
 import { prefersReducedMotion, renderValue, withUnits } from './utils'
+import { toastHost } from '~/utils/toastLayer'
 import './styles.css'
 
 /** Distance (px) before a swipe counts as dismiss. Same ballpark as vue-sonner. */
@@ -206,7 +208,9 @@ export const Toaster = defineComponent({
       () => props.toasterId,
     )
 
-    return () =>
+    // While a native modal <dialog> is open, the only place a toast is not
+    // inert is inside it, so the toaster moves there (see toastLayer.ts).
+    return () => h(Teleport, { to: toastHost.value, disabled: !toastHost.value }, [
       h(
         'div',
         {
@@ -253,6 +257,7 @@ export const Toaster = defineComponent({
             },
           )
         }),
-      )
+      ),
+    ])
   },
 })

@@ -51,6 +51,9 @@ export function useUnsavedChangesGuard(
     })
   }
 
+  // Holds back the automatic app update (it reloads the page) while dirty.
+  onScopeDispose(trackPendingWork(() => isDirty.value))
+
   onBeforeRouteLeave(() => confirmLeave())
   // Same page, another patient or visit.
   onBeforeRouteUpdate((to, from) => (to.path === from.path ? true : confirmLeave()))

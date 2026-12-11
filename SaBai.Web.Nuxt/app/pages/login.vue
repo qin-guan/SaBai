@@ -63,7 +63,8 @@ const signIn = useMutation({
 
 // There is no unsaved clinical state on /login, so apply a waiting PWA update
 // automatically before the user starts typing or enters 2FA. If they already
-// started typing, PwaUpdateBanner in blank.vue lets them reload manually.
+// started typing, the update waits for a quiet moment (usePwaUpdate) and
+// PwaUpdateBanner in blank.vue lets them update by hand.
 watch(
   () => $pwa?.needRefresh,
   (needRefresh) => {

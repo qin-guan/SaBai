@@ -56,7 +56,7 @@ public sealed record VisitJourney(
         false
     );
 
-    /// <summary>Loads the journey of each visit in <paramref name="visitIds"/>, in one query.</summary>
+    /// <summary>Loads the journey of each visit in <paramref name="visitIds"/>, in two queries (the visits, then their measured vitals).</summary>
     public static async Task<Dictionary<Guid, VisitJourney>> ForVisitsAsync(
         IQueryable<Visit> visits,
         IReadOnlyCollection<Guid> visitIds,
@@ -74,25 +74,8 @@ public sealed record VisitJourney(
             .Select(x => new
             {
                 x.Id,
-                // Any measurement the vitals form records; child vitals and puberty answers don't count.
-                VitalsTaken = x.Vitals != null
-                    && (
-                        x.Vitals.Height != null
-                        || x.Vitals.Weight != null
-                        || x.Vitals.Temperature != null
-                        || x.Vitals.Systolic != null
-                        || x.Vitals.Diastolic != null
-                        || x.Vitals.HeartRate != null
-                        || x.Vitals.HemocueCount != null
-                        || x.Vitals.DiabetesMellitus != null
-                        || x.Vitals.UrineTest != null
-                        || x.Vitals.BloodGlucoseNonFasting != null
-                        || x.Vitals.BloodGlucoseFasting != null
-                        || x.Vitals.Hba1c != null
-                        || x.Vitals.Others != null
-                    ),
                 Journey = new VisitJourney(
-                    false,
+                    false, // Set below from the measured vitals.
                     x.Eyesight != null,
                     x.Consults.Any(),
                     x.DentalConsult != null,
@@ -103,24 +86,30 @@ public sealed record VisitJourney(
                     x.Consults.SelectMany(c => c.Orders)
                         .Count(o => o.Status != OrderStatus.Cancelled),
                     x.Consults.SelectMany(c => c.Orders).Count(o => o.Status == OrderStatus.Pending),
-                    null,
+                    null, // Likewise.
                     x.Eyesight != null ? x.Eyesight.RecordedAt : null,
                     x.Consults.Min(c => (DateTimeOffset?)c.Date),
                     x.DentalConsult != null ? x.DentalConsult.RecordedAt : null,
                     x.Consults.SelectMany(c => c.Orders).Max(o => o.DispensedAt),
                     x.Status == Visit.AbandonedStatus
                 ),
-                VitalsRecordedAt = x.Vitals != null ? x.Vitals.RecordedAt : null,
             })
             .ToListAsync(ct);
 
+        // Only a record with a measurement is vitals taken (see Vitals.HasMeasurement).
+        var measured = await visits
+            .AsNoTracking()
+            .Where(x => visitIds.Contains(x.Id) && x.Vitals != null)
+            .Select(x => x.Vitals!)
+            .Where(Domain.Vitals.HasMeasurement)
+            .Select(x => new { x.VisitId, x.RecordedAt })
+            .ToDictionaryAsync(x => x.VisitId, x => x.RecordedAt, ct);
+
         return rows.ToDictionary(
             x => x.Id,
-            x => x.Journey with
-            {
-                Vitals = x.VitalsTaken,
-                VitalsAt = x.VitalsTaken ? x.VitalsRecordedAt : null,
-            }
+            x => measured.TryGetValue(x.Id, out var vitalsAt)
+                ? x.Journey with { Vitals = true, VitalsAt = vitalsAt }
+                : x.Journey
         );
     }
 }

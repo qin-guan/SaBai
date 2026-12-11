@@ -1,7 +1,29 @@
+using System.Linq.Expressions;
+
 namespace SaBai.API.Domain;
 
 public sealed class Vitals : ITrackedEntity
 {
+    /// <summary>
+    /// Whether vitals were actually taken: the record holds at least one measurement. Registering a child with
+    /// child-health or puberty answers opens an empty record to hang them on (they are stored under it), which is
+    /// not vitals taken. The station queue and the analytics count only measured records.
+    /// </summary>
+    public static readonly Expression<Func<Vitals, bool>> HasMeasurement = x =>
+        x.Height != null
+        || x.Weight != null
+        || x.Temperature != null
+        || x.Systolic != null
+        || x.Diastolic != null
+        || x.HeartRate != null
+        || x.HemocueCount != null
+        || x.DiabetesMellitus != null
+        || x.UrineTest != null
+        || x.BloodGlucoseNonFasting != null
+        || x.BloodGlucoseFasting != null
+        || x.Hba1c != null
+        || x.Others != null;
+
     /// <summary>When the record was first saved; stamped by <c>AppDbContext</c>. Null for records from before it was tracked.</summary>
     public DateTimeOffset? RecordedAt { get; set; }
 

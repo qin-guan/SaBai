@@ -67,6 +67,7 @@ public sealed class Endpoint(AppDbContext db, TimeProvider clock)
             age,
             await db
                 .Vitals.AsNoTracking()
+                .Where(Domain.Vitals.HasMeasurement)
                 .Where(x => x.RecordedAt >= start && x.RecordedAt < end)
                 .Select(x => new Timed(x.RecordedAt!.Value, x.Visit.Patient.DateOfBirth))
                 .ToListAsync(ct)

@@ -26,8 +26,12 @@ const defaultToastOptions = {
 </script>
 
 <template>
+  <!--
+    pointer-events-auto: open dialogs set body { pointer-events: none }, which
+    would leave toasts visible but untappable (e.g. full-screen vision guide).
+  -->
   <Sonner
-    :class="cn('toaster group', props.class)"
+    :class="cn('toaster group pointer-events-auto', props.class)"
     :style="{
       '--normal-bg': 'var(--popover)',
       '--normal-text': 'var(--popover-foreground)',
@@ -87,5 +91,21 @@ const defaultToastOptions = {
   [data-sonner-toast][data-styled='true']:has([data-close-button]) {
     padding-right: 3.25rem;
   }
+}
+
+/*
+ * Popover top-layer host (classic native <dialog>, or when elevateToastsAboveModal
+ * runs). Keep the toaster's fixed layout; only the toasts receive clicks.
+ */
+:where(.toaster)[popover]:popover-open,
+[data-sonner-toaster][popover]:popover-open {
+  inset: unset;
+  margin: 0;
+  border: none;
+  padding: 0;
+  background: transparent;
+  overflow: visible;
+  max-width: none;
+  max-height: none;
 }
 </style>

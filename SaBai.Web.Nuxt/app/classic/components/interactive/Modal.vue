@@ -15,9 +15,10 @@ export interface ModalProps {
 </script>
 
 <script setup lang="ts">
-import { onMounted, useTemplateRef } from 'vue'
+import { onBeforeUnmount, onMounted, useTemplateRef } from 'vue'
 import { FaWindowClose } from '~/classic/icons'
 import Button from '~/classic/components/interactive/Button/Button.vue'
+import { elevateToastsAboveModal } from '~/utils/toastLayer'
 
 /**
  * A modal dialog that renders a centred modal with a backdrop. When a `title`
@@ -34,14 +35,23 @@ const props = withDefaults(defineProps<ModalProps>(), {
 })
 
 const dialogRef = useTemplateRef<HTMLDialogElement>('dialog')
+let releaseToasts: (() => void) | undefined
 
 onMounted(() => {
   const dialog = dialogRef.value
   if (dialog) {
     requestAnimationFrame(() => {
       dialog.showModal()
+      // showModal() puts the dialog in the top layer above any z-index; lift
+      // toasters into that layer so sync/broadcast toasts stay dismissible.
+      releaseToasts = elevateToastsAboveModal()
     })
   }
+})
+
+onBeforeUnmount(() => {
+  releaseToasts?.()
+  releaseToasts = undefined
 })
 
 function handleCancel(e: Event) {

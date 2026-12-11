@@ -1,6 +1,7 @@
 /**
- * Installs a waiting app update by itself when nobody is in the middle of
- * something (see utils/pwaAutoUpdate.ts), in every layout and both designs.
+ * Installs a waiting app update by itself, after a countdown, when nobody is
+ * in the middle of something (see utils/pwaAutoUpdate.ts), in every layout
+ * and both designs.
  */
 export default defineNuxtPlugin(() => {
   // Catch-all for forms that don't report themselves (utils/pendingWork.ts).

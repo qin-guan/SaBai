@@ -1,23 +1,23 @@
 /** @vitest-environment jsdom */
 import { afterEach, describe, expect, it } from 'vitest'
 import { clearPageEdited, hasPendingWork, isFormEdit, markPageEdited, trackPendingWork } from '~/utils/pendingWork'
-import { decideUpdate, UPDATE_PROMPT_AFTER_MS } from '~/utils/pwaAutoUpdate'
-
-const quiet = { pending: false, idle: false, hidden: false, waitedMs: 0 }
+import { decideUpdate, UPDATE_COUNTDOWN_MS, UPDATE_IDLE_MS } from '~/utils/pwaAutoUpdate'
 
 describe('decideUpdate', () => {
-  it('installs when the person is idle or the app is in the background, with nothing unsaved', () => {
-    expect(decideUpdate({ ...quiet, idle: true })).toBe('apply')
-    expect(decideUpdate({ ...quiet, hidden: true })).toBe('apply')
+  it('only offers the button while the person is active', () => {
+    expect(decideUpdate({ pending: false, quietMs: 0 })).toEqual({ action: 'offer' })
+    expect(decideUpdate({ pending: false, quietMs: UPDATE_IDLE_MS - 1 })).toEqual({ action: 'offer' })
   })
 
-  it('never installs over unsaved work, however idle: it offers the button instead', () => {
-    expect(decideUpdate({ ...quiet, pending: true, idle: true, hidden: true })).toBe('prompt')
+  it('counts down once idle, then installs', () => {
+    expect(decideUpdate({ pending: false, quietMs: UPDATE_IDLE_MS })).toEqual({ action: 'countdown', secondsLeft: 30 })
+    expect(decideUpdate({ pending: false, quietMs: UPDATE_IDLE_MS + 12_500 })).toEqual({ action: 'countdown', secondsLeft: 18 })
+    expect(decideUpdate({ pending: false, quietMs: UPDATE_IDLE_MS + UPDATE_COUNTDOWN_MS - 1 })).toEqual({ action: 'countdown', secondsLeft: 1 })
+    expect(decideUpdate({ pending: false, quietMs: UPDATE_IDLE_MS + UPDATE_COUNTDOWN_MS })).toEqual({ action: 'apply' })
   })
 
-  it('waits for a quiet moment while the person is active, then offers the button', () => {
-    expect(decideUpdate(quiet)).toBe('wait')
-    expect(decideUpdate({ ...quiet, waitedMs: UPDATE_PROMPT_AFTER_MS })).toBe('prompt')
+  it('never counts down or installs over unsaved work, however idle', () => {
+    expect(decideUpdate({ pending: true, quietMs: 10 * UPDATE_IDLE_MS })).toEqual({ action: 'offer' })
   })
 })
 

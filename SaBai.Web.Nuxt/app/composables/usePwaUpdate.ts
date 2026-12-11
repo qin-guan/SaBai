@@ -1,13 +1,15 @@
 import { useIdle } from '@vueuse/core'
 
-/** True once a waiting update could not be installed by itself: the banner offers it. */
-const needsPrompt = ref(false)
+/** Seconds until the waiting update installs by itself; null while no countdown is running. */
+const countdownSeconds = ref<number | null>(null)
 let started = false
 
 /**
- * The waiting PWA update. `startAutoUpdate` (called once, from the plugin)
- * installs it when the person is idle with nothing unsaved; `needsPrompt` is
- * true while that is not possible, and `applyUpdate` installs it on request.
+ * The waiting PWA update. The banner offers it as soon as `updateReady` is
+ * true and `applyUpdate` installs it on request. `startAutoUpdate` (called
+ * once, from the plugin) installs it without being asked after a quiet spell
+ * and a countdown (see utils/pwaAutoUpdate.ts); `countdownSeconds` is that
+ * countdown.
  */
 export function usePwaUpdate() {
   const { $pwa } = useNuxtApp()
@@ -22,48 +24,55 @@ export function usePwaUpdate() {
     if (started || !import.meta.client)
       return
     started = true
-    const { idle } = useIdle(UPDATE_IDLE_MS)
-    let waitingSince = 0
+    // Only `lastActive` is used; the quiet spell is measured here because unsaved work resets it too.
+    const { lastActive } = useIdle(UPDATE_IDLE_MS)
+    /** The quiet spell cannot have begun before this (unsaved work seen, or a restart). */
+    let quietFloor = 0
+    let lastTick = Date.now()
     let timer: ReturnType<typeof setInterval> | undefined
     let applying = false
 
     function consider() {
       if (!updateReady.value || applying)
         return
-      const decision = decideUpdate({
-        pending: hasPendingWork(),
-        idle: idle.value,
-        hidden: document.visibilityState === 'hidden',
-        waitedMs: Date.now() - waitingSince,
-      })
-      needsPrompt.value = decision === 'prompt'
-      if (decision !== 'apply')
+      const now = Date.now()
+      // The timer stood still while the screen was on show (the device slept):
+      // don't reload the moment the person comes back, start the quiet spell over.
+      if (now - lastTick > 5 * UPDATE_CHECK_MS && document.visibilityState === 'visible')
+        quietFloor = now
+      lastTick = now
+
+      const pending = hasPendingWork()
+      if (pending)
+        quietFloor = now
+      const decision = decideUpdate({ pending, quietMs: now - Math.max(lastActive.value, quietFloor) })
+      countdownSeconds.value = decision.action === 'countdown' ? decision.secondsLeft : null
+      if (decision.action !== 'apply')
         return
       applying = true
-      // If the reload does not happen (the worker never took over), fall back to the button.
+      // If the reload does not happen (the worker never took over), go back to
+      // offering the button and try again after another quiet spell.
       applyUpdate().catch(() => {}).finally(() => {
         setTimeout(() => {
           applying = false
-          needsPrompt.value = true
-        }, UPDATE_CHECK_MS)
+          quietFloor = Date.now()
+        }, 5 * UPDATE_CHECK_MS)
       })
     }
 
     watch(updateReady, (ready) => {
       clearInterval(timer)
       timer = undefined
-      if (!ready) {
-        needsPrompt.value = false
+      countdownSeconds.value = null
+      if (!ready)
         return
-      }
-      waitingSince = Date.now()
+      lastTick = Date.now()
       consider()
       timer = setInterval(consider, UPDATE_CHECK_MS)
     }, { immediate: true })
-    // Going idle or to the background is the moment to install: don't wait for the next tick.
-    watch(idle, consider)
-    document.addEventListener('visibilitychange', consider)
+    // Input cancels the countdown at once, not at the next tick.
+    watch(lastActive, consider)
   }
 
-  return { updateReady, needsPrompt: readonly(needsPrompt), applyUpdate, startAutoUpdate }
+  return { updateReady, countdownSeconds: readonly(countdownSeconds), applyUpdate, startAutoUpdate }
 }

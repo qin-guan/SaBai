@@ -32,7 +32,7 @@ const adult = {
   id: "a0000000-0000-4000-8000-000000000001",
   name: "John",
   identificationNumber: "00123456",
-  contactNo: "+65 123",
+  contactNo: "088234567",
   gender: "male",
   dateOfBirth: "1985-03-15T00:00:00Z",
   drugAllergy: "None",
@@ -108,7 +108,7 @@ describe("EditPatientForm registration fields", () => {
     await waitFor(() => expect(mocks.patch).toHaveBeenCalled());
     // A patient without a visit answers 409 to any registration field.
     expect(sentBody()).not.toHaveProperty("registrationRemarks");
-    expect(sentBody()).toMatchObject({ name: "John", contactNo: "+65 123" });
+    expect(sentBody()).toMatchObject({ name: "John", contactNo: "088234567" });
   });
 
   it("sends changed remarks, and blank to clear them", async () => {

@@ -346,7 +346,7 @@ public sealed class ConsultTests(AppFixture fixture)
                 dateOfBirth = new DateTimeOffset(1990, 5, 1, 0, 0, 0, TimeSpan.Zero),
                 drugAllergy = "None",
                 villageCodeId = villageId,
-                contactNo = suffix,
+                contactNo = "012345678",
                 identificationNumber = string.Concat(Guid.NewGuid().ToByteArray().Select(b => b.ToString("D3"))),
                 hasPoorCard = false,
                 hasBS2Card = false,

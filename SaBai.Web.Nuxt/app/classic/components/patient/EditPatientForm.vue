@@ -167,12 +167,12 @@ function onSubmit(e: Event) {
       <div class="grid grid-cols-2 gap-x-6 gap-y-6">
         <RHFInput name="name" label="Name" type="text" isRequired />
         <RHFInput
-          name="identificationNumber" digits-only placeholder="100123456"
+          name="identificationNumber" digits-only placeholder="eg. 100123456"
           label="Identification Number"
           type="text"
         />
         <RHFInput
-          name="contactNo"
+          name="contactNo" digits-only placeholder="eg 088234567"
           label="Contact Number"
           type="text"
         />

@@ -10,11 +10,11 @@ import type { PatientFormValues } from '~/utils/patientForm'
 const model = defineModel<PatientFormValues>({ required: true })
 const props = defineProps<{ errors: Partial<Record<keyof PatientFormValues, string>> }>()
 
-const identificationWarning = ref(false)
-function checkIdentificationInput(key: string, event: Event) {
-  if (key !== 'identificationNumber') return
+const numericWarnings = ref({ identificationNumber: false, contactNo: false })
+function checkNumericInput(key: string, event: Event) {
+  if (key !== 'identificationNumber' && key !== 'contactNo') return
   const input = event.target as HTMLInputElement
-  identificationWarning.value = /[^0-9]/.test(input.value)
+  numericWarnings.value[key] = /[^0-9]/.test(input.value)
   input.value = input.value.replace(/[^0-9]/g, '')
 }
 
@@ -65,16 +65,16 @@ const cards = [
       v-slot="{ id, describedby, invalid }"
       :label="f.label"
       :required="f.required"
-      :error="f.key === 'identificationNumber' && identificationWarning ? 'Use numbers only for the identification number. Leave it blank if unknown.' : props.errors[f.key]"
+      :error="f.key !== 'name' && numericWarnings[f.key] ? 'Use numbers only. Leave it blank if unknown.' : props.errors[f.key]"
     >
       <Input
         :id="id"
         v-model="model[f.key]"
-        @input.capture="checkIdentificationInput(f.key, $event)"
+        @input.capture="checkNumericInput(f.key, $event)"
         :type="f.type"
         :autocomplete="f.autocomplete"
-        :inputmode="f.key === 'identificationNumber' ? 'numeric' : undefined"
-        :placeholder="f.key === 'identificationNumber' ? '100123456' : undefined"
+        :inputmode="f.key === 'name' ? undefined : 'numeric'"
+        :placeholder="f.key === 'identificationNumber' ? 'eg. 100123456' : f.key === 'contactNo' ? 'eg 088234567' : undefined"
         :aria-describedby="describedby"
         :aria-invalid="invalid || undefined"
         :data-field="f.key"

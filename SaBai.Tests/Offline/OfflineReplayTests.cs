@@ -284,7 +284,7 @@ public sealed class OfflineReplayTests(AppFixture fixture)
         // Act
         using var request = new HttpRequestMessage(HttpMethod.Patch, $"/patients/{patientId}")
         {
-            Content = JsonContent.Create(new { contactNo = "012 345 678" }, options: ApiJson.Options),
+            Content = JsonContent.Create(new { contactNo = "012345678" }, options: ApiJson.Options),
         };
         request.Headers.IfUnmodifiedSince = queuedAt;
         var response = await admin.SendAsync(request);

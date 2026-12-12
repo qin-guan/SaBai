@@ -60,7 +60,7 @@ const registerProps = useRHFRegister(
   () => props.name,
   () => props.label,
   () => props.isRequired,
-  () => ({ ...props.registerOptions, ...(props.digitsOnly ? { pattern: { value: /^[0-9]*$/, message: 'Use numbers only for the identification number. Leave it blank if unknown.' } } : {}) }),
+  () => ({ ...props.registerOptions, ...(props.digitsOnly ? { pattern: { value: /^[0-9]*$/, message: 'Use numbers only. Leave it blank if unknown.' } } : {}) }),
 )
 
 const { formState } = useFormContext()
@@ -161,7 +161,7 @@ const inputAttrs = computed(() => {
       @paste="isNumber ? handleNumberPaste($event) : userPaste($event)"
     />
 
-    <p v-if="digitsWarning" class="text-sm text-red-400" role="status">Use numbers only for the identification number. Leave it blank if unknown.</p>
+    <p v-if="digitsWarning" class="text-sm text-red-400" role="status">Use numbers only. Leave it blank if unknown.</p>
     <p v-if="fieldError" class="mt-1 text-sm text-red-400">
       {{ fieldError.message?.toString() }}
     </p>

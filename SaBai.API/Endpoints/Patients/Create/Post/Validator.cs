@@ -21,7 +21,9 @@ public sealed class Validator : Validator<Request>
         RuleFor(x => x.IdentificationNumber).MaximumLength(255)
             .Must(value => value is null || value.Trim().All(c => c >= '0' && c <= '9'))
             .WithMessage("Identification number must contain digits only. Leave it blank if unknown.");
-        RuleFor(x => x.ContactNo).MaximumLength(255);
+        RuleFor(x => x.ContactNo).MaximumLength(255)
+            .Must(value => value is null || value.Trim().All(c => c >= '0' && c <= '9'))
+            .WithMessage("Phone number must contain digits only. Leave it blank if unknown.");
         RuleFor(x => x.Gender).NotNull().IsInEnum();
         RuleFor(x => x.DateOfBirth).NotNull();
         RuleFor(x => x.DrugAllergy).NotEmpty();

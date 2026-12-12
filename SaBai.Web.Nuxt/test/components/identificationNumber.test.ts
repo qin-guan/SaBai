@@ -8,8 +8,8 @@ import { mountWithApp, settle, waitFor } from './support'
 
 const ClassicHarness = defineComponent({
   components: { FormProvider, RHFInput },
-  setup() { const form = useForm({ defaultValues: { identificationNumber: '' } }); return { form } },
-  template: '<FormProvider v-bind="form"><RHFInput name="identificationNumber" label="Identification number" type="text" digits-only placeholder="100123456" /></FormProvider>',
+  setup() { const form = useForm({ defaultValues: { identificationNumber: '', contactNo: '' } }); return { form } },
+  template: '<FormProvider v-bind="form"><RHFInput name="identificationNumber" label="Identification number" type="text" digits-only placeholder="eg. 100123456" /><RHFInput name="contactNo" label="Phone number" type="text" digits-only placeholder="eg 088234567" /></FormProvider>',
 })
 const NewHarness = defineComponent({
   components: { PatientFields },
@@ -17,14 +17,25 @@ const NewHarness = defineComponent({
   template: '<PatientFields v-model="form" :errors="{}" />',
 })
 
-for (const [name, component, selector] of [['current', NewHarness, '[data-field="identificationNumber"]'], ['classic', ClassicHarness, '#identificationNumber']] as const) {
+for (const [name, component, selector, key, placeholder] of [
+  ['current ID', NewHarness, '[data-field="identificationNumber"]', 'identificationNumber', 'eg. 100123456'],
+  ['classic ID', ClassicHarness, '#identificationNumber', 'identificationNumber', 'eg. 100123456'],
+  ['current phone', NewHarness, '[data-field="contactNo"]', 'contactNo', 'eg 088234567'],
+  ['classic phone', ClassicHarness, '#contactNo', 'contactNo', 'eg 088234567'],
+] as const) {
   describe(`${name} identification number`, () => {
     it('rejects letters and pasted non-digits, warns, and preserves leading zeros', async () => {
       const { wrapper } = mountWithApp(component, {})
       await waitFor(() => wrapper.find(selector).exists(), 'identification number field')
       const input = wrapper.get(selector)
-      expect(input.attributes('placeholder')).toBe('100123456')
+      expect(input.attributes('placeholder')).toBe(placeholder)
       expect(input.attributes('inputmode')).toBe('numeric')
+      if (key === 'contactNo') {
+        await input.setValue('088 234 567')
+        await settle()
+        expect((input.element as HTMLInputElement).value).toBe('088234567')
+      }
+      if (name.startsWith('current')) expect(wrapper.get('[data-field="contactNo"]').attributes('placeholder')).toBe('eg 088234567')
       await input.setValue('NA')
       await settle()
       expect((input.element as HTMLInputElement).value).toBe('')
@@ -37,7 +48,7 @@ for (const [name, component, selector] of [['current', NewHarness, '[data-field=
       expect((input.element as HTMLInputElement).value).toBe('0012345')
       expect(wrapper.text()).not.toContain('Use numbers only')
       const form = (wrapper.vm as unknown as { form: any }).form
-      expect(name === 'current' ? form.identificationNumber : form.getValues('identificationNumber')).toBe('0012345')
+      expect(name.startsWith('current') ? form[key] : form.getValues(key)).toBe('0012345')
     })
   })
 }
@@ -47,4 +58,11 @@ it('rejects invalid draft values on save but allows blank and leading zeros', ()
     expect(validatePatientForm({ ...blankPatientForm(), identificationNumber })).toHaveProperty('identificationNumber')
   for (const identificationNumber of ['', '001234'])
     expect(validatePatientForm({ ...blankPatientForm(), identificationNumber })).not.toHaveProperty('identificationNumber')
+})
+
+it('validates phone drafts without requiring a phone number', () => {
+  for (const contactNo of ['NA', 'NIL', '088 234 567', '+8551234', '1e5'])
+    expect(validatePatientForm({ ...blankPatientForm(), contactNo })).toHaveProperty('contactNo')
+  for (const contactNo of ['', '088234567'])
+    expect(validatePatientForm({ ...blankPatientForm(), contactNo })).not.toHaveProperty('contactNo')
 })

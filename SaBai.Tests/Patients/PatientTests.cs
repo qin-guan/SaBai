@@ -14,6 +14,26 @@ namespace SaBai.Tests.Patients;
 public sealed class PatientTests(AppFixture fixture)
 {
     [Test]
+    public async Task PhoneNumber_RejectsNonDigitsAndPreservesLeadingZeros()
+    {
+        var client = fixture.CreateApiClient();
+        await client.LoginAsync();
+        var village = await ClinicSamples.CreateVillageAsync(client, ClinicSamples.Code());
+        var patient = await ClinicSamples.RegisterAsync(client, village.Id, "Phone validation");
+        foreach (var invalid in new[] { "NA", "NIL", "+855123", "088 234 567" })
+        {
+            var rejected = await client.PatchAsJsonAsync($"/patients/{patient.Id}", new { contactNo = invalid }, ApiJson.Options);
+            await Assert.That(rejected.StatusCode).IsEqualTo(HttpStatusCode.BadRequest);
+        }
+        var valid = await client.PatchAsJsonAsync($"/patients/{patient.Id}", new { contactNo = "088234567" }, ApiJson.Options);
+        await Assert.That(valid.StatusCode).IsEqualTo(HttpStatusCode.OK);
+        var fetched = await client.GetFromJsonAsync<JsonElement>($"/patients/{patient.Id}", ApiJson.Options);
+        await Assert.That(fetched.GetProperty("contactNo").GetString()).IsEqualTo("088234567");
+        var cleared = await client.PatchAsJsonAsync($"/patients/{patient.Id}", new { contactNo = "" }, ApiJson.Options);
+        await Assert.That(cleared.StatusCode).IsEqualTo(HttpStatusCode.OK);
+    }
+
+    [Test]
     public async Task IdentificationNumber_RejectsNonDigitsAndPreservesLeadingZeros()
     {
         var client = fixture.CreateApiClient();

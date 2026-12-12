@@ -342,7 +342,8 @@ export function SnellenGuide({
                 <>
                   <li>
                     Cover the patient&apos;s <strong>{otherEyeName}</strong>{" "}
-                    eye.
+                    eye, so only the{" "}
+                    <strong>{eyeName.toLowerCase()}</strong> eye is tested.
                   </li>
                   <li>
                     Point to each line from the top and let the patient show

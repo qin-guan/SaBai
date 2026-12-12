@@ -268,7 +268,7 @@ const nothingMeasured = computed(() => Object.keys(toApply.value).length === 0)
         </h3>
         <ol class="flex list-decimal flex-col gap-1 pl-5">
           <template v-if="step.kind === 'acuity'">
-            <li>Cover the patient's <strong>{{ otherEyeName }}</strong> eye.</li>
+            <li>Cover the patient's <strong>{{ otherEyeName }}</strong> eye, so only the <strong>{{ eyeName.toLowerCase() }}</strong> eye is tested.</li>
             <li>Point to each line from the top and let the patient show which way every E points.</li>
             <li>Stop at the first line where they get more than half wrong.</li>
           </template>

@@ -47,7 +47,7 @@ const formState = ref<ConsultFormState>({ amendingId: null, dirty: false })
     empty-message="This patient has no visits. Start a visit first to record a consult."
     choose-message="Choose a visit to record a consult."
   >
-    <template #default="{ visit, patient: p }">
+    <template #default="{ visit, patient: p, abandoned }">
       <!-- Findings to see before anything else stay above both columns, on phones too. -->
       <ClinicalFlags :visit-id="visit.id" :visit-date="visit.date" :patient="p" />
       <div class="grid grid-cols-1 gap-4 lg:grid-cols-2 lg:items-start">
@@ -56,15 +56,17 @@ const formState = ref<ConsultFormState>({ amendingId: null, dirty: false })
           On wide screens the visit's context sits in the left column, to read before writing; its
           reference panels (grey headers) step back from the form's navy one.
         -->
-        <ConsultForm
-          :key="visit.id"
-          ref="consultForm"
-          :visit-id="visit.id"
-          :patient-name="p.name"
-          :patient="p"
-          :visit="visit"
-          @state="formState = $event"
-        />
+        <VisitFormLock :locked="abandoned">
+          <ConsultForm
+            :key="visit.id"
+            ref="consultForm"
+            :visit-id="visit.id"
+            :patient-name="p.name"
+            :patient="p"
+            :visit="visit"
+            @state="formState = $event"
+          />
+        </VisitFormLock>
         <aside class="flex min-w-0 flex-col gap-4 lg:sticky lg:top-[calc(var(--app-header-h)+var(--patient-strip-h,0px)+1rem)] lg:order-first lg:max-h-[calc(100dvh-var(--app-header-h)-var(--patient-strip-h,0px)-2rem)] lg:overflow-y-auto" aria-label="This visit's vitals, vision and saved consults">
           <VisitSummaryPanel :patient-id="p.id" :visit-id="visit.id" :registration-remarks="visit.registrationRemarks" :patient="p" :visit-date="visit.date" />
           <VitalsFlowsheet :patient-id="p.id" :current-visit-id="visit.id" tone="reference" collapsible collapse-key="consult-vitals-flowsheet" :default-open="false" />
@@ -74,7 +76,7 @@ const formState = ref<ConsultFormState>({ amendingId: null, dirty: false })
             :patient="p"
             :visit="visit"
             :amending-id="formState.amendingId"
-            :can-amend="!formState.dirty"
+            :can-amend="!formState.dirty && !abandoned"
             @amend="consultForm?.startAmend($event)"
           />
         </aside>

@@ -17,8 +17,10 @@ const { patient, visits, selectedVisitId, selectedVisit, isLoading } = usePatien
     empty-message="No visits yet. Start one with New visit above."
     choose-message="Choose a visit to see its vitals."
   >
-    <template #default="{ visit, patient: p }">
-      <VitalsForm :key="visit.id" :visit-id="visit.id" :visit-date="visit.date" :patient="p" />
+    <template #default="{ visit, patient: p, abandoned }">
+      <VisitFormLock :locked="abandoned">
+        <VitalsForm :key="visit.id" :visit-id="visit.id" :visit-date="visit.date" :patient="p" />
+      </VisitFormLock>
     </template>
   </StationPage>
 </template>

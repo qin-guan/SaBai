@@ -17,8 +17,10 @@ const { patient, visits, selectedVisitId, selectedVisit, isLoading } = usePatien
     empty-message="This patient has no visits. Start a visit first to record a dental consult."
     choose-message="Choose a visit to record a dental consult."
   >
-    <template #default="{ visit, patient: p }">
-      <DentalForm :key="visit.id" :visit-id="visit.id" :patient-id="p.id" :patient-name="p.name" />
+    <template #default="{ visit, patient: p, abandoned }">
+      <VisitFormLock :locked="abandoned">
+        <DentalForm :key="visit.id" :visit-id="visit.id" :patient-id="p.id" :patient-name="p.name" />
+      </VisitFormLock>
     </template>
   </StationPage>
 </template>

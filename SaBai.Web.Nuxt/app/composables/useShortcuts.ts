@@ -32,10 +32,13 @@ export function useSaveShortcut(
   handler: Handler,
   options: { enabled?: () => boolean; scope?: Ref<HTMLElement | undefined | null> } = {},
 ) {
+  // A form inside a <VisitFormLock> for an abandoned visit cannot be saved.
+  const locked = useVisitFormLocked();
   const entry: SaveEntry = {
     handler,
     enabled: () =>
-      (!options.scope || !!options.scope.value?.contains(document.activeElement))
+      !locked?.value
+      && (!options.scope || !!options.scope.value?.contains(document.activeElement))
       && (!options.enabled || options.enabled()),
   };
   onMounted(() => saveHandlers.push(entry));

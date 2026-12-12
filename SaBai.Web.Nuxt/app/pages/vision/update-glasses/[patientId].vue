@@ -16,9 +16,11 @@ const { patient, visits, selectedVisitId, selectedVisit, isLoading } = usePatien
     empty-message="No visits yet. Start one with New visit above, then update the glasses."
     choose-message="Choose a visit to see its vision record."
   >
-    <template #default="{ visit, patient: p }">
+    <template #default="{ visit, patient: p, abandoned }">
       <!-- Edits the full eyesight record, so it uses the eyesight endpoints. -->
-      <EyesightForm :key="visit.id" :visit-id="visit.id" :patient-id="p.id" :patient-name="p.name" />
+      <VisitFormLock :locked="abandoned">
+        <EyesightForm :key="visit.id" :visit-id="visit.id" :patient-id="p.id" :patient-name="p.name" />
+      </VisitFormLock>
     </template>
   </StationPage>
 </template>

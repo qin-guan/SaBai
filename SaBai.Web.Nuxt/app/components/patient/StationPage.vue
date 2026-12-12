@@ -37,6 +37,12 @@ const crumbs = computed<Crumb[]>(() => [
   { label: props.patient ? formatPatientNameWithId(props.patient.name, props.patient.displayId) : props.title },
 ])
 
+/**
+ * An abandoned visit is final: the server refuses new records on it. Pages wrap their form in
+ * <VisitFormLock :locked="abandoned"> so nothing can be typed only to be lost when saving fails.
+ */
+const abandoned = computed(() => !!props.selectedVisit?.journey.abandoned)
+
 const journeyId = useId()
 const { open: journeyOpen, toggle: toggleJourney } = usePersistedToggle('station-journey', false)
 /** The collapsed journey line: where to go next (the part to read), then progress. */
@@ -44,7 +50,7 @@ const journeySummary = computed(() => {
   const journey = props.selectedVisit?.journey
   if (!journey)
     return null
-  if (journey.abandoned)
+  if (abandoned.value)
     return { lead: 'Visit abandoned', rest: ' · it cannot be resumed' }
   const next = nextStep(journey)
   const { done, total } = requiredProgress(journey)
@@ -125,7 +131,13 @@ useHead({ title: () => `${props.title} · Sa'Bai` })
       </div>
       <!-- The station form: its top-level parts (flags, columns, save bar) are spaced like the page's regions. -->
       <div v-if="props.selectedVisit" class="flex min-w-0 flex-col gap-4">
-        <slot :visit="props.selectedVisit" :patient="props.patient" />
+        <!-- Said before the form: its fields are locked (see VisitFormLock), as saving would fail. -->
+        <StateMessage
+          v-if="abandoned"
+          kind="warning"
+          message="This visit was abandoned, so nothing more can be recorded on it. Start a new visit if the patient returns."
+        />
+        <slot :visit="props.selectedVisit" :patient="props.patient" :abandoned="abandoned" />
       </div>
       <div
         v-else-if="props.visits && props.visits.length > 0"

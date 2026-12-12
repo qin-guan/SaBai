@@ -31,16 +31,10 @@ public sealed class ClinicSettingsTests(AppFixture fixture)
                 other.Id,
                 $"Fixed {ClinicSamples.Code()}"
             );
-            var omitted = await client.PostAsJsonAsync(
-                "/patients",
-                new
-                {
-                    name = $"Omitted {ClinicSamples.Code()}",
-                    gender = "Female",
-                    dateOfBirth = new DateTimeOffset(1990, 5, 1, 0, 0, 0, TimeSpan.Zero),
-                    drugAllergy = "None",
-                },
-                ApiJson.Options
+            var omitted = await ClinicSamples.RegisterAsync(
+                client,
+                null,
+                $"Omitted {ClinicSamples.Code()}"
             );
             var deleteFixed = await client.DeleteAsync($"/village-codes/{fixedVillage.Id}");
 
@@ -62,7 +56,7 @@ public sealed class ClinicSettingsTests(AppFixture fixture)
             // Assert
             await Assert.That(enabled.StatusCode).IsEqualTo(HttpStatusCode.OK);
             await Assert.That(forced.VillageCodeId).IsEqualTo(fixedVillage.Id);
-            await Assert.That(omitted.StatusCode).IsEqualTo(HttpStatusCode.Created);
+            await Assert.That(omitted.VillageCodeId).IsEqualTo(fixedVillage.Id);
             await Assert.That(deleteFixed.StatusCode).IsEqualTo(HttpStatusCode.Conflict);
             await Assert.That(disabled.StatusCode).IsEqualTo(HttpStatusCode.OK);
             await Assert.That(chosen.VillageCodeId).IsEqualTo(other.Id);

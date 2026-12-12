@@ -30,6 +30,7 @@ public static class DataAreas
     private static readonly Dictionary<Type, string> ByEntity = new()
     {
         [typeof(VillageCode)] = VillageCodes,
+        [typeof(ClinicSettings)] = VillageCodes,
         [typeof(Patient)] = Patients,
         [typeof(PatientTag)] = Patients,
         [typeof(PatientConsent)] = Patients,

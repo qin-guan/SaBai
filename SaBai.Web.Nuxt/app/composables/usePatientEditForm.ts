@@ -1,8 +1,7 @@
 import { gradedScreeningsForDob } from '~/utils/gradedScreenings'
-import { useQueryClient } from '@tanstack/vue-query'
 import { toast } from 'vue-sonner'
 import type { PatientDetail } from '~/composables/usePatientData'
-import { updatePatient } from '~/offline/mutations/patients'
+import { newSetPatientPhotoVars, setPatientPhoto, updatePatient } from '~/offline/mutations/patients'
 import type { PatientFormValues } from '~/utils/patientForm'
 import {
   isPediatric,
@@ -74,9 +73,8 @@ export function usePatientEditForm(
     draft.clear(values)
   })
 
-  const queryClient = useQueryClient()
   const { mutateAsync, isPending } = useOfflineMutation(updatePatient)
-  const { isOnline } = useSyncState()
+  const photoMutation = useOfflineMutation(setPatientPhoto)
 
   /** Saves; resolves true when the details were saved (or queued on this device). */
   async function submit(): Promise<boolean> {
@@ -129,22 +127,15 @@ export function usePatientEditForm(
     }
 
     if (newPhoto.value) {
-      // The photo and face enrolment need the server, and the patient must exist there.
-      if (outcome.queued || !isOnline.value) {
-        toast.warning("Patient details saved. The photo and face enrolment need a connection, so add the photo again when you're online.")
+      // Offline (or while earlier changes wait) the photo and face enrolment queue behind them.
+      try {
+        const photo = await photoMutation.mutateAsync(newSetPatientPhotoVars(id, values.name, newPhoto.value))
+        if (!photo.queued && !photo.result.enrolled)
+          toast.warning(`Photo saved, but the face wasn't enrolled: ${photo.result.reason}`, { description: FACE_CONSENT_HINT })
       }
-      else {
-        try {
-          const face = await setPatientPhotoAndFace(id, newPhoto.value)
-          queryClient.invalidateQueries({ queryKey: queryKeys.patientPhoto(id) })
-          queryClient.invalidateQueries({ queryKey: queryKeys.patients() })
-          if (!face.enrolled)
-            toast.warning(`Photo saved, but the face wasn't enrolled: ${face.reason}`, { description: FACE_CONSENT_HINT })
-        }
-        catch (error) {
-          console.error('Error saving patient photo/face:', error)
-          toast.error(getApiErrorMessage(error, "Patient saved, but couldn't save the photo or face."))
-        }
+      catch (error) {
+        console.error('Error saving patient photo/face:', error)
+        toast.error(getApiErrorMessage(error, "Patient saved, but couldn't save the photo or face."))
       }
       newPhoto.value = null
     }

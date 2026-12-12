@@ -6,25 +6,51 @@ import {
   normalizeTags,
   patientsToPrefetch,
   pendingDisplayId,
+  newSetPatientPhotoVars,
   registerPatient,
+  setPatientPhoto,
   startVisit,
   updatePatient,
   type PatientDetail,
   type PatientWithLatestVisitItem,
 } from '~/offline/mutations/patients'
 import { queryKeys } from '~/utils/api'
+import { httpError, makeOutbox, networkError } from './helpers'
 
 // Capture the bodies the mutations send instead of calling the API.
-const created = vi.hoisted(() => ({ patient: [] as Array<Record<string, unknown>>, visit: [] as Array<Record<string, unknown>>, update: [] as Array<Record<string, unknown>> }))
+const created = vi.hoisted(() => ({
+  patient: [] as Array<Record<string, unknown>>,
+  visit: [] as Array<Record<string, unknown>>,
+  update: [] as Array<Record<string, unknown>>,
+  /** Every API call, in order, as `<endpoint> <patient id>`. */
+  calls: [] as string[],
+  /** Errors the photo and face endpoints throw, one per call, before succeeding. */
+  photoErrors: [] as unknown[],
+  faceErrors: [] as unknown[],
+}))
 vi.mock('@sabai/sdk/clients', async (importOriginal) => {
   const actual = await importOriginal<Record<string, unknown>>()
   const fake = (sink: Array<Record<string, unknown>>) => (opts: { body: Record<string, unknown> }) => {
     sink.push(opts.body)
     return { unwrap: async () => ({}) }
   }
+  const upload = (name: string, errors: unknown[]) => (opts: { path: { id: string }, body: { image: unknown } }) => ({
+    unwrap: async () => {
+      created.calls.push(`${name} ${opts.path.id}`)
+      if (!(opts.body.image instanceof File)) throw new Error('not a file')
+      const error = errors.shift()
+      if (error) throw error
+      return {}
+    },
+  })
   return {
     ...actual,
-    saBaiAPIEndpointsPatientsCreatePostEndpoint: fake(created.patient),
+    saBaiAPIEndpointsPatientsCreatePostEndpoint: (opts: { body: Record<string, unknown> }) => {
+      created.calls.push(`register ${String(opts.body.id)}`)
+      return fake(created.patient)(opts)
+    },
+    saBaiAPIEndpointsPatientsPhotoPutEndpoint: upload('photo', created.photoErrors),
+    saBaiAPIEndpointsPatientsFacesPostEndpoint: upload('face', created.faceErrors),
     saBaiAPIEndpointsVisitsCreatePostEndpoint: fake(created.visit),
     saBaiAPIEndpointsPatientsUpdatePatchEndpoint: fake(created.update),
   }
@@ -129,6 +155,70 @@ describe('registerPatient (optimistic)', () => {
   it('lists every id it creates so later writes stay behind it', () => {
     const vars = newRegisterPatientVars(fields, village, { temperature: 36.5 })
     expect(registerPatient.recordIds!(vars)).toEqual([vars.id, vars.visitId, vars.vitalsId])
+  })
+})
+
+// A 1×1 PNG, as the webcam gives a data URL.
+const photo = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII='
+
+describe('setPatientPhoto', () => {
+  it('queued behind an offline registration, the photo and face are sent after the patient once the device syncs', async () => {
+    created.calls.length = 0
+    const { outbox, queryClient } = makeOutbox([registerPatient, setPatientPhoto])
+    const vars = newRegisterPatientVars(fields, village)
+    await outbox.enqueue(registerPatient, vars)
+    await outbox.enqueue(setPatientPhoto, newSetPatientPhotoVars(vars.id, vars.name, photo))
+    expect(outbox.getItems().map(item => item.label)).toEqual(['Register patient Sok Dara', 'Photo of Sok Dara'])
+    // The photo is kept with the queued write (IndexedDB stores the data URL as it is).
+    expect((outbox.getItems()[1]!.vars as { image: string }).image).toBe(photo)
+
+    const invalidate = vi.spyOn(queryClient, 'invalidateQueries')
+    expect(await outbox.replay()).toEqual({ sent: 2, failed: 0 })
+    expect(created.calls).toEqual([`register ${vars.id}`, `photo ${vars.id}`, `face ${vars.id}`])
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: queryKeys.patientPhoto(vars.id) })
+  })
+
+  it('a dropped connection keeps the photo queued for the next sync', async () => {
+    created.calls.length = 0
+    const { outbox } = makeOutbox([setPatientPhoto])
+    await outbox.enqueue(setPatientPhoto, newSetPatientPhotoVars('p-1', 'Sok Dara', photo))
+    created.photoErrors.push(networkError())
+    expect(await outbox.replay()).toMatchObject({ sent: 0, stopped: 'network' })
+    expect(outbox.getItems()).toHaveLength(1)
+    expect(await outbox.replay()).toEqual({ sent: 1, failed: 0 })
+    expect(outbox.getItems()).toHaveLength(0)
+  })
+
+  it('a face the server will not enrol (no consent) keeps the photo and does not fail the write', async () => {
+    created.faceErrors.push(httpError(403, 'No face recognition consent.'))
+    const result = await setPatientPhoto.send(newSetPatientPhotoVars('p-1', 'Sok Dara', photo), { queryClient: new QueryClient(), headers: {}, replay: true })
+    expect(result).toEqual({ enrolled: false, reason: 'No face recognition consent.' })
+  })
+
+  it('waits behind a refused registration of its patient', () => {
+    const vars = newSetPatientPhotoVars('p-1', ' Sok Dara ', photo)
+    expect(setPatientPhoto.dependsOn!(vars)).toEqual(['p-1'])
+    expect(setPatientPhoto.recordIds!(vars)).toEqual([vars.id])
+    expect(setPatientPhoto.describe(vars)).toBe('Photo of Sok Dara')
+  })
+
+  it('shows the photo on this device while it is queued, the same Blob each time it is re-applied', () => {
+    const qc = seededClient()
+    const reg = newRegisterPatientVars(fields, village)
+    registerPatient.optimistic!(reg, qc)
+    const vars = newSetPatientPhotoVars(reg.id, reg.name, photo)
+    setPatientPhoto.optimistic!(vars, qc)
+
+    expect(qc.getQueryData<PatientDetail>(queryKeys.patient(reg.id))!.hasPhoto).toBe(true)
+    const worklist = qc.getQueryData<{ patients: PatientWithLatestVisitItem[] }>(queryKeys.patientsWithLatestVisit())!
+    expect(worklist.patients[0]!.hasPhoto).toBe(true)
+    const thumb = qc.getQueryData<Blob>([...queryKeys.patientPhoto(reg.id), 'thumb'])!
+    expect(thumb).toBeInstanceOf(Blob)
+    expect(thumb.type).toBe('image/png')
+    expect(qc.getQueryData([...queryKeys.patientPhoto(reg.id), 'full'])).toBe(thumb)
+
+    setPatientPhoto.optimistic!(vars, qc)
+    expect(qc.getQueryData([...queryKeys.patientPhoto(reg.id), 'thumb'])).toBe(thumb)
   })
 })
 

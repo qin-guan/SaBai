@@ -2,6 +2,8 @@ import {
   saBaiAPIEndpointsPatientsFacesPostEndpoint,
   saBaiAPIEndpointsPatientsPhotoPutEndpoint,
 } from '@sabai/sdk/clients'
+import { apiConfig, dataUrlToFile } from '~/utils/api'
+import { getApiErrorMessage, getApiErrorStatus } from '~/utils/apiErrors'
 
 /** What happened to the face enrolment after the photo was stored. */
 export type FaceEnrollmentResult =
@@ -18,11 +20,13 @@ export const FACE_CONSENT_HINT
  * as a face (Qdrant). The face is only enrolled while the patient's biometric
  * consent is current; without it the photo is kept and the result says why the
  * face was skipped. Other failures throw; callers treat them as non-fatal.
+ * Sent through the outbox when offline (see `setPatientPhoto` in `offline/mutations/patients.ts`).
  */
-export async function setPatientPhotoAndFace(patientId: string, dataUrl: string): Promise<FaceEnrollmentResult> {
+export async function setPatientPhotoAndFace(patientId: string, dataUrl: string, options: { signal?: AbortSignal } = {}): Promise<FaceEnrollmentResult> {
   const image = await dataUrlToFile(dataUrl, `patient-${patientId}`)
   await saBaiAPIEndpointsPatientsPhotoPutEndpoint({
     ...apiConfig,
+    signal: options.signal,
     path: { id: patientId },
     body: { image },
     throwOnError: true,
@@ -30,6 +34,7 @@ export async function setPatientPhotoAndFace(patientId: string, dataUrl: string)
   try {
     await saBaiAPIEndpointsPatientsFacesPostEndpoint({
       ...apiConfig,
+      signal: options.signal,
       path: { id: patientId },
       body: { image },
       throwOnError: true,

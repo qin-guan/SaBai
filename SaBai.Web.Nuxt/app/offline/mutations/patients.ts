@@ -27,7 +27,8 @@ import type {
 } from '@sabai/sdk/types'
 import { defineOfflineMutation, requestOptions } from '~/offline/defineOfflineMutation'
 import { CLINIC_STAFF_ROLES, registerOfflinePrefetch } from '~/offline/prefetch'
-import { apiConfig, queryKeys } from '~/utils/api'
+import { apiConfig, imageDataUrlToBlob, queryKeys } from '~/utils/api'
+import { setPatientPhotoAndFace, type FaceEnrollmentResult } from '~/utils/patientEnrollment'
 import type { PatientRegistrationRecord, RegistrationFields } from '~/utils/patientRegistration'
 import { normalizeRegistrationRemarks } from '~/utils/registrationRemarks'
 import { uuidv7 } from '~/utils/uuid'
@@ -687,4 +688,74 @@ export const recordDisclosure = defineOfflineMutation({
       disclosedByUserId: vars.disclosedByUserId,
     }),
   onSuccess: (_result, vars, queryClient) => queryClient.invalidateQueries({ queryKey: disclosuresKey(vars.patientId) }),
+})
+
+// ── Profile photo and face ───────────────────────────────────────────────
+
+export interface SetPatientPhotoVars {
+  /** Id of this write (the photo is not a record of its own). */
+  id: string
+  patientId: string
+  /** For the pending-changes list. */
+  patientName: string
+  /** The captured photo as an image data URL, kept with the queued write until it is sent. */
+  image: string
+}
+
+export function newSetPatientPhotoVars(patientId: string, patientName: string, image: string): SetPatientPhotoVars {
+  return { id: uuidv7(), patientId, patientName: patientName.trim(), image }
+}
+
+/**
+ * The decoded photo of each queued photo write, so re-applying the optimistic
+ * edit (after every refetch while it is queued) puts the same Blob in the
+ * cache and the photo on screen is not reloaded each time.
+ */
+const optimisticPhotos = new Map<string, Blob>()
+
+function photoBlob(vars: SetPatientPhotoVars): Blob {
+  let blob = optimisticPhotos.get(vars.id)
+  if (!blob) {
+    blob = imageDataUrlToBlob(vars.image)
+    optimisticPhotos.set(vars.id, blob)
+  }
+  return blob
+}
+
+/**
+ * Stores a captured photo as the patient's profile photo and enrols the face
+ * (see `setPatientPhotoAndFace`). Offline, or while the patient's registration
+ * is still queued, it waits in the outbox behind the registration and its
+ * consents, so a patient registered without a connection gets their photo
+ * (and face) once the device syncs. A face the server will not enrol (no face
+ * recognition consent) does not fail the write: the photo is still kept.
+ */
+export const setPatientPhoto = defineOfflineMutation({
+  key: 'patients.setPhoto',
+  describe: (vars: SetPatientPhotoVars) => `Photo of ${vars.patientName}`,
+  recordIds: vars => [vars.id],
+  // Waits behind a registration that was refused, rather than failing on an unknown patient.
+  dependsOn: vars => [vars.patientId],
+  // The photo replaces whatever is there; there is nothing seen to check it against.
+  baseQueries: () => [],
+  send: (vars, ctx): Promise<FaceEnrollmentResult> => setPatientPhotoAndFace(vars.patientId, vars.image, { signal: ctx.signal }),
+  // Shows the photo on this device straight away, also while it waits to be sent.
+  optimistic: (vars, queryClient) => {
+    const blob = photoBlob(vars)
+    patchPatient(queryClient, vars.patientId, () => ({ hasPhoto: true }))
+    for (const size of ['thumb', 'full'] as const)
+      queryClient.setQueryData([...queryKeys.patientPhoto(vars.patientId), size], blob)
+  },
+  revert: (vars, queryClient) => {
+    optimisticPhotos.delete(vars.id)
+    queryClient.removeQueries({ queryKey: queryKeys.patientPhoto(vars.patientId) })
+    queryClient.invalidateQueries({ queryKey: queryKeys.patients() })
+  },
+  onSuccess: async (_result, vars, queryClient) => {
+    optimisticPhotos.delete(vars.id)
+    await Promise.all([
+      queryClient.invalidateQueries({ queryKey: queryKeys.patientPhoto(vars.patientId) }),
+      queryClient.invalidateQueries({ queryKey: queryKeys.patients() }),
+    ])
+  },
 })

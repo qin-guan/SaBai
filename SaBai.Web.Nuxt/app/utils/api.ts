@@ -96,6 +96,17 @@ export function isImageDataUrl(dataUrl: string): boolean {
  * could not draw gives `data:,`, which would otherwise be uploaded as an empty file.
  */
 export async function dataUrlToFile(dataUrl: string, fileName = "patient"): Promise<File> {
+  const blob = imageDataUrlToBlob(dataUrl);
+  const extension = blob.type.split("/")[1]?.split("+")[0] ?? "jpg";
+  const name = fileName.includes(".") ? fileName : `${fileName}.${extension}`;
+  return new File([blob], name, { type: blob.type });
+}
+
+/**
+ * Decodes an image data URL into a `Blob`, synchronously (for an optimistic cache edit, which
+ * cannot wait). Throws like {@link dataUrlToFile} for anything but an image with content.
+ */
+export function imageDataUrlToBlob(dataUrl: string): Blob {
   if (!isImageDataUrl(dataUrl)) throw new Error("The photo couldn't be read. Take it again.");
   const comma = dataUrl.indexOf(",");
   const type = dataUrl.slice("data:".length, dataUrl.indexOf(";")).toLowerCase();
@@ -108,7 +119,5 @@ export async function dataUrlToFile(dataUrl: string, fileName = "patient"): Prom
   }
   const bytes = new Uint8Array(binary.length);
   for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
-  const extension = type.split("/")[1]?.split("+")[0] ?? "jpg";
-  const name = fileName.includes(".") ? fileName : `${fileName}.${extension}`;
-  return new File([bytes], name, { type });
+  return new Blob([bytes], { type });
 }

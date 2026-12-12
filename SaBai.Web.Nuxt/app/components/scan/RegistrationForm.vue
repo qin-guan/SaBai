@@ -1,8 +1,7 @@
 <script setup lang="ts">
 import { PhCircleNotch, PhMagnifyingGlass, PhUserPlus } from '@phosphor-icons/vue'
-import { useQueryClient } from '@tanstack/vue-query'
 import { toast } from 'vue-sonner'
-import { newRegisterPatientVars, registerPatient } from '~/offline/mutations/patients'
+import { newRegisterPatientVars, newSetPatientPhotoVars, registerPatient, setPatientPhoto } from '~/offline/mutations/patients'
 import { createChildVitals, createPuberty } from '~/offline/mutations/visitRecords'
 import {
   blankChildVitals,
@@ -26,8 +25,9 @@ import { Button } from '@/components/ui/button'
 const image = defineModel<string | null>('image', { required: true })
 const emit = defineEmits<{ match: [] }>()
 
-// The photo is not kept (too large for storage); the typed details are. Registration remarks
-// go on the first visit, not the patient, so they are not part of the patient form's fields.
+// The photo is not kept in the draft (too large for storage); the typed details are. Once the
+// patient is registered it is sent, or queued behind the registration offline. Registration
+// remarks go on the first visit, not the patient, so they are not part of the patient form's fields.
 // The child health assessment and puberty are recorded here for children, on the first visit's
 // vitals (they used to be on the vitals form).
 type RegistrationFormValues = PatientFormValues & {
@@ -56,10 +56,10 @@ form.value = {
 const errors = ref<Partial<Record<keyof PatientFormValues, string>>>({})
 const formEl = ref<HTMLFormElement>()
 const { selectedVillageCodeId, selectedVillage } = useVillageCode()
-const queryClient = useQueryClient()
 const { mutateAsync, isPending: isRegistering } = useOfflineMutation(registerPatient)
 const createChildMutation = useOfflineMutation(createChildVitals)
 const createPubertyMutation = useOfflineMutation(createPuberty)
+const photoMutation = useOfflineMutation(setPatientPhoto)
 
 // Age today, from the date of birth typed so far (null until it is a date).
 const age = computed(() => {
@@ -191,22 +191,17 @@ async function submit() {
       toast.error(`Patient created, but these consents weren't recorded: ${consentsFailed.join(', ')}. Record them under "Privacy & disclosures" on the patient page.`)
 
     // Best-effort: the patient already exists, so a failure here must not discard the registration.
-    // The photo and face enrolment need the server, which does not know a queued patient yet.
-    if (outcome.queued) {
-      toast.warning('Photo not saved. It needs a connection. Add it from the patient page once the registration is sent.')
+    // Offline (or while the registration waits) the photo and face enrolment queue behind the
+    // registration and its consents, and are sent with them once the device syncs.
+    try {
+      const photo = await photoMutation.mutateAsync(newSetPatientPhotoVars(vars.id, vars.name, image.value))
+      if (!photo.queued && !photo.result.enrolled)
+        toast.warning(`Photo saved, but the face wasn't enrolled: ${photo.result.reason}`, { description: FACE_CONSENT_HINT })
     }
-    else {
-      try {
-        const face = await setPatientPhotoAndFace(vars.id, image.value)
-        queryClient.invalidateQueries({ queryKey: queryKeys.patients() })
-        if (!face.enrolled)
-          toast.warning(`Photo saved, but the face wasn't enrolled: ${face.reason}`, { description: FACE_CONSENT_HINT })
-      }
-      catch (error) {
-        console.error('Error saving patient photo/face:', error)
-        // With the reason: "the photo wasn't saved" alone leaves nothing to act on or report.
-        toast.error('Patient created, but the photo or face wasn\'t saved. Add it again from the patient page.', { description: describeLoadError(error, '') || undefined })
-      }
+    catch (error) {
+      console.error('Error saving patient photo/face:', error)
+      // With the reason: "the photo wasn't saved" alone leaves nothing to act on or report.
+      toast.error('Patient created, but the photo or face wasn\'t saved. Add it again from the patient page.', { description: describeLoadError(error, '') || undefined })
     }
 
     notifySaved(outcome, 'Patient created.', 'patient.register')

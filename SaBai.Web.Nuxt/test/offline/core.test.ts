@@ -302,6 +302,8 @@ describe('query persistence filters', () => {
     expect(shouldPersistQuery({ state: state([1]), meta: undefined })).toBe(true)
     expect(shouldPersistQuery({ state: state(undefined), meta: undefined })).toBe(false)
     expect(shouldPersistQuery({ state: state([1]), meta: { persist: false } })).toBe(false)
+    // A photo an optimistic edit put in the cache is not JSON.
+    expect(shouldPersistQuery({ state: state(new Blob(['x'], { type: 'image/png' })), meta: undefined })).toBe(false)
   })
 
   it('saves an errored query as its last good data and drops mutations', () => {

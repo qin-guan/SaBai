@@ -51,7 +51,10 @@ function whenIdle(fn: () => void) {
 }
 
 export function shouldPersistQuery(query: Pick<Query, 'state' | 'meta'>): boolean {
-  return query.state.data !== undefined && query.meta?.persist !== false
+  return query.state.data !== undefined
+    && query.meta?.persist !== false
+    // Not JSON: a photo put in the cache by an optimistic edit, outside its query's `persist: false`.
+    && !(typeof Blob !== 'undefined' && query.state.data instanceof Blob)
 }
 
 /** Saves an errored query as its last good data, so it is restored as data, not as an error. */

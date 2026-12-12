@@ -10,6 +10,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 
 useHead({ title: "Village codes · Sa'Bai" })
 
+const { isAdmin } = useCurrentUser()
 const showHidden = ref(false)
 const { data, isPending, isError, error } = useVillageCodesList(showHidden)
 const codes = computed(() => data.value?.villageCodes ?? [])
@@ -58,6 +59,8 @@ async function confirmDelete(village: VillageCode) {
         </Button>
       </template>
     </PageHeader>
+
+    <FixedVillageSettings v-if="isAdmin" />
 
     <!-- The page title already names the list: the strip on top holds its one filter and how many there are. -->
     <div>

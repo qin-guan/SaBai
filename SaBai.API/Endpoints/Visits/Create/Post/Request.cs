@@ -8,7 +8,8 @@ public sealed record Request
 
     public Guid PatientId { get; init; }
 
-    public Guid VillageCodeId { get; init; }
+    /// <summary>Village to open the visit in. Ignored (and may be omitted) while the clinic-wide fixed village setting is on.</summary>
+    public Guid? VillageCodeId { get; init; }
 
     /// <summary>When the visit was opened; a time in the future is taken as now.</summary>
     public DateTimeOffset? Date { get; init; }

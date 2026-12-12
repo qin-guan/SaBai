@@ -39,11 +39,7 @@ public sealed class Endpoint(AppDbContext db) : Endpoint<Request, Response>
             return await ReplayAsync(existing, req, ct);
         }
 
-        var village = await db.VillageCodes.FirstOrNotFoundAsync(
-            x => x.Id == req.VillageCodeId,
-            "Village code was not found.",
-            ct
-        );
+        var village = await db.ResolveAsync(req.VillageCodeId, ct);
         var now = DateTimeOffset.UtcNow;
         var patient = new Patient
         {

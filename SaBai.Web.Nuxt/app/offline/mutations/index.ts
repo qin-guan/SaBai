@@ -7,6 +7,7 @@
  * `app/offline/mutations/<domain>.ts` and adds one import line here.
  */
 import './villageCodes'
+import './clinicSettings'
 import './visitRecords'
 import './medication'
 import './referrals'

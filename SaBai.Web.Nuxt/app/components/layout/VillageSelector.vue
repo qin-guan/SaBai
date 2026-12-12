@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { PhCaretDown, PhGear, PhMapPin } from '@phosphor-icons/vue'
+import { PhCaretDown, PhGear, PhLockSimple, PhMapPin } from '@phosphor-icons/vue'
 import { Button } from '@/components/ui/button'
 import {
   DropdownMenu,
@@ -18,7 +18,7 @@ const props = defineProps<{
   /** Narrow screens: just the colour swatch and village code. */
   compact?: boolean
 }>()
-const { selectedVillageCodeId, selectedVillage, setSelectedVillageCodeId, villageCodes, isLoading }
+const { selectedVillageCodeId, selectedVillage, setSelectedVillageCodeId, villageCodes, isLoading, isFixed }
   = useVillageCode()
 
 const selected = computed({
@@ -30,6 +30,22 @@ const selected = computed({
 <template>
   <div v-if="isLoading" class="px-2 py-1 text-xs opacity-80 touch:text-sm" role="status">
     Loading villages…
+  </div>
+  <!-- An admin set one village for the whole site: show it, but there is nothing to choose. -->
+  <div
+    v-else-if="isFixed && selectedVillage"
+    class="flex items-center gap-2 border px-2 py-1 text-sm"
+    :class="[
+      props.compact ? 'w-auto max-w-full min-w-0' : 'w-full md:w-48 xl:w-56',
+      props.tone === 'chrome' ? 'border-chrome-hover bg-chrome-hover text-chrome-foreground' : 'border-border bg-card',
+    ]"
+    :title="`Village for all new patients and visits (set by an admin): ${selectedVillage.name}`"
+    role="status"
+  >
+    <PhMapPin v-if="!props.compact" aria-hidden="true" />
+    <span class="size-2.5 shrink-0" :style="{ backgroundColor: selectedVillage.colorHex }" aria-hidden="true" />
+    <span class="max-w-24 min-w-0 truncate" :class="props.compact && 'font-mono font-semibold'">{{ props.compact ? selectedVillage.code : selectedVillage.name }}</span>
+    <PhLockSimple class="ml-auto shrink-0 opacity-70" aria-hidden="true" />
   </div>
   <NuxtLink
     v-else-if="!villageCodes || villageCodes.length === 0"

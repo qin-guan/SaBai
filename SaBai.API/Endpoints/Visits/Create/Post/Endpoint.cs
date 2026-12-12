@@ -21,13 +21,7 @@ public sealed class Endpoint(AppDbContext db) : Endpoint<Request, Response>
         var patient = await db
             .Patients.AsNoTracking()
             .FirstOrNotFoundAsync(x => x.Id == req.PatientId, "Patient was not found.", ct);
-        var village = await db
-            .VillageCodes.AsNoTracking()
-            .FirstOrNotFoundAsync(
-                x => x.Id == req.VillageCodeId,
-                "Village code was not found.",
-                ct
-            );
+        var village = await db.ResolveAsync(req.VillageCodeId, ct);
 
         var visit = await db
             .Visits.Include(x => x.VillageCode)

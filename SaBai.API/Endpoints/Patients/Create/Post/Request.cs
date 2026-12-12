@@ -28,7 +28,8 @@ public sealed record Request
 
     public bool ToGetReport { get; init; }
 
-    public Guid VillageCodeId { get; init; }
+    /// <summary>Village to record the registration against. Ignored (and may be omitted) while the clinic-wide fixed village setting is on.</summary>
+    public Guid? VillageCodeId { get; init; }
 
     public IReadOnlyList<string>? Tags { get; init; }
 

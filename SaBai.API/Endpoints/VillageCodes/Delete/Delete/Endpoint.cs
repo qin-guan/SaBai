@@ -27,6 +27,11 @@ public sealed class Endpoint(AppDbContext db) : Endpoint<Request>
             throw new ConflictException("A visit still references this village code.");
         }
 
+        if (await db.ClinicSettings.AnyAsync(x => x.FixedVillageCodeId == village.Id, ct))
+        {
+            throw new ConflictException("This village is set as the site-wide village.");
+        }
+
         db.VillageCodes.Remove(village);
         await db.SaveChangesAsync(ct);
         await Send.NoContentAsync(ct);

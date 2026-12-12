@@ -29,6 +29,8 @@ public class AppDbContext(DbContextOptions<AppDbContext> options)
 
     public DbSet<VillageCode> VillageCodes => Set<VillageCode>();
 
+    public DbSet<ClinicSettings> ClinicSettings => Set<ClinicSettings>();
+
     public DbSet<Patient> Patients => Set<Patient>();
 
     public DbSet<Visit> Visits => Set<Visit>();
@@ -407,6 +409,16 @@ public class AppDbContext(DbContextOptions<AppDbContext> options)
             entity.Property(x => x.Code).HasMaxLength(255);
             entity.Property(x => x.Name).HasMaxLength(255);
             entity.Property(x => x.ColorHex).HasMaxLength(7);
+        });
+
+        modelBuilder.Entity<ClinicSettings>(entity =>
+        {
+            entity.Property(x => x.Id).ValueGeneratedNever();
+            entity
+                .HasOne(x => x.FixedVillageCode)
+                .WithMany()
+                .HasForeignKey(x => x.FixedVillageCodeId)
+                .OnDelete(DeleteBehavior.Restrict);
         });
 
         modelBuilder.Entity<Patient>(entity =>

@@ -46,6 +46,17 @@ public sealed class Endpoint(AppDbContext db) : Endpoint<Request, Response>
 
         if (req.IsVisible is bool isVisible)
         {
+            if (
+                !isVisible
+                && await db.ClinicSettings.AnyAsync(
+                    x => x.FixedVillageEnabled && x.FixedVillageCodeId == village.Id,
+                    ct
+                )
+            )
+            {
+                throw new ConflictException("This village is set as the site-wide village.");
+            }
+
             village.IsVisible = isVisible;
         }
 

@@ -350,6 +350,30 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                 b.ToTable("ChildVitals");
             });
 
+        modelBuilder.Entity("SaBai.API.Domain.ClinicSettings", b =>
+            {
+                b.Property<int>("Id")
+                    .HasColumnType("integer");
+
+                b.Property<Guid?>("FixedVillageCodeId")
+                    .HasColumnType("uuid");
+
+                b.Property<bool>("FixedVillageEnabled")
+                    .HasColumnType("boolean");
+
+                b.Property<DateTimeOffset>("UpdatedAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<Guid?>("UpdatedByUserId")
+                    .HasColumnType("uuid");
+
+                b.HasKey("Id");
+
+                b.HasIndex("FixedVillageCodeId");
+
+                b.ToTable("ClinicSettings");
+            });
+
         modelBuilder.Entity("SaBai.API.Domain.Consult", b =>
             {
                 b.Property<Guid>("Id")
@@ -2065,6 +2089,16 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .IsRequired();
 
                 b.Navigation("Vitals");
+            });
+
+        modelBuilder.Entity("SaBai.API.Domain.ClinicSettings", b =>
+            {
+                b.HasOne("SaBai.API.Domain.VillageCode", "FixedVillageCode")
+                    .WithMany()
+                    .HasForeignKey("FixedVillageCodeId")
+                    .OnDelete(DeleteBehavior.Restrict);
+
+                b.Navigation("FixedVillageCode");
             });
 
         modelBuilder.Entity("SaBai.API.Domain.Consult", b =>

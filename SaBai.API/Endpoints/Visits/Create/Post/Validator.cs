@@ -11,7 +11,6 @@ public sealed class Validator : Validator<Request>
     {
         RuleFor(x => x.Id).ClientId();
         RuleFor(x => x.PatientId).NotEmpty();
-        RuleFor(x => x.VillageCodeId).NotEmpty();
         RuleFor(x => x.RegistrationRemarks)
             .Must(VisitRemarks.IsWithinLimit)
             .WithMessage(

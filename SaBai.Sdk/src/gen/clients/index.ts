@@ -194,3 +194,5 @@ export { saBaiAPIEndpointsVitalsGetEndpoint } from './saBaiAPIEndpointsVitalsGet
 export { saBaiAPIEndpointsVitalsListByPatientGetEndpoint } from './saBaiAPIEndpointsVitalsListByPatientGetEndpoint'
 export { saBaiAPIEndpointsVitalsUpdateByVisitPatchEndpoint } from './saBaiAPIEndpointsVitalsUpdateByVisitPatchEndpoint'
 export { saBaiAPIEndpointsVitalsUpdatePatchEndpoint } from './saBaiAPIEndpointsVitalsUpdatePatchEndpoint'
+export { saBaiAPIEndpointsClinicSettingsGetEndpoint } from './saBaiAPIEndpointsClinicSettingsGetEndpoint'
+export { saBaiAPIEndpointsClinicSettingsUpdatePutEndpoint } from './saBaiAPIEndpointsClinicSettingsUpdatePutEndpoint'

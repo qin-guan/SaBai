@@ -333,6 +333,12 @@ export function SnellenGuide({
           </>
         ) : step.kind === "acuity" || step.kind === "pinhole" ? (
           <>
+            <p
+              className="border-2 border-emerald-600 bg-emerald-50 px-3 py-3 text-center text-2xl font-extrabold uppercase tracking-wide text-slate-900"
+              data-testid="tested-eye"
+            >
+              Testing the {eyeName} eye
+            </p>
             <h3 className="text-base font-bold text-slate-900">
               {eyeName} eye:{" "}
               {step.kind === "acuity" ? "visual acuity" : "pinhole"}
@@ -342,8 +348,7 @@ export function SnellenGuide({
                 <>
                   <li>
                     Cover the patient&apos;s <strong>{otherEyeName}</strong>{" "}
-                    eye, so only the{" "}
-                    <strong>{eyeName.toLowerCase()}</strong> eye is tested.
+                    eye.
                   </li>
                   <li>
                     Point to each line from the top and let the patient show
@@ -538,6 +543,12 @@ export function SnellenGuide({
           </>
         ) : lowVision ? (
           <>
+            <p
+              className="border-2 border-emerald-600 bg-emerald-50 px-3 py-3 text-center text-2xl font-extrabold uppercase tracking-wide text-slate-900"
+              data-testid="tested-eye"
+            >
+              Testing the {eyeName} eye
+            </p>
             <h3 className="text-base font-bold text-slate-900">
               {eyeName} eye: {lowVision.title}
             </h3>

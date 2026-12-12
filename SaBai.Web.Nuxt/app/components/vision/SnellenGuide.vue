@@ -263,12 +263,15 @@ const nothingMeasured = computed(() => Object.keys(toApply.value).length === 0)
 
       <!-- 2. Chart reading: unaided, or through the pinhole -->
       <template v-else-if="step.kind === 'acuity' || step.kind === 'pinhole'">
+        <p class="border-2 border-primary bg-primary/10 px-3 py-3 text-center text-2xl font-extrabold uppercase tracking-wide text-foreground" data-testid="tested-eye">
+          Testing the {{ eyeName }} eye
+        </p>
         <h3 class="text-sm font-bold text-foreground">
           {{ eyeName }} eye · {{ step.kind === 'acuity' ? 'visual acuity' : 'pinhole' }}
         </h3>
         <ol class="flex list-decimal flex-col gap-1 pl-5">
           <template v-if="step.kind === 'acuity'">
-            <li>Cover the patient's <strong>{{ otherEyeName }}</strong> eye, so only the <strong>{{ eyeName.toLowerCase() }}</strong> eye is tested.</li>
+            <li>Cover the patient's <strong>{{ otherEyeName }}</strong> eye.</li>
             <li>Point to each line from the top and let the patient show which way every E points.</li>
             <li>Stop at the first line where they get more than half wrong.</li>
           </template>
@@ -378,6 +381,9 @@ const nothingMeasured = computed(() => Object.keys(toApply.value).length === 0)
 
       <!-- 3. Low vision: counting fingers → hand movement → light perception -->
       <template v-else-if="lowVision">
+        <p class="border-2 border-primary bg-primary/10 px-3 py-3 text-center text-2xl font-extrabold uppercase tracking-wide text-foreground" data-testid="tested-eye">
+          Testing the {{ eyeName }} eye
+        </p>
         <h3 class="text-sm font-bold text-foreground">
           {{ eyeName }} eye · {{ lowVision.title }}
         </h3>

@@ -66,10 +66,11 @@ describe("formatDiabetes", () => {
 describe("classifyBloodPressure", () => {
   it("returns null for normal readings", () => {
     expect(classifyBloodPressure(120, 70)).toBeNull();
+    expect(classifyBloodPressure(139, 79)).toBeNull();
   });
 
   it("returns Pre-HTN when either reading reaches its threshold", () => {
-    expect(classifyBloodPressure(130, 70)).toBe("Pre-HTN");
+    expect(classifyBloodPressure(140, 70)).toBe("Pre-HTN");
     expect(classifyBloodPressure(120, 80)).toBe("Pre-HTN");
     expect(classifyBloodPressure(140, 70)).toBe("Pre-HTN");
   });

@@ -38,7 +38,7 @@ export function formatDiabetes(value: boolean | null | undefined): string {
 /** Blood pressure thresholds to categorise readings. */
 export const BP_THRESHOLDS = {
   hypotension: { systolic: 90, diastolic: 60 },
-  preHypertension: { systolic: 130, diastolic: 80 },
+  preHypertension: { systolic: 140, diastolic: 80 },
   hypertension: { systolic: 160, diastolic: 90 },
 } as const;
 

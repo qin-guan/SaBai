@@ -79,6 +79,7 @@ describe("formatDiabetes", () => {
 describe("classifyBloodPressure", () => {
   it("returns null for normal readings", () => {
     expect(classifyBloodPressure(120, 70)).toBeNull();
+    expect(classifyBloodPressure(139, 79)).toBeNull();
   });
 
   it("returns Hypotension when either reading is at or below 90/60", () => {
@@ -88,7 +89,7 @@ describe("classifyBloodPressure", () => {
   });
 
   it("returns Pre-HTN when either reading reaches its threshold", () => {
-    expect(classifyBloodPressure(130, 70)).toBe("Pre-HTN");
+    expect(classifyBloodPressure(140, 70)).toBe("Pre-HTN");
     expect(classifyBloodPressure(120, 80)).toBe("Pre-HTN");
     expect(classifyBloodPressure(140, 70)).toBe("Pre-HTN");
   });
@@ -166,7 +167,7 @@ describe("collectVitalClinicalFlags", () => {
   });
 
   it("keeps Pre-HTN a warning and HTN a danger", () => {
-    const pre = collectVitalClinicalFlags({ systolic: 130, diastolic: 70 });
+    const pre = collectVitalClinicalFlags({ systolic: 140, diastolic: 70 });
     const high = collectVitalClinicalFlags({ systolic: 150, diastolic: 95 });
 
     expect(pre).toMatchObject([{ id: "pre-htn", severity: "warning" }]);

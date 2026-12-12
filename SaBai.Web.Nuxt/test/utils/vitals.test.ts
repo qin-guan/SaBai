@@ -66,18 +66,18 @@ describe("formatDiabetes", () => {
 describe("classifyBloodPressure", () => {
   it("returns null for normal readings", () => {
     expect(classifyBloodPressure(120, 70)).toBeNull();
-    expect(classifyBloodPressure(139, 79)).toBeNull();
+    expect(classifyBloodPressure(139, 89)).toBeNull();
   });
 
   it("returns Pre-HTN when either reading reaches its threshold", () => {
     expect(classifyBloodPressure(140, 70)).toBe("Pre-HTN");
-    expect(classifyBloodPressure(120, 80)).toBe("Pre-HTN");
+    expect(classifyBloodPressure(120, 90)).toBe("Pre-HTN");
     expect(classifyBloodPressure(140, 70)).toBe("Pre-HTN");
   });
 
   it("returns HTN when either reading reaches its threshold", () => {
     expect(classifyBloodPressure(160, 70)).toBe("HTN");
-    expect(classifyBloodPressure(120, 90)).toBe("HTN");
+    expect(classifyBloodPressure(120, 100)).toBe("HTN");
   });
 });
 
@@ -90,8 +90,8 @@ describe("hypotension and fever", () => {
   });
 
   it("lets high readings win over low ones", () => {
-    expect(classifyBloodPressure(85, 95)).toBe("HTN");
-    expect(classifyBloodPressure(85, 80)).toBe("Pre-HTN");
+    expect(classifyBloodPressure(85, 100)).toBe("HTN");
+    expect(classifyBloodPressure(85, 90)).toBe("Pre-HTN");
     expect(classifyBloodPressure(150, 50)).toBe("Pre-HTN");
   });
 

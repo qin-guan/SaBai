@@ -69,8 +69,8 @@ export function formatDiabetes(value: boolean | null): string {
  */
 export const BP_THRESHOLDS = {
   hypotension: { systolic: 90, diastolic: 60 },
-  preHypertension: { systolic: 140, diastolic: 80 },
-  hypertension: { systolic: 160, diastolic: 90 },
+  preHypertension: { systolic: 140, diastolic: 90 },
+  hypertension: { systolic: 160, diastolic: 100 },
 } as const;
 
 /** Body temperature (°C) above this value is flagged as fever. */

@@ -18,8 +18,8 @@ describe('clinical flags', () => {
   })
 
   it('flags high blood pressure, raised blood pressure and hypotension (90/60 or below, any age)', () => {
-    expect(clinicalFlags({ systolic: 150, diastolic: 95 }, null, adult)[0]).toMatchObject({ label: 'High blood pressure', detail: '150/95 mmHg' })
-    expect(labels({ systolic: 132, diastolic: 78 }, null, adult)).toEqual(['Raised blood pressure'])
+    expect(clinicalFlags({ systolic: 160, diastolic: 100 }, null, adult)[0]).toMatchObject({ label: 'High blood pressure', detail: '160/100 mmHg' })
+    expect(labels({ systolic: 142, diastolic: 78 }, null, adult)).toEqual(['Raised blood pressure'])
     expect(labels({ systolic: 85, diastolic: 55 }, null, adult)).toEqual(['Hypotension'])
     expect(labels({ systolic: 90, diastolic: 70 }, null, adult)).toEqual(['Hypotension'])
     expect(labels({ systolic: 100, diastolic: 60 }, null, adult)).toEqual(['Hypotension'])
@@ -75,7 +75,7 @@ describe('clinical flags', () => {
       expect(severity({ systolic: 179, diastolic: 119 })).toEqual(['High blood pressure:warning'])
       expect(severity({ systolic: 180, diastolic: 80 })).toEqual(['High blood pressure:critical'])
       expect(severity({ systolic: 150, diastolic: 120 })).toEqual(['High blood pressure:critical'])
-      expect(severity({ systolic: 132, diastolic: 78 })).toEqual(['Raised blood pressure:warning'])
+      expect(severity({ systolic: 142, diastolic: 78 })).toEqual(['Raised blood pressure:warning'])
     })
 
     it('makes hypotension critical on systolic, a warning on diastolic alone', () => {
@@ -146,7 +146,7 @@ describe('clinical flags', () => {
 
     it('marks high and raised blood pressure high, hypotension low', () => {
       expect(marks({ systolic: 150, diastolic: 95 })).toEqual({ bloodPressure: { severity: 'warning', direction: 'high' } })
-      expect(marks({ systolic: 132, diastolic: 78 })).toEqual({ bloodPressure: { severity: 'warning', direction: 'high' } })
+      expect(marks({ systolic: 142, diastolic: 78 })).toEqual({ bloodPressure: { severity: 'warning', direction: 'high' } })
       expect(marks({ systolic: 185, diastolic: 90 })).toEqual({ bloodPressure: { severity: 'critical', direction: 'high' } })
       expect(marks({ systolic: 100, diastolic: 60 })).toEqual({ bloodPressure: { severity: 'warning', direction: 'low' } })
       expect(marks({ systolic: 85, diastolic: 55 })).toEqual({ bloodPressure: { severity: 'critical', direction: 'low' } })
@@ -203,8 +203,8 @@ describe('clinical flags', () => {
   })
 
   it('names each blood pressure category as the flags do', () => {
-    expect(clinicalFlags({ systolic: 150, diastolic: 95 }, null, adult)[0]!.label).toBe(BLOOD_PRESSURE_FLAG_LABELS.HTN)
-    expect(clinicalFlags({ systolic: 132, diastolic: 78 }, null, adult)[0]!.label).toBe(BLOOD_PRESSURE_FLAG_LABELS['Pre-HTN'])
+    expect(clinicalFlags({ systolic: 160, diastolic: 100 }, null, adult)[0]!.label).toBe(BLOOD_PRESSURE_FLAG_LABELS.HTN)
+    expect(clinicalFlags({ systolic: 142, diastolic: 78 }, null, adult)[0]!.label).toBe(BLOOD_PRESSURE_FLAG_LABELS['Pre-HTN'])
     expect(clinicalFlags({ systolic: 85, diastolic: 55 }, null, adult)[0]!.label).toBe(BLOOD_PRESSURE_FLAG_LABELS.Hypotension)
   })
 })

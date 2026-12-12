@@ -1,0 +1,91 @@
+name: Deploy
+
+# Builds both images on the VM over SSH and rolls the Swarm stack to them
+# without stopping the running containers first. Setup: deploy/README.md.
+
+permissions:
+  contents: read
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+# One deploy at a time; a newer push waits for the running one to finish.
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      TAG: ${{ github.sha }}
+      NETBIRD_SETUP_KEY: ${{ secrets.NETBIRD_SETUP_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+
+      # Only when the VM's SSH port is reachable over NetBird alone.
+      - name: Join NetBird
+        if: env.NETBIRD_SETUP_KEY != ''
+        run: |
+          curl -fsSL https://pkgs.netbird.io/install.sh | sh
+          sudo netbird up --setup-key "$NETBIRD_SETUP_KEY" --hostname "gha-deploy-${{ github.run_id }}"
+          sudo netbird status
+
+      - name: Set up SSH
+        env:
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+          DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
+          DEPLOY_PORT: ${{ secrets.DEPLOY_PORT }}
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          DEPLOY_KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+        run: |
+          install -d -m 700 ~/.ssh
+          printf '%s\n' "$DEPLOY_SSH_KEY" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          if [ -n "$DEPLOY_KNOWN_HOSTS" ]; then
+            printf '%s\n' "$DEPLOY_KNOWN_HOSTS" > ~/.ssh/known_hosts
+            strict=yes
+          else
+            # No pinned host key: trust whichever key the host presents.
+            strict=accept-new
+          fi
+          cat > ~/.ssh/config <<CONFIG
+          Host sabai-vm
+            HostName $DEPLOY_HOST
+            User $DEPLOY_USER
+            Port ${DEPLOY_PORT:-22}
+            IdentityFile ~/.ssh/deploy_key
+            IdentitiesOnly yes
+            StrictHostKeyChecking $strict
+            ServerAliveInterval 30
+            ControlMaster auto
+            ControlPath ~/.ssh/control-%C
+            ControlPersist 10m
+          CONFIG
+          ssh sabai-vm docker version --format '{{.Server.Version}}'
+
+      # The build runs in the VM's Docker, so the images match its CPU and
+      # need no registry. The repository is sent from here as the build context.
+      - name: Build the API image
+        env:
+          DOCKER_HOST: ssh://sabai-vm
+        run: docker build --file SaBai.API/Dockerfile --tag "sabai-api:$TAG" .
+
+      - name: Build the frontend image
+        env:
+          DOCKER_HOST: ssh://sabai-vm
+        run: >
+          docker build --file SaBai.Web.Nuxt/Dockerfile --tag "sabai-frontend:$TAG"
+          --build-arg "APP_GIT_SHA=$TAG"
+          --build-arg "APP_GIT_REF=${{ github.ref_name }}"
+          .
+
+      - name: Roll the stack
+        run: |
+          ssh sabai-vm 'mkdir -p ~/sabai-deploy'
+          scp deploy/stack.yaml deploy/deploy.sh sabai-vm:sabai-deploy/
+          ssh sabai-vm "TAG='$TAG' bash ~/sabai-deploy/deploy.sh"

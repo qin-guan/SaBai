@@ -80,3 +80,73 @@ Nothing is provisioned on the hosted services. The API applies its EF Core
 migrations on startup, so the database user must be able to create tables. The
 bucket is created only if it does not exist, so keys limited to an existing
 bucket are enough. Storage connection-string values cannot contain `;`.
+
+## Coolify without downtime
+
+For a single VM, the Swarm stack in [`deploy/`](../deploy/README.md) is the simpler
+route and is what the deploy workflow uses. The notes below are for staying on
+Coolify.
+
+Coolify replaces a container without a gap (start the new one, wait until it is
+healthy, then stop the old one) only for single-container applications. A
+**Docker Compose** application is always stopped and started, and so is any
+application that publishes a host port. The compose files above do both, so on
+Coolify deploy the parts as separate resources instead:
+
+| Resource | Type                 | Settings                                                                                         |
+| -------- | -------------------- | ------------------------------------------------------------------------------------------------ |
+| Qdrant   | Service / database   | `qdrant/qdrant`, a persistent volume on `/qdrant/storage`, `QDRANT__SERVICE__API_KEY`              |
+| API      | Application, Dockerfile | Base directory `/`, Dockerfile `/SaBai.API/Dockerfile`, Ports Exposes `8080`, its own domain  |
+| Frontend | Application, Dockerfile | Base directory `/`, Dockerfile `/SaBai.Web.Nuxt/Dockerfile`, Ports Exposes `3000`, the public domain |
+
+On both applications:
+
+- **Port Mappings: empty.** Traefik reaches the container by its domain; a
+  published host port turns rolling updates off.
+- **Container naming: the default** (no custom or consistent name).
+- **Healthcheck page: disabled.** The images carry their own `HEALTHCHECK`
+  (`/healthcheck` on the API, `/healthz` on the frontend); an enabled dashboard
+  check replaces it.
+- Environment variables as in the compose file's `environment:` block. The API
+  reaches Qdrant by the Qdrant resource's internal host name.
+
+Set the frontend's `NUXT_API_URL` to the API's domain (`https://api.example.org`),
+not to a container name. Traefik sends requests only to healthy containers; a
+Docker network alias also resolves to a new API container that is still
+migrating, and to an old one that is shutting down.
+
+A deployment log that says `Rolling update started`, `New container is healthy`
+and `Rolling update completed` means the overlap worked. If it names a reason
+rolling updates are not supported, fix that setting.
+
+### The last few failed requests
+
+Traefik learns that the old container is gone a moment after it stops, and
+requests sent to it in that moment fail with 502. Let Traefik retry them on the
+other container: under **Container labels** on each application add
+
+```
+traefik.http.middlewares.sabai-retry.retry.attempts=3
+traefik.http.middlewares.sabai-retry.retry.initialinterval=100ms
+```
+
+and append `sabai-retry` to the existing `traefik.http.routers.<name>.middlewares=`
+line of the HTTPS router (for example `gzip,sabai-retry`).
+
+### What a release must respect
+
+Two versions run side by side for a few seconds on every deploy, and the new one
+migrates the database while the old one is still serving:
+
+- **Migrations must work with the previous release.** Add columns and tables
+  freely (nullable or with a default). Dropping or renaming a column, or making
+  one required, takes two releases: first stop using it, then remove it.
+- Sessions, the upstream sync worker and cookie keys are already safe with two
+  API instances. A face reindex in progress is cut off by a deploy and has to
+  be started again.
+- Browsers that loaded the old frontend keep it until they reload; the service
+  worker already holds all of its files.
+
+Test it once before relying on it: run
+`while true; do curl -s -o /dev/null -w '%{http_code}\n' https://<domain>/api/healthcheck; sleep 0.2; done`
+during a deploy and check that every line is `200`.

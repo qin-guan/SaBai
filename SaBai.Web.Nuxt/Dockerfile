@@ -26,4 +26,8 @@ ENV PORT=3000
 ENV HOSTNAME=0.0.0.0
 COPY --from=build --chown=node:node /app/SaBai.Web.Nuxt/.output .
 USER node
+# Lets Coolify wait for the new container before it stops the previous one.
+# 127.0.0.1, not localhost: Alpine resolves localhost to ::1 first.
+HEALTHCHECK --interval=5s --timeout=3s --retries=3 --start-period=30s --start-interval=1s \
+    CMD wget -q --spider "http://127.0.0.1:${PORT}/healthz" || exit 1
 ENTRYPOINT ["node","server/index.mjs"]

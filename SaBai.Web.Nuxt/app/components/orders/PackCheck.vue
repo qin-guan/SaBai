@@ -22,7 +22,6 @@ defineEmits<{ toggle: [] }>()
     v-if="interactive"
     type="button"
     class="group/pack flex size-9 shrink-0 items-center justify-center outline-none disabled:pointer-events-none disabled:opacity-50 touch:size-11"
-    :aria-pressed="packed"
     :aria-label="`${packed ? 'Unpack' : 'Pack'} ${label}`"
     :title="packed ? 'Packed. Click to move it back to waiting.' : 'Click when it is in the bag.'"
     :disabled="disabled"
@@ -31,10 +30,10 @@ defineEmits<{ toggle: [] }>()
     @click="$emit('toggle')"
   >
     <span
-      class="flex size-7 items-center justify-center border-2 transition-colors group-focus-visible/pack:outline-2 group-focus-visible/pack:outline-offset-2 group-focus-visible/pack:outline-ring touch:size-8"
+      class="flex size-7 items-center justify-center border-2 transition-colors group-focus-visible/pack:outline-2 group-focus-visible/pack:outline-offset-2 group-focus-visible/pack:outline-ring! touch:size-8"
       :class="packed
         ? 'border-success bg-success text-white group-hover/pack:bg-success/85'
-        : 'border-input bg-card text-transparent group-hover/pack:border-primary group-hover/pack:text-primary/40 group-focus-visible/pack:border-primary group-focus-visible/pack:text-primary/40'"
+        : 'border-muted-foreground bg-card text-transparent group-hover/pack:border-primary group-hover/pack:text-primary/40 group-focus-visible/pack:border-primary group-focus-visible/pack:text-primary/40'"
     >
       <PhCheck weight="bold" class="size-4 touch:size-5" aria-hidden="true" />
     </span>
@@ -42,7 +41,7 @@ defineEmits<{ toggle: [] }>()
   <span v-else class="flex size-9 shrink-0 items-center justify-center touch:size-11" :data-packed-state="packed ? 'packed' : 'waiting'">
     <span
       class="flex size-7 items-center justify-center border-2 touch:size-8"
-      :class="packed ? 'border-success bg-success text-white' : 'border-border bg-muted/50'"
+      :class="packed ? 'border-success bg-success text-white' : 'border-muted-foreground bg-card'"
     >
       <PhCheck v-if="packed" weight="bold" class="size-4 touch:size-5" aria-hidden="true" />
     </span>

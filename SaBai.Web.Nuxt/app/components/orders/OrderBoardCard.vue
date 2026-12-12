@@ -88,7 +88,7 @@ const isPacked = (order: BoardOrder) => open.value && !!order.preparedAt
         :aria-valuetext="`${card.packedCount} of ${total} packed`"
         :aria-label="`Packing progress for ${card.patientName}`"
       >
-        <span v-for="n in total" :key="n" class="h-1.5 flex-1" :class="n <= card.packedCount ? 'bg-success' : 'bg-border'" />
+        <span v-for="n in total" :key="n" class="h-1.5 flex-1" :class="n <= card.packedCount ? 'bg-success' : 'bg-input'" />
       </div>
       <span class="text-xs font-semibold whitespace-nowrap text-chrome tabular-nums touch:text-sm" aria-hidden="true">{{ card.packedCount }} of {{ total }} packed</span>
     </div>

@@ -34,6 +34,13 @@ const showLoading = useFirstLoad(() => vitalsQuery.isLoading.value || eyesightQu
 const { data: child } = useVitalsChildVitals(() => vitals.value?.id)
 const flagged = computed(() => flaggedVitalMarks(clinicalFlags(vitals.value, child.value, flagContextFor(props.patient, props.visitDate))))
 
+// Growth chart (NCHS, 2-18 years), as on the vitals form, plotting this visit's readings.
+const patientAgeMonths = computed(() => ageInMonths(props.patient.dateOfBirth, props.visitDate))
+const patientAge = computed(() => Math.floor(patientAgeMonths.value / 12))
+const showChart = computed(() => !!vitals.value && patientAge.value >= 2 && patientAge.value <= 18)
+const chartHeight = computed(() => (vitals.value?.height != null ? Number(vitals.value.height) : null))
+const chartWeight = computed(() => (vitals.value?.weight != null ? Number(vitals.value.weight) : null))
+
 const show = (v: unknown) => (v === null || v === undefined || v === '' || v === '-' ? '-' : String(v))
 
 type SummaryRow = { label: string, value: unknown, unit?: string, field?: FlagVitalsField }
@@ -188,6 +195,22 @@ const eyeRows = computed(() => {
           {{ registrationRemarks }}
         </p>
       </div>
+    </AppPanel>
+    <AppPanel
+      v-if="showChart"
+      title="Growth charts"
+      description="Height (blue) and weight (red) on the NCHS chart for age and gender."
+      tone="reference"
+      collapsible
+      collapse-key="consult-growth-chart"
+    >
+      <HeightWeightChart
+        :age="patientAge"
+        :age-months="patientAgeMonths"
+        :height="chartHeight"
+        :weight="chartWeight"
+        :gender="props.patient.gender === 'female' ? 'female' : 'male'"
+      />
     </AppPanel>
     <AppPanel title="Vision" tone="reference" flush>
       <template #actions>

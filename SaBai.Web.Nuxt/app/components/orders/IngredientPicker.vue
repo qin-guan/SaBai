@@ -8,8 +8,8 @@ import type { OrderableIngredient } from '~/utils/ordering'
 
 /**
  * Picks the active ingredient to order: a button showing the choice that
- * opens a searchable list (type part of the ingredient name, or of a brand
- * name when `options` carry them; ↑/↓ move, Enter chooses, Esc closes).
+ * opens a searchable list (type part of the ingredient name; brand names are
+ * never shown or searched; ↑/↓ move, Enter chooses, Esc closes).
  *
  * Every ingredient is listed with what can still be ordered, in its unit; one
  * with nothing left is listed under "Out of stock" and cannot be chosen
@@ -31,7 +31,9 @@ const query = ref('')
 const listId = useId()
 
 const selected = computed(() => props.options.find(o => o.ingredientId === model.value))
-const matches = computed(() => searchOrderableIngredients(props.options, query.value))
+// Doctors choose by active ingredient only: brand names are neither searched nor shown.
+const matches = computed(() =>
+  searchOrderableIngredients(props.options.map(o => ({ ...o, brandNames: [] })), query.value))
 const groups = computed(() => [
   { heading: 'Available', items: matches.value.filter(o => !o.outOfStock) },
   { heading: "Out of stock, can't be ordered", items: matches.value.filter(o => o.outOfStock) },
@@ -96,7 +98,7 @@ watch(open, (isOpen) => {
             aria-autocomplete="list"
             aria-expanded="true"
             :aria-controls="listId"
-            aria-label="Search medication by ingredient or brand name"
+            aria-label="Search medication by active ingredient"
             placeholder="Type to search…"
             data-slot="command-input"
             autocomplete="off"
@@ -117,9 +119,6 @@ watch(open, (isOpen) => {
             >
               <span class="flex min-w-0 flex-1 flex-col">
                 <span class="truncate font-medium">{{ option.name }}</span>
-                <span v-if="matchingBrandNames(option, query).length" class="truncate text-muted-foreground">
-                  Brands: {{ matchingBrandNames(option, query).join(', ') }}
-                </span>
               </span>
               <span
                 class="shrink-0 tabular-nums"

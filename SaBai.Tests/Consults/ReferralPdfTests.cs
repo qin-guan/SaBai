@@ -167,6 +167,7 @@ public sealed class ReferralPdfTests(AppFixture fixture)
         var sparse = full with
         {
             DrugAllergy = null,
+            PhoneNumber = null,
             ReferralNotes = null,
             ClinicReferredTo = null,
             ClassOfService = null,
@@ -224,7 +225,8 @@ public sealed class ReferralPdfTests(AppFixture fixture)
                 [new("Past medical history", "Hypertension"), new("Consultation", consultation)],
                 diagnoses,
                 [new("Plan", "Refer for echo"), new("Remarks", "None")]
-            )
+            ),
+            PhoneNumber: "012 345 678"
         );
 
     private static async Task<Guid> CreateReferralAsync(HttpClient client)

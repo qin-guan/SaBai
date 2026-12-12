@@ -9,6 +9,7 @@ namespace SaBai.API.Endpoints.Referrals.Pdf.Get;
 /// <param name="AgeAtConsult">Age on the consult date (a dental referral: on the dental consult date).</param>
 /// <param name="Priority">Printed only when set.</param>
 /// <param name="RecommendedFacility">Printed only when set.</param>
+/// <param name="PhoneNumber">The patient's contact number; "Not recorded" when unset.</param>
 /// <param name="Consult">The consultation the referral was made at: a doctor's consult for a medical
 /// referral, the dental consult for a dental one. Null leaves the section out.</param>
 public sealed record ReferralPdfContent(
@@ -30,7 +31,8 @@ public sealed record ReferralPdfContent(
     string? RemarksAtBooth,
     ReferralPdfConsult? Consult,
     string? Priority = null,
-    string? RecommendedFacility = null
+    string? RecommendedFacility = null,
+    string? PhoneNumber = null
 );
 
 /// <summary>The consultation block of a referral PDF.</summary>
@@ -127,6 +129,7 @@ public static class PdfDocument
                             Field(column, "Patient ID", c.PatientDisplayId);
                             Field(column, "Village", c.VillageName);
                             Field(column, "Gender", c.Gender);
+                            Field(column, "Phone number", c.PhoneNumber);
                             Field(column, "Date of birth", $"{c.DateOfBirth} (age {c.AgeAtConsult} at consult)");
                             Field(column, "Drug allergy", c.DrugAllergy);
 

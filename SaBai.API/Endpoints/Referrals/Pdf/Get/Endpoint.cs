@@ -73,7 +73,8 @@ public sealed class Endpoint(AppDbContext db) : Endpoint<Request>
                 referral.RemarksAtBooth,
                 ConsultBlock(referral, consultOn),
                 referral.Priority?.ToString(),
-                referral.RecommendedFacility
+                referral.RecommendedFacility,
+                patient.ContactNo
             )
         );
 

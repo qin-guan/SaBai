@@ -4,6 +4,7 @@ using SaBai.API.Auth;
 using SaBai.API.Data;
 using SaBai.API.Domain;
 using Settings = SaBai.API.Domain.ClinicSettings;
+using GetEndpoint = SaBai.API.Endpoints.ClinicSettings.Get.Endpoint;
 
 namespace SaBai.API.Endpoints.ClinicSettings.Update.Put;
 
@@ -49,6 +50,6 @@ public sealed class Endpoint(AppDbContext db) : Endpoint<Request, Get.Response>
         }
 
         await db.SaveChangesAsync(ct);
-        await Send.OkAsync(await Get.Endpoint.LoadAsync(db, ct), ct);
+        await Send.OkAsync(await GetEndpoint.LoadAsync(db, ct), ct);
     }
 }

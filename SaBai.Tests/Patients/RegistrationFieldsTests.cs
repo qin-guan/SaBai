@@ -100,7 +100,7 @@ public sealed class RegistrationFieldsTests(AppFixture fixture)
         // Act
         var changed = await PatchAsync(client, patient.PatientId, new { registrationRemarks = "  Updated at the edit form  " });
         var changedBody = await changed.Content.ReadFromJsonAsync<JsonElement>(ApiJson.Options);
-        var untouched = await PatchAsync(client, patient.PatientId, new { contactNo = "012 000 111" });
+        var untouched = await PatchAsync(client, patient.PatientId, new { contactNo = "012000111" });
         var untouchedBody = await untouched.Content.ReadFromJsonAsync<JsonElement>(ApiJson.Options);
         var firstVisit = await client.GetFromJsonAsync<JsonElement>($"/visits/{patient.VisitId}", ApiJson.Options);
         var laterVisit = await client.GetFromJsonAsync<JsonElement>($"/visits/{laterId}", ApiJson.Options);

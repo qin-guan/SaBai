@@ -4,7 +4,7 @@ import { blankPatientForm, validatePatientForm } from '~/utils/patientForm'
 const filled = () => ({
   ...blankPatientForm(),
   name: 'Sok Dara',
-  contactNo: '012 345 678',
+  contactNo: '012345678',
   gender: 'male' as const,
   drugAllergy: 'None',
   dateOfBirth: '1990-05-05',

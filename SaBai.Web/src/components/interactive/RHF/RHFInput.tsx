@@ -67,7 +67,7 @@ export function RHFInput({
     name,
     label,
     isRequired,
-    { ...registerOptions, ...(digitsOnly ? { pattern: { value: /^[0-9]*$/, message: "Use numbers only for the identification number. Leave it blank if unknown." } } : {}) },
+    { ...registerOptions, ...(digitsOnly ? { pattern: { value: /^[0-9]*$/, message: "Use numbers only. Leave it blank if unknown." } } : {}) },
   );
 
   const { formState } = useFormContext();
@@ -153,7 +153,7 @@ export function RHFInput({
         ])}
       />
 
-      {digitsWarning && <p className="text-sm text-red-400" role="status">Use numbers only for the identification number. Leave it blank if unknown.</p>}
+      {digitsWarning && <p className="text-sm text-red-400" role="status">Use numbers only. Leave it blank if unknown.</p>}
       {fieldError && (
         <p className="mt-1 text-sm text-red-400">
           {fieldError.message?.toString()}

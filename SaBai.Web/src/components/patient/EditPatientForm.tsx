@@ -163,12 +163,12 @@ export default function EditPatientForm({
         <div className="grid grid-cols-2 gap-x-6 gap-y-6">
           <RHFInput name="name" label="Name" type="text" isRequired />
           <RHFInput
-            name="identificationNumber" digitsOnly placeholder="100123456"
+            name="identificationNumber" digitsOnly placeholder="eg. 100123456"
             label="Identification Number"
             type="text"
           />
           <RHFInput
-            name="contactNo"
+            name="contactNo" digitsOnly placeholder="eg 088234567"
             label="Contact Number"
             type="text"
           />

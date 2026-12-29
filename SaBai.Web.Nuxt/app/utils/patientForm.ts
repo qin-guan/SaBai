@@ -43,6 +43,8 @@ export function validatePatientForm(values: PatientFormValues) {
   }
   if (!/^[0-9]*$/.test(values.identificationNumber.trim()))
     errors.identificationNumber = "Use numbers only for the identification number. Leave it blank if unknown."
+  if (!/^[0-9]*$/.test(values.contactNo.trim()))
+    errors.contactNo = "Use numbers only for the phone number. Leave it blank if unknown."
   return errors
 }
 

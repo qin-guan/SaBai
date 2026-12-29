@@ -20,10 +20,9 @@ export type SaBaiAPIEndpointsVisitsCreatePostRequest = {
   /**
    * @description
    * Format: `uuid`
-   * @minLength 1
-   * @type string
+   * @type string | undefined
    */
-  villageCodeId: string;
+  villageCodeId?: string | null;
   /**
    * @description
    * Format: `date-time`

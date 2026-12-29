@@ -33,6 +33,7 @@ export const queryKeys = {
   feedback: () => ["feedback"] as const,
   analyticsDaily: (query: object) => ["analytics", "daily", query] as const,
   analyticsMedications: (query: object) => ["analytics", "medications", query] as const,
+  analyticsDentalTreatments: (query: object) => ["analytics", "dental-treatments", query] as const,
   faceReindex: () => ["face-reindex"] as const,
   patients: () => ["patients"] as const,
   patientsList: () => ["patients", "list"] as const,

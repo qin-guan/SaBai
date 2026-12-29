@@ -8,7 +8,7 @@ import * as z from 'zod'
 export const saBaiAPIEndpointsVisitsCreatePostRequestSchema = z.object({
   id: z.uuid().nullish(),
   patientId: z.uuid().min(1),
-  villageCodeId: z.uuid().min(1),
+  villageCodeId: z.uuid().nullish(),
   date: z.iso.datetime().nullish(),
   status: z.string().nullish(),
   registrationRemarks: z.string().nullish(),

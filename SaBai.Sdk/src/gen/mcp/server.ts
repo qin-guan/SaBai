@@ -4,6 +4,7 @@
 */
 
 import { saBaiAPIEndpointsAnalyticsDailyGetEndpointHandler } from './saBaiAPIEndpointsAnalyticsDailyGetEndpoint'
+import { saBaiAPIEndpointsAnalyticsDentalTreatmentsGetEndpointHandler } from './saBaiAPIEndpointsAnalyticsDentalTreatmentsGetEndpoint'
 import { saBaiAPIEndpointsAnalyticsMedicationsGetEndpointHandler } from './saBaiAPIEndpointsAnalyticsMedicationsGetEndpoint'
 import { saBaiAPIEndpointsAuditLogsListGetEndpointHandler } from './saBaiAPIEndpointsAuditLogsListGetEndpoint'
 import { saBaiAPIEndpointsAuthAccountAuthenticatorPostEndpointHandler } from './saBaiAPIEndpointsAuthAccountAuthenticatorPostEndpoint'
@@ -41,6 +42,8 @@ import { saBaiAPIEndpointsChildVitalsGetByVitalsGetEndpointHandler } from './saB
 import { saBaiAPIEndpointsChildVitalsGetEndpointHandler } from './saBaiAPIEndpointsChildVitalsGetEndpoint'
 import { saBaiAPIEndpointsChildVitalsUpdateByVitalsPatchEndpointHandler } from './saBaiAPIEndpointsChildVitalsUpdateByVitalsPatchEndpoint'
 import { saBaiAPIEndpointsChildVitalsUpdatePatchEndpointHandler } from './saBaiAPIEndpointsChildVitalsUpdatePatchEndpoint'
+import { saBaiAPIEndpointsClinicSettingsGetEndpointHandler } from './saBaiAPIEndpointsClinicSettingsGetEndpoint'
+import { saBaiAPIEndpointsClinicSettingsUpdatePutEndpointHandler } from './saBaiAPIEndpointsClinicSettingsUpdatePutEndpoint'
 import { saBaiAPIEndpointsConsultsCreatePostEndpointHandler } from './saBaiAPIEndpointsConsultsCreatePostEndpoint'
 import { saBaiAPIEndpointsConsultsDeleteDeleteEndpointHandler } from './saBaiAPIEndpointsConsultsDeleteDeleteEndpoint'
 import { saBaiAPIEndpointsConsultsGetEndpointHandler } from './saBaiAPIEndpointsConsultsGetEndpoint'
@@ -200,6 +203,7 @@ import { saBaiAPIEndpointsVitalsListByPatientGetEndpointHandler } from './saBaiA
 import { saBaiAPIEndpointsVitalsUpdateByVisitPatchEndpointHandler } from './saBaiAPIEndpointsVitalsUpdateByVisitPatchEndpoint'
 import { saBaiAPIEndpointsVitalsUpdatePatchEndpointHandler } from './saBaiAPIEndpointsVitalsUpdatePatchEndpoint'
 import { saBaiAPIEndpointsAnalyticsDailyGetEndpointQueryAgeSchema, saBaiAPIEndpointsAnalyticsDailyGetEndpointQueryFromSchema, saBaiAPIEndpointsAnalyticsDailyGetEndpointQueryToSchema, saBaiAPIEndpointsAnalyticsDailyGetEndpointQueryUtcOffsetMinutesSchema, saBaiAPIEndpointsAnalyticsDailyGetEndpointStatus200Schema } from '../zod/saBaiAPIEndpointsAnalyticsDailyGetEndpointSchema'
+import { saBaiAPIEndpointsAnalyticsDentalTreatmentsGetEndpointQueryAgeSchema, saBaiAPIEndpointsAnalyticsDentalTreatmentsGetEndpointQueryFromSchema, saBaiAPIEndpointsAnalyticsDentalTreatmentsGetEndpointQueryToSchema, saBaiAPIEndpointsAnalyticsDentalTreatmentsGetEndpointQueryUtcOffsetMinutesSchema, saBaiAPIEndpointsAnalyticsDentalTreatmentsGetEndpointStatus200Schema } from '../zod/saBaiAPIEndpointsAnalyticsDentalTreatmentsGetEndpointSchema'
 import { saBaiAPIEndpointsAnalyticsMedicationsGetEndpointQueryAgeSchema, saBaiAPIEndpointsAnalyticsMedicationsGetEndpointQueryFromSchema, saBaiAPIEndpointsAnalyticsMedicationsGetEndpointQueryToSchema, saBaiAPIEndpointsAnalyticsMedicationsGetEndpointQueryUtcOffsetMinutesSchema, saBaiAPIEndpointsAnalyticsMedicationsGetEndpointStatus200Schema } from '../zod/saBaiAPIEndpointsAnalyticsMedicationsGetEndpointSchema'
 import { saBaiAPIEndpointsAuditLogsListGetEndpointQueryActionSchema, saBaiAPIEndpointsAuditLogsListGetEndpointQueryBeforeSchema, saBaiAPIEndpointsAuditLogsListGetEndpointQueryEntityIdSchema, saBaiAPIEndpointsAuditLogsListGetEndpointQueryEntityTypeSchema, saBaiAPIEndpointsAuditLogsListGetEndpointQueryFromSchema, saBaiAPIEndpointsAuditLogsListGetEndpointQueryTakeSchema, saBaiAPIEndpointsAuditLogsListGetEndpointQueryToSchema, saBaiAPIEndpointsAuditLogsListGetEndpointQueryUserIdSchema, saBaiAPIEndpointsAuditLogsListGetEndpointStatus200Schema } from '../zod/saBaiAPIEndpointsAuditLogsListGetEndpointSchema'
 import { saBaiAPIEndpointsAuthAccountAuthenticatorPostEndpointStatus200Schema } from '../zod/saBaiAPIEndpointsAuthAccountAuthenticatorPostEndpointSchema'
@@ -237,6 +241,8 @@ import { saBaiAPIEndpointsChildVitalsGetByVitalsGetEndpointPathVitalsIdSchema, s
 import { saBaiAPIEndpointsChildVitalsGetEndpointPathIdSchema, saBaiAPIEndpointsChildVitalsGetEndpointStatus200Schema } from '../zod/saBaiAPIEndpointsChildVitalsGetEndpointSchema'
 import { saBaiAPIEndpointsChildVitalsUpdateByVitalsPatchEndpointBodySchema, saBaiAPIEndpointsChildVitalsUpdateByVitalsPatchEndpointPathVitalsIdSchema, saBaiAPIEndpointsChildVitalsUpdateByVitalsPatchEndpointStatus200Schema } from '../zod/saBaiAPIEndpointsChildVitalsUpdateByVitalsPatchEndpointSchema'
 import { saBaiAPIEndpointsChildVitalsUpdatePatchEndpointBodySchema, saBaiAPIEndpointsChildVitalsUpdatePatchEndpointPathIdSchema, saBaiAPIEndpointsChildVitalsUpdatePatchEndpointStatus200Schema } from '../zod/saBaiAPIEndpointsChildVitalsUpdatePatchEndpointSchema'
+import { saBaiAPIEndpointsClinicSettingsGetEndpointStatus200Schema } from '../zod/saBaiAPIEndpointsClinicSettingsGetEndpointSchema'
+import { saBaiAPIEndpointsClinicSettingsUpdatePutEndpointBodySchema, saBaiAPIEndpointsClinicSettingsUpdatePutEndpointStatus200Schema } from '../zod/saBaiAPIEndpointsClinicSettingsUpdatePutEndpointSchema'
 import { saBaiAPIEndpointsConsultsCreatePostEndpointBodySchema, saBaiAPIEndpointsConsultsCreatePostEndpointStatus200Schema } from '../zod/saBaiAPIEndpointsConsultsCreatePostEndpointSchema'
 import { saBaiAPIEndpointsConsultsDeleteDeleteEndpointPathIdSchema, saBaiAPIEndpointsConsultsDeleteDeleteEndpointStatus204Schema } from '../zod/saBaiAPIEndpointsConsultsDeleteDeleteEndpointSchema'
 import { saBaiAPIEndpointsConsultsGetEndpointPathIdSchema, saBaiAPIEndpointsConsultsGetEndpointStatus200Schema } from '../zod/saBaiAPIEndpointsConsultsGetEndpointSchema'
@@ -412,6 +418,16 @@ export function getServer() {
     inputSchema: z.object({ query: z.object({ "from": saBaiAPIEndpointsAnalyticsDailyGetEndpointQueryFromSchema, "to": saBaiAPIEndpointsAnalyticsDailyGetEndpointQueryToSchema, "utcOffsetMinutes": saBaiAPIEndpointsAnalyticsDailyGetEndpointQueryUtcOffsetMinutesSchema, "age": saBaiAPIEndpointsAnalyticsDailyGetEndpointQueryAgeSchema }) }),
   }, async ({ query }, ctx) => {
     return saBaiAPIEndpointsAnalyticsDailyGetEndpointHandler({ query }, ctx)
+  })
+
+
+  server.registerTool("SaBaiAPIEndpointsAnalyticsDentalTreatmentsGetEndpoint", {
+    title: "How many of each dental treatment were given",
+    description: "Fluoride, sealant, SDF and scaling marked done at the dental station: how often (total and per day) and to how many patients. A treatment counts on its recorded date, or the day of the consultation if it has none. Counts only, no patient data. Days use `utcOffsetMinutes` east of UTC. `age` limits counts to under 18 or 18 and over on the day of the treatment.",
+    outputSchema: z.object({ data: saBaiAPIEndpointsAnalyticsDentalTreatmentsGetEndpointStatus200Schema }),
+    inputSchema: z.object({ query: z.object({ "from": saBaiAPIEndpointsAnalyticsDentalTreatmentsGetEndpointQueryFromSchema, "to": saBaiAPIEndpointsAnalyticsDentalTreatmentsGetEndpointQueryToSchema, "utcOffsetMinutes": saBaiAPIEndpointsAnalyticsDentalTreatmentsGetEndpointQueryUtcOffsetMinutesSchema, "age": saBaiAPIEndpointsAnalyticsDentalTreatmentsGetEndpointQueryAgeSchema }) }),
+  }, async ({ query }, ctx) => {
+    return saBaiAPIEndpointsAnalyticsDentalTreatmentsGetEndpointHandler({ query }, ctx)
   })
 
 
@@ -755,6 +771,25 @@ export function getServer() {
     inputSchema: z.object({ path: z.object({ "id": saBaiAPIEndpointsChildVitalsDeleteEndpointPathIdSchema }) }),
   }, async ({ path }, ctx) => {
     return saBaiAPIEndpointsChildVitalsDeleteEndpointHandler({ path }, ctx)
+  })
+
+
+  server.registerTool("SaBaiAPIEndpointsClinicSettingsUpdatePutEndpoint", {
+    title: "Update clinic-wide settings",
+    description: "Turning fixedVillageEnabled on requires a village; it then applies to every new registration and visit. Turning it off restores free choice and keeps the village.",
+    outputSchema: z.object({ data: saBaiAPIEndpointsClinicSettingsUpdatePutEndpointStatus200Schema }),
+    inputSchema: z.object({ body: saBaiAPIEndpointsClinicSettingsUpdatePutEndpointBodySchema }),
+  }, async ({ body }, ctx) => {
+    return saBaiAPIEndpointsClinicSettingsUpdatePutEndpointHandler({ body }, ctx)
+  })
+
+
+  server.registerTool("SaBaiAPIEndpointsClinicSettingsGetEndpoint", {
+    title: "Get clinic-wide settings",
+    description: "When fixedVillageEnabled is true, new registrations and visits are recorded against the fixed village and clients should not offer a village choice.",
+    outputSchema: z.object({ data: saBaiAPIEndpointsClinicSettingsGetEndpointStatus200Schema }),
+  }, async (ctx) => {
+    return saBaiAPIEndpointsClinicSettingsGetEndpointHandler(ctx)
   })
 
 

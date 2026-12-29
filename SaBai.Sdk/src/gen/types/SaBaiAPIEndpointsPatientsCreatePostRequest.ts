@@ -50,10 +50,9 @@ export type SaBaiAPIEndpointsPatientsCreatePostRequest = {
   /**
    * @description
    * Format: `uuid`
-   * @minLength 1
-   * @type string
+   * @type string | undefined
    */
-  villageCodeId: string;
+  villageCodeId?: string | null;
   tags?: string[] | null;
   vitals?: null | SaBaiAPIEndpointsPatientsCreatePostVitalsRequest;
   /**

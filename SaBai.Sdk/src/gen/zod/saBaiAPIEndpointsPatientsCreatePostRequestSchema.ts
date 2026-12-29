@@ -19,7 +19,7 @@ export const saBaiAPIEndpointsPatientsCreatePostRequestSchema = z.object({
   hasBS2Card: z.boolean().optional(),
   hasSabaiCard: z.boolean().optional(),
   toGetReport: z.boolean().optional(),
-  villageCodeId: z.uuid().min(1),
+  villageCodeId: z.uuid().nullish(),
   tags: z.array(z.string()).nullish(),
   vitals: z.union([z.null(), saBaiAPIEndpointsPatientsCreatePostVitalsRequestSchema.strict()]).optional(),
   visitId: z.uuid().nullish(),

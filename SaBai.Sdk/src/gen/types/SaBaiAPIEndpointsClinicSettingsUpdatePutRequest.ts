@@ -4,10 +4,11 @@
 */
 
 export type SaBaiAPIEndpointsClinicSettingsUpdatePutRequest = {
-  fixedVillageEnabled: boolean;
+  fixedVillageEnabled?: boolean;
   /**
    * @description
    * Format: `uuid`
+   * @type string | undefined
    */
   fixedVillageCodeId?: string | null;
 };

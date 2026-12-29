@@ -8,9 +8,10 @@ export type SaBaiAPIEndpointsClinicSettingsGetResponse = {
   /**
    * @description
    * Format: `uuid`
+   * @type string
    */
-  fixedVillageCodeId?: string | null;
-  fixedVillageCode?: string | null;
-  fixedVillageName?: string | null;
-  fixedVillageColorHex?: string | null;
+  fixedVillageCodeId: string | null;
+  fixedVillageCode: string | null;
+  fixedVillageName: string | null;
+  fixedVillageColorHex: string | null;
 };

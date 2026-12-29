@@ -30,6 +30,11 @@ vi.mock('~/composables/useMedicationAnalytics', async () => {
   return { useMedicationAnalytics: () => ({ data: ref(null), isError: ref(false), isFetching: ref(false) }) }
 })
 
+vi.mock('~/composables/useDentalTreatmentAnalytics', async () => {
+  const { ref } = await import('vue')
+  return { useDentalTreatmentAnalytics: () => ({ data: ref(null), isError: ref(false), isFetching: ref(false) }) }
+})
+
 beforeEach(() => {
   state.days = ref([lastDays(3).from, lastDays(2).from, lastDays(1).to])
   state.override = ref(null)

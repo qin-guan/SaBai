@@ -12,6 +12,7 @@ const valid = computed(() => rangeError(range.value.from, range.value.to) === nu
 
 const { data, isLoading, isError, error, isFetching } = useDailyAnalytics(range, valid, age)
 const medications = useMedicationAnalytics(range, valid, age)
+const dental = useDentalTreatmentAnalytics(range, valid, age)
 
 const comparison = computed(() => comparisonRange(range.value, compareMode.value, compareFrom.value))
 const comparing = computed(() => comparison.value !== null)
@@ -19,6 +20,11 @@ const comparing = computed(() => comparison.value !== null)
 const comparedRange = computed(() => comparison.value ?? range.value)
 const compared = useDailyAnalytics(comparedRange, comparing, age)
 const comparedMedications = useMedicationAnalytics(comparedRange, comparing, age)
+const comparedDental = useDentalTreatmentAnalytics(comparedRange, comparing, age)
+const comparedTreatments = computed(() => {
+  const d = comparedDental.data.value
+  return comparing.value && d && d.from === comparison.value!.from && d.to === comparison.value!.to && d.age === age.value ? d.treatments : null
+})
 /** The compared days' figures, once they are the ones asked for (not the last comparison still on screen). */
 const comparedData = computed(() => {
   const d = compared.data.value
@@ -53,7 +59,7 @@ const comparedLabel = computed(() => (comparison.value ? rangeLabel(comparison.v
   <div class="flex flex-col gap-4">
     <PageHeader
       title="Analytics"
-      description="Patient flow by station, medication dispensed, and comparison with earlier days or another clinic."
+      description="Patient flow by station, dental treatments, medication dispensed, and comparison with earlier days or another clinic."
       :breadcrumbs="[{ label: 'Home', to: '/' }, { label: 'Analytics' }]"
     />
 
@@ -88,6 +94,19 @@ const comparedLabel = computed(() => (comparison.value ? rangeLabel(comparison.v
       <StateMessage v-else kind="loading" message="Loading gender counts for the selected day…" />
       <StateMessage v-if="comparing && comparedDay && comparedDayStats.isError.value" kind="error" :message="describeLoadError(comparedDayStats.error.value, 'Couldn’t load the comparison day’s gender counts.')" />
       <DiagnosisBreakdown :categories="data.diagnosisCategories" :compared="comparedData?.diagnosisCategories" />
+      <StateMessage
+        v-if="dental.isError.value && !dental.data.value"
+        kind="error"
+        :message="describeLoadError(dental.error.value, 'Couldn\'t load the dental treatment figures. Check the connection and reload.')"
+      />
+      <DentalTreatments
+        v-else-if="dental.data.value"
+        :treatments="dental.data.value.treatments"
+        :patients-treated="dental.data.value.patientsTreated"
+        :compared="comparedTreatments"
+        :aria-busy="dental.isFetching.value"
+        :class="dental.isFetching.value && !isFetching && 'opacity-60'"
+      />
       <StateMessage
         v-if="medications.isError.value && !medications.data.value"
         kind="error"
